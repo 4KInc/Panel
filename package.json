@@ -1,0 +1,28 @@
+{
+  "name": "second-look",
+  "private": true,
+  "type": "module",
+  "description": "Second Look — a private scam checker for older adults, built on Firebase AI Logic hybrid inference.",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "coverage": "pnpm -r coverage",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm coverage"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0"
+  }
+}
