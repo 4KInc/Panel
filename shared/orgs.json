@@ -1,0 +1,154 @@
+{
+  "$comment": "Allow-list of organisation keys the privacy gate may send. Names and aliases only — NO contact details here. Contact routes live in firebase/seed/officialContacts.json and must be human-verified. Aliases are lowercase and matched as whole words.",
+  "version": 1,
+  "orgs": [
+    {
+      "key": "usps",
+      "displayName": "USPS (US Postal Service)",
+      "category": "CARRIER",
+      "aliases": [
+        "usps",
+        "us postal service",
+        "united states postal service",
+        "postal service",
+        "us post"
+      ]
+    },
+    {
+      "key": "ups",
+      "displayName": "UPS",
+      "category": "CARRIER",
+      "aliases": ["ups", "united parcel service"]
+    },
+    {
+      "key": "fedex",
+      "displayName": "FedEx",
+      "category": "CARRIER",
+      "aliases": ["fedex", "fed ex", "federal express"]
+    },
+    {
+      "key": "dhl",
+      "displayName": "DHL",
+      "category": "CARRIER",
+      "aliases": ["dhl", "dhl express"]
+    },
+    {
+      "key": "amazon",
+      "displayName": "Amazon",
+      "category": "RETAIL",
+      "aliases": ["amazon", "amazon prime"]
+    },
+    { "key": "walmart", "displayName": "Walmart", "category": "RETAIL", "aliases": ["walmart"] },
+    {
+      "key": "geek_squad",
+      "displayName": "Geek Squad (Best Buy)",
+      "category": "TECH",
+      "aliases": ["geek squad", "geeksquad", "best buy"]
+    },
+    {
+      "key": "apple",
+      "displayName": "Apple",
+      "category": "TECH",
+      "aliases": ["apple", "apple support", "icloud", "apple id"]
+    },
+    {
+      "key": "microsoft",
+      "displayName": "Microsoft",
+      "category": "TECH",
+      "aliases": ["microsoft", "windows support", "microsoft support", "windows defender"]
+    },
+    {
+      "key": "google",
+      "displayName": "Google",
+      "category": "TECH",
+      "aliases": ["google", "gmail"]
+    },
+    {
+      "key": "norton",
+      "displayName": "Norton",
+      "category": "SUBSCRIPTION",
+      "aliases": ["norton", "norton antivirus", "norton 360", "nortonlifelock"]
+    },
+    {
+      "key": "mcafee",
+      "displayName": "McAfee",
+      "category": "SUBSCRIPTION",
+      "aliases": ["mcafee", "mcafee antivirus"]
+    },
+    {
+      "key": "netflix",
+      "displayName": "Netflix",
+      "category": "SUBSCRIPTION",
+      "aliases": ["netflix"]
+    },
+    {
+      "key": "paypal",
+      "displayName": "PayPal",
+      "category": "PAYMENT_APP",
+      "aliases": ["paypal", "pay pal"]
+    },
+    { "key": "venmo", "displayName": "Venmo", "category": "PAYMENT_APP", "aliases": ["venmo"] },
+    { "key": "zelle", "displayName": "Zelle", "category": "PAYMENT_APP", "aliases": ["zelle"] },
+    {
+      "key": "cash_app",
+      "displayName": "Cash App",
+      "category": "PAYMENT_APP",
+      "aliases": ["cash app", "cashapp"]
+    },
+    {
+      "key": "irs",
+      "displayName": "IRS (Internal Revenue Service)",
+      "category": "GOVERNMENT",
+      "aliases": ["irs", "internal revenue service"]
+    },
+    {
+      "key": "ssa",
+      "displayName": "Social Security Administration",
+      "category": "GOVERNMENT",
+      "aliases": ["ssa", "social security administration", "social security office"]
+    },
+    {
+      "key": "medicare",
+      "displayName": "Medicare",
+      "category": "GOVERNMENT",
+      "aliases": ["medicare"]
+    },
+    {
+      "key": "ezpass",
+      "displayName": "E-ZPass",
+      "category": "TOLL",
+      "aliases": ["e-zpass", "ezpass", "e zpass", "toll services"]
+    },
+    {
+      "key": "chase",
+      "displayName": "Chase",
+      "category": "BANK",
+      "aliases": ["chase", "chase bank", "jpmorgan chase"]
+    },
+    {
+      "key": "bank_of_america",
+      "displayName": "Bank of America",
+      "category": "BANK",
+      "aliases": ["bank of america", "bofa"]
+    },
+    {
+      "key": "wells_fargo",
+      "displayName": "Wells Fargo",
+      "category": "BANK",
+      "aliases": ["wells fargo"]
+    },
+    { "key": "citi", "displayName": "Citi", "category": "BANK", "aliases": ["citi", "citibank"] },
+    {
+      "key": "capital_one",
+      "displayName": "Capital One",
+      "category": "BANK",
+      "aliases": ["capital one", "capitalone"]
+    },
+    {
+      "key": "us_bank",
+      "displayName": "U.S. Bank",
+      "category": "BANK",
+      "aliases": ["us bank", "u.s. bank"]
+    }
+  ]
+}

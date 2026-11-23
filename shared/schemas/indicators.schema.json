@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/4KInc/second-look/shared/schemas/indicators.schema.json",
+  "title": "Indicators",
+  "description": "The ONLY object allowed to leave the device. Emitted exclusively by the privacy gate (packages/core/src/privacy/gate.ts).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claimedOrganisation", "requestType", "flagKinds", "phones", "domains", "channel"],
+  "properties": {
+    "claimedOrganisation": {
+      "description": "A key from shared/orgs.json, or null. Free-text organisation names are never sent.",
+      "type": ["string", "null"],
+      "pattern": "^[a-z0-9_]{2,40}$"
+    },
+    "requestType": {
+      "type": "string",
+      "enum": [
+        "PAYMENT",
+        "GIFT_CARD",
+        "CRYPTO",
+        "WIRE",
+        "CODE_OR_PASSWORD",
+        "REMOTE_ACCESS",
+        "PERSONAL_DETAILS",
+        "CLICK_LINK",
+        "CALL_BACK",
+        "NONE"
+      ]
+    },
+    "flagKinds": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "URGENCY",
+          "THREAT",
+          "SECRECY",
+          "MISMATCHED_SENDER",
+          "TOO_GOOD",
+          "UNUSUAL_PAYMENT",
+          "IMPERSONATION",
+          "SPELLING",
+          "FAMILY_EMERGENCY"
+        ]
+      }
+    },
+    "phones": {
+      "description": "E.164 phone numbers found by deterministic code in the message.",
+      "type": "array",
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^\\+[1-9][0-9]{6,14}$" }
+    },
+    "domains": {
+      "description": "Registrable domains only (no subdomain, path, query or fragment).",
+      "type": "array",
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$", "maxLength": 253 }
+    },
+    "channel": { "type": "string", "enum": ["SMS", "EMAIL", "WEB", "OTHER"] }
+  }
+}

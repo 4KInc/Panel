@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/4KInc/second-look/shared/schemas/cloudcheck.schema.json",
+  "title": "CloudCheck",
+  "description": "Step 4 output from the cloud (grounded). Supports the warning only; never a source of contact details.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["domainAssessments", "phoneAssessments", "patternSummary", "sources"],
+  "properties": {
+    "domainAssessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain", "matchesOfficialDomain", "publicReportsFound", "notes"],
+        "properties": {
+          "domain": { "type": "string" },
+          "matchesOfficialDomain": { "type": "boolean" },
+          "publicReportsFound": { "type": "boolean" },
+          "notes": { "type": "string", "maxLength": 400 }
+        }
+      }
+    },
+    "phoneAssessments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["phone", "publicReportsFound", "notes"],
+        "properties": {
+          "phone": { "type": "string" },
+          "publicReportsFound": { "type": "boolean" },
+          "notes": { "type": "string", "maxLength": 400 }
+        }
+      }
+    },
+    "patternSummary": { "type": "string", "maxLength": 600 },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "url"],
+        "properties": {
+          "title": { "type": "string" },
+          "url": { "type": "string" }
+        }
+      }
+    }
+  }
+}
