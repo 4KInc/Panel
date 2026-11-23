@@ -108,13 +108,12 @@ Sources: [grounding-google-search](https://firebase.google.com/docs/ai-logic/gro
 Sources: [ai-logic/app-check](https://firebase.google.com/docs/ai-logic/app-check),
 [web reCAPTCHA Enterprise](https://firebase.google.com/docs/app-check/web/recaptcha-enterprise-provider),
 [web debug](https://firebase.google.com/docs/app-check/web/debug-provider),
-[Android Play Integrity](https://firebase.google.com/docs/app-check/android/play-integrity-provider),
 [Android debug](https://firebase.google.com/docs/app-check/android/debug-provider).
 
 - **Firebase enforced App Check for AI Logic in all projects on 2026-11-02; it can't be un-enforced.**
 - Web: `initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true })` from `firebase/app-check`, **before** `getAI`.
   Local: set `self.FIREBASE_APPCHECK_DEBUG_TOKEN` (to `true`, or to the registered token from git-ignored `.env.local`) before `initializeAppCheck`. Never add `localhost` to the reCAPTCHA key's domains.
-- Android: `Firebase.appCheck.installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())` (release) / `DebugAppCheckProviderFactory.getInstance()` (debug; secret printed under logcat tag `DebugAppCheckProvider`). Artifacts `firebase-appcheck-playintegrity`, `firebase-appcheck-debug`.
+- Android: **debug provider in every build** — `Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())`, artifact `com.google.firebase:firebase-appcheck-debug` (as `implementation`, not `debugImplementation`, so release builds have it). **No Play Integrity**: the APK ships through GitHub Releases, not Google Play, so Play Integrity would reject it on judges' phones. See [Android App Check plan](#android-app-check-debug-provider-in-all-builds).
 - Whether on-device calls touch App Check at all: **UNVERIFIED** (App Check is verified server-side, so presumably not). We initialise it regardless because `PREFER_*` modes can reach the cloud.
 
 ### Android — Firebase AI Logic hybrid (Experimental)
@@ -154,23 +153,86 @@ Sources: [hybrid/android/get-started](https://firebase.google.com/docs/ai-logic/
 1. **Android structured output on device needs `@Generable` Kotlin data classes + the KSP processor** (`com.google.firebase:firebase-ai-ksp-processor`); a raw JSON Schema works only for `ONLY_IN_CLOUD`. The JSON Schemas stay the source of truth; Phase 3 adds a unit test asserting the Kotlin classes mirror them.
 2. **"Gemini Nano 4" on the Pixel needs AICore Developer Preview enrollment** (`OnDeviceModelOption.PREVIEW*`). Without it we get the `STABLE` Nano model. Either is fine for the app; the video wording should match whichever runs.
 3. **No `baseModelName` in the Firebase Android SDK** — the "About this device" panel will read it from ML Kit's `getBaseModelName()` (small extra dependency, display only; AI calls stay on Firebase AI Logic).
-4. **Web: `initializeDeviceModel()` must be triggered by a user gesture**, so the "Check this message" click (or a "Get ready" button on first run) starts the download; the status chip reads `LanguageModel.availability()`.
+4. **Web: `initializeDeviceModel()` must be triggered by a user gesture**, so the model-status chip has a **"Get on-device AI"** button that starts the download (see [Web on-device model](#web-on-device-model-status-chip)).
 5. **Grounding + responseSchema may not combine in the SDK** → prompt-for-JSON + zod validation + one retry (already allowed by the brief).
 6. **App Check is already enforced** for AI Logic project-wide; we add **limited-use tokens** for replay protection.
 7. Toolchain: TypeScript pinned to **6.0.3** because `typescript-eslint` 8.74 supports `<6.1`.
 
-## Stricter than the brief (deliberate)
+## Stricter than the brief (approved by the project owner, 2026-11-23)
 
 - **Organisation is sent only as an allow-listed key.** The brief allowed a normalised free-text name for unknown organisations; a model can put a person's name there ("Grandson Michael"), so unknown organisations are dropped instead.
-- **Phones and websites must be confirmed by deterministic code** — model-only suggestions are dropped.
+- **Phones and websites must be found by the deterministic regex scan** — values suggested only by the model are dropped.
 - Degraded mode never returns `NO_SIGNS_FOUND` when the message has a phone number or website.
+
+## Plan decisions (2026-11-23)
+
+### Identifiers
+
+- Android package name: **`com.heartlinmachado.secondlook`** — used for `applicationId`, `namespace`,
+  the Kotlin package root, the Firebase Android app registration and all docs.
+- The repository stays **private** under the `4KInc` org (a personal org) until the owner says to make it public.
+
+### Android App Check: debug provider in all builds
+
+The APK is distributed through GitHub Releases, so Play Integrity is not used anywhere.
+
+| Build                                      | Provider                       | Token source (git-ignored, never committed or hardcoded)                       |
+| ------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------ |
+| `debug`                                    | `DebugAppCheckProviderFactory` | Owner's personal debug token — Gradle property `secondLookAppCheckDebugToken`  |
+| `release` (GitHub Releases APK for judges) | `DebugAppCheckProviderFactory` | Dedicated **judging** token — Gradle property `secondLookAppCheckJudgingToken` |
+
+- Properties live in `~/.gradle/gradle.properties` or `apps/android/local.properties` (both git-ignored);
+  the build fails fast with a clear message if the property for that build type is missing.
+- The contest rules accept a debug token. **The judging token will be revoked after judging ends (Dec 16, 2026).**
+- Because the judging token is necessarily inside the published APK, anyone who unpacks it could call
+  AI Logic on this project until it is revoked. Mitigations: the kill switch below, AI Logic's per-user
+  rate limit, a dedicated token that can be revoked on its own, and the Blaze budget alert ($10). Note
+  that a budget alert notifies; it does not stop spending.
+- **⚠️ To verify in Phase 3:** the Android docs show the debug provider generating its own random secret
+  (printed to logcat) and accepting a preset secret only in instrumented tests
+  (`firebaseAppCheckDebugSecret` / `DebugAppCheckTestHelper`). A judge's install would get a fresh,
+  unregistered secret. Before Phase 3 we must confirm a supported way to make a normal app use a preset
+  secret; if there isn't one, this plan needs a rethink (e.g. reCAPTCHA Enterprise on Android, which
+  the AI Logic App Check page lists as an Android provider).
+
+### Web on-device model: status chip
+
+- `apps/web/src/ai/availability.ts` — one small module that only wraps Chrome's
+  `LanguageModel.availability()` and download progress. It contains no Firebase code.
+- `apps/web/src/ai/hybrid.ts` — all Firebase AI Logic model construction and calls.
+- The chip shows **Ready on this device** · **Downloading (n%)** · **Get on-device AI** (button;
+  the click is the user gesture Chrome requires to start the download via `initializeDeviceModel()`) ·
+  **Not available on this computer**.
+
+### Fallback path is a first-class screen
+
+Many judges' computers won't meet Chrome's Nano requirements, so this is what most of them will see.
+It is a finished screen, not an error:
+
+1. A calm explanation: _"This computer can't run the private on-device check, so we'll check only the
+   phone number and website in the message."_
+2. The indicators the regex scan found (shown as plain text, never as links).
+3. The **What was sent** panel with the exact outbound payload.
+4. The online check (step 4) and the verdict (degraded mode caps at `CAUTION` when a number or website is present).
+
+It never sends the message text to the cloud. A dedicated test covers this path: with no device
+model, the network payload contains no message text (core unit test + web mock-fetch test).
+
+### Cost control: kill switch before every cloud call
+
+- The project is on Blaze with a $10 budget alert.
+- Remote Config `cloud_checks_enabled` is read through one guard function that every cloud AI call
+  (step 4 indicator check, step 5 wording) must pass; there is no other path to a cloud model.
+- When it is `false`, the app shows a device-only result with a short note, and step-5 wording uses
+  the on-device model when available, otherwise fixed copy from `verdict.ts`.
+- The Firestore directory read (step 3) is not gated: it reads curated public data and costs no AI quota.
+
+### Git history
+
+Commits are not rewritten unless the owner asks (the author may be changed before going public).
 
 ## Open questions
 
-1. **Visibility.** The repo is **private** for now; the contest needs it public with the LICENSE detectable. When should it flip?
-2. **Org/account.** The brief says "personal repo, personal accounts, no employer branding". The repo lives under the `4KInc` org — please confirm that org is personal, not an employer's.
-3. **Android package name** (needed for Firebase app registration and Play Integrity). Suggest `io.github.karanheart96.secondlook` unless you prefer another.
-4. **Nano 4 enrollment** — do you want to join the AICore Developer Preview on the Pixel 11 (needed for `nano-v4-*`)?
-5. **Your desktop** must meet Chrome's Nano hardware/disk requirements for the demo; judges' machines may not, so the degraded path matters.
-6. **Billing:** whether Google Search grounding on the Gemini Developer API needs the Blaze plan is UNVERIFIED; the production checklist recommends Blaze + budget alerts anyway.
-7. **Fictional data and real domains:** fictional samples use the reserved `.test` TLD so we never point at someone's real site. The grounded check will (correctly) find nothing for them; for the video we may want one realistic, _publicly reported_ scam domain sourced from an official warning page — your call.
+1. **Android App Check preset secret** — see the ⚠️ item above. Blocks Phase 3, not web work.
+2. **Your desktop** must meet Chrome's Nano hardware/disk requirements for the demo.
+3. **Fictional data and real domains:** fictional samples use the reserved `.test` TLD so we never point at someone's real site. The grounded check will (correctly) find nothing for them; for the video we may want one realistic, _publicly reported_ scam domain sourced from an official warning page — your call.
