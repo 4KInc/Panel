@@ -1,0 +1,308 @@
+{
+  "$comment": "Curated official contacts, seeded into Firestore officialContacts. Every TODO_VERIFY value must be checked BY HAND against the organisation's own website (see VERIFY.md). The app treats any entry containing TODO_VERIFY as not in the directory. Never fill these from a model, a search snippet or memory.",
+  "contacts": [
+    {
+      "key": "usps",
+      "displayName": "USPS (US Postal Service)",
+      "aliases": [
+        "usps",
+        "us postal service",
+        "united states postal service",
+        "postal service",
+        "us post"
+      ],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "ups",
+      "displayName": "UPS",
+      "aliases": ["ups", "united parcel service"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "fedex",
+      "displayName": "FedEx",
+      "aliases": ["fedex", "fed ex", "federal express"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "dhl",
+      "displayName": "DHL",
+      "aliases": ["dhl", "dhl express"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "amazon",
+      "displayName": "Amazon",
+      "aliases": ["amazon", "amazon prime"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "walmart",
+      "displayName": "Walmart",
+      "aliases": ["walmart"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "geek_squad",
+      "displayName": "Geek Squad (Best Buy)",
+      "aliases": ["geek squad", "geeksquad", "best buy"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "apple",
+      "displayName": "Apple",
+      "aliases": ["apple", "apple support", "icloud", "apple id"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "microsoft",
+      "displayName": "Microsoft",
+      "aliases": ["microsoft", "windows support", "microsoft support", "windows defender"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "google",
+      "displayName": "Google",
+      "aliases": ["google", "gmail"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "norton",
+      "displayName": "Norton",
+      "aliases": ["norton", "norton antivirus", "norton 360", "nortonlifelock"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "mcafee",
+      "displayName": "McAfee",
+      "aliases": ["mcafee", "mcafee antivirus"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "netflix",
+      "displayName": "Netflix",
+      "aliases": ["netflix"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "paypal",
+      "displayName": "PayPal",
+      "aliases": ["paypal", "pay pal"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "venmo",
+      "displayName": "Venmo",
+      "aliases": ["venmo"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "zelle",
+      "displayName": "Zelle",
+      "aliases": ["zelle"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "cash_app",
+      "displayName": "Cash App",
+      "aliases": ["cash app", "cashapp"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "irs",
+      "displayName": "IRS (Internal Revenue Service)",
+      "aliases": ["irs", "internal revenue service"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "ssa",
+      "displayName": "Social Security Administration",
+      "aliases": ["ssa", "social security administration", "social security office"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "medicare",
+      "displayName": "Medicare",
+      "aliases": ["medicare"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "ezpass",
+      "displayName": "E-ZPass",
+      "aliases": ["e-zpass", "ezpass", "e zpass", "toll services"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "chase",
+      "displayName": "Chase",
+      "aliases": ["chase", "chase bank", "jpmorgan chase"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "bank_of_america",
+      "displayName": "Bank of America",
+      "aliases": ["bank of america", "bofa"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "wells_fargo",
+      "displayName": "Wells Fargo",
+      "aliases": ["wells fargo"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "citi",
+      "displayName": "Citi",
+      "aliases": ["citi", "citibank"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "capital_one",
+      "displayName": "Capital One",
+      "aliases": ["capital one", "capitalone"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    },
+    {
+      "key": "us_bank",
+      "displayName": "U.S. Bank",
+      "aliases": ["us bank", "u.s. bank"],
+      "officialDomains": ["TODO_VERIFY"],
+      "contactRoute": "TODO_VERIFY",
+      "contactUrl": "TODO_VERIFY",
+      "phone": "TODO_VERIFY",
+      "sourceUrl": "TODO_VERIFY",
+      "verifiedAt": null
+    }
+  ]
+}
