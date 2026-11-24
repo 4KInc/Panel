@@ -7,10 +7,50 @@
 - **T3 latency** was a median of 41.8 s at 2048 px. There was no bar for it, but it is slow.
 - **Mix check.** Only rule R5 ("the label says don't mix") fired, on every pair. The bleach pair was skipped because there's no bleach photo; that rule is covered by unit tests only.
 
+## Panel round 2 (2026-11-24): the three fixes from round 1
+
+What changed:
+- **Word-overlap shortcut dropped.** The model always answers.
+- **Prompt rules added:** press the control for every setting the goal names, and spell out keypad digits (for example, 1:30 is 1, 3, 0).
+- **Optional manual digest.** It's fetched once per appliance with Google Search, is not tied to a goal, and is passed to the model in variants marked "+manual".
+
+**Scorer fix.** Extra keypad digits are now wrong: 1-3-0-0 means 13:00, not 1:30. Round 1 and the first round 2 run allowed them.
+
+**Manual digests:**
+- Found a manual for 8/9 close-ups, even where no brand was visible, because the prompt now lists the panel's button labels.
+- The dryer close-up errored, so it used its wide shot's digest.
+- Each digest takes 21–126 s. That's once per appliance at scan time, not per question.
+
+**T2, two runs.** Claude checked every answer by hand against the panels, the manual excerpts and common sense:
+
+| Variant | Scorer, run 1 → run 2 | Claude's strict review, run 1 → run 2 | Typical mistakes |
+|---|---|---|---|
+| A (Prompt API) | 9/9 → 9/9 | 9/9 → 9/9 | none |
+| A + manual | 9/9 → 8/9 | 7/9 → 7/9 | 1-3-0-0; **holds Wash Temp 3 s (that's the dishwasher's control lock)** |
+| B (Firebase on-device) | 8/9 → 8/9 | 8/9 → 8/9 | 1-3-0-0 |
+| B + manual | 9/9 → 9/9 | 4/9 → 8/9 | Wash Temp hold; RETURN on the thermostat (cancels the new setting); extra presses on the remote |
+
+- Run 1's scorer column used the old, lenient scorer.
+- Latency: median 2.5–2.9 s without the manual, 3.2–3.6 s with it. There were 0 invented ids in every variant.
+
+**Conclusion:**
+- The prompt fix alone gets T2 over its bar: Path A got 9/9 on both runs.
+- The manual digest didn't help. It added stray presses: Spin or Level, and the "Hold 3 Sec" lock it read about in the manual.
+- Keep the digest out of T2. If it's useful at all, use it as reference text shown to the person.
+- **Leniencies still left in the scorer:**
+  - Stray extra presses (Spin, Level) still count as right.
+  - The number of +/up presses isn't checked, because the starting setpoint is unknown.
+  - For "defrost 1 pound", the checklist expects just "1". The manual may want 1-0 for 1.0 lb.
+
+**Panel is still blocked by T1 latency:** 31.6 s median against a 20 s bar.
+
 ## Recommendation
 
 **Build Under the Sink (flipped).** It is the only idea that cleared all its bars: 0 invented items, 100% warning recall, signal word 4/4 and active ingredients 4/4, after the on-device-only version invented ingredients. Safety comes from deterministic rules, not model judgement, and the cloud read happens once per product. Caveats: only 4 photos of 3 products, the bleach rule is untested on a real photo, and each cloud read takes about 40 s.
 
-**Panel (flipped) is close but not ready.** The vision is excellent (9/9 right controls, 0 invented, good boxes), but T1 latency (31.6 s against a 20 s bar) and T2 accuracy (6/9 model-only against a 7/9 bar) fail. Next iteration: drop the word-overlap lookup, tell the model to include setting buttons (Temp, Level, digits), and feed it the grounded manual's steps when the brand is visible.
+**Panel (flipped) now fails one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
+- smaller photos;
+- fewer recipes in the T1 schema;
+- a faster cloud model.
 
 **Second Look** wasn't measured by these tests. Its Phase 1 is still paused mid-way.

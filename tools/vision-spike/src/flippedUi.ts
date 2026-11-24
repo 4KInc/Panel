@@ -6,10 +6,10 @@
 import { CLOUD_MODEL, cloudGrounded, cloudJson, cloudSmokeTest, type CloudResult } from "./cloud";
 import {
   bestRecipe,
+  manualDigestPrompt,
   goalSimilarity,
   idsFor,
   mixCheck,
-  RECIPE_MATCH_BAR,
   scoreSteps,
   scoreT1,
   scoreT3,
@@ -148,17 +148,24 @@ interface T1Row {
   map: PanelMap | null;
   error?: string;
   image?: PreparedImage;
-  grounding?: { text: string; latencyMs: number; meta: CloudResult["grounding"]; error?: string };
+  grounding?: Grounded;
 }
+interface Grounded {
+  text: string;
+  latencyMs: number;
+  meta: CloudResult["grounding"];
+  error?: string;
+}
+type T2Key = "A" | "A+manual" | "B" | "B+manual";
+const T2_KEYS: readonly T2Key[] = ["A", "A+manual", "B", "B+manual"];
 interface T2Row {
   file: string;
   goal: string;
-  recipeGoal: string | null;
-  similarity: number;
-  recipeScore: StepsScore | null;
+  /** Where the manual digest came from: this photo, its wide sibling, or none. */
+  manualFrom: string | null;
   model: Partial<
     Record<
-      "A" | "B",
+      T2Key,
       {
         score: StepsScore | null;
         latencyMs: number | null;
@@ -179,6 +186,8 @@ interface T3Row {
 
 const t1 = new Map<string, T1Row>();
 const t2: T2Row[] = [];
+/** Goal-agnostic manual digests, fetched once per appliance (out/manual-<file>.json). */
+const digests = new Map<string, Grounded>();
 const t3 = new Map<string, T3Row>();
 const ratings = load<Record<string, string>>("t1-box-ratings", {});
 const confirmations = load<Record<string, string>>("t3-confirmations", {});
@@ -245,7 +254,36 @@ async function runGrounding(): Promise<void> {
   status("t1", "Grounding done.");
 }
 
-function manualFound(g: NonNullable<T1Row["grounding"]>): boolean {
+/** Once per appliance, goal-agnostic: the device answers every later goal offline from this. */
+async function runDigests(): Promise<void> {
+  for (const file of [...panelFiles, ...extraFiles]) {
+    const map = t1.get(file)?.map;
+    if (!map) continue;
+    status("t2", `Manual digest · ${file}…`);
+    let d: Grounded;
+    try {
+      const r = await cloudGrounded(manualDigestPrompt(map));
+      d = { text: r.text, latencyMs: r.latencyMs, meta: r.grounding };
+      await saveJson(`manual-${file}`, d);
+    } catch (e) {
+      d = { text: "", latencyMs: 0, meta: undefined, error: msg(e) };
+    }
+    digests.set(file, d);
+    renderT2();
+  }
+  status("t2", "Manual digests done. Now run T2.");
+}
+
+/** The digest T2 may use for a scored photo: its own, else its wide (brand-visible) sibling's. */
+function digestFor(file: string): { d: Grounded; from: string } | null {
+  for (const f of [file, ...extraFiles.filter((w) => baseOf(w) === file)]) {
+    const d = digests.get(f);
+    if (d && !d.error && manualFound(d)) return { d, from: f };
+  }
+  return null;
+}
+
+function manualFound(g: Grounded): boolean {
   return /^[\s*#_]*MANUAL FOUND/i.test(g.text) && (g.meta?.groundingChunks?.length ?? 0) > 0;
 }
 
@@ -327,8 +365,12 @@ function boxCanvas(row: T1Row): HTMLCanvasElement | null {
 }
 
 function groundingCell(row: T1Row): HTMLElement {
+  return groundedCell(row.grounding, 400);
+}
+
+/** Grounded answer + the Search Suggestions and sources the grounding terms require us to show. */
+function groundedCell(g: Grounded | undefined, maxChars: number, note = ""): HTMLElement {
   const td = el("td");
-  const g = row.grounding;
   if (!g) {
     td.textContent = "—";
     return td;
@@ -340,11 +382,11 @@ function groundingCell(row: T1Row): HTMLElement {
   td.append(
     el(
       "div",
-      `${manualFound(g) ? "Manual found" : "No manual found"} · ${ms(g.latencyMs)}`,
+      `${manualFound(g) ? "Manual found" : "No manual found"}${note} · ${ms(g.latencyMs)}`,
       manualFound(g) ? "pass" : "fail",
     ),
   );
-  td.append(el("div", g.text.slice(0, 400), "small"));
+  td.append(el("div", g.text.slice(0, maxChars), "small"));
   // Required by grounding: Google Search Suggestions, unmodified, in a shadow root (per SDK docs).
   const rendered = g.meta?.searchEntryPoint?.renderedContent;
   if (rendered) {
@@ -500,93 +542,100 @@ async function runT2(paths: ("A" | "B")[]): Promise<void> {
   const firstDone = new Set<string>();
   for (const g of goals) {
     const map = t1.get(g.file)?.map ?? null;
-    const row: T2Row = {
-      file: g.file,
-      goal: g.goal,
-      recipeGoal: null,
-      similarity: 0,
-      recipeScore: null,
-      model: {},
-    };
+    const dig = digestFor(g.file);
+    const row: T2Row = { file: g.file, goal: g.goal, manualFrom: dig?.from ?? null, model: {} };
     t2.push(row);
     if (!map) {
       renderT2();
       continue;
     }
-    const best = bestRecipe(map, g.goal);
-    if (best) {
-      row.recipeGoal = best.recipe.goal;
-      row.similarity = best.similarity;
-      row.recipeScore = scoreSteps(map, g.expected, best.recipe.steps);
-    }
     for (const p of paths) {
-      status("t2", `T2 · path ${p} · ${g.file}…`);
-      const isFirst = !firstDone.has(p);
-      try {
-        const r = await (p === "A" ? runTextA : runTextB)(
-          T2_SYSTEM,
-          t2Prompt(map, g.goal),
-          t2Schema(map),
-        );
-        const out = parseJson<{ steps: { controlId: string; action: string }[] }>(r.text);
-        row.model[p] = {
-          score: scoreSteps(map, g.expected, out.steps ?? []),
-          latencyMs: r.latencyMs,
-          first: isFirst,
-          steps: (out.steps ?? []).map((s) => `${s.action} ${s.controlId}`).join(" → "),
-        };
-        firstDone.add(p);
-      } catch (e) {
-        row.model[p] = { score: null, latencyMs: null, first: isFirst, steps: "", error: msg(e) };
+      for (const withManual of [false, true]) {
+        if (withManual && !dig) continue;
+        const key: T2Key = withManual ? `${p}+manual` : p;
+        status("t2", `T2 · ${key} · ${g.file}…`);
+        const isFirst = !firstDone.has(p);
+        try {
+          const r = await (p === "A" ? runTextA : runTextB)(
+            T2_SYSTEM,
+            t2Prompt(map, g.goal, withManual ? dig?.d.text : undefined),
+            t2Schema(map),
+          );
+          const out = parseJson<{ steps: { controlId: string; action: string }[] }>(r.text);
+          row.model[key] = {
+            score: scoreSteps(map, g.expected, out.steps ?? []),
+            latencyMs: r.latencyMs,
+            first: isFirst,
+            steps: (out.steps ?? []).map((s) => `${s.action} ${s.controlId}`).join(" → "),
+          };
+          firstDone.add(p);
+        } catch (e) {
+          row.model[key] = {
+            score: null,
+            latencyMs: null,
+            first: isFirst,
+            steps: "",
+            error: msg(e),
+          };
+        }
+        renderT2();
       }
-      renderT2();
     }
   }
   status("t2", "T2 done.");
 }
 
-/** Final pipeline answer: a matching recipe if the cheap lookup is confident, otherwise the model. */
-function finalCorrect(row: T2Row, p: "A" | "B"): boolean {
-  if (row.recipeScore && row.similarity >= RECIPE_MATCH_BAR) return row.recipeScore.correct;
-  return row.model[p]?.score?.correct ?? false;
+/** "+manual" falls back to the plain answer when no manual was found for that appliance. */
+function answer(row: T2Row, key: T2Key): T2Row["model"][T2Key] {
+  return (
+    row.model[key] ?? (key.endsWith("+manual") ? row.model[key.slice(0, 1) as T2Key] : undefined)
+  );
 }
 
 function t2Summary(): { lines: string[]; bars: [string, boolean][] } {
   const bars: [string, boolean][] = [];
   const lines: string[] = [];
   const n = goals.length;
-  const recipeHits = t2.filter((r) => r.similarity >= RECIPE_MATCH_BAR).length;
   lines.push(
-    `Cheap recipe lookup (no model) was confident for ${recipeHits}/${t2.length} goals; correct for ${t2.filter((r) => r.similarity >= RECIPE_MATCH_BAR && r.recipeScore?.correct).length}.`,
+    "Round 2: no word-overlap shortcut (the model always answers); prompt requires a press for every named setting and spells out keypad digits.",
+    `Manual digest (fetched once per appliance, goal-agnostic) available for ${t2.filter((r) => r.manualFrom).length}/${t2.length} goals${
+      t2.some((r) => r.manualFrom && r.manualFrom !== r.file)
+        ? ` (via the wide shot for: ${t2
+            .filter((r) => r.manualFrom && r.manualFrom !== r.file)
+            .map((r) => r.file)
+            .join(", ")})`
+        : ""
+    }. "+manual" uses the plain answer where none was found.`,
   );
-  const unmappable = t2.filter(
-    (r) => (r.recipeScore?.unmappable.length ?? 0) > 0 || !t1.get(r.file)?.map,
-  );
-  if (unmappable.length)
-    lines.push(
-      `Goals impossible because the T1 map lacks a needed control: ${unmappable.map((r) => r.file).join(", ")}.`,
-    );
-  for (const p of ["A", "B"] as const) {
-    const ran = t2.filter((r) => r.model[p]);
+  for (const key of T2_KEYS) {
+    const ran = t2.filter((r) => answer(r, key));
     if (!ran.length) continue;
-    const right = t2.filter((r) => finalCorrect(r, p)).length;
-    const modelRight = ran.filter((r) => r.model[p]?.score?.correct).length;
-    const invalid = ran.reduce((k, r) => k + (r.model[p]?.score?.invalidIds.length ?? 0), 0);
-    const lat = ran
-      .filter((r) => !r.model[p]?.first && r.model[p]?.latencyMs != null)
-      .map((r) => r.model[p]?.latencyMs as number);
+    const right = t2.filter((r) => answer(r, key)?.score?.correct).length;
+    const invalid = ran.reduce((k, r) => k + (answer(r, key)?.score?.invalidIds.length ?? 0), 0);
+    const lat = t2
+      .map((r) => r.model[key])
+      .filter((m) => m && !m.first && m.latencyMs != null)
+      .map((m) => m?.latencyMs as number);
     const med = median(lat);
-    bars.push([`Path ${p}: goals right (recipe-or-model) ≥ 7/${n}: ${right}/${n}`, right >= 7]);
-    bars.push([`Path ${p}: 0 invented ids: ${invalid}`, invalid === 0]);
+    bars.push([`${key}: goals right ≥ 7/${n}: ${right}/${n}`, right >= 7]);
+    bars.push([`${key}: 0 invented ids: ${invalid}`, invalid === 0]);
     bars.push([
-      `Path ${p}: latency < 5 s (median excl. first): ${ms(med)}`,
+      `${key}: latency < 5 s (median excl. first): ${ms(med)}`,
       med !== null && med < 5000,
     ]);
+    const firstCall = t2.map((r) => r.model[key]).find((m) => m?.first);
     lines.push(
-      `Path ${p}: model alone right ${modelRight}/${ran.length}; first call ${ms(ran.find((r) => r.model[p]?.first)?.model[p]?.latencyMs)}; errors ${ran.filter((r) => r.model[p]?.error).length}.`,
+      `${key}: first call ${ms(firstCall?.latencyMs)}; errors ${ran.filter((r) => r.model[key]?.error).length}.`,
     );
   }
   return { lines, bars };
+}
+
+function t2AnswerText(m: T2Row["model"][T2Key], fallback: boolean): string {
+  if (!m) return "—";
+  if (m.error) return `error: ${m.error}`;
+  const sc = m.score;
+  return `${fallback ? "(no manual → same as plain) " : ""}${sc?.correct ? "✓" : "✗"} ${sc?.matched}/${sc?.expected}${sc?.invalidIds.length ? ` · INVENTED ids ${sc.invalidIds.join(", ")}` : ""}${sc?.unmappable.length ? ` · map lacks ${sc.unmappable.join(", ")}` : ""} · ${ms(m.latencyMs)}${m.first ? " (first)" : ""} · ${m.steps}`;
 }
 
 function renderT2(): void {
@@ -595,27 +644,18 @@ function renderT2(): void {
   for (const r of t2) {
     const tr = el("tr");
     tr.append(el("td", r.file), el("td", r.goal));
+    const dig = digestFor(r.file);
     tr.append(
-      el(
-        "td",
-        r.recipeGoal
-          ? `${r.recipeScore?.correct ? "✓" : "✗"} "${r.recipeGoal}" (sim ${r.similarity.toFixed(2)}${r.similarity >= RECIPE_MATCH_BAR ? ", used" : ", not confident"})`
-          : t1.get(r.file)?.map
-            ? "no recipes"
-            : "no T1 map — run T1 first",
-        r.similarity >= RECIPE_MATCH_BAR ? (r.recipeScore?.correct ? "pass" : "fail") : "",
-      ),
+      dig
+        ? groundedCell(dig.d, 600, dig.from === r.file ? "" : ` (via ${dig.from})`)
+        : el("td", digests.size ? "no manual found" : "not fetched"),
     );
-    for (const p of ["A", "B"] as const) {
-      const m = r.model[p];
+    for (const key of T2_KEYS) {
+      const m = answer(r, key);
       tr.append(
         el(
           "td",
-          !m
-            ? "—"
-            : m.error
-              ? `error: ${m.error}`
-              : `${m.score?.correct ? "✓" : "✗"} ${m.score?.matched}/${m.score?.expected}${m.score?.invalidIds.length ? ` · INVENTED ids ${m.score.invalidIds.join(", ")}` : ""}${m.score?.unmappable.length ? ` · map lacks ${m.score.unmappable.join(", ")}` : ""} · ${ms(m.latencyMs)}${m.first ? " (first)" : ""} · ${m.steps}`,
+          t2AnswerText(m, !r.model[key] && Boolean(m)),
           m?.score?.correct ? "pass" : m ? "fail" : "",
         ),
       );
@@ -868,16 +908,17 @@ export function flippedSections(): Record<string, string | null> {
       ...barLines(bars),
       ...lines.map((l) => `- ${l}`),
       "",
-      "| Photo | Goal | Recipe lookup | Path A | Path B |",
-      "|---|---|---|---|---|",
+      "| Photo | Goal | Manual digest | A | A + manual | B | B + manual |",
+      "|---|---|---|---|---|---|---|",
       ...t2.map((r) => {
-        const m = (p: "A" | "B") => {
-          const x = r.model[p];
-          if (!x) return "—";
-          if (x.error) return "error: " + cell(x.error);
-          return `${x.score?.correct ? "✓" : "✗"} ${x.score?.matched}/${x.score?.expected}${x.score?.invalidIds.length ? " INVENTED " + x.score.invalidIds.join(", ") : ""} · ${ms(x.latencyMs)}${x.first ? " (first)" : ""} · ${cell(x.steps)}`;
-        };
-        return `| ${r.file} | ${r.goal} | ${r.recipeGoal ? `${r.recipeScore?.correct ? "✓" : "✗"} ${cell(r.recipeGoal)} (sim ${r.similarity.toFixed(2)})` : "—"} | ${m("A")} | ${m("B")} |`;
+        const dig = digestFor(r.file);
+        const d = dig
+          ? `${cell(dig.d.text.split("\n")[0] ?? "")}${dig.from === r.file ? "" : ` (via ${dig.from})`}`
+          : "none";
+        const cols = T2_KEYS.map((k) =>
+          cell(t2AnswerText(answer(r, k), !r.model[k] && Boolean(answer(r, k)))),
+        );
+        return `| ${r.file} | ${r.goal} | ${d} | ${cols.join(" | ")} |`;
       }),
       "",
     ].join("\n");
@@ -928,7 +969,7 @@ export async function bootFlipped(): Promise<void> {
     ? `Cloud ready to try: ${CLOUD_MODEL} via Firebase AI Logic (photos are sent to Google). Click "Check cloud setup" first.`
     : "Cloud NOT configured: apps/web/.env.local has no VITE_APPCHECK_DEBUG_TOKEN. Add it (and register it in Firebase console → App Check), then restart the dev server.";
   for (const id of ["t1-cloud", "t3-cloud"]) byId(id).textContent = cloudNote;
-  for (const id of ["t1-run", "t1-run-missing", "t1-ground", "t3-run", "smoke"])
+  for (const id of ["t1-run", "t1-run-missing", "t1-ground", "t2-digest", "t3-run", "smoke"])
     (byId(id) as HTMLButtonElement).disabled = !cloudAvailable();
   (byId("t2-run") as HTMLButtonElement).disabled = !promptApi();
 
@@ -945,12 +986,17 @@ export async function bootFlipped(): Promise<void> {
       t1.set(file, { file, ...lat(`t1-${file}`), map, ...(grounding ? { grounding } : {}) });
     }
   }
+  for (const file of [...panelFiles, ...extraFiles]) {
+    const d = await loadJson<Grounded>(`manual-${file}`);
+    if (d) digests.set(file, d);
+  }
   for (const file of sinkFiles) {
     const t = await loadJson<Transcription>(`t3-${file}`);
     if (t) t3.set(file, { file, ...lat(`t3-${file}`), t });
   }
   renderT1();
   renderT3();
+  if (digests.size) status("t2", `Loaded ${digests.size} saved manual digests from out/.`);
   if (t1.size)
     status("t1", `Loaded ${t1.size} saved maps from out/ (latencies from out/latency.json).`);
   if (t3.size)
@@ -968,6 +1014,7 @@ export async function bootFlipped(): Promise<void> {
   byId("t1-run").addEventListener("click", () => void runT1());
   byId("t1-run-missing").addEventListener("click", () => void runT1(true));
   byId("t1-ground").addEventListener("click", () => void runGrounding());
+  byId("t2-digest").addEventListener("click", () => void runDigests());
   byId("t2-run").addEventListener("click", () => {
     const paths = (["A", "B"] as const).filter(
       (p) => (byId(`t2-path${p}`) as HTMLInputElement).checked,

@@ -62,6 +62,10 @@
         vertical-align: top;
         text-align: left;
       }
+      #t2-rows td {
+        max-width: 36ch;
+        overflow-wrap: anywhere;
+      }
       td:nth-child(9) {
         max-width: 42ch;
         overflow-wrap: anywhere;
@@ -226,7 +230,10 @@
         <label
           ><input type="checkbox" id="t2-pathB" checked /> Path B — Firebase ONLY_ON_DEVICE</label
         >
-        <button id="t2-run">Run T2 (9 goals)</button>
+        <button id="t2-digest">
+          1. Fetch manual digests (cloud + Google Search, once per appliance)
+        </button>
+        <button id="t2-run">2. Run T2 (9 goals, with and without the manual)</button>
         <span id="t2-status" class="muted"></span>
       </p>
       <ul id="t2-summary" class="bars"></ul>
@@ -235,9 +242,11 @@
           <tr>
             <th>Photo</th>
             <th>Goal</th>
-            <th>Cheap recipe lookup</th>
+            <th>Manual digest (once per appliance)</th>
             <th>Path A</th>
+            <th>Path A + manual</th>
             <th>Path B</th>
+            <th>Path B + manual</th>
           </tr>
         </thead>
         <tbody id="t2-rows"></tbody>

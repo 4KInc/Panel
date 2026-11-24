@@ -1,6 +1,6 @@
 ## T3 — Sink label transcription (cloud vision) + deterministic mix check
 
-Run 2026-11-24T08:17:39.061Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+Run 2026-11-24T15:34:57.894Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
 
 - **PASS** — 0 invented ingredients or warnings: 0 marked invented, 0 not yet confirmed
 - **PASS** — Warning recall ≥ 80%: 2/2 (100%)

@@ -7,7 +7,9 @@ import {
   scoreSteps,
   scoreT1,
   scoreT3,
+  t2Prompt,
   t2Schema,
+  manualDigestPrompt,
   type PanelMap,
   type Product,
 } from "./flipped";
@@ -205,5 +207,38 @@ describe("arrow icons", () => {
     expect(tokens("Level")).toEqual(["level"]);
     expect(tokens("- ")).toEqual(["minus"]);
     expect(tokens("*")).toEqual(["options"]);
+  });
+
+  it("round-2 T2 prompt: settings rule, digit rule, optional manual digest", () => {
+    const plain = t2Prompt(MICRO, "defrost for 1:30");
+    expect(plain).toContain("EVERY setting the goal names");
+    expect(plain).toContain("1:30 is 1, 3, 0");
+    expect(plain).toContain("hints only");
+    expect(plain).not.toContain("official owner's manual");
+    const withManual = t2Prompt(MICRO, "defrost for 1:30", "Press Defrost, then enter the time.");
+    expect(withManual).toContain("Press Defrost, then enter the time.");
+    expect(t2Prompt(MICRO, "x", "y".repeat(9000)).length).toBeLessThan(4000);
+    const digest = manualDigestPrompt(MICRO);
+    expect(digest).toContain("NO MANUAL FOUND");
+    expect(digest).not.toContain("Goal");
+  });
+
+  it("extra keypad digits are wrong (1-3-0-0 is 13:00)", () => {
+    const map = {
+      ...MICRO,
+      controls: ["1", "3", "0"].map((d) => ({
+        id: `digit_${d}`,
+        label: d,
+        kind: "button",
+        function: "digit",
+        box: { x: 0, y: 0, w: 0.1, h: 0.1 },
+      })),
+    } as typeof MICRO;
+    const press = (...ids: string[]) => ids.map((controlId) => ({ controlId, action: "press" }));
+    const exp = ["1", "3", "0"];
+    expect(scoreSteps(map, exp, press("digit_1", "digit_3", "digit_0")).correct).toBe(true);
+    const extra = scoreSteps(map, exp, press("digit_1", "digit_3", "digit_0", "digit_0"));
+    expect(extra.correct).toBe(false);
+    expect(extra.digitsOk).toBe(false);
   });
 });

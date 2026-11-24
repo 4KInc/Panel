@@ -202,8 +202,7 @@ export function goalSimilarity(a: string, b: string): number {
   return union ? inter / union : 0;
 }
 
-/** Cheap, deterministic recipe lookup used by T2 before asking the model. */
-export const RECIPE_MATCH_BAR = 0.34;
+/** Closest recipe by word overlap. T1 diagnostic only: T2 no longer trusts it (round 1: 1/8 right). */
 export function bestRecipe(
   map: PanelMap,
   goal: string,
@@ -218,6 +217,8 @@ export function bestRecipe(
 
 export interface StepsScore {
   readonly correct: boolean;
+  /** False when keypad digits differ from the expected ones (extra or missing digits). */
+  readonly digitsOk: boolean;
   readonly matched: number;
   readonly expected: number;
   readonly invalidIds: readonly string[];
@@ -244,8 +245,16 @@ export function scoreSteps(
       /heat/i.test(`${s.action} ${map.controls.find((c) => c.id === s.controlId)?.label ?? ""}`);
     if (t.ids.has(s.controlId) && okAction) j++;
   }
+  // Keypad digits must match exactly: 1-3-0-0 is 13:00, not 1:30, even though 1, 3, 0 appear in order.
+  const wantDigits = expected.filter((e) => /^\d$/.test(e.trim())).join("");
+  const gotDigits = steps
+    .map((s) => map.controls.find((c) => c.id === s.controlId)?.label.trim() ?? "")
+    .filter((l) => /^\d$/.test(l))
+    .join("");
+  const digitsOk = !wantDigits || wantDigits === gotDigits;
   return {
-    correct: unmappable.length === 0 && j === targets.length && invalidIds.length === 0,
+    correct: unmappable.length === 0 && j === targets.length && invalidIds.length === 0 && digitsOk,
+    digitsOk,
     matched: j,
     expected: targets.length,
     invalidIds,
@@ -282,8 +291,16 @@ export function t2Schema(map: PanelMap): object {
 export const T2_SYSTEM =
   "You give step-by-step instructions for using an appliance, using ONLY the controls in the map you are given. Answer only with JSON.";
 
-/** The map as compact text: no boxes (the device doesn't need positions to reason). */
-export function t2Prompt(map: PanelMap, goal: string): string {
+/** Cap on manual text sent to the on-device model (keeps the prompt well inside its context). */
+export const MANUAL_DIGEST_MAX_CHARS = 2500;
+
+/**
+ * The map as compact text: no boxes (the device doesn't need positions to reason). Round 2:
+ * recipes are hints, not answers; every named setting needs its own press; keypad times are
+ * spelled out digit by digit; and an optional manual digest (fetched once per appliance at scan
+ * time, not per goal) is included when grounding found one.
+ */
+export function t2Prompt(map: PanelMap, goal: string, manualDigest?: string): string {
   const controls = map.controls
     .map((c) => `${c.id} | ${c.label} | ${c.kind} | ${c.function}`)
     .join("\n");
@@ -294,12 +311,36 @@ export function t2Prompt(map: PanelMap, goal: string): string {
     `Appliance: ${map.appliance}`,
     "Controls (id | label | kind | function):",
     controls,
-    "Known recipes:",
+    ...(manualDigest
+      ? [
+          "From the official owner's manual (use it to know which buttons change which setting):",
+          manualDigest.slice(0, MANUAL_DIGEST_MAX_CHARS),
+        ]
+      : []),
+    "Example tasks for this panel (hints only; they may not match the goal exactly):",
     recipes,
     "",
     `Goal: "${goal}"`,
-    "If a known recipe matches the goal, return its steps (adjusting numbers to the goal). Otherwise compose the steps from the controls.",
-    "For numbers on a keypad, use one step per digit.",
+    "Rules:",
+    "- Add a step for EVERY setting the goal names (temperature or heat, soil, spin, power level, time, cycle or mode), pressing or turning the control that changes it, even if it might already be set.",
+    "- On a number keypad, one step per digit, minutes then seconds: 1:30 is 1, 3, 0; 5 minutes is 5, 0, 0; 375 degrees is 3, 7, 5.",
+    "- End with the start control if the appliance needs one to begin.",
+    "- Use only control ids from the list.",
+  ].join("\n");
+}
+
+/**
+ * Grounded (Google Search) prompt, run ONCE per appliance at scan time. Goal-agnostic on purpose:
+ * the device must be able to answer any later goal offline from this digest.
+ */
+export function manualDigestPrompt(map: PanelMap): string {
+  const what = map.visibleModelText ? `${map.appliance} (${map.visibleModelText})` : map.appliance;
+  return [
+    `Find the official owner's manual for this appliance: ${what}.`,
+    `Buttons on its control panel: ${map.controls.map((c) => c.label).join(", ")}.`,
+    'Begin your answer with "MANUAL FOUND: <manual title>" or "NO MANUAL FOUND".',
+    `If found, write a compact quick reference from the manual only (under ${MANUAL_DIGEST_MAX_CHARS} characters, plain text): which button selects the cycle or mode, which button changes each setting (temperature or heat, soil, spin, power level, time), how times or numbers are entered, and how to start, pause and cancel.`,
+    "Only use the official manual or the manufacturer's site.",
   ].join("\n");
 }
 

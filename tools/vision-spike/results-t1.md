@@ -1,6 +1,6 @@
 ## T1 — Panel map (cloud vision)
 
-Run 2026-11-24T08:17:39.061Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+Run 2026-11-24T15:34:57.894Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
 
 - **PASS** — Right controls (recall ≥ 80% and every goal control present) on ≥ 7/9: 9/9
 - **PASS** — No invented controls on ≥ 7/9: 9/9
