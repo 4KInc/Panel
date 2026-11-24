@@ -44,11 +44,41 @@ What changed:
 
 **Panel is still blocked by T1 latency:** 31.6 s median against a 20 s bar.
 
+## Panel round 3 (2026-11-24): T1 speed
+
+The baseline maps (round 1) stayed untouched. Every variant read the same 9 photos with gemini-3.8-flash. Full numbers are in the "Panel round 3" section above.
+
+| T1 variant | Median (max) | Right controls | No invented | Boxes in the same place as the rated baseline (median) | T2 on these maps, A / B (Claude-checked) |
+|---|---|---|---|---|---|
+| Baseline: default thinking, ~15 recipes | 31.6 s (40 s) | 9/9 | 9/9 | rated 8 good, 1 ok | **9/9 / 8/9** |
+| LOW thinking, ~15 recipes | 12.9 s (22.7 s) | 8/9 | 9/9 | 87%, but widths are broken on 4 photos | not run |
+| LOW, no recipes | 8.8 s (37.4 s) | 9/9 | 9/9 | 39%: coordinate scales mixed | not run |
+| LOW, no recipes, 1024 px | 9.2 s (16.5 s) | 9/9 | 8/9 | 35% | not run |
+| LOW, no recipes, native `box_2d` | 10.4 s (20.8 s) | 9/9 | 8/9 | 79%, tight boxes by eye | 4/9 / 6/9 |
+| Default thinking, no recipes | 19.7 s (25.5 s) | 8/9 | 9/9 | 86% | not run |
+| LOW, `box_2d`, ~15 recipes | 12.3 s (16.0 s) | 8/9 | 7/9 | 94% | 6/9 / 5/9 |
+| LOW, `box_2d`, ~5 recipes | 10.3 s (17.5 s) | 9/9 | 9/9 | 90% | 6/9 / 5/9 |
+
+MINIMAL thinking was rejected by the model: "Thinking level MINIMAL is not supported for this model". It's not in the table.
+
+**Findings:**
+- **Thinking level is the speed lever.** LOW cuts T1 from 31.6 s to about 10–13 s and keeps the control lists right.
+- **With LOW, the `{x, y, w, h}` fraction boxes break.** Values come back on a 0–1000 scale, sometimes mixed inside one box, and widths are often wrong. Asking for Gemini's native `box_2d` ([ymin, xmin, ymax, xmax] on 0–1000) fixes it. Claude checked the drawn boxes: they're tight, with one miss (the dryer's Lock) and two stray boxes on the oven's knob labels.
+- **T2 depends on the recipes, and LOW writes worse ones.** The on-device model copies the example tasks. With no recipes it skipped Power and pressed Cook Time instead of +. With LOW recipes it copied mistakes like "Defrost items by weight → press 5", and "Run Heavy cycle" with no Sanitize step. On the baseline maps it got 9/9, partly because those recipes happened to be good.
+- **So no single setting passes every Panel bar yet.**
+  - Fast maps (about 10 s) pass T1 but drop T2 to 5–6/9.
+  - Baseline maps pass T2 but take 31.6 s.
+  - Default thinking with no recipes (19.7 s) only just makes the 20 s bar, and it would break T2.
+
+**Next idea, not yet tested.** Split T1 into two calls:
+1. A fast map: LOW, `box_2d`, no recipes, about 10 s. The person can start as soon as it arrives.
+2. A text-only follow-up call, given that map's control list, that writes careful recipes using its ids. It runs in the background or while the first question is being typed.
+
 ## Recommendation
 
 **Build Under the Sink (flipped).** It is the only idea that cleared all its bars: 0 invented items, 100% warning recall, signal word 4/4 and active ingredients 4/4, after the on-device-only version invented ingredients. Safety comes from deterministic rules, not model judgement, and the cloud read happens once per product. Caveats: only 4 photos of 3 products, the bleach rule is untested on a real photo, and each cloud read takes about 40 s.
 
-**Panel (flipped) now fails one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
+**Panel (flipped): after round 3, no single setting passes every bar** (see Panel round 3). Earlier status: **it failed one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
 - smaller photos;
 - fewer recipes in the T1 schema;
 - a faster cloud model.

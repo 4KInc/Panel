@@ -4,7 +4,12 @@
  * gemini-3.8-flash, stable, no shutdown date. Structured output uses the SDK's
  * `responseJsonSchema` (plain JSON Schema; requires responseMimeType application/json).
  */
-import { getGenerativeModel, InferenceMode, type GroundingMetadata } from "firebase/ai";
+import {
+  getGenerativeModel,
+  InferenceMode,
+  type GroundingMetadata,
+  type ThinkingLevel,
+} from "firebase/ai";
 import { cloudAvailable, firebaseAi, type PreparedImage } from "./paths";
 
 export const CLOUD_MODEL = "gemini-3.8-flash";
@@ -13,6 +18,9 @@ export interface CloudResult {
   readonly text: string;
   readonly latencyMs: number;
   readonly ranOn: string;
+  /** Output tokens: answer and thinking (thinking is usually what makes a call slow). */
+  readonly outputTokens?: number | undefined;
+  readonly thoughtTokens?: number | undefined;
   readonly grounding?: GroundingMetadata | undefined;
 }
 
@@ -24,10 +32,12 @@ function requireCloud(): void {
   }
 }
 
+/** Round 3 (T1 speed): ThinkingLevel values are "MINIMAL" | "LOW" | "MEDIUM" | "HIGH"; omit for the model default. */
 export async function cloudJson(
   image: PreparedImage,
   prompt: string,
   schema: object,
+  thinkingLevel?: string,
 ): Promise<CloudResult> {
   requireCloud();
   const model = getGenerativeModel(firebaseAi(), {
@@ -38,6 +48,9 @@ export async function cloudJson(
         responseMimeType: "application/json",
         responseJsonSchema: schema as Record<string, unknown>,
         temperature: 0,
+        ...(thinkingLevel
+          ? { thinkingConfig: { thinkingLevel: thinkingLevel as ThinkingLevel } }
+          : {}),
       },
     },
   });
@@ -50,6 +63,8 @@ export async function cloudJson(
     text: r.response.text(),
     latencyMs: Math.round(performance.now() - t0),
     ranOn: r.response.inferenceSource ?? "unknown",
+    outputTokens: r.response.usageMetadata?.candidatesTokenCount,
+    thoughtTokens: r.response.usageMetadata?.thoughtsTokenCount,
   };
 }
 

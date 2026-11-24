@@ -6,6 +6,14 @@
 import { CLOUD_MODEL, cloudGrounded, cloudJson, cloudSmokeTest, type CloudResult } from "./cloud";
 import {
   bestRecipe,
+  boxAgreement,
+  fromBox2d,
+  t1Box2dWithRecipes,
+  T1_PROMPT_BOX2D,
+  T1_SCHEMA_BOX2D,
+  normalizeBoxes,
+  T1_PROMPT_NO_RECIPES,
+  T1_SCHEMA_NO_RECIPES,
   manualDigestPrompt,
   goalSimilarity,
   idsFor,
@@ -186,6 +194,69 @@ interface T3Row {
 
 const t1 = new Map<string, T1Row>();
 const t2: T2Row[] = [];
+
+// ---------- round 3: T1 speed variants (baseline maps in t1 stay untouched) ----------
+interface SpeedVariant {
+  id: string;
+  label: string;
+  px: number;
+  recipes: boolean;
+  thinking?: string;
+  box2d?: boolean;
+  /** With box2d: how many example tasks to ask for (0 = none). */
+  recipeCount?: number;
+}
+const SPEED_VARIANTS: readonly SpeedVariant[] = [
+  { id: "low", label: "thinking LOW", px: 1536, recipes: true, thinking: "LOW" },
+  { id: "low-norec", label: "thinking LOW, no recipes", px: 1536, recipes: false, thinking: "LOW" },
+  {
+    id: "low-norec-1024",
+    label: "thinking LOW, no recipes, 1024 px",
+    px: 1024,
+    recipes: false,
+    thinking: "LOW",
+  },
+  {
+    id: "low-norec-box2d",
+    label: "thinking LOW, no recipes, native box_2d",
+    px: 1536,
+    recipes: false,
+    thinking: "LOW",
+    box2d: true,
+  },
+  { id: "default-norec", label: "default thinking, no recipes", px: 1536, recipes: false },
+  {
+    id: "low-box2d-rec15",
+    label: "thinking LOW, native box_2d, ~15 recipes",
+    px: 1536,
+    recipes: true,
+    thinking: "LOW",
+    box2d: true,
+    recipeCount: 15,
+  },
+  {
+    id: "low-box2d-rec5",
+    label: "thinking LOW, native box_2d, ~5 recipes",
+    px: 1536,
+    recipes: true,
+    thinking: "LOW",
+    box2d: true,
+    recipeCount: 5,
+  },
+  // MINIMAL was tried: "Thinking level MINIMAL is not supported for this model" (400).
+];
+interface SpeedRow {
+  map: PanelMap | null;
+  latencyMs: number | null;
+  first: boolean;
+  /** Box values the model gave on a 0–1000 scale (fixed by normalizeBoxes). */
+  rescaled?: number;
+  outputTokens?: number | undefined;
+  thoughtTokens?: number | undefined;
+  error?: string;
+}
+/** Key: `${variantId}|${file}`. Saved as out/t1v-<variant>-<file>.json. */
+const speed = new Map<string, SpeedRow>();
 /** Goal-agnostic manual digests, fetched once per appliance (out/manual-<file>.json). */
 const digests = new Map<string, Grounded>();
 const t3 = new Map<string, T3Row>();
@@ -536,13 +607,133 @@ function renderT1Summary(): void {
   );
 }
 
+// ======================= T1 speed (round 3) =======================
+async function runSpeed(): Promise<void> {
+  const chosen = SPEED_VARIANTS.filter((v) => (byId(`speed-${v.id}`) as HTMLInputElement).checked);
+  let firstCall = true;
+  // Photo by photo, every variant back to back, so network conditions are shared fairly.
+  for (const file of panelFiles) {
+    for (const v of chosen) {
+      status("speed", `Round 3 · ${v.label} · ${file}…`);
+      const row: SpeedRow = { map: null, latencyMs: null, first: firstCall };
+      try {
+        const image = await prepareImage(urlOf(panelPhotos, file), rotations[file] ?? 0, v.px);
+        const req =
+          v.box2d && v.recipeCount
+            ? t1Box2dWithRecipes(v.recipeCount)
+            : v.box2d
+              ? { prompt: T1_PROMPT_BOX2D, schema: T1_SCHEMA_BOX2D }
+              : v.recipes
+                ? { prompt: T1_PROMPT, schema: T1_SCHEMA }
+                : { prompt: T1_PROMPT_NO_RECIPES, schema: T1_SCHEMA_NO_RECIPES };
+        const r = await cloudJson(image, req.prompt, req.schema, v.thinking);
+        const raw = v.box2d
+          ? fromBox2d(parseJson<Parameters<typeof fromBox2d>[0]>(r.text))
+          : parseJson<PanelMap>(r.text);
+        const fixed = normalizeBoxes({ ...raw, recipes: raw.recipes ?? [] });
+        row.map = fixed.map;
+        row.rescaled = fixed.rescaled;
+        row.latencyMs = r.latencyMs;
+        row.outputTokens = r.outputTokens;
+        row.thoughtTokens = r.thoughtTokens;
+        await saveJson(`t1v-${v.id}-${file}`, { ...row });
+        firstCall = false;
+      } catch (e) {
+        row.error = msg(e);
+      }
+      speed.set(`${v.id}|${file}`, row);
+      renderSpeed();
+    }
+  }
+  status("speed", "Round 3 done. Pick a variant in T2's map source and run T2 on its maps.");
+}
+
+interface SpeedStats {
+  v: SpeedVariant;
+  n: number;
+  med: number | null;
+  max: number | null;
+  right: number;
+  noInvented: number;
+  boxMed: number | null;
+  thoughtsMed: number | null;
+  outMed: number | null;
+  errors: number;
+  rescaledPhotos: number;
+}
+
+function speedStats(v: SpeedVariant): SpeedStats {
+  const rows = panelFiles
+    .map((f) => ({ f, r: speed.get(`${v.id}|${f}`) }))
+    .filter((x): x is { f: string; r: SpeedRow } => Boolean(x.r));
+  const ok = rows.filter((x) => x.r.map);
+  const lat = ok.filter((x) => !x.r.first).map((x) => x.r.latencyMs as number);
+  const scores = ok.map((x) => {
+    const cl = checklists[x.f];
+    return cl && x.r.map ? scoreT1(x.r.map, cl, goalFor(x.f)?.expected ?? []) : null;
+  });
+  const boxes = ok
+    .map((x) => {
+      const base = t1.get(x.f)?.map;
+      return base && x.r.map ? boxAgreement(x.r.map, base) : null;
+    })
+    .filter((b): b is number => b !== null);
+  const nums = (k: "thoughtTokens" | "outputTokens") =>
+    ok.map((x) => x.r[k]).filter((t): t is number => typeof t === "number");
+  return {
+    v,
+    n: rows.length,
+    med: median(lat),
+    max: lat.length ? Math.max(...lat) : null,
+    right: scores.filter((sc) => sc?.rightControls).length,
+    noInvented: scores.filter((sc) => sc && sc.invented.length === 0).length,
+    boxMed: median(boxes),
+    thoughtsMed: median(nums("thoughtTokens")),
+    outMed: median(nums("outputTokens")),
+    errors: rows.filter((x) => x.r.error).length,
+    rescaledPhotos: ok.filter((x) => (x.r.rescaled ?? 0) > 0).length,
+  };
+}
+
+function speedLine(st: SpeedStats): string {
+  const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
+  return `${st.v.label}: median ${ms(st.med)} (max ${ms(st.max)}) · right controls ${st.right}/${st.n} · no invented ${st.noInvented}/${st.n} · boxes same as rated baseline (median) ${pct(st.boxMed)}, given on a 0–1000 scale on ${st.rescaledPhotos}/${st.n} photos (rescaled) · tokens: thinking ${st.thoughtsMed ?? "—"}, output ${st.outMed ?? "—"} · errors ${st.errors}`;
+}
+
+function renderSpeed(): void {
+  const ul = byId("speed-summary");
+  const stats = SPEED_VARIANTS.map(speedStats).filter((st) => st.n);
+  if (!stats.length) {
+    ul.replaceChildren(el("li", "Not run yet."));
+    return;
+  }
+  ul.replaceChildren(
+    ...stats.map((st) => {
+      const ok = st.med !== null && st.med < 20000 && st.right >= 7 && st.noInvented >= 7;
+      return el("li", `${pf(ok)} — ${speedLine(st)}`, ok ? "pass" : "fail");
+    }),
+    el(
+      "li",
+      "PASS needs: median < 20 s, right controls ≥ 7/9, no invented ≥ 7/9. Boxes: compare with the baseline boxes that were rated good (8 good, 1 ok); spot-check the winner by eye.",
+    ),
+  );
+}
+
+/** T2 can run over the baseline maps or a round-3 variant's maps. */
+function mapFor(file: string): PanelMap | null {
+  const src = (byId("t2-maps") as HTMLSelectElement).value;
+  return src === "baseline"
+    ? (t1.get(file)?.map ?? null)
+    : (speed.get(`${src}|${file}`)?.map ?? null);
+}
+
 // ======================= T2 =======================
 async function runT2(paths: ("A" | "B")[]): Promise<void> {
   t2.length = 0;
   const firstDone = new Set<string>();
   for (const g of goals) {
-    const map = t1.get(g.file)?.map ?? null;
-    const dig = digestFor(g.file);
+    const map = mapFor(g.file);
+    const dig = (byId("t2-with-manual") as HTMLInputElement).checked ? digestFor(g.file) : null;
     const row: T2Row = { file: g.file, goal: g.goal, manualFrom: dig?.from ?? null, model: {} };
     t2.push(row);
     if (!map) {
@@ -873,7 +1064,25 @@ const cell = (s: string) => s.replace(/\|/g, "/").replace(/\n/g, " ");
 export function flippedSections(): Record<string, string | null> {
   const stamp = `Run ${new Date().toISOString()} · ${navigator.userAgent}`;
   const barLines = (bars: [string, boolean][]) => bars.map(([t, ok]) => `- **${pf(ok)}** — ${t}`);
-  const out: Record<string, string | null> = { t1: null, t2: null, t3: null };
+  const out: Record<string, string | null> = { t1: null, t2: null, t3: null, t1speed: null };
+  const speedStatsAll = SPEED_VARIANTS.map(speedStats).filter((st) => st.n);
+  if (speedStatsAll.length) {
+    out["t1speed"] = [
+      "## Panel round 3 — T1 speed variants (cloud vision)",
+      "",
+      stamp,
+      "",
+      `Baseline (round 1 maps): ${CLOUD_MODEL}, default thinking, 1536 px, ~15 recipes.`,
+      "",
+      ...speedStatsAll.map((st) => {
+        const ok = st.med !== null && st.med < 20000 && st.right >= 7 && st.noInvented >= 7;
+        return `- **${pf(ok)}** — ${speedLine(st)}`;
+      }),
+      "",
+      `T2 below ran on maps from: ${(byId("t2-maps") as HTMLSelectElement).selectedOptions[0]?.textContent ?? "baseline"}.`,
+      "",
+    ].join("\n");
+  }
   if (t1.size) {
     const { lines, bars } = t1Summary();
     out["t1"] = [
@@ -969,7 +1178,15 @@ export async function bootFlipped(): Promise<void> {
     ? `Cloud ready to try: ${CLOUD_MODEL} via Firebase AI Logic (photos are sent to Google). Click "Check cloud setup" first.`
     : "Cloud NOT configured: apps/web/.env.local has no VITE_APPCHECK_DEBUG_TOKEN. Add it (and register it in Firebase console → App Check), then restart the dev server.";
   for (const id of ["t1-cloud", "t3-cloud"]) byId(id).textContent = cloudNote;
-  for (const id of ["t1-run", "t1-run-missing", "t1-ground", "t2-digest", "t3-run", "smoke"])
+  for (const id of [
+    "t1-run",
+    "t1-run-missing",
+    "t1-ground",
+    "t2-digest",
+    "speed-run",
+    "t3-run",
+    "smoke",
+  ])
     (byId(id) as HTMLButtonElement).disabled = !cloudAvailable();
   (byId("t2-run") as HTMLButtonElement).disabled = !promptApi();
 
@@ -990,6 +1207,34 @@ export async function bootFlipped(): Promise<void> {
     const d = await loadJson<Grounded>(`manual-${file}`);
     if (d) digests.set(file, d);
   }
+  for (const v of SPEED_VARIANTS)
+    for (const file of panelFiles) {
+      const r = await loadJson<SpeedRow>(`t1v-${v.id}-${file}`);
+      if (r?.map) {
+        // Older saves hold the raw model output; normalize on load (idempotent).
+        const fixed = normalizeBoxes(r.map);
+        r.map = fixed.map;
+        r.rescaled = Math.max(r.rescaled ?? 0, fixed.rescaled);
+      }
+      if (r) speed.set(`${v.id}|${file}`, r);
+    }
+  const sel = byId("t2-maps") as HTMLSelectElement;
+  for (const v of SPEED_VARIANTS) {
+    const o = el("option", `Round 3: ${v.label}`);
+    o.value = v.id;
+    sel.append(o);
+  }
+  const box = byId("speed-variants");
+  for (const v of SPEED_VARIANTS) {
+    const lab = el("label");
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.id = `speed-${v.id}`;
+    cb.checked = true;
+    lab.append(cb, ` ${v.label} `);
+    box.append(lab);
+  }
+  renderSpeed();
   for (const file of sinkFiles) {
     const t = await loadJson<Transcription>(`t3-${file}`);
     if (t) t3.set(file, { file, ...lat(`t3-${file}`), t });
@@ -1015,6 +1260,7 @@ export async function bootFlipped(): Promise<void> {
   byId("t1-run-missing").addEventListener("click", () => void runT1(true));
   byId("t1-ground").addEventListener("click", () => void runGrounding());
   byId("t2-digest").addEventListener("click", () => void runDigests());
+  byId("speed-run").addEventListener("click", () => void runSpeed());
   byId("t2-run").addEventListener("click", () => {
     const paths = (["A", "B"] as const).filter(
       (p) => (byId(`t2-path${p}`) as HTMLInputElement).checked,

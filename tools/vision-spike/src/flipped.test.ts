@@ -10,6 +10,10 @@ import {
   t2Prompt,
   t2Schema,
   manualDigestPrompt,
+  normalizeBoxes,
+  fromBox2d,
+  T1_PROMPT_BOX2D,
+  boxAgreement,
   type PanelMap,
   type Product,
 } from "./flipped";
@@ -240,5 +244,38 @@ describe("arrow icons", () => {
     const extra = scoreSteps(map, exp, press("digit_1", "digit_3", "digit_0", "digit_0"));
     expect(extra.correct).toBe(false);
     expect(extra.digitsOk).toBe(false);
+  });
+
+  it("rescales 0–1000 box values and compares boxes by label in any word order", () => {
+    const c0 = MICRO.controls[0];
+    if (!c0) throw new Error("fixture");
+    const c = { ...c0, box: { x: 0.2, y: 0.4, w: 0.1, h: 0.05 } };
+    const odd = {
+      ...MICRO,
+      controls: [
+        {
+          ...c,
+          label: c.label.split(" ").reverse().join(" "),
+          box: { ...c.box, y: c.box.y * 1000 },
+        },
+      ],
+    };
+    const { map, rescaled } = normalizeBoxes(odd);
+    expect(rescaled).toBe(1);
+    expect(map.controls[0]?.box.y).toBeCloseTo(c.box.y);
+    expect(boxAgreement(map, { ...MICRO, controls: [c] })).toBe(1);
+  });
+
+  it("converts Gemini box_2d [ymin, xmin, ymax, xmax] on 0–1000 to 0–1 boxes", () => {
+    const m = fromBox2d({
+      appliance: "a",
+      visibleModelText: "",
+      controls: [
+        { id: "x", label: "X", kind: "button", function: "f", box_2d: [100, 200, 150, 300] },
+      ],
+    });
+    expect(m.controls[0]?.box).toEqual({ x: 0.2, y: 0.1, w: 0.1, h: 0.05 });
+    expect(T1_PROMPT_BOX2D).toContain("box_2d");
+    expect(T1_PROMPT_BOX2D).not.toContain("recipes:");
   });
 });

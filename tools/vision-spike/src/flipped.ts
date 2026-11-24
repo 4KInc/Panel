@@ -83,6 +83,131 @@ export const T1_PROMPT = [
   "recipes: about 15 common tasks people do with this appliance. Each step's controlId MUST be one of the ids above; action is press, hold, turn to, slide to, or enter; note is optional and short.",
 ].join("\n");
 
+/** Round 3: the map without example tasks (T2 no longer needs them to be right). */
+export const T1_SCHEMA_NO_RECIPES = {
+  type: "object",
+  properties: {
+    appliance: T1_SCHEMA.properties.appliance,
+    visibleModelText: T1_SCHEMA.properties.visibleModelText,
+    controls: T1_SCHEMA.properties.controls,
+  },
+  required: ["appliance", "visibleModelText", "controls"],
+};
+export const T1_PROMPT_NO_RECIPES = T1_PROMPT.split("\n")
+  .filter((l) => !l.startsWith("recipes:"))
+  .join("\n");
+
+/** Round 3: Gemini's native box format, [ymin, xmin, ymax, xmax] on 0–1000. */
+const BOX2D_ITEM = {
+  ...T1_SCHEMA_NO_RECIPES.properties.controls.items,
+  properties: {
+    ...Object.fromEntries(
+      Object.entries(T1_SCHEMA_NO_RECIPES.properties.controls.items.properties).filter(
+        ([k]) => k !== "box",
+      ),
+    ),
+    box_2d: { type: "array", items: { type: "integer" }, minItems: 4, maxItems: 4 },
+  },
+  required: ["id", "label", "kind", "function", "box_2d"],
+};
+export const T1_SCHEMA_BOX2D = {
+  ...T1_SCHEMA_NO_RECIPES,
+  properties: {
+    ...T1_SCHEMA_NO_RECIPES.properties,
+    controls: { type: "array", items: BOX2D_ITEM },
+  },
+};
+export const T1_PROMPT_BOX2D = T1_PROMPT_NO_RECIPES.split("\n")
+  .map((l) =>
+    l.startsWith("- box:")
+      ? "- box_2d: its bounding box as [ymin, xmin, ymax, xmax], normalized to 0–1000."
+      : l,
+  )
+  .join("\n");
+
+/** box_2d with example tasks (recipes) back in; `count` sets how many the prompt asks for. */
+export function t1Box2dWithRecipes(count: number): { prompt: string; schema: object } {
+  return {
+    prompt: T1_PROMPT.split("\n")
+      .map((l) =>
+        l.startsWith("- box:")
+          ? "- box_2d: its bounding box as [ymin, xmin, ymax, xmax], normalized to 0–1000."
+          : l.replace("about 15 common tasks", `about ${count} common tasks`),
+      )
+      .join("\n"),
+    schema: {
+      ...T1_SCHEMA_BOX2D,
+      properties: { ...T1_SCHEMA_BOX2D.properties, recipes: T1_SCHEMA.properties.recipes },
+      required: [...T1_SCHEMA_BOX2D.required, "recipes"],
+    },
+  };
+}
+
+/** Convert box_2d controls into the map's 0–1 {x, y, w, h} boxes. */
+export function fromBox2d(raw: {
+  appliance: string;
+  visibleModelText: string;
+  controls: (Omit<MapControl, "box"> & { box_2d: number[] })[];
+  recipes?: MapRecipe[];
+}): PanelMap {
+  return {
+    appliance: raw.appliance,
+    visibleModelText: raw.visibleModelText,
+    recipes: raw.recipes ?? [],
+    controls: raw.controls.map(({ box_2d, ...c }) => {
+      const [y0 = 0, x0 = 0, y1 = 0, x1 = 0] = box_2d;
+      return {
+        ...c,
+        box: { x: x0 / 1000, y: y0 / 1000, w: (x1 - x0) / 1000, h: (y1 - y0) / 1000 },
+      };
+    }),
+  };
+}
+
+/** Overlap of two boxes (intersection over union), 0–1. */
+export function iou(a: MapControl["box"], b: MapControl["box"]): number {
+  const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+  const iy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const inter = ix * iy;
+  const union = a.w * a.h + b.w * b.h - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+/**
+ * Low thinking sometimes returns box coordinates on Gemini's native 0–1000 scale instead of the
+ * 0–1 fractions asked for, even mixing scales inside one box. Any value above 1 is read as /1000.
+ * Returns the fixed map and how many values were rescaled.
+ */
+export function normalizeBoxes(map: PanelMap): { map: PanelMap; rescaled: number } {
+  let rescaled = 0;
+  const fix = (v: number) => {
+    if (v <= 1) return v;
+    rescaled++;
+    return v / 1000;
+  };
+  const controls = map.controls.map((c) => ({
+    ...c,
+    box: { x: fix(c.box.x), y: fix(c.box.y), w: fix(c.box.w), h: fix(c.box.h) },
+  }));
+  return { map: { ...map, controls }, rescaled };
+}
+
+/**
+ * Share of the baseline's controls (whose boxes were rated good) that the variant places in the
+ * same spot: same label, boxes overlapping at IoU ≥ 0.5. A proxy for "boxes still good".
+ */
+export function boxAgreement(variant: PanelMap, baseline: PanelMap): number {
+  if (!baseline.controls.length) return 0;
+  let same = 0;
+  for (const b of baseline.controls) {
+    // Same words in any order ("1-12 hrs Delay Start" = "Delay Start 1-12 hrs").
+    const norm = (l: string) => l.toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
+    const v = variant.controls.find((c) => norm(c.label) === norm(b.label));
+    if (v && iou(v.box, b.box) >= 0.5) same++;
+  }
+  return same / baseline.controls.length;
+}
+
 export interface MapControl {
   id: string;
   label: string;

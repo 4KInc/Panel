@@ -205,6 +205,13 @@
         needs. Rate each photo's boxes.
       </p>
       <ul id="t1-summary" class="bars"></ul>
+      <fieldset>
+        <legend>Round 3 — T1 speed variants (baseline maps above stay untouched)</legend>
+        <div id="speed-variants"></div>
+        <button id="speed-run">Run round 3 (9 photos × chosen variants)</button>
+        <span id="speed-status" class="muted"></span>
+        <ul id="speed-summary" class="bars"></ul>
+      </fieldset>
       <table>
         <thead>
           <tr>
@@ -230,6 +237,13 @@
         <label
           ><input type="checkbox" id="t2-pathB" checked /> Path B — Firebase ONLY_ON_DEVICE</label
         >
+        <label
+          >Maps from
+          <select id="t2-maps">
+            <option value="baseline">T1 baseline (round 1)</option>
+          </select></label
+        >
+        <label><input type="checkbox" id="t2-with-manual" /> also run "+manual"</label>
         <button id="t2-digest">
           1. Fetch manual digests (cloud + Google Search, once per appliance)
         </button>
