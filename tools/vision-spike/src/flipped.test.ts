@@ -12,6 +12,8 @@ import {
   manualDigestPrompt,
   normalizeBoxes,
   fromBox2d,
+  recipesPrompt,
+  recipesSchema,
   T1_PROMPT_BOX2D,
   boxAgreement,
   type PanelMap,
@@ -277,5 +279,12 @@ describe("arrow icons", () => {
     expect(m.controls[0]?.box).toEqual({ x: 0.2, y: 0.1, w: 0.1, h: 0.05 });
     expect(T1_PROMPT_BOX2D).toContain("box_2d");
     expect(T1_PROMPT_BOX2D).not.toContain("recipes:");
+  });
+
+  it("round-4 recipes call: control ids only, never the scored goals", () => {
+    const p = recipesPrompt(MICRO);
+    expect(p).toContain("defrost |");
+    expect(p).not.toMatch(/1 pound|chicken/);
+    expect(JSON.stringify(recipesSchema(MICRO))).toContain('"enum":["defrost","cook_time"');
   });
 });

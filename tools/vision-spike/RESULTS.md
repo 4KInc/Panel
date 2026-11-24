@@ -82,7 +82,7 @@ Run 2026-11-24T06:43:04.146Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) 
 
 ## T1 — Panel map (cloud vision)
 
-Run 2026-11-24T16:15:45.079Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+Run 2026-11-24T17:05:28.830Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
 
 - **PASS** — Right controls (recall ≥ 80% and every goal control present) on ≥ 7/9: 9/9
 - **PASS** — No invented controls on ≥ 7/9: 9/9
@@ -115,7 +115,7 @@ T1 maps are saved in `tools/vision-spike/out/t1-*.json` (git-ignored).
 
 ## Panel round 3 — T1 speed variants (cloud vision)
 
-Run 2026-11-24T16:15:45.079Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+Run 2026-11-24T17:05:28.830Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
 
 Baseline (round 1 maps): gemini-3.8-flash, default thinking, 1536 px, ~15 recipes.
 
@@ -126,12 +126,13 @@ Baseline (round 1 maps): gemini-3.8-flash, default thinking, 1536 px, ~15 recipe
 - **PASS** — default thinking, no recipes: median 19.7 s (max 25.5 s) · right controls 8/9 · no invented 9/9 · boxes same as rated baseline (median) 86%, given on a 0–1000 scale on 2/9 photos (rescaled) · tokens: thinking 976, output 1460 · errors 0
 - **PASS** — thinking LOW, native box_2d, ~15 recipes: median 12.3 s (max 16.0 s) · right controls 8/9 · no invented 7/9 · boxes same as rated baseline (median) 94%, given on a 0–1000 scale on 0/9 photos (rescaled) · tokens: thinking —, output 1433 · errors 0
 - **PASS** — thinking LOW, native box_2d, ~5 recipes: median 10.3 s (max 17.5 s) · right controls 9/9 · no invented 9/9 · boxes same as rated baseline (median) 90%, given on a 0–1000 scale on 0/9 photos (rescaled) · tokens: thinking —, output 1188 · errors 0
+- **FAIL** — round 4 split: fast map (LOW, box_2d, no recipes) + text-only recipes call (default thinking): median 25.7 s [map with boxes 10.4 s + recipes call 16.2 s, medians] (max 41.5 s) · right controls 9/9 · no invented 8/9 · boxes same as rated baseline (median) 79%, given on a 0–1000 scale on 0/9 photos (rescaled) · tokens: thinking 787, output 1260 · errors 0
 
-T2 below ran on maps from: Round 3: thinking LOW, native box_2d, ~15 recipes.
+T2 below ran on maps from: Round 3: round 4 split: fast map (LOW, box_2d, no recipes) + text-only recipes call (default thinking).
 
 ## T2 — Panel reasoning (on-device, text-only over the T1 map)
 
-Run 2026-11-24T16:15:45.079Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+Run 2026-11-24T17:05:28.830Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
 
 - **FAIL** — A: goals right ≥ 7/9: 6/9
 - **PASS** — A: 0 invented ids: 0
@@ -139,34 +140,34 @@ Run 2026-11-24T16:15:45.079Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) 
 - **FAIL** — A+manual: goals right ≥ 7/9: 6/9
 - **PASS** — A+manual: 0 invented ids: 0
 - **FAIL** — A+manual: latency < 5 s (median excl. first): —
-- **FAIL** — B: goals right ≥ 7/9: 5/9
+- **FAIL** — B: goals right ≥ 7/9: 6/9
 - **PASS** — B: 0 invented ids: 0
-- **PASS** — B: latency < 5 s (median excl. first): 3.0 s
-- **FAIL** — B+manual: goals right ≥ 7/9: 5/9
+- **PASS** — B: latency < 5 s (median excl. first): 2.8 s
+- **FAIL** — B+manual: goals right ≥ 7/9: 6/9
 - **PASS** — B+manual: 0 invented ids: 0
 - **FAIL** — B+manual: latency < 5 s (median excl. first): —
 - Round 2: no word-overlap shortcut (the model always answers); prompt requires a press for every named setting and spells out keypad digits.
 - Manual digest (fetched once per appliance, goal-agnostic) available for 0/9 goals. "+manual" uses the plain answer where none was found.
-- A: first call 2.3 s; errors 0.
+- A: first call 28.8 s; errors 0.
 - A+manual: first call —; errors 0.
-- B: first call 2.2 s; errors 0.
+- B: first call 2.9 s; errors 0.
 - B+manual: first call —; errors 0.
 
 | Photo | Goal | Manual digest | A | A + manual | B | B + manual |
 |---|---|---|---|---|---|---|
-| microwave.jpg | defrost 1 pound of chicken | MANUAL FOUND: GE Appliances JVM6172 Microwave Oven Owner's Manual (Publication No. 49-7000094) | ✗ 1/3 · 2.3 s (first) · Defrost Weight/Time defrost → digit_5 digit_5 → Start Pause start_pause | (no manual → same as plain) ✗ 1/3 · 2.3 s (first) · Defrost Weight/Time defrost → digit_5 digit_5 → Start Pause start_pause | ✗ 1/3 · 2.2 s (first) · Defrost Weight/Time defrost → digit_5 digit_5 → Start Pause start_pause | (no manual → same as plain) ✗ 1/3 · 2.2 s (first) · Defrost Weight/Time defrost → digit_5 digit_5 → Start Pause start_pause |
-| microwave-glare.jpg | cook for 1 minute 30 seconds | MANUAL FOUND: GE Microwave Oven JVM6172 Owner's Manual | ✗ 2/5 · 2.7 s · cook_time cook_time → digit_1 digit_1 → add_30_sec add_30_sec → start_pause start_pause | (no manual → same as plain) ✗ 2/5 · 2.7 s · cook_time cook_time → digit_1 digit_1 → add_30_sec add_30_sec → start_pause start_pause | ✗ 1/5 · 1.9 s · cook for 1 minute 30 seconds cook_time → start start_pause | (no manual → same as plain) ✗ 1/5 · 1.9 s · cook for 1 minute 30 seconds cook_time → start start_pause |
-| oven.jpg | bake at 375 degrees | MANUAL FOUND: GE Appliances Single Oven Gas Ranges Owner's Manual | ✓ 3/3 · 2.8 s · select bake → select plus → select plus → select plus → select plus → select plus → select start | (no manual → same as plain) ✓ 3/3 · 2.8 s · select bake → select plus → select plus → select plus → select plus → select plus → select start | ✗ 2/3 · 5.3 s · select bake mode bake → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus | (no manual → same as plain) ✗ 2/3 · 5.3 s · select bake mode bake → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus → increase temperature plus |
-| thermostat.jpg | turn the heat on and set it to 72 | MANUAL FOUND: Braeburn Premier Series Universal Auto Changeover Thermostat User Manual (Models 5300 / 5400) | ✓ 2/2 · 4.5 s · slider_to_heat system_switch → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up | (no manual → same as plain) ✓ 2/2 · 4.5 s · slider_to_heat system_switch → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up → arrow_up temp_up | ✓ 2/2 · 5.0 s · slide system_switch → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up | (no manual → same as plain) ✓ 2/2 · 5.0 s · slide system_switch → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up → press temp_up |
-| washer.jpg | wash towels in hot water | MANUAL FOUND: GE Appliances Owner's Manual & Installation Instructions (Front Load Washers - GFW400, GFW430, GFW450, GFWH1200, GFWN1100, GFWN1300, GFWN1600, GFWS1700, GFWS1705) | ✓ 4/4 · 2.8 s · Power power → cycle_towels_sheets cycle_towels_sheets → temp temp → spin spin → Start Pause / Add a Garment start_pause | (no manual → same as plain) ✓ 4/4 · 2.8 s · Power power → cycle_towels_sheets cycle_towels_sheets → temp temp → spin spin → Start Pause / Add a Garment start_pause | ✓ 4/4 · 3.3 s · Power power → cycle_towels_sheets cycle_towels_sheets → temp temp → spin spin → Start Pause / Add a Garment start_pause | (no manual → same as plain) ✓ 4/4 · 3.3 s · Power power → cycle_towels_sheets cycle_towels_sheets → temp temp → spin spin → Start Pause / Add a Garment start_pause |
-| washer-angle.jpg | quick wash in cold water | MANUAL FOUND: GE Appliances Owner's Manual & Installation Instructions: Washers (Models GFW400, GFW430, GFW450, GFWS1700, GFWS1705, GFWN1600, GFWN1300, GFWH1200, GFWN1100; Publication 49-90583 / 49-90583-2) | ✓ 4/4 · 2.3 s · Power power → dial_quick_wash dial_quick_wash → temp temp → start start | (no manual → same as plain) ✓ 4/4 · 2.3 s · Power power → dial_quick_wash dial_quick_wash → temp temp → start start | ✓ 4/4 · 3.0 s · Power power → dial_quick_wash dial_quick_wash → temp temp → spin spin → start start | (no manual → same as plain) ✓ 4/4 · 3.0 s · Power power → dial_quick_wash dial_quick_wash → temp temp → spin spin → start start |
-| dryer.jpg | dry delicates on low heat | MANUAL FOUND: GE Dryers Owner's Manual (GFDL110, GFDN110, GFDN120, GFDS140, GFDS150) (via dryer-wide.jpg) | ✓ 4/4 · 3.2 s · Power power → cycle_delicates cycle_delicates → Temp button_temp → Level button_level → Start Pause start_pause | (no manual → same as plain) ✓ 4/4 · 3.2 s · Power power → cycle_delicates cycle_delicates → Temp button_temp → Level button_level → Start Pause start_pause | ✓ 4/4 · 3.0 s · Power power → cycle cycle_delicates → Temp button_temp → Level button_level → Start Pause start_pause | (no manual → same as plain) ✓ 4/4 · 3.0 s · Power power → cycle cycle_delicates → Temp button_temp → Level button_level → Start Pause start_pause |
-| remote.jpg | go back to the home screen | MANUAL FOUND: Roku TV User Guide | ✓ 1/1 · 1.4 s · press back → press home | (no manual → same as plain) ✓ 1/1 · 1.4 s · press back → press home | ✓ 1/1 · 1.2 s · press home | (no manual → same as plain) ✓ 1/1 · 1.2 s · press home |
-| dishwasher-sideways.jpg | run a heavy wash with sanitize | MANUAL FOUND: GE Appliances Dishwashers Owner's Manual (PDT145 / GDT225–226 / GPT145 / GPT225 Series) | ✗ 1/3 · 2.1 s · press cycle_select → press cycle_select → press start | (no manual → same as plain) ✗ 1/3 · 2.1 s · press cycle_select → press cycle_select → press start | ✗ 1/3 · 1.5 s · press cycle_select → press cycle_select → press start | (no manual → same as plain) ✗ 1/3 · 1.5 s · press cycle_select → press cycle_select → press start |
+| microwave.jpg | defrost 1 pound of chicken | MANUAL FOUND: GE Appliances JVM6172 Microwave Oven Owner's Manual (Publication No. 49-7000094) | ✗ 1/3 · 28.8 s (first) · press defrost_weight_time → press express_cook_4 → press digit_0 → press digit_0 → press start_pause | (no manual → same as plain) ✗ 1/3 · 28.8 s (first) · press defrost_weight_time → press express_cook_4 → press digit_0 → press digit_0 → press start_pause | ✗ 1/3 · 2.9 s (first) · press defrost_weight_time → press express_cook_4 → press digit_0 → press digit_0 → press start_pause | (no manual → same as plain) ✗ 1/3 · 2.9 s (first) · press defrost_weight_time → press express_cook_4 → press digit_0 → press digit_0 → press start_pause |
+| microwave-glare.jpg | cook for 1 minute 30 seconds | MANUAL FOUND: GE Microwave Oven JVM6172 Owner's Manual | ✓ 5/5 · 3.3 s · press cook_time → press digit_1 → press digit_3 → press digit_0 → press start_pause | (no manual → same as plain) ✓ 5/5 · 3.3 s · press cook_time → press digit_1 → press digit_3 → press digit_0 → press start_pause | ✓ 5/5 · 3.6 s · cook_time cook_time → digit_1 digit_1 → digit_3 digit_3 → digit_0 digit_0 → start_pause start_pause | (no manual → same as plain) ✓ 5/5 · 3.6 s · cook_time cook_time → digit_1 digit_1 → digit_3 digit_3 → digit_0 digit_0 → start_pause start_pause |
+| oven.jpg | bake at 375 degrees | MANUAL FOUND: GE Appliances Single Oven Gas Ranges Owner's Manual | ✓ 3/3 · 2.9 s · select bake → set cook_time → select plus_lock_controls → set cook_time → set cook_time → start start | (no manual → same as plain) ✓ 3/3 · 2.9 s · select bake → set cook_time → select plus_lock_controls → set cook_time → set cook_time → start start | ✓ 3/3 · 2.8 s · select bake → set cook_time → press plus_lock_controls → set cook_time → set cook_time → start start | (no manual → same as plain) ✓ 3/3 · 2.8 s · select bake → set cook_time → press plus_lock_controls → set cook_time → set cook_time → start start |
+| thermostat.jpg | turn the heat on and set it to 72 | MANUAL FOUND: Braeburn Premier Series Universal Auto Changeover Thermostat User Manual (Models 5300 / 5400) | ✓ 2/2 · 5.0 s · SYSTEM COOL OFF HEAT EMER system_switch → HEAT system_switch → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up | (no manual → same as plain) ✓ 2/2 · 5.0 s · SYSTEM COOL OFF HEAT EMER system_switch → HEAT system_switch → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up | ✓ 2/2 · 5.9 s · SYSTEM COOL OFF HEAT EMER system_switch → SYSTEM COOL OFF HEAT EMER system_switch → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up | (no manual → same as plain) ✓ 2/2 · 5.9 s · SYSTEM COOL OFF HEAT EMER system_switch → SYSTEM COOL OFF HEAT EMER system_switch → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up → increases temperature or setting arrow_up |
+| washer.jpg | wash towels in hot water | MANUAL FOUND: GE Appliances Owner's Manual & Installation Instructions (Front Load Washers - GFW400, GFW430, GFW450, GFWH1200, GFWN1100, GFWN1300, GFWN1600, GFWS1700, GFWS1705) | ✓ 4/4 · 2.5 s · on power → select dial_towels_sheets → select temp → select spin → on start_pause | (no manual → same as plain) ✓ 4/4 · 2.5 s · on power → select dial_towels_sheets → select temp → select spin → on start_pause | ✓ 4/4 · 3.2 s · turn_on power → select dial_towels_sheets → turn_on temp → increase temp → turn_on spin → increase spin → turn_on start_pause | (no manual → same as plain) ✓ 4/4 · 3.2 s · turn_on power → select dial_towels_sheets → turn_on temp → increase temp → turn_on spin → increase spin → turn_on start_pause |
+| washer-angle.jpg | quick wash in cold water | MANUAL FOUND: GE Appliances Owner's Manual & Installation Instructions: Washers (Models GFW400, GFW430, GFW450, GFWS1700, GFWS1705, GFWN1600, GFWN1300, GFWH1200, GFWN1100; Publication 49-90583 / 49-90583-2) | ✗ 0/4 · 2.8 s · select dial_quick_wash → set btn_temp → select btn_spin → start btn_start_pause | (no manual → same as plain) ✗ 0/4 · 2.8 s · select dial_quick_wash → set btn_temp → select btn_spin → start btn_start_pause | ✗ 0/4 · 2.7 s · select quick wash dial_quick_wash → Temp btn_temp → Spin btn_spin → Start Pause / Add a Garment btn_start_pause | (no manual → same as plain) ✗ 0/4 · 2.7 s · select quick wash dial_quick_wash → Temp btn_temp → Spin btn_spin → Start Pause / Add a Garment btn_start_pause |
+| dryer.jpg | dry delicates on low heat | MANUAL FOUND: GE Dryers Owner's Manual (GFDL110, GFDN110, GFDN120, GFDS140, GFDS150) (via dryer-wide.jpg) | ✗ 0/4 · 2.1 s · select dial_delicates → select button_temp → press button_start_pause | (no manual → same as plain) ✗ 0/4 · 2.1 s · select dial_delicates → select button_temp → press button_start_pause | ✗ 0/4 · 2.4 s · select dial_delicates → select button_temp → press button_start_pause | (no manual → same as plain) ✗ 0/4 · 2.4 s · select dial_delicates → select button_temp → press button_start_pause |
+| remote.jpg | go back to the home screen | MANUAL FOUND: Roku TV User Guide | ✓ 1/1 · 1.2 s · press home | (no manual → same as plain) ✓ 1/1 · 1.2 s · press home | ✓ 1/1 · 1.2 s · press home | (no manual → same as plain) ✓ 1/1 · 1.2 s · press home |
+| dishwasher-sideways.jpg | run a heavy wash with sanitize | MANUAL FOUND: GE Appliances Dishwashers Owner's Manual (PDT145 / GDT225–226 / GPT145 / GPT225 Series) | ✓ 3/3 · 2.3 s · press cycle_select_button → press cycle_select_button → press wash_temp_button → press start_button | (no manual → same as plain) ✓ 3/3 · 2.3 s · press cycle_select_button → press cycle_select_button → press wash_temp_button → press start_button | ✓ 3/3 · 2.6 s · press cycle_select_button → press cycle_select_button → press wash_temp_button → press cycle_select_button → press start_button | (no manual → same as plain) ✓ 3/3 · 2.6 s · press cycle_select_button → press cycle_select_button → press wash_temp_button → press cycle_select_button → press start_button |
 
 ## T3 — Sink label transcription (cloud vision) + deterministic mix check
 
-Run 2026-11-24T16:15:45.079Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+Run 2026-11-24T17:05:28.830Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
 
 - **PASS** — 0 invented ingredients or warnings: 0 marked invented, 0 not yet confirmed
 - **PASS** — Warning recall ≥ 80%: 2/2 (100%)
@@ -264,11 +265,38 @@ MINIMAL thinking was rejected by the model: "Thinking level MINIMAL is not suppo
 1. A fast map: LOW, `box_2d`, no recipes, about 10 s. The person can start as soon as it arrives.
 2. A text-only follow-up call, given that map's control list, that writes careful recipes using its ids. It runs in the background or while the first question is being typed.
 
+## Panel round 4 (2026-11-24): split T1 into two calls
+
+Setup:
+- **Call 1:** the round-3 fast map, with LOW thinking, `box_2d` and no recipes. Median 10.4 s; highlights could show at this point.
+- **Call 2:** a new **text-only** cloud call at default thinking. It gets only the control list (never the image and never the scored goals) and writes about 15 recipes with the map's control ids.
+
+**Timing:**
+- Recipes call: median 16.2 s.
+- Total median 25.7 s, max 41.5 s, which fails the < 20 s bar if the person waits for both calls.
+- The two calls can't run in parallel, because call 2 needs call 1's control ids.
+
+**Recipe quality is good.** Every washer and dryer recipe starts with Power. The dryer map even includes "Dry delicate garments on low heat → Power, Delicates, Temp, Start".
+
+**T2 on these maps:** the scorer gave A 6/9 and B 6/9. Claude's strict review gave **A 5/9 and B 5/9**.
+- **Oven:** both paths press Cook Time, which starts a timed cook. The scorer counted it as right; Claude counts it as wrong.
+- **Dryer and quick wash:** both paths skip Power, even though the matching recipe includes it.
+- **Microwave defrost:** the fast map named keys 1–5 `express_cook_N`, and both answers pressed express_cook_4, 0, 0.
+
+**Conclusion.** Good recipes aren't enough. The on-device model's answers flip with small changes in the map, such as control id names (`btn_power` vs `power`) or keys named `express_cook_N` instead of `digit_N`. Round 2's 9/9 on the baseline maps was real but fragile.
+
+**What could make Panel dependable:**
+- Normalize control ids deterministically after T1, so digits are always `digit_N` and Power is always `power`.
+- Add deterministic checks after T2: insert Power first when the map has one and the matching recipe starts with it, and flag presses on controls labelled Hold or Lock.
+- Or run T2 in the cloud, which gives up the offline promise.
+
+Each of these is another round of work.
+
 ## Recommendation
 
 **Build Under the Sink (flipped).** It is the only idea that cleared all its bars: 0 invented items, 100% warning recall, signal word 4/4 and active ingredients 4/4, after the on-device-only version invented ingredients. Safety comes from deterministic rules, not model judgement, and the cloud read happens once per product. Caveats: only 4 photos of 3 products, the bleach rule is untested on a real photo, and each cloud read takes about 40 s.
 
-**Panel (flipped): after round 3, no single setting passes every bar** (see Panel round 3). Earlier status: **it failed one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
+**Panel (flipped): after rounds 3–4, no single setting passes every bar, and T2 is fragile** (see Panel round 3). Earlier status: **it failed one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
 - smaller photos;
 - fewer recipes in the T1 schema;
 - a faster cloud model.

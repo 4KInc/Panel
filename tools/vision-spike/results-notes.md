@@ -74,11 +74,38 @@ MINIMAL thinking was rejected by the model: "Thinking level MINIMAL is not suppo
 1. A fast map: LOW, `box_2d`, no recipes, about 10 s. The person can start as soon as it arrives.
 2. A text-only follow-up call, given that map's control list, that writes careful recipes using its ids. It runs in the background or while the first question is being typed.
 
+## Panel round 4 (2026-11-24): split T1 into two calls
+
+Setup:
+- **Call 1:** the round-3 fast map, with LOW thinking, `box_2d` and no recipes. Median 10.4 s; highlights could show at this point.
+- **Call 2:** a new **text-only** cloud call at default thinking. It gets only the control list (never the image and never the scored goals) and writes about 15 recipes with the map's control ids.
+
+**Timing:**
+- Recipes call: median 16.2 s.
+- Total median 25.7 s, max 41.5 s, which fails the < 20 s bar if the person waits for both calls.
+- The two calls can't run in parallel, because call 2 needs call 1's control ids.
+
+**Recipe quality is good.** Every washer and dryer recipe starts with Power. The dryer map even includes "Dry delicate garments on low heat → Power, Delicates, Temp, Start".
+
+**T2 on these maps:** the scorer gave A 6/9 and B 6/9. Claude's strict review gave **A 5/9 and B 5/9**.
+- **Oven:** both paths press Cook Time, which starts a timed cook. The scorer counted it as right; Claude counts it as wrong.
+- **Dryer and quick wash:** both paths skip Power, even though the matching recipe includes it.
+- **Microwave defrost:** the fast map named keys 1–5 `express_cook_N`, and both answers pressed express_cook_4, 0, 0.
+
+**Conclusion.** Good recipes aren't enough. The on-device model's answers flip with small changes in the map, such as control id names (`btn_power` vs `power`) or keys named `express_cook_N` instead of `digit_N`. Round 2's 9/9 on the baseline maps was real but fragile.
+
+**What could make Panel dependable:**
+- Normalize control ids deterministically after T1, so digits are always `digit_N` and Power is always `power`.
+- Add deterministic checks after T2: insert Power first when the map has one and the matching recipe starts with it, and flag presses on controls labelled Hold or Lock.
+- Or run T2 in the cloud, which gives up the offline promise.
+
+Each of these is another round of work.
+
 ## Recommendation
 
 **Build Under the Sink (flipped).** It is the only idea that cleared all its bars: 0 invented items, 100% warning recall, signal word 4/4 and active ingredients 4/4, after the on-device-only version invented ingredients. Safety comes from deterministic rules, not model judgement, and the cloud read happens once per product. Caveats: only 4 photos of 3 products, the bleach rule is untested on a real photo, and each cloud read takes about 40 s.
 
-**Panel (flipped): after round 3, no single setting passes every bar** (see Panel round 3). Earlier status: **it failed one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
+**Panel (flipped): after rounds 3–4, no single setting passes every bar, and T2 is fragile** (see Panel round 3). Earlier status: **it failed one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
 - smaller photos;
 - fewer recipes in the T1 schema;
 - a faster cloud model.

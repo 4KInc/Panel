@@ -85,6 +85,38 @@ export async function cloudGrounded(prompt: string): Promise<CloudResult> {
   };
 }
 
+/** Round 4: text-only structured call (recipes written from an existing control list). */
+export async function cloudJsonText(
+  prompt: string,
+  schema: object,
+  thinkingLevel?: string,
+): Promise<CloudResult> {
+  requireCloud();
+  const model = getGenerativeModel(firebaseAi(), {
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: {
+      model: CLOUD_MODEL,
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseJsonSchema: schema as Record<string, unknown>,
+        temperature: 0,
+        ...(thinkingLevel
+          ? { thinkingConfig: { thinkingLevel: thinkingLevel as ThinkingLevel } }
+          : {}),
+      },
+    },
+  });
+  const t0 = performance.now();
+  const r = await model.generateContent(prompt);
+  return {
+    text: r.response.text(),
+    latencyMs: Math.round(performance.now() - t0),
+    ranOn: r.response.inferenceSource ?? "unknown",
+    outputTokens: r.response.usageMetadata?.candidatesTokenCount,
+    thoughtTokens: r.response.usageMetadata?.thoughtsTokenCount,
+  };
+}
+
 /** One tiny text-only call to confirm App Check + AI Logic work before a long run. */
 export async function cloudSmokeTest(): Promise<string> {
   requireCloud();

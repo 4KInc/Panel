@@ -3,11 +3,20 @@
  * The one exception is Google's grounding Search Suggestions (renderedContent), which the
  * grounding terms require us to display; it goes into a shadow root as the SDK docs recommend.
  */
-import { CLOUD_MODEL, cloudGrounded, cloudJson, cloudSmokeTest, type CloudResult } from "./cloud";
+import {
+  CLOUD_MODEL,
+  cloudGrounded,
+  cloudJson,
+  cloudJsonText,
+  cloudSmokeTest,
+  type CloudResult,
+} from "./cloud";
 import {
   bestRecipe,
   boxAgreement,
   fromBox2d,
+  recipesPrompt,
+  recipesSchema,
   t1Box2dWithRecipes,
   T1_PROMPT_BOX2D,
   T1_SCHEMA_BOX2D,
@@ -205,6 +214,8 @@ interface SpeedVariant {
   box2d?: boolean;
   /** With box2d: how many example tasks to ask for (0 = none). */
   recipeCount?: number;
+  /** Round 4: built from another variant's maps plus a text-only recipes call (not run by runSpeed). */
+  splitFrom?: string;
 }
 const SPEED_VARIANTS: readonly SpeedVariant[] = [
   { id: "low", label: "thinking LOW", px: 1536, recipes: true, thinking: "LOW" },
@@ -243,6 +254,14 @@ const SPEED_VARIANTS: readonly SpeedVariant[] = [
     box2d: true,
     recipeCount: 5,
   },
+  {
+    id: "split",
+    label:
+      "round 4 split: fast map (LOW, box_2d, no recipes) + text-only recipes call (default thinking)",
+    px: 1536,
+    recipes: true,
+    splitFrom: "low-norec-box2d",
+  },
   // MINIMAL was tried: "Thinking level MINIMAL is not supported for this model" (400).
 ];
 interface SpeedRow {
@@ -251,6 +270,9 @@ interface SpeedRow {
   first: boolean;
   /** Box values the model gave on a 0–1000 scale (fixed by normalizeBoxes). */
   rescaled?: number;
+  /** Round 4: time to the fast map (highlights possible) and the recipes call; latencyMs = sum. */
+  fastMs?: number;
+  recipesMs?: number;
   outputTokens?: number | undefined;
   thoughtTokens?: number | undefined;
   error?: string;
@@ -609,7 +631,9 @@ function renderT1Summary(): void {
 
 // ======================= T1 speed (round 3) =======================
 async function runSpeed(): Promise<void> {
-  const chosen = SPEED_VARIANTS.filter((v) => (byId(`speed-${v.id}`) as HTMLInputElement).checked);
+  const chosen = SPEED_VARIANTS.filter(
+    (v) => !v.splitFrom && (byId(`speed-${v.id}`) as HTMLInputElement).checked,
+  );
   let firstCall = true;
   // Photo by photo, every variant back to back, so network conditions are shared fairly.
   for (const file of panelFiles) {
@@ -648,6 +672,38 @@ async function runSpeed(): Promise<void> {
   status("speed", "Round 3 done. Pick a variant in T2's map source and run T2 on its maps.");
 }
 
+/** Round 4: recipes written by a second, text-only call over each fast map. */
+async function runSplit(): Promise<void> {
+  const v = SPEED_VARIANTS.find((x) => x.splitFrom);
+  if (!v?.splitFrom) return;
+  let firstCall = true;
+  for (const file of panelFiles) {
+    const fast = speed.get(`${v.splitFrom}|${file}`);
+    if (!fast?.map || fast.latencyMs === null) continue;
+    status("speed", `Round 4 · recipes call · ${file}…`);
+    const row: SpeedRow = { map: null, latencyMs: null, first: firstCall };
+    try {
+      const r = await cloudJsonText(recipesPrompt(fast.map), recipesSchema(fast.map));
+      const { recipes } = parseJson<{ recipes: PanelMap["recipes"] }>(r.text);
+      row.map = { ...fast.map, recipes: recipes ?? [] };
+      row.fastMs = fast.latencyMs;
+      row.recipesMs = r.latencyMs;
+      row.latencyMs = fast.latencyMs + r.latencyMs;
+      row.outputTokens = r.outputTokens;
+      row.thoughtTokens = r.thoughtTokens;
+      // The fast map's own first-call flag carries over (its warm-up is in fastMs).
+      row.first = fast.first || firstCall;
+      await saveJson(`t1v-${v.id}-${file}`, { ...row });
+      firstCall = false;
+    } catch (e) {
+      row.error = msg(e);
+    }
+    speed.set(`${v.id}|${file}`, row);
+    renderSpeed();
+  }
+  status("speed", "Round 4 done. Run T2 with maps from the split variant.");
+}
+
 interface SpeedStats {
   v: SpeedVariant;
   n: number;
@@ -660,6 +716,8 @@ interface SpeedStats {
   outMed: number | null;
   errors: number;
   rescaledPhotos: number;
+  fastMed: number | null;
+  recipesMed: number | null;
 }
 
 function speedStats(v: SpeedVariant): SpeedStats {
@@ -692,12 +750,20 @@ function speedStats(v: SpeedVariant): SpeedStats {
     outMed: median(nums("outputTokens")),
     errors: rows.filter((x) => x.r.error).length,
     rescaledPhotos: ok.filter((x) => (x.r.rescaled ?? 0) > 0).length,
+    fastMed: median(
+      ok.filter((x) => !x.r.first && x.r.fastMs != null).map((x) => x.r.fastMs as number),
+    ),
+    recipesMed: median(ok.filter((x) => x.r.recipesMs != null).map((x) => x.r.recipesMs as number)),
   };
 }
 
 function speedLine(st: SpeedStats): string {
   const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
-  return `${st.v.label}: median ${ms(st.med)} (max ${ms(st.max)}) · right controls ${st.right}/${st.n} · no invented ${st.noInvented}/${st.n} · boxes same as rated baseline (median) ${pct(st.boxMed)}, given on a 0–1000 scale on ${st.rescaledPhotos}/${st.n} photos (rescaled) · tokens: thinking ${st.thoughtsMed ?? "—"}, output ${st.outMed ?? "—"} · errors ${st.errors}`;
+  const split =
+    st.recipesMed !== null
+      ? ` [map with boxes ${ms(st.fastMed)} + recipes call ${ms(st.recipesMed)}, medians]`
+      : "";
+  return `${st.v.label}: median ${ms(st.med)}${split} (max ${ms(st.max)}) · right controls ${st.right}/${st.n} · no invented ${st.noInvented}/${st.n} · boxes same as rated baseline (median) ${pct(st.boxMed)}, given on a 0–1000 scale on ${st.rescaledPhotos}/${st.n} photos (rescaled) · tokens: thinking ${st.thoughtsMed ?? "—"}, output ${st.outMed ?? "—"} · errors ${st.errors}`;
 }
 
 function renderSpeed(): void {
@@ -1184,6 +1250,7 @@ export async function bootFlipped(): Promise<void> {
     "t1-ground",
     "t2-digest",
     "speed-run",
+    "split-run",
     "t3-run",
     "smoke",
   ])
@@ -1225,7 +1292,7 @@ export async function bootFlipped(): Promise<void> {
     sel.append(o);
   }
   const box = byId("speed-variants");
-  for (const v of SPEED_VARIANTS) {
+  for (const v of SPEED_VARIANTS.filter((x) => !x.splitFrom)) {
     const lab = el("label");
     const cb = el("input");
     cb.type = "checkbox";
@@ -1261,6 +1328,7 @@ export async function bootFlipped(): Promise<void> {
   byId("t1-ground").addEventListener("click", () => void runGrounding());
   byId("t2-digest").addEventListener("click", () => void runDigests());
   byId("speed-run").addEventListener("click", () => void runSpeed());
+  byId("split-run").addEventListener("click", () => void runSplit());
   byId("t2-run").addEventListener("click", () => {
     const paths = (["A", "B"] as const).filter(
       (p) => (byId(`t2-path${p}`) as HTMLInputElement).checked,

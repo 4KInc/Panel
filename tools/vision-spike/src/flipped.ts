@@ -164,6 +164,57 @@ export function fromBox2d(raw: {
   };
 }
 
+/**
+ * Round 4, call 2: given the fast map's controls (no image), write example tasks. Generic product
+ * guidance only; the scored goals are never shown to this call.
+ */
+export function recipesPrompt(map: PanelMap): string {
+  return [
+    `Appliance: ${map.appliance}${map.visibleModelText ? ` (${map.visibleModelText})` : ""}`,
+    "Controls on its panel (id | label | kind | function):",
+    ...map.controls.map((c) => `${c.id} | ${c.label} | ${c.kind} | ${c.function}`),
+    "",
+    "Write about 15 common tasks people do with this appliance, as exact control sequences, the way its owner's manual would.",
+    "- Each step's controlId MUST be one of the ids above; action is press, hold, turn to, slide to, or enter.",
+    "- Include Power first if the appliance has a power button and needs it.",
+    "- Include a step for every setting the task names (temperature or heat, soil, spin, power level, time, cycle or mode).",
+    "- On a number keypad, one step per digit (1:30 is 1, 3, 0). Use +/- or arrow presses where there is no keypad.",
+    "- End with the start control if one is needed to begin.",
+    "- Only use hold where the panel says Hold, and never for a lock unless the task is locking.",
+  ].join("\n");
+}
+
+export function recipesSchema(map: PanelMap): object {
+  return {
+    type: "object",
+    properties: {
+      recipes: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            goal: { type: "string" },
+            steps: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  controlId: { type: "string", enum: map.controls.map((c) => c.id) },
+                  action: { type: "string" },
+                  note: { type: "string" },
+                },
+                required: ["controlId", "action"],
+              },
+            },
+          },
+          required: ["goal", "steps"],
+        },
+      },
+    },
+    required: ["recipes"],
+  };
+}
+
 /** Overlap of two boxes (intersection over union), 0–1. */
 export function iou(a: MapControl["box"], b: MapControl["box"]): number {
   const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
