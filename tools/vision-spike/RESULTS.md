@@ -77,3 +77,105 @@ Run 2026-11-24T06:43:04.146Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) 
 - toilet-front.jpg / B: `{"productType":"toilet bowl cleaner","top3ProductTypes":["toilet bowl cleaner","floor cleaner","bathroom cleaner"],"signalWord":"WARNING","mixWarnings":["Never mix with bleach. Chlorine bleach can cause dangerous gases."],"activeIngredients":["Sodium Hydroxide","Sodium Lauryl Sulfate","Sodium Ripchloric Sulfate","Sodium Chloride","Polypropylene Glycol","Fragrance"],"confidence":0.95}`
 
 </details>
+
+# Flipped hybrid (cloud vision once, on-device reasoning)
+
+## T1 — Panel map (cloud vision)
+
+Run 2026-11-24T08:17:39.061Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+
+- **PASS** — Right controls (recall ≥ 80% and every goal control present) on ≥ 7/9: 9/9
+- **PASS** — No invented controls on ≥ 7/9: 9/9
+- **PASS** — Boxes rated good/ok on ≥ 7/9: 9/9 (9 rated)
+- **FAIL** — Latency < 20 s (median excl. first call): 31.6 s
+- Model gemini-3.8-flash (ONLY_IN_CLOUD), photos ≤1536 px.
+- First call 23.2 s · max 40.4 s.
+- Your 9 goals covered by a generated recipe as-is: 4/9.
+- Grounding (Google Search): manual found for 4/9 scored photos tried.
+- Brand test: dryer-wide.jpg (model text "GE he SensorDry™ Long Vent Design") → manual found; close-up dryer.jpg (model text "") → no manual.
+- Brand test: microwave-wide.jpg (model text "GE") → manual found; close-up microwave.jpg (model text "") → no manual.
+- Brand test: washer-wide.jpg (model text "GE") → manual found; close-up washer.jpg (model text "VIBRATION CONTROL") → manual found.
+
+| Photo | Latency | Map | Required recall | Invented | Bad recipe refs | Goal covered as-is | Boxes | Grounding |
+|---|---|---|---|---|---|---|---|---|
+| dishwasher-sideways.jpg | 23.2 s (first) | top-control dishwasher · "GE" · 4 controls · 15 recipes | 100% | 0 | 0 | ✓ "Run Heavy cycle with Sanitize" (steps 3/3, check it's the same setting) | good | manual found (5 sources) MANUAL FOUND: GE Appliances Dishwasher Owner's Manual (GD*650–670 Series / PD*715–795 Series)  ### Official Steps to Run a Heavy Wash with Sanitize:  1. **Acces |
+| dryer.jpg | 41.7 s (first) | front-load dryer · "" · 15 controls · 15 recipes | 100% | 0 | 0 | ✗ closest "Dry delicates" (steps 2/4) | good | no manual (0 sources) NO MANUAL FOUND  A specific manufacturer (brand) and model number are required to locate the official owner's manual and provide the exact steps for drying deli |
+| microwave-glare.jpg | 29.4 s | over-the-range microwave · "" · 29 controls · 15 recipes | 100% | 0 | 0 | ✗ closest "Express cook for 1 minute" (steps 0/5) | ok | no manual (0 sources) NO MANUAL FOUND.   No brand, model name, or model number was provided, making it impossible to locate the specific official owner's manual. Please provide the m |
+| microwave.jpg | 40.4 s | over-the-range microwave · "" · 29 controls · 15 recipes | 100% | 0 | 0 | ✓ "Defrost food" (steps 3/3, check it's the same setting) | good | no manual (0 sources) **NO MANUAL FOUND**  A specific brand (e.g., GE, Samsung, Whirlpool, LG) and model number were not provided. Because "over-the-range microwave" is a generic app |
+| oven.jpg | 34.5 s | front-control gas range · "" · 14 controls · 15 recipes | 100% | 0 | 0 | ✓ "Bake at 400 degrees" (steps 3/3, check it's the same setting) | good | no manual (0 sources) NO MANUAL FOUND  "Front-control gas range" is a general category of appliance rather than a specific brand or model number (e.g., Whirlpool, GE, Samsung, Kitche |
+| remote.jpg | 20.6 s | Roku TV remote control · "onn. • Roku TV" · 18 controls · 15 recipes | 100% | 0 | 0 | ✓ "Return to home screen" (steps 1/1, check it's the same setting) | good | manual found (3 sources) MANUAL FOUND: onn Roku TV User Guide  ### Official Steps to Go Back to the Home Screen: * Press the **Home** button (represented by a house icon) on your remote |
+| thermostat.jpg | 22.1 s | programmable thermostat · "Braeburn" · 10 controls · 15 recipes | 100% | 0 | 0 | ✗ closest "Turn on emergency heat" (steps 1/2) | good | manual found (5 sources) **MANUAL FOUND: Braeburn Economy Series Programmable Thermostats User Manual (Models 2030 / 2230)**  ### Official Steps to Turn the Heat On and Set it to 72:  1 |
+| washer-angle.jpg | 31.6 s | front-load washer · "VIBRATION CONTROL" · 17 controls · 15 recipes | 94% missing: Lock | 0 | 0 | ✗ closest "Wash a quick load" (steps 2/4) | good | no manual (4 sources) **NO MANUAL FOUND**  The description provided ("front-load washer (VIBRATION CONTROL)") does not include a brand name or specific model number. Various applianc |
+| washer.jpg | 35.7 s | front-load washer · "VIBRATION CONTROL" · 17 controls · 15 recipes | 100% | 0 | 0 | ✗ closest "Wash white clothes with hot water" (steps 1/4) | good | manual found (10 sources) **MANUAL FOUND: GE Appliances Owner's Manual & Installation Instructions (Front Load Washers: GFW450, GFW430, GFW400, GFWS1705, GFWS1700, GFWN1600, GFWN1300, GF |
+| dryer-wide.jpg | 25.5 s (first) | front-load dryer · "GE he SensorDry™ Long Vent Design" · 14 controls · 15 recipes | 93% missing: Lock | 0 | 0 | ✗ closest "Timed dry at low heat" (steps 1/4) | not rated | manual found (10 sources) **MANUAL FOUND: GE Dryers Owner's Manual** (GE Models with HE SensorDry™ / Long Vent Design, Pub. No. 49-90585 / 49-90490)  ---  ### **Official Steps to Dry Del |
+| microwave-wide.jpg | 37.6 s | over-the-range microwave · "GE" · 29 controls · 15 recipes | 100% | 0 | 0 | ✗ closest "Express cook for 1 minute" (steps 0/3) | not rated | manual found (5 sources) MANUAL FOUND: GE Appliances Microwave Oven Owner's Manual (Models JVM3160, JVM3162, JNM3163)  ### Official Steps to Defrost 1 Pound of Chicken (Using Weight Def |
+| washer-wide.jpg | 30.5 s | front-load washer · "GE" · 17 controls · 15 recipes | 94% missing: Lock | 0 | 0 | ✗ closest "Wash towels and sheets" (steps 2/4) | not rated | manual found (10 sources) MANUAL FOUND: GE Appliances Front Load Washers Owner's Manual & Installation Instructions  According to the official GE Front Load Washer Owner's Manual, follow |
+
+T1 maps are saved in `tools/vision-spike/out/t1-*.json` (git-ignored).
+
+## T2 — Panel reasoning (on-device, text-only over the T1 map)
+
+Run 2026-11-24T08:17:39.061Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+
+- **FAIL** — Path A: goals right (recipe-or-model) ≥ 7/9: 2/9
+- **PASS** — Path A: 0 invented ids: 0
+- **PASS** — Path A: latency < 5 s (median excl. first): 2.3 s
+- **FAIL** — Path B: goals right (recipe-or-model) ≥ 7/9: 2/9
+- **PASS** — Path B: 0 invented ids: 0
+- **PASS** — Path B: latency < 5 s (median excl. first): 2.3 s
+- Cheap recipe lookup (no model) was confident for 8/9 goals; correct for 1.
+- Path A: model alone right 6/9; first call 26.9 s; errors 0.
+- Path B: model alone right 6/9; first call 2.7 s; errors 0.
+
+| Photo | Goal | Recipe lookup | Path A | Path B |
+|---|---|---|---|---|
+| microwave.jpg | defrost 1 pound of chicken | ✓ Defrost food (sim 0.20) | ✓ 3/3 · 26.9 s (first) · press defrost → press defrost → press digit_1 → press start_pause | ✓ 3/3 · 2.7 s (first) · press defrost → press defrost → press digit_1 → press start_pause |
+| microwave-glare.jpg | cook for 1 minute 30 seconds | ✗ Express cook for 1 minute (sim 0.50) | ✗ 2/5 · 2.6 s · press cook_time → press digit_1 → press digit_0 → press digit_0 → press start_pause | ✗ 2/5 · 3.4 s · press cook_time → press digit_1 → press digit_0 → press digit_0 → press start_pause |
+| oven.jpg | bake at 375 degrees | ✗ Bake at 350 degrees (sim 0.50) | ✓ 3/3 · 2.7 s · Set oven to bake mode bake → Increase temperature or time setting plus → Increase temperature or time setting plus → Start cooking or confirm settings start | ✓ 3/3 · 2.1 s · Set oven to bake mode bake → Increase temperature plus → Start cooking or confirm settings start |
+| thermostat.jpg | turn the heat on and set it to 72 | ✗ Turn on emergency heat (sim 0.50) | ✓ 2/2 · 2.1 s · slide system_switch → slide system_switch → press up_arrow | ✓ 2/2 · 4.3 s · slide system_switch → slide system_switch → press up_arrow → press up_arrow → press up_arrow → press up_arrow → press up_arrow → press up_arrow → press up_arrow → press up_arrow |
+| washer.jpg | wash towels in hot water | ✗ Wash white clothes with hot water (sim 0.50) | ✓ 4/4 · 2.8 s · Power power → Normal dial_towels_sheets → Temp temp → Start Pause start_pause | ✓ 4/4 · 4.2 s · Power power → dial_towels_sheets dial_towels_sheets → temp temp → Start Pause / Add a Garment start_pause |
+| washer-angle.jpg | quick wash in cold water | ✗ Wash a quick load (sim 0.40) | ✗ 2/4 · 2.2 s · Power power → Turn to dial_quick_wash dial_quick_wash → Start Pause / Add a Garment start_pause | ✗ 2/4 · 2.2 s · Power power → dial_quick_wash dial_quick_wash → Start Pause / Add a Garment start_pause |
+| dryer.jpg | dry delicates on low heat | ✗ Dry delicates (sim 0.50) | ✗ 2/4 · 2.3 s · Power power → dial_delicates dial_delicates → Start Pause start_pause | ✗ 2/4 · 2.3 s · Power power → dial_delicates dial_delicates → Start Pause start_pause |
+| remote.jpg | go back to the home screen | ✗ Go back one screen (sim 0.60) | ✓ 1/1 · 1.2 s · press home | ✓ 1/1 · 1.0 s · press home |
+| dishwasher-sideways.jpg | run a heavy wash with sanitize | ✓ Run Heavy cycle with Sanitize (sim 0.60) | ✓ 3/3 · 1.6 s · press cycle_select → press wash_temp → press start | ✓ 3/3 · 1.5 s · press cycle_select → press wash_temp → press start |
+
+## T3 — Sink label transcription (cloud vision) + deterministic mix check
+
+Run 2026-11-24T08:17:39.061Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+
+- **PASS** — 0 invented ingredients or warnings: 0 marked invented, 0 not yet confirmed
+- **PASS** — Warning recall ≥ 80%: 2/2 (100%)
+- Model gemini-3.8-flash (ONLY_IN_CLOUD), photos ≤2048 px.
+- Active-ingredient recall: 4/4. Signal word right: 4/4.
+- Latency: median 41.8 s excl. first · first call 11.3 s.
+
+| Photo | Latency | Type · signal | Recall | Transcribed items (your confirmation) |
+|---|---|---|---|---|
+| dish-soap.jpg | 11.3 s (first) | Dish Soap · CAUTION | warnings 1/1, active 0/0 | warning: "Causes eye irritation." [printed]; warning: "KEEP OUT OF REACH OF CHILDREN AND PETS." [printed]; warning: "Do not mix with other chemicals." [printed]; warning: "If in eyes flush with plenty of water." [printed]; warning: "If swallowed, do not induce vomiting." [printed]; warning: "Drink plenty of water and seek medical attention." [printed]; other: "Water" [printed]; other: "Sodium Dodecylbenzenesulfonate" [printed]; other: "Sodium Laureth Sulfate" [printed]; other: "Cocoamidopropyl Betaine" [printed]; other: "Sodium Chloride" [printed]; other: "Fragrance" [printed]; other: "Methylisothiazolinone" [printed]; other: "Benzisothiazolinone" [printed]; other: "Ethylenediaminetetraacetic Acid" [printed]; other: "Dye" [printed] |
+| multi-surface.jpg | 41.8 s |  · WARNING | warnings 0/0, active 0/0 | warning: "Store in areas inaccessible to children." [printed]; warning: "WARNING: Causes substantial but temporary eye injury." [printed]; warning: "Do not get in eyes, on skin or on clothing." [printed]; warning: "Wash thoroughly with soap and water after handling and before eating, drinking, chewing gum or using tobacco." [printed]; warning: "Prolonged or frequently repeated skin contact may cause allergic reactions in some individuals." [printed]; warning: "Hold eye open and rinse slowly and gently with water for 15-20 minutes." [printed]; warning: "Remove contact lenses, if present, after the first 5 minutes, then continue rinsing eye." [printed]; warning: "Call a Poison Control Center or doctor for treatment advice." [printed]; other: "Water" [printed]; other: "Phenoxyisopropanol" [printed]; other: "Lauramine Oxide" [printed]; other: "Ethanolamine" [printed]; other: "Trisodium Dicarboxymethyl Alaninate" [printed]; other: "Fragrance" [printed] |
+| toilet-back.jpg | 34.3 s |  · WARNING | warnings 1/1, active 0/0 | warning: "Causes substantial but temporary eye injury." [printed]; warning: "Do not get in eyes or on clothing." [printed]; warning: "Wear protective eyewear such as goggles, face shield or safety glasses." [printed]; warning: "Wash thoroughly with soap and water after handling and before eating, drinking, chewing gum or using tobacco." [printed]; warning: "Remove and wash contaminated clothing before reuse." [printed]; warning: "If in Eyes: Hold eye open and rinse slowly and gently with water for 15-20 minutes." [printed]; warning: "Remove contact lenses, if present, after the first 5 minutes, then continue rinsing eye." [printed]; warning: "Call a Poison Control Center or doctor for treatment advice." [printed]; warning: "Never use with Chlorine Bleach or any other chemical product." [printed]; warning: "Store in original container, in a cool, well-ventilated area, inaccessible to small children." [printed] |
+| toilet-front.jpg | 54.1 s | clinging toilet bowl cleaner · WARNING | warnings 0/0, active 4/4 | warning: "KEEP OUT OF REACH OF CHILDREN" [printed]; active: "Alkyl (50% C14, 40% C12, 10% C16) dimethyl benzyl ammonium chloride 0.49%" [printed]; active: "Octyl decyl dimethyl ammonium chloride 0.37%" [printed]; active: "Didecyl dimethyl ammonium chloride 0.22%" [printed]; active: "Dioctyl dimethyl ammonium chloride 0.14%" [printed] |
+
+### Mix check (deterministic rules over the transcriptions)
+
+- Toilet bowl cleaner + bleach: SKIPPED — no bleach photo in photos/sink/.
+- dish soap + toilet bowl cleaner: [LABEL_SAYS_NO] R5 label: dish soap says don't mix — dish soap's label says "Do not mix with other chemicals.". | [LABEL_SAYS_NO] R5 label: toilet bowl cleaner says don't mix — toilet bowl cleaner's label says "Never use with Chlorine Bleach or any other chemical product.".
+- dish soap + multi-purpose cleaner: [LABEL_SAYS_NO] R5 label: dish soap says don't mix — dish soap's label says "Do not mix with other chemicals.".
+- multi-purpose cleaner + toilet bowl cleaner: [LABEL_SAYS_NO] R5 label: toilet bowl cleaner says don't mix — toilet bowl cleaner's label says "Never use with Chlorine Bleach or any other chemical product.".
+
+## Notes on the flipped-hybrid run (2026-11-24)
+
+- **Who judged what.** Box ratings (T1) and the printed/invented checks (T3) were done by Claude, not by Heartlin. Boxes were judged on full-resolution photos with the boxes drawn on top: 8 good, and 1 ok (microwave-glare, whose Reset Filter box sits below the panel). All 45 T3 items were checked word for word against the label photos, including the small active-ingredients block on the Lysol front label. None were invented.
+- **T1 "covered as-is" is really 3/9, not 4/9.** For the oven, "Bake at 400 degrees" presses the right buttons but sets the wrong temperature for "bake at 375".
+- **T2: the cheap recipe lookup is what fails.** It was confident on 8/9 goals but right on only 1, because word overlap picks the wrong recipe (for example "Go back one screen" for "go back to the home screen"). The on-device model alone got 6/9 on both paths, with 0 invented ids and a 2.3 s median. Its misses: the dryer and the quick wash left out the Temp press for "low heat" and "cold", and 1:30 came out as 1-0-0.
+- **Grounding depends on the brand being visible.** Scored photos: manual found 4/9 on the last run. Wide shots with the GE logo: 3/3, where their close-ups got 0/2 plus one found (washer close-up, "VIBRATION CONTROL"). Grounding results vary between runs: the washer close-up found nothing on the earlier run.
+- **T3 latency** was a median of 41.8 s at 2048 px. There was no bar for it, but it is slow.
+- **Mix check.** Only rule R5 ("the label says don't mix") fired, on every pair. The bleach pair was skipped because there's no bleach photo; that rule is covered by unit tests only.
+
+## Recommendation
+
+**Build Under the Sink (flipped).** It is the only idea that cleared all its bars: 0 invented items, 100% warning recall, signal word 4/4 and active ingredients 4/4, after the on-device-only version invented ingredients. Safety comes from deterministic rules, not model judgement, and the cloud read happens once per product. Caveats: only 4 photos of 3 products, the bleach rule is untested on a real photo, and each cloud read takes about 40 s.
+
+**Panel (flipped) is close but not ready.** The vision is excellent (9/9 right controls, 0 invented, good boxes), but T1 latency (31.6 s against a 20 s bar) and T2 accuracy (6/9 model-only against a 7/9 bar) fail. Next iteration: drop the word-overlap lookup, tell the model to include setting buttons (Temp, Level, digits), and feed it the grounded manual's steps when the brand is visible.
+
+**Second Look** wasn't measured by these tests. Its Phase 1 is still paused mid-way.

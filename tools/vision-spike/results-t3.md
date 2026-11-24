@@ -1,0 +1,23 @@
+## T3 — Sink label transcription (cloud vision) + deterministic mix check
+
+Run 2026-11-24T08:17:39.061Z · Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36
+
+- **PASS** — 0 invented ingredients or warnings: 0 marked invented, 0 not yet confirmed
+- **PASS** — Warning recall ≥ 80%: 2/2 (100%)
+- Model gemini-3.8-flash (ONLY_IN_CLOUD), photos ≤2048 px.
+- Active-ingredient recall: 4/4. Signal word right: 4/4.
+- Latency: median 41.8 s excl. first · first call 11.3 s.
+
+| Photo | Latency | Type · signal | Recall | Transcribed items (your confirmation) |
+|---|---|---|---|---|
+| dish-soap.jpg | 11.3 s (first) | Dish Soap · CAUTION | warnings 1/1, active 0/0 | warning: "Causes eye irritation." [printed]; warning: "KEEP OUT OF REACH OF CHILDREN AND PETS." [printed]; warning: "Do not mix with other chemicals." [printed]; warning: "If in eyes flush with plenty of water." [printed]; warning: "If swallowed, do not induce vomiting." [printed]; warning: "Drink plenty of water and seek medical attention." [printed]; other: "Water" [printed]; other: "Sodium Dodecylbenzenesulfonate" [printed]; other: "Sodium Laureth Sulfate" [printed]; other: "Cocoamidopropyl Betaine" [printed]; other: "Sodium Chloride" [printed]; other: "Fragrance" [printed]; other: "Methylisothiazolinone" [printed]; other: "Benzisothiazolinone" [printed]; other: "Ethylenediaminetetraacetic Acid" [printed]; other: "Dye" [printed] |
+| multi-surface.jpg | 41.8 s |  · WARNING | warnings 0/0, active 0/0 | warning: "Store in areas inaccessible to children." [printed]; warning: "WARNING: Causes substantial but temporary eye injury." [printed]; warning: "Do not get in eyes, on skin or on clothing." [printed]; warning: "Wash thoroughly with soap and water after handling and before eating, drinking, chewing gum or using tobacco." [printed]; warning: "Prolonged or frequently repeated skin contact may cause allergic reactions in some individuals." [printed]; warning: "Hold eye open and rinse slowly and gently with water for 15-20 minutes." [printed]; warning: "Remove contact lenses, if present, after the first 5 minutes, then continue rinsing eye." [printed]; warning: "Call a Poison Control Center or doctor for treatment advice." [printed]; other: "Water" [printed]; other: "Phenoxyisopropanol" [printed]; other: "Lauramine Oxide" [printed]; other: "Ethanolamine" [printed]; other: "Trisodium Dicarboxymethyl Alaninate" [printed]; other: "Fragrance" [printed] |
+| toilet-back.jpg | 34.3 s |  · WARNING | warnings 1/1, active 0/0 | warning: "Causes substantial but temporary eye injury." [printed]; warning: "Do not get in eyes or on clothing." [printed]; warning: "Wear protective eyewear such as goggles, face shield or safety glasses." [printed]; warning: "Wash thoroughly with soap and water after handling and before eating, drinking, chewing gum or using tobacco." [printed]; warning: "Remove and wash contaminated clothing before reuse." [printed]; warning: "If in Eyes: Hold eye open and rinse slowly and gently with water for 15-20 minutes." [printed]; warning: "Remove contact lenses, if present, after the first 5 minutes, then continue rinsing eye." [printed]; warning: "Call a Poison Control Center or doctor for treatment advice." [printed]; warning: "Never use with Chlorine Bleach or any other chemical product." [printed]; warning: "Store in original container, in a cool, well-ventilated area, inaccessible to small children." [printed] |
+| toilet-front.jpg | 54.1 s | clinging toilet bowl cleaner · WARNING | warnings 0/0, active 4/4 | warning: "KEEP OUT OF REACH OF CHILDREN" [printed]; active: "Alkyl (50% C14, 40% C12, 10% C16) dimethyl benzyl ammonium chloride 0.49%" [printed]; active: "Octyl decyl dimethyl ammonium chloride 0.37%" [printed]; active: "Didecyl dimethyl ammonium chloride 0.22%" [printed]; active: "Dioctyl dimethyl ammonium chloride 0.14%" [printed] |
+
+### Mix check (deterministic rules over the transcriptions)
+
+- Toilet bowl cleaner + bleach: SKIPPED — no bleach photo in photos/sink/.
+- dish soap + toilet bowl cleaner: [LABEL_SAYS_NO] R5 label: dish soap says don't mix — dish soap's label says "Do not mix with other chemicals.". | [LABEL_SAYS_NO] R5 label: toilet bowl cleaner says don't mix — toilet bowl cleaner's label says "Never use with Chlorine Bleach or any other chemical product.".
+- dish soap + multi-purpose cleaner: [LABEL_SAYS_NO] R5 label: dish soap says don't mix — dish soap's label says "Do not mix with other chemicals.".
+- multi-purpose cleaner + toilet bowl cleaner: [LABEL_SAYS_NO] R5 label: toilet bowl cleaner says don't mix — toilet bowl cleaner's label says "Never use with Chlorine Bleach or any other chemical product.".

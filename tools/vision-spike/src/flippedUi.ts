@@ -6,6 +6,7 @@
 import { CLOUD_MODEL, cloudGrounded, cloudJson, cloudSmokeTest, type CloudResult } from "./cloud";
 import {
   bestRecipe,
+  goalSimilarity,
   idsFor,
   mixCheck,
   RECIPE_MATCH_BAR,
@@ -74,7 +75,16 @@ const sinkExpected =
   ) ?? [];
 
 const base = (p: string) => p.split("/").pop() ?? p;
-const panelFiles = Object.keys(panelPhotos).map(base).sort();
+const extras = (first<Record<string, string>>(
+  import.meta.glob("../photos/panel/extras.json", { eager: true, import: "default" }),
+) ?? {}) as Record<string, string>;
+/** Every panel photo, including extras (brand test). */
+const allPanelFiles = Object.keys(panelPhotos).map(base).sort();
+/** Photos scored against the T1 bars: those with a goal in goals.json. */
+const panelFiles = allPanelFiles.filter((f) => goals.some((g) => g.file === f));
+const extraFiles = allPanelFiles.filter((f) => !panelFiles.includes(f) && extras[f]);
+const baseOf = (f: string) => extras[f] ?? f;
+const goalFor = (f: string) => goals.find((g) => g.file === baseOf(f));
 const sinkFiles = Object.keys(sinkPhotos).map(base).sort();
 const urlOf = (photos: Record<string, string>, file: string) =>
   Object.entries(photos).find(([p]) => base(p) === file)?.[1] ?? "";
@@ -174,9 +184,17 @@ const ratings = load<Record<string, string>>("t1-box-ratings", {});
 const confirmations = load<Record<string, string>>("t3-confirmations", {});
 
 // ======================= T1 =======================
-async function runT1(): Promise<void> {
+/** Latencies survive a page reload: out/latency.json maps "t1-<file>" → { ms, first }. */
+let latencies: Record<string, { ms: number; first: boolean }> = {};
+async function recordLatency(key: string, ms: number, first: boolean): Promise<void> {
+  latencies[key] = { ms, first };
+  await saveJson("latency", latencies);
+}
+
+async function runT1(onlyMissing = false): Promise<void> {
   let firstCall = true;
-  for (const file of panelFiles) {
+  for (const file of [...panelFiles, ...extraFiles]) {
+    if (onlyMissing && t1.get(file)?.map) continue;
     status("t1", `T1 · ${file}…`);
     const row: T1Row = { file, latencyMs: null, first: firstCall, map: null };
     try {
@@ -185,6 +203,7 @@ async function runT1(): Promise<void> {
       row.latencyMs = r.latencyMs;
       row.map = parseJson<PanelMap>(r.text);
       await saveJson(`t1-${file}`, row.map);
+      await recordLatency(`t1-${file}`, r.latencyMs, firstCall);
       firstCall = false;
     } catch (e) {
       row.error = msg(e);
@@ -209,14 +228,15 @@ function groundingPrompt(map: PanelMap, goal: string): string {
 }
 
 async function runGrounding(): Promise<void> {
-  for (const file of panelFiles) {
+  for (const file of [...panelFiles, ...extraFiles]) {
     const row = t1.get(file);
-    const goal = goals.find((g) => g.file === file)?.goal;
+    const goal = goalFor(file)?.goal;
     if (!row?.map || !goal) continue;
     status("t1", `Grounding · ${file}…`);
     try {
       const r = await cloudGrounded(groundingPrompt(row.map, goal));
       row.grounding = { text: r.text, latencyMs: r.latencyMs, meta: r.grounding };
+      await saveJson(`ground-${file}`, row.grounding);
     } catch (e) {
       row.grounding = { text: "", latencyMs: 0, meta: undefined, error: msg(e) };
     }
@@ -226,25 +246,44 @@ async function runGrounding(): Promise<void> {
 }
 
 function manualFound(g: NonNullable<T1Row["grounding"]>): boolean {
-  return /^\s*MANUAL FOUND/i.test(g.text) && (g.meta?.groundingChunks?.length ?? 0) > 0;
+  return /^[\s*#_]*MANUAL FOUND/i.test(g.text) && (g.meta?.groundingChunks?.length ?? 0) > 0;
 }
 
 function t1Score(row: T1Row): T1Score | null {
-  const cl = checklists[row.file];
-  const exp = goals.find((g) => g.file === row.file)?.expected ?? [];
+  const cl = checklists[baseOf(row.file)];
+  const exp = goalFor(row.file)?.expected ?? [];
   return row.map && cl ? scoreT1(row.map, cl, exp) : null;
 }
 
 function coverage(row: T1Row): { text: string; covered: boolean } {
-  const g = goals.find((x) => x.file === row.file);
+  const g = goalFor(row.file);
   if (!row.map || !g) return { text: "—", covered: false };
-  const best = bestRecipe(row.map, g.goal);
-  if (!best) return { text: "no recipes", covered: false };
-  const s = scoreSteps(row.map, g.expected, best.recipe.steps);
-  const covered = best.similarity >= RECIPE_MATCH_BAR && s.correct;
+  if (!row.map.recipes.length) return { text: "no recipes", covered: false };
+  const map = row.map;
+  // "Covered as-is": some recipe on the same topic (shares a content word with your goal) whose
+  // steps press your expected controls in order. Recipe names are shown so you can veto a match
+  // that is the wrong setting (e.g. "Bake at 350" for "bake at 375").
+  const hit = map.recipes
+    .map((r) => ({
+      r,
+      sim: goalSimilarity(g.goal, r.goal),
+      s: scoreSteps(map, g.expected, r.steps),
+    }))
+    .filter((x) => x.s.correct && x.sim > 0)
+    .sort((a, b) => b.sim - a.sim)[0];
+  if (hit)
+    return {
+      covered: true,
+      text: `✓ "${hit.r.goal}" (steps ${hit.s.matched}/${hit.s.expected}, check it's the same setting)`,
+    };
+  const best = bestRecipe(map, g.goal);
+  const s = best ? scoreSteps(map, g.expected, best.recipe.steps) : null;
   return {
-    covered,
-    text: `${covered ? "✓" : "✗"} "${best.recipe.goal}" (similarity ${best.similarity.toFixed(2)}, steps ${s.matched}/${s.expected}${s.unmappable.length ? `, map lacks ${s.unmappable.join(", ")}` : ""})`,
+    covered: false,
+    text:
+      best && s
+        ? `✗ closest "${best.recipe.goal}" (steps ${s.matched}/${s.expected}${s.unmappable.length ? `, map lacks ${s.unmappable.join(", ")}` : ""})`
+        : "✗",
   };
 }
 
@@ -257,7 +296,7 @@ function boxCanvas(row: T1Row): HTMLCanvasElement | null {
     const ctx = canvas.getContext("2d");
     if (!ctx || !row.map) return;
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    const exp = goals.find((g) => g.file === row.file)?.expected ?? [];
+    const exp = goalFor(row.file)?.expected ?? [];
     const goalIds = new Set(exp.flatMap((e) => idsFor(row.map as PanelMap, e)));
     for (const c of row.map.controls) {
       const hit = goalIds.has(c.id);
@@ -360,7 +399,14 @@ function t1Summary(): { lines: string[]; bars: [string, boolean][] } {
     `Model ${CLOUD_MODEL} (ONLY_IN_CLOUD), photos ≤1536 px.`,
     `First call ${ms(rows.find((r) => r.first)?.latencyMs)} · max ${ms(lat.length ? Math.max(...lat) : null)}.`,
     `Your 9 goals covered by a generated recipe as-is: ${covered}/${n}.`,
-    `Grounding (Google Search): manual found for ${found}/${grounded.length} photos tried.`,
+    `Grounding (Google Search): manual found for ${found}/${grounded.length} scored photos tried.`,
+    ...extraFiles.map((f) => {
+      const g = t1.get(f)?.grounding;
+      const b = t1.get(baseOf(f))?.grounding;
+      const say = (x: typeof g) =>
+        !x ? "not run" : x.error ? "error" : manualFound(x) ? "manual found" : "no manual";
+      return `Brand test: ${f} (model text "${t1.get(f)?.map?.visibleModelText ?? "—"}") → ${say(g)}; close-up ${baseOf(f)} (model text "${t1.get(baseOf(f))?.map?.visibleModelText ?? "—"}") → ${say(b)}.`;
+    }),
   ];
   return { lines, bars };
 }
@@ -368,10 +414,15 @@ function t1Summary(): { lines: string[]; bars: [string, boolean][] } {
 function renderT1(): void {
   const tbody = byId("t1-rows");
   tbody.replaceChildren();
-  for (const file of panelFiles) {
+  for (const file of [...panelFiles, ...extraFiles]) {
     const row = t1.get(file);
     const tr = el("tr");
-    tr.append(el("td", file));
+    tr.append(
+      el(
+        "td",
+        extras[file] ? `${file} (extra: brand test for ${extras[file]}, not in bars)` : file,
+      ),
+    );
     if (!row) {
       tr.append(el("td", "not run"));
       tbody.append(tr);
@@ -428,7 +479,13 @@ function renderT1(): void {
   renderT1Summary();
 }
 
+function notRun(id: string): boolean {
+  byId(id).replaceChildren(el("li", "Not run yet — results and pass/fail bars appear here."));
+  return true;
+}
+
 function renderT1Summary(): void {
+  if (t1.size === 0 && notRun("t1-summary")) return;
   const { lines, bars } = t1Summary();
   const ul = byId("t1-summary");
   ul.replaceChildren(
@@ -565,6 +622,7 @@ function renderT2(): void {
     }
     tbody.append(tr);
   }
+  if (t2.length === 0 && notRun("t2-summary")) return;
   const { lines, bars } = t2Summary();
   byId("t2-summary").replaceChildren(
     ...bars.map(([t, ok]) => el("li", `${pf(ok)} — ${t}`, ok ? "pass" : "fail")),
@@ -584,6 +642,7 @@ async function runT3(): Promise<void> {
       row.latencyMs = r.latencyMs;
       row.t = parseJson<Transcription>(r.text);
       await saveJson(`t3-${file}`, row.t);
+      await recordLatency(`t3-${file}`, r.latencyMs, firstCall);
       firstCall = false;
     } catch (e) {
       row.error = msg(e);
@@ -759,6 +818,7 @@ function renderT3(): void {
 }
 
 function renderT3Summary(): void {
+  if (t3.size === 0 && notRun("t3-summary")) return;
   const { lines, bars } = t3Summary();
   byId("t3-summary").replaceChildren(
     ...bars.map(([t, ok]) => el("li", `${pf(ok)} — ${t}`, ok ? "pass" : "fail")),
@@ -786,7 +846,7 @@ export function flippedSections(): Record<string, string | null> {
       "",
       "| Photo | Latency | Map | Required recall | Invented | Bad recipe refs | Goal covered as-is | Boxes | Grounding |",
       "|---|---|---|---|---|---|---|---|---|",
-      ...panelFiles.map((f) => {
+      ...[...panelFiles, ...extraFiles].map((f) => {
         const r = t1.get(f);
         if (!r) return `| ${f} | not run |||||||`;
         const s = t1Score(r);
@@ -868,24 +928,36 @@ export async function bootFlipped(): Promise<void> {
     ? `Cloud ready to try: ${CLOUD_MODEL} via Firebase AI Logic (photos are sent to Google). Click "Check cloud setup" first.`
     : "Cloud NOT configured: apps/web/.env.local has no VITE_APPCHECK_DEBUG_TOKEN. Add it (and register it in Firebase console → App Check), then restart the dev server.";
   for (const id of ["t1-cloud", "t3-cloud"]) byId(id).textContent = cloudNote;
-  for (const id of ["t1-run", "t1-ground", "t3-run", "smoke"])
+  for (const id of ["t1-run", "t1-run-missing", "t1-ground", "t3-run", "smoke"])
     (byId(id) as HTMLButtonElement).disabled = !cloudAvailable();
   (byId("t2-run") as HTMLButtonElement).disabled = !promptApi();
 
   // Reload any maps/transcriptions saved by an earlier run (so T2 and ratings work after a reload).
-  for (const file of panelFiles) {
+  latencies = (await loadJson<typeof latencies>("latency")) ?? {};
+  const lat = (k: string) => ({
+    latencyMs: latencies[k]?.ms ?? null,
+    first: latencies[k]?.first ?? false,
+  });
+  for (const file of [...panelFiles, ...extraFiles]) {
     const map = await loadJson<PanelMap>(`t1-${file}`);
-    if (map) t1.set(file, { file, latencyMs: null, first: false, map });
+    if (map) {
+      const grounding = await loadJson<NonNullable<T1Row["grounding"]>>(`ground-${file}`);
+      t1.set(file, { file, ...lat(`t1-${file}`), map, ...(grounding ? { grounding } : {}) });
+    }
   }
   for (const file of sinkFiles) {
     const t = await loadJson<Transcription>(`t3-${file}`);
-    if (t) t3.set(file, { file, latencyMs: null, first: false, t });
+    if (t) t3.set(file, { file, ...lat(`t3-${file}`), t });
   }
   renderT1();
   renderT3();
-  if (t1.size) status("t1", `Loaded ${t1.size} saved maps from out/ (latency not re-measured).`);
+  if (t1.size)
+    status("t1", `Loaded ${t1.size} saved maps from out/ (latencies from out/latency.json).`);
   if (t3.size)
-    status("t3", `Loaded ${t3.size} saved transcriptions from out/ (latency not re-measured).`);
+    status(
+      "t3",
+      `Loaded ${t3.size} saved transcriptions from out/ (latencies from out/latency.json).`,
+    );
 
   byId("smoke").addEventListener("click", () => {
     byId("smoke-out").textContent = "Checking…";
@@ -894,6 +966,7 @@ export async function bootFlipped(): Promise<void> {
       .catch((e: unknown) => (byId("smoke-out").textContent = `Failed: ${msg(e)}`));
   });
   byId("t1-run").addEventListener("click", () => void runT1());
+  byId("t1-run-missing").addEventListener("click", () => void runT1(true));
   byId("t1-ground").addEventListener("click", () => void runGrounding());
   byId("t2-run").addEventListener("click", () => {
     const paths = (["A", "B"] as const).filter(

@@ -197,3 +197,13 @@ describe("deterministic mix check", () => {
     expect(none[0]?.why).toMatch(/does not mean the mix is safe/);
   });
 });
+
+describe("arrow icons", () => {
+  it("treats a bare 'v' label as the down arrow, not an invented control", async () => {
+    const { tokens } = await import("./score");
+    expect(tokens("v")).toEqual(["down"]);
+    expect(tokens("Level")).toEqual(["level"]);
+    expect(tokens("- ")).toEqual(["minus"]);
+    expect(tokens("*")).toEqual(["options"]);
+  });
+});

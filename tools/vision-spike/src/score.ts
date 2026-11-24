@@ -64,6 +64,11 @@ const DIGIT_WORDS: Record<string, string> = {
 
 /** Lowercase tokens. Symbols become words first: ▲ ^ ↑ → up, ▼ ↓ → down, + → plus, − → minus. */
 export function tokens(s: string): string[] {
+  // A control whose whole label is a "v" (or "^") is an arrow icon.
+  if (/^\s*[vV]\s*$/.test(s)) return ["down"];
+  if (/^\s*-\s*$/.test(s)) return ["minus"];
+  // Roku's "*" key is the Options button.
+  if (/^\s*\*\s*$/.test(s)) return ["options"];
   const t = s
     .toLowerCase()
     .replace(/[▲△↑^]/g, " up ")

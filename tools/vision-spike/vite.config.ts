@@ -77,6 +77,7 @@ function saveResults(): Plugin {
               read("results-t2.md") || "## T2 — Panel reasoning (on-device)\n\n_Not run yet._\n",
               read("results-t3.md") ||
                 "## T3 — Sink label transcription (cloud vision)\n\n_Not run yet._\n",
+              read("results-notes.md"),
             ].join("\n"),
           );
           res.end("saved");
