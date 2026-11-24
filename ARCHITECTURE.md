@@ -113,7 +113,7 @@ Sources: [ai-logic/app-check](https://firebase.google.com/docs/ai-logic/app-chec
 - **Firebase enforced App Check for AI Logic in all projects on 2026-11-02; it can't be un-enforced.**
 - Web: `initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true })` from `firebase/app-check`, **before** `getAI`.
   Local: set `self.FIREBASE_APPCHECK_DEBUG_TOKEN` (to `true`, or to the registered token from git-ignored `.env.local`) before `initializeAppCheck`. Never add `localhost` to the reCAPTCHA key's domains.
-- Android: **debug provider in every build** — `Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())`, artifact `com.google.firebase:firebase-appcheck-debug` (as `implementation`, not `debugImplementation`, so release builds have it). **No Play Integrity**: the APK ships through GitHub Releases, not Google Play, so Play Integrity would reject it on judges' phones. See [Android App Check plan](#android-app-check-debug-provider-in-all-builds).
+- Android: **no Play Integrity** (the APK ships through GitHub Releases). Debug builds use `DebugAppCheckProviderFactory` (artifact `com.google.firebase:firebase-appcheck-debug`); the provider for the judges' release APK is under review — see [Android App Check](#android-app-check-provider-under-review-settle-in-phase-3).
 - Whether on-device calls touch App Check at all: **UNVERIFIED** (App Check is verified server-side, so presumably not). We initialise it regardless because `PREFER_*` modes can reach the cloud.
 
 ### Android — Firebase AI Logic hybrid (Experimental)
@@ -172,28 +172,50 @@ Sources: [hybrid/android/get-started](https://firebase.google.com/docs/ai-logic/
   the Kotlin package root, the Firebase Android app registration and all docs.
 - The repository stays **private** under the `4KInc` org (a personal org) until the owner says to make it public.
 
-### Android App Check: debug provider in all builds
+### Android App Check: provider under review (settle in Phase 3)
 
-The APK is distributed through GitHub Releases, so Play Integrity is not used anywhere.
+The APK is distributed through GitHub Releases, not Google Play, so Play Integrity is not used.
+Debug builds on the owner's phone use the debug provider with the owner's personal token (Gradle
+property `secondLookAppCheckDebugToken`, git-ignored). For the **release APK that judges install**, the
+owner's decision order is:
 
-| Build                                      | Provider                       | Token source (git-ignored, never committed or hardcoded)                       |
-| ------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------------ |
-| `debug`                                    | `DebugAppCheckProviderFactory` | Owner's personal debug token — Gradle property `secondLookAppCheckDebugToken`  |
-| `release` (GitHub Releases APK for judges) | `DebugAppCheckProviderFactory` | Dedicated **judging** token — Gradle property `secondLookAppCheckJudgingToken` |
+1. **First choice — reCAPTCHA Enterprise as the Android App Check provider.** The AI Logic App Check
+   page lists it as an Android provider. In Phase 3, verify in the current docs that it is supported
+   for Android **with Firebase AI Logic** and that it **works for sideloaded APKs** (no Play
+   dependency). If both hold, use it and drop the judging-token approach.
+2. **Second choice — a custom App Check provider** backed by a small Cloud Function that mints App
+   Check tokens. The function sits behind the Remote Config kill switch (`cloud_checks_enabled`) and
+   rate-limits per install.
+3. **Never write fixed secrets into the debug provider's internal storage** (e.g. its
+   SharedPreferences). That is unsupported and is not an option.
+4. **Whatever the provider, App Check failure degrades calmly**: if App Check fails on Android, the app
+   shows a device-only result with a calm explanation — the same screen as when the kill switch is off.
+   A test covers this (see [Cloud failures degrade calmly](#cloud-failures-degrade-calmly)).
 
-- Properties live in `~/.gradle/gradle.properties` or `apps/android/local.properties` (both git-ignored);
-  the build fails fast with a clear message if the property for that build type is missing.
-- The contest rules accept a debug token. **The judging token will be revoked after judging ends (Dec 16, 2026).**
-- Because the judging token is necessarily inside the published APK, anyone who unpacks it could call
-  AI Logic on this project until it is revoked. Mitigations: the kill switch below, AI Logic's per-user
-  rate limit, a dedicated token that can be revoked on its own, and the Blaze budget alert ($10). Note
-  that a budget alert notifies; it does not stop spending.
-- **⚠️ To verify in Phase 3:** the Android docs show the debug provider generating its own random secret
-  (printed to logcat) and accepting a preset secret only in instrumented tests
-  (`firebaseAppCheckDebugSecret` / `DebugAppCheckTestHelper`). A judge's install would get a fresh,
-  unregistered secret. Before Phase 3 we must confirm a supported way to make a normal app use a preset
-  secret; if there isn't one, this plan needs a rethink (e.g. reCAPTCHA Enterprise on Android, which
-  the AI Logic App Check page lists as an Android provider).
+The earlier plan — a dedicated **judging debug token** (`secondLookAppCheckJudgingToken`) baked into
+the release APK — is **under review** and will be removed from README/TESTING.md once (1) or (2) is
+confirmed. Why it is in doubt: the Android docs show the debug provider generating its own random
+secret per install and accepting a preset secret only in instrumented tests
+(`firebaseAppCheckDebugSecret` / `DebugAppCheckTestHelper`), so a judge's install would get an
+unregistered secret; and any token inside a public APK can be extracted.
+
+### Cloud failures degrade calmly
+
+Same rule on web and Android: **if App Check fails, the cloud call fails, the network is offline, or
+the kill switch is off, the user still gets a finished result — never a raw error.**
+
+| What failed                                                            | What the user sees                                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Kill switch `cloud_checks_enabled` is off                              | Device-only result (or regex-only result if there's no on-device model) + calm note    |
+| App Check token can't be obtained (web or Android)                     | Same as above                                                                          |
+| Cloud call errors, times out or returns invalid JSON (after one retry) | Same as above                                                                          |
+| Offline                                                                | Same as above, plus "we'll check the number and website when you're back" with a retry |
+
+- The verdict is still computed by `verdict.ts` from the signals available (the cloud result is `null`).
+- Error details go to a local diagnostics log only (redacted with `redactForLog`), never to the screen.
+- Tests: web — each failure mode (App Check rejection, network error, invalid JSON, kill switch off)
+  produces the calm device-only/regex-only screen and shows no error text; Android — App Check failure
+  produces the same device-only result.
 
 ### Web on-device model: status chip
 
@@ -225,7 +247,7 @@ model, the network payload contains no message text (core unit test + web mock-f
   (step 4 indicator check, step 5 wording) must pass; there is no other path to a cloud model.
 - When it is `false`, the app shows a device-only result with a short note, and step-5 wording uses
   the on-device model when available, otherwise fixed copy from `verdict.ts`.
-- The Firestore directory read (step 3) is not gated: it reads curated public data and costs no AI quota.
+- The Firestore directory read (step 3) is **not** gated (owner-confirmed): it reads curated public data and uses no AI quota.
 
 ### Git history
 
@@ -233,6 +255,6 @@ Commits are not rewritten unless the owner asks (the author may be changed befor
 
 ## Open questions
 
-1. **Android App Check preset secret** — see the ⚠️ item above. Blocks Phase 3, not web work.
+1. **Android App Check provider for the judges' APK** — decided order above; verify option 1 in Phase 3. Doesn't block web work.
 2. **Your desktop** must meet Chrome's Nano hardware/disk requirements for the demo.
 3. **Fictional data and real domains:** fictional samples use the reserved `.test` TLD so we never point at someone's real site. The grounded check will (correctly) find nothing for them; for the video we may want one realistic, _publicly reported_ scam domain sourced from an official warning page — your call.

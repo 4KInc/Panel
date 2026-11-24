@@ -45,15 +45,15 @@ No Play Integrity and no Play Console linking: the APK ships through GitHub Rele
 2. **App Check (Android)** — App Check → Apps → open the Android app's entry. Debug tokens don't need
    an attestation provider; whether the console still asks for one here is unverified — if it does,
    tell me before choosing.
-3. **Two debug tokens** — Manage debug tokens → add:
-   - a **personal** token for debug builds → `secondLookAppCheckDebugToken=…`
-   - a dedicated **judging** token for the release APK → `secondLookAppCheckJudgingToken=…`
-
-   Both go in `~/.gradle/gradle.properties` or `apps/android/local.properties` (git-ignored).
+3. **Personal debug token** — Manage debug tokens → add a **personal** token for debug builds →
+   `secondLookAppCheckDebugToken=…` in `~/.gradle/gradle.properties` or `apps/android/local.properties`
+   (git-ignored).
+   The release APK's provider is **under review** (first choice reCAPTCHA Enterprise for Android,
+   second a custom provider via Cloud Function) — no judging token for now. Steps for it get added once
+   Phase 3 settles it.
 
 4. **API key restriction** — restrict the Android key to package `com.heartlinmachado.secondlook` +
    the signing certificate's SHA-1.
-5. **After judging (Dec 16, 2026)** — delete the judging token in Manage debug tokens.
+5. **After judging (Dec 16, 2026)** — revoke whatever judging credential Phase 3 ends up using.
 
-⚠️ Before step 3 matters, Phase 3 must confirm the Android debug provider can use a preset secret in a
-normal (non-test) app — see ARCHITECTURE.md → "Android App Check".
+See ARCHITECTURE.md → "Android App Check: provider under review" for the decision order.

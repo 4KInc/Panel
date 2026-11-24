@@ -103,11 +103,14 @@ _Web, Android and extension setup and testing the device / cloud / offline state
 ### App Check
 
 - **Web:** reCAPTCHA Enterprise in production; a debug token from a git-ignored `.env.local` locally.
-- **Android:** the APK is distributed through GitHub Releases, not Google Play, so it uses the
-  **App Check debug provider with a dedicated judging debug token** (the contest rules accept this)
-  instead of Play Integrity. The token is never committed to this repository; it is supplied at build
-  time from git-ignored Gradle properties. **It will be revoked after judging ends (December 16, 2026)**,
-  after which the published APK's cloud checks stop working; on-device checks are unaffected.
+- **Android:** the APK is distributed through GitHub Releases, not Google Play, so it does not use
+  Play Integrity. The App Check provider for the published APK is **under review** (first choice:
+  reCAPTCHA Enterprise for Android; see [ARCHITECTURE.md](ARCHITECTURE.md#android-app-check-provider-under-review-settle-in-phase-3)).
+  The earlier plan — a dedicated judging debug token, never committed and revoked after judging ends
+  (December 16, 2026) — is on hold until that is settled.
+- **If App Check or an online check fails** (or the cloud kill switch is off, or you're offline), you
+  still get a finished result from the on-device check — or from plain pattern-matching if there's no
+  on-device model — with a calm note. You never see a raw error.
 
 ## Built during the submission period
 

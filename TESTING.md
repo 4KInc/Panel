@@ -24,12 +24,15 @@ _TBD (Phase 3):_ install the APK from GitHub Releases, share a message from Mess
 ### App Check on Android — please read
 
 The Android APK is distributed through **GitHub Releases, not Google Play**, so Google Play Integrity
-can't attest it. Instead, the APK uses Firebase **App Check's debug provider with a dedicated judging
-debug token**, which the contest rules accept.
+can't attest it and isn't used.
 
-- The token is not in this repository. It is supplied at build time from git-ignored Gradle properties.
-- **The judging token will be revoked after judging ends (December 16, 2026).** After that, the
-  published APK's online checks stop working; on-device checks keep working.
+> **Under review.** The App Check provider for the published APK is being settled in Phase 3
+> (first choice: reCAPTCHA Enterprise for Android). The earlier plan — App Check's debug provider with
+> a dedicated judging debug token (accepted by the contest rules), never committed, and revoked after
+> judging ends on December 16, 2026 — is on hold until then. This section will state the final setup.
+
+Whatever the provider: if App Check fails, the app still shows a finished on-device result with a
+calm note, never an error.
 
 ## Chrome extension
 
