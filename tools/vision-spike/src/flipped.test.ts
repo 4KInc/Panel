@@ -16,6 +16,9 @@ import {
   recipesSchema,
   T1_PROMPT_BOX2D,
   boxAgreement,
+  canonicalizeMap,
+  postCheck,
+  timeDigits,
   type PanelMap,
   type Product,
 } from "./flipped";
@@ -286,5 +289,149 @@ describe("arrow icons", () => {
     expect(p).toContain("defrost |");
     expect(p).not.toMatch(/1 pound|chicken/);
     expect(JSON.stringify(recipesSchema(MICRO))).toContain('"enum":["defrost","cook_time"');
+  });
+});
+
+describe("round 5: id renaming + code checks", () => {
+  const WASHER: PanelMap = {
+    appliance: "washer",
+    visibleModelText: "",
+    controls: [
+      c("btn_power", "Power"),
+      c("dial_quick", "Quick Wash", "dial-position"),
+      c("btn_temp", "Temp"),
+      c("btn_delay", "Delay Wash"),
+      c("btn_start_pause", "Start Pause / Add a Garment Lock"),
+    ],
+    recipes: [
+      {
+        goal: "Normal",
+        steps: [
+          { controlId: "btn_power", action: "press" },
+          { controlId: "dial_quick", action: "turn to" },
+          { controlId: "btn_start_pause", action: "press" },
+        ],
+      },
+      { goal: "Lock", steps: [{ controlId: "btn_start_pause", action: "hold" }] },
+    ],
+  };
+
+  it("renames digits, power and start from their labels and rewrites recipes", () => {
+    const m = canonicalizeMap({
+      ...MICRO,
+      controls: [
+        c("express_cook_1", "1", "keypad-digit"),
+        c("pl", "Power Level"),
+        c("x", "[Power]"),
+        c("sp", "Start Pause"),
+      ],
+      recipes: [{ goal: "g", steps: [{ controlId: "express_cook_1", action: "press" }] }],
+    });
+    expect(m.map.controls.map((k) => k.id)).toEqual(["digit_1", "pl", "power", "start"]);
+    expect(m.map.recipes[0]?.steps[0]?.controlId).toBe("digit_1");
+    expect(m.renamed).toBe(3);
+  });
+
+  it("keeps ids unique when two controls want the same name", () => {
+    const m = canonicalizeMap({ ...MICRO, controls: [c("a", "Start"), c("b", "Start Pause")] });
+    expect(m.map.controls.map((k) => k.id)).toEqual(["start", "start_2"]);
+  });
+
+  it("adds power first, drops unasked timed controls, and turns lock holds into presses", () => {
+    const { map } = canonicalizeMap(WASHER);
+    const r = postCheck(map, "quick wash in cold water", [
+      { controlId: "dial_quick", action: "turn to" },
+      { controlId: "btn_delay", action: "press" },
+      { controlId: "btn_temp", action: "press" },
+      { controlId: "start", action: "hold" },
+    ]);
+    expect(r.steps.map((s) => `${s.action} ${s.controlId}`)).toEqual([
+      "press power",
+      "turn to dial_quick",
+      "press btn_temp",
+      "press start",
+    ]);
+    expect(r.notes).toHaveLength(3);
+  });
+
+  it("leaves timed controls and holds alone when the goal asks for them", () => {
+    const { map } = canonicalizeMap(WASHER);
+    const steps = [
+      { controlId: "power", action: "press" },
+      { controlId: "btn_delay", action: "press" },
+      { controlId: "start", action: "hold" },
+    ];
+    expect(postCheck(map, "delay the wash 2 hours and lock it", steps).notes).toEqual([]);
+  });
+
+  it("does not add power when the panel's recipes rarely start with it (TV remote)", () => {
+    const remote: PanelMap = {
+      ...WASHER,
+      controls: [c("power", "Power"), c("home", "Home"), c("ok", "OK")],
+      recipes: [
+        {
+          goal: "a",
+          steps: [
+            { controlId: "home", action: "press" },
+            { controlId: "ok", action: "press" },
+          ],
+        },
+        {
+          goal: "b",
+          steps: [
+            { controlId: "power", action: "press" },
+            { controlId: "ok", action: "press" },
+          ],
+        },
+      ],
+    };
+    const r = postCheck(remote, "open settings", [
+      { controlId: "home", action: "press" },
+      { controlId: "ok", action: "press" },
+    ]);
+    expect(r.notes).toEqual([]);
+  });
+
+  it("turns a goal's time into keypad digits", () => {
+    expect(timeDigits("cook for 1 minute 30 seconds")).toBe("130");
+    expect(timeDigits("heat for 5 minutes")).toBe("500");
+    expect(timeDigits("45 seconds")).toBe("45");
+    expect(timeDigits("set 2:15")).toBe("215");
+    expect(timeDigits("defrost 1 pound of chicken")).toBeNull();
+  });
+
+  it("fixes a wrong digit run from the goal's time, and leaves a plain HOLD button alone", () => {
+    const m = canonicalizeMap({
+      ...MICRO,
+      controls: [...MICRO.controls, c("hold", "HOLD"), c("d5", "5", "keypad-digit")],
+    }).map;
+    const r = postCheck(m, "cook for 1 minute 30 seconds", [
+      { controlId: "cook_time", action: "press" },
+      ...["1", "3", "0", "0"].map((d) => ({ controlId: `digit_${d}`, action: "press" })),
+      { controlId: "start", action: "press" },
+    ]);
+    expect(r.steps.map((s) => s.controlId)).toEqual([
+      "cook_time",
+      "digit_1",
+      "digit_3",
+      "digit_0",
+      "start",
+    ]);
+    expect(postCheck(m, "keep it warm", [{ controlId: "hold", action: "hold" }]).notes).toEqual([]);
+  });
+
+  it("drops Reset and Cancel unless the goal asks, and never drops a Start that mentions cancel", () => {
+    const m: PanelMap = {
+      ...MICRO,
+      controls: [c("up", "^", "arrow"), c("reset", "RESET"), c("st", "Start Hold 3 Sec To Cancel")],
+      recipes: [],
+    };
+    const steps = [
+      { controlId: "up", action: "press" },
+      { controlId: "st", action: "press" },
+      { controlId: "reset", action: "press" },
+    ];
+    expect(postCheck(m, "set it to 72", steps).steps.map((s) => s.controlId)).toEqual(["up", "st"]);
+    expect(postCheck(m, "reset the thermostat", steps).notes).toEqual([]);
   });
 });

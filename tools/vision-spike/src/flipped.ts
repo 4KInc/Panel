@@ -520,6 +520,151 @@ export function manualDigestPrompt(map: PanelMap): string {
   ].join("\n");
 }
 
+// ======================= Round 5: deterministic id renaming + post-checks =======================
+
+type Step = { controlId: string; action: string };
+
+/** Canonical id for a control, or null to keep the model's id. Labels decide, never ids. */
+function canonicalId(c: MapControl): string | null {
+  const label = c.label.replace(/[[\]]/g, " ").trim();
+  if (/^\d$/.test(label)) return `digit_${label}`;
+  const t = tokens(label);
+  if (t[0] === "power" && !t.includes("level")) return "power";
+  if (t[0] === "start") return "start";
+  return null;
+}
+
+/**
+ * Round 5, option 1: rename ids after T1 so the on-device model always sees the same names for
+ * the same things (digits are digit_N, the power button is power, the start button is start).
+ * Recipes are rewritten to match. Labels, kinds and boxes are untouched, so scoring is unchanged.
+ */
+export function canonicalizeMap(map: PanelMap): { map: PanelMap; renamed: number } {
+  const rename = new Map<string, string>();
+  const taken = new Set<string>();
+  for (const c of map.controls) {
+    const want = canonicalId(c) ?? c.id;
+    let id = want;
+    for (let k = 2; taken.has(id); k++) id = `${want}_${k}`;
+    taken.add(id);
+    rename.set(c.id, id);
+  }
+  const to = (id: string) => rename.get(id) ?? id;
+  return {
+    map: {
+      ...map,
+      controls: map.controls.map((c) => ({ ...c, id: to(c.id) })),
+      recipes: map.recipes.map((r) => ({
+        ...r,
+        steps: r.steps.map((s) => ({ ...s, controlId: to(s.controlId) })),
+      })),
+    },
+    renamed: [...rename].filter(([a, b]) => a !== b).length,
+  };
+}
+
+/** Share of multi-step recipes that begin with this control id. */
+function share(map: PanelMap, id: string): number {
+  const multi = map.recipes.filter((r) => r.steps.length >= 2);
+  return multi.length ? multi.filter((r) => r.steps[0]?.controlId === id).length / multi.length : 0;
+}
+
+const TIME_WORDS =
+  /\b(minutes?|mins?|seconds?|secs?|hours?|hrs?|time|timer|timed|delay|delayed|later|clock)\b|\d:\d/i;
+const TIME_CONTROL = /\b(cook time|delay|timer|time dry|set clock)\b/i;
+const LOCK_WORDS = /\b(lock|unlock|locked|child|cancel|hold)\b/i;
+/** A label that marks a long-press lock gesture ("Hold 3 Sec", "Lock"), not a plain HOLD button. */
+const RESET_WORDS = /\b(reset|cancel|clear|stop|off|default)\b/i;
+/** Controls that wipe or stop what the person set up: Reset, Cancel/Off, Clear. */
+const isResetControl = (c: MapControl) => /^(reset|cancel|clear)$/.test(tokens(c.label)[0] ?? "");
+const LOCK_LABEL = /\block\b|\bhold\s*\d/i;
+
+/**
+ * Keypad digits for a time named in the goal: "1 minute 30 seconds" → 130, "5 minutes" → 500,
+ * "45 seconds" → 45, "2:15" → 215. Null when the goal names no time.
+ */
+export function timeDigits(goal: string): string | null {
+  const g = goal.toLowerCase();
+  const colon = /\b(\d{1,2}):(\d{2})\b/.exec(g);
+  if (colon) return `${Number(colon[1])}${colon[2]}`;
+  const min = /(\d+)\s*(?:minutes?|mins?)\b/.exec(g);
+  const sec = /(\d+)\s*(?:seconds?|secs?)\b/.exec(g);
+  if (min) return `${Number(min[1])}${String(sec ? Number(sec[1]) : 0).padStart(2, "0")}`;
+  if (sec) return String(Number(sec[1]));
+  return null;
+}
+
+export interface PostCheck {
+  steps: Step[];
+  notes: string[];
+}
+
+/**
+ * Round 5, option 2: fixed code rules over the on-device answer.
+ * 1. Power first: when most multi-step recipes start with the power button, the panel must be on
+ *    before anything else, so add it if the answer forgot.
+ * 2. No timed controls the goal didn't ask for (Cook Time, Delay, Timer, Time Dry, Set Clock).
+ * 3. "Hold" on a button whose label marks a lock gesture ("Hold 3 Sec", "Lock") is the lock
+ *    gesture: press it instead, unless the goal is about locking or cancelling.
+ * 4. No Reset / Cancel / Clear unless the goal asks to reset, cancel, clear, stop or turn off.
+ * 5. Keypad time digits are computed from the goal's time (needs the renamed digit_N ids).
+ */
+export function postCheck(map: PanelMap, goal: string, steps: readonly Step[]): PostCheck {
+  const byId = new Map(map.controls.map((c) => [c.id, c]));
+  const notes: string[] = [];
+  let out: Step[] = [];
+  for (const s of steps) {
+    const c = byId.get(s.controlId);
+    if (c && TIME_CONTROL.test(c.label) && !TIME_WORDS.test(goal)) {
+      notes.push(`dropped ${s.controlId} (timed control, goal names no time)`);
+      continue;
+    }
+    if (c && isResetControl(c) && !RESET_WORDS.test(goal)) {
+      notes.push(`dropped ${s.controlId} (resets or cancels, goal didn't ask)`);
+      continue;
+    }
+    if (c && /\bhold\b/i.test(s.action) && LOCK_LABEL.test(c.label) && !LOCK_WORDS.test(goal)) {
+      notes.push(`hold → press on ${s.controlId} (holding locks)`);
+      out.push({ ...s, action: "press" });
+      continue;
+    }
+    out.push({ ...s });
+  }
+  // 5. Keypad time digits come from the goal, not the model (one digit run only; never invented).
+  const want = timeDigits(goal);
+  const isDigit = (s: Step) => /^digit_\d$/.test(s.controlId);
+  const first = out.findIndex(isDigit);
+  if (want && first >= 0) {
+    let end = first;
+    while (end < out.length && isDigit(out[end] as Step)) end++;
+    const got = out
+      .slice(first, end)
+      .map((s) => s.controlId.slice(6))
+      .join("");
+    const more = out.slice(end).some(isDigit);
+    const have = [...want].every((d) => byId.has(`digit_${d}`));
+    if (got !== want && !more && have) {
+      out.splice(
+        first,
+        end - first,
+        ...[...want].map((d) => ({ controlId: `digit_${d}`, action: "press" })),
+      );
+      notes.push(`time digits ${got} → ${want} (from the goal)`);
+    }
+  }
+  const power = map.controls.find((c) => c.id === "power");
+  if (
+    power &&
+    out.length >= 2 &&
+    !out.some((s) => s.controlId === "power") &&
+    share(map, "power") >= 0.8
+  ) {
+    out = [{ controlId: "power", action: "press" }, ...out];
+    notes.push("added power first (the panel's recipes all start with it)");
+  }
+  return { steps: out, notes };
+}
+
 // ======================= T3: label transcription (cloud vision) =======================
 
 export const T3_SCHEMA = {

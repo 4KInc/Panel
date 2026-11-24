@@ -21,6 +21,8 @@ import {
   T1_PROMPT_BOX2D,
   T1_SCHEMA_BOX2D,
   normalizeBoxes,
+  canonicalizeMap,
+  postCheck,
   T1_PROMPT_NO_RECIPES,
   T1_SCHEMA_NO_RECIPES,
   manualDigestPrompt,
@@ -189,6 +191,8 @@ interface T2Row {
         first: boolean;
         steps: string;
         error?: string;
+        /** Round 5: the same answer after the fixed code checks. */
+        checked?: { score: StepsScore; steps: string; notes: string[] };
       }
     >
   >;
@@ -788,10 +792,15 @@ function renderSpeed(): void {
 /** T2 can run over the baseline maps or a round-3 variant's maps. */
 function mapFor(file: string): PanelMap | null {
   const src = (byId("t2-maps") as HTMLSelectElement).value;
-  return src === "baseline"
-    ? (t1.get(file)?.map ?? null)
-    : (speed.get(`${src}|${file}`)?.map ?? null);
+  const map =
+    src === "baseline" ? (t1.get(file)?.map ?? null) : (speed.get(`${src}|${file}`)?.map ?? null);
+  if (!map) return null;
+  return (byId("t2-canon") as HTMLInputElement).checked ? canonicalizeMap(map).map : map;
 }
+
+const useChecks = () => (byId("t2-checks") as HTMLInputElement).checked;
+const stepText = (steps: readonly { controlId: string; action: string }[]) =>
+  steps.map((s) => `${s.action} ${s.controlId}`).join(" → ");
 
 // ======================= T2 =======================
 async function runT2(paths: ("A" | "B")[]): Promise<void> {
@@ -819,11 +828,20 @@ async function runT2(paths: ("A" | "B")[]): Promise<void> {
             t2Schema(map),
           );
           const out = parseJson<{ steps: { controlId: string; action: string }[] }>(r.text);
+          const steps = out.steps ?? [];
+          const pc = useChecks() ? postCheck(map, g.goal, steps) : null;
           row.model[key] = {
-            score: scoreSteps(map, g.expected, out.steps ?? []),
+            score: scoreSteps(map, g.expected, steps),
             latencyMs: r.latencyMs,
             first: isFirst,
-            steps: (out.steps ?? []).map((s) => `${s.action} ${s.controlId}`).join(" → "),
+            steps: stepText(steps),
+            ...(pc && {
+              checked: {
+                score: scoreSteps(map, g.expected, pc.steps),
+                steps: stepText(pc.steps),
+                notes: pc.notes,
+              },
+            }),
           };
           firstDone.add(p);
         } catch (e) {
@@ -855,6 +873,7 @@ function t2Summary(): { lines: string[]; bars: [string, boolean][] } {
   const n = goals.length;
   lines.push(
     "Round 2: no word-overlap shortcut (the model always answers); prompt requires a press for every named setting and spells out keypad digits.",
+    `Round 5: ids ${(byId("t2-canon") as HTMLInputElement).checked ? "renamed in code (digit_N, power, start)" : "as the cloud gave them"}; code checks ${useChecks() ? "on (power first, no unasked timed controls, hold → press on lock buttons)" : "off"}.`,
     `Manual digest (fetched once per appliance, goal-agnostic) available for ${t2.filter((r) => r.manualFrom).length}/${t2.length} goals${
       t2.some((r) => r.manualFrom && r.manualFrom !== r.file)
         ? ` (via the wide shot for: ${t2
@@ -866,7 +885,8 @@ function t2Summary(): { lines: string[]; bars: [string, boolean][] } {
   );
   for (const key of T2_KEYS) {
     const ran = t2.filter((r) => answer(r, key));
-    if (!ran.length) continue;
+    // "+manual" columns that only hold fallbacks (manual never run) would just repeat the plain bars.
+    if (!ran.length || !t2.some((r) => r.model[key])) continue;
     const right = t2.filter((r) => answer(r, key)?.score?.correct).length;
     const invalid = ran.reduce((k, r) => k + (answer(r, key)?.score?.invalidIds.length ?? 0), 0);
     const lat = t2
@@ -875,6 +895,14 @@ function t2Summary(): { lines: string[]; bars: [string, boolean][] } {
       .map((m) => m?.latencyMs as number);
     const med = median(lat);
     bars.push([`${key}: goals right ≥ 7/${n}: ${right}/${n}`, right >= 7]);
+    if (ran.some((r) => answer(r, key)?.checked)) {
+      const rightChecked = t2.filter((r) => answer(r, key)?.checked?.score.correct).length;
+      const changed = t2.filter((r) => answer(r, key)?.checked?.notes.length).length;
+      bars.push([
+        `${key} after code checks: goals right ≥ 7/${n}: ${rightChecked}/${n} (checks changed ${changed} answers)`,
+        rightChecked >= 7,
+      ]);
+    }
     bars.push([`${key}: 0 invented ids: ${invalid}`, invalid === 0]);
     bars.push([
       `${key}: latency < 5 s (median excl. first): ${ms(med)}`,
@@ -892,7 +920,13 @@ function t2AnswerText(m: T2Row["model"][T2Key], fallback: boolean): string {
   if (!m) return "—";
   if (m.error) return `error: ${m.error}`;
   const sc = m.score;
-  return `${fallback ? "(no manual → same as plain) " : ""}${sc?.correct ? "✓" : "✗"} ${sc?.matched}/${sc?.expected}${sc?.invalidIds.length ? ` · INVENTED ids ${sc.invalidIds.join(", ")}` : ""}${sc?.unmappable.length ? ` · map lacks ${sc.unmappable.join(", ")}` : ""} · ${ms(m.latencyMs)}${m.first ? " (first)" : ""} · ${m.steps}`;
+  const ck = m.checked;
+  const after = ck?.notes.length
+    ? ` ‖ after checks ${ck.score.correct ? "✓" : "✗"} ${ck.score.matched}/${ck.score.expected} (${ck.notes.join("; ")}) · ${ck.steps}`
+    : ck
+      ? " ‖ checks: no change"
+      : "";
+  return `${fallback ? "(no manual → same as plain) " : ""}${sc?.correct ? "✓" : "✗"} ${sc?.matched}/${sc?.expected}${sc?.invalidIds.length ? ` · INVENTED ids ${sc.invalidIds.join(", ")}` : ""}${sc?.unmappable.length ? ` · map lacks ${sc.unmappable.join(", ")}` : ""} · ${ms(m.latencyMs)}${m.first ? " (first)" : ""} · ${m.steps}${after}`;
 }
 
 function renderT2(): void {
@@ -913,7 +947,7 @@ function renderT2(): void {
         el(
           "td",
           t2AnswerText(m, !r.model[key] && Boolean(m)),
-          m?.score?.correct ? "pass" : m ? "fail" : "",
+          (m?.checked ? m.checked.score.correct : m?.score?.correct) ? "pass" : m ? "fail" : "",
         ),
       );
     }
