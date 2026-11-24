@@ -13,6 +13,7 @@ import {
   type PathId,
   type PreparedImage,
 } from "./paths";
+import { bootFlipped, flippedSections } from "./flippedUi";
 import { PANEL_SCHEMA, SINK_SCHEMA, panelPrompt, sinkPrompt } from "./schemas";
 import {
   controlMatch,
@@ -41,9 +42,14 @@ const sinkPhotos = import.meta.glob("../photos/sink/*.{jpg,jpeg,png,JPG,JPEG,PNG
 const panelGoals = Object.values(
   import.meta.glob("../photos/panel/goals.json", { eager: true, import: "default" }),
 )[0] as PanelExpected[] | undefined;
-const panelInventory = (Object.values(
+const panelChecklist = (Object.values(
   import.meta.glob("../photos/panel/panel-controls.json", { eager: true, import: "default" }),
-)[0] ?? {}) as Record<string, string[]>;
+)[0] ?? {}) as Record<string, { required?: string[]; alsoOk?: string[] }>;
+const panelInventory: Record<string, string[]> = Object.fromEntries(
+  Object.entries(panelChecklist)
+    .filter(([k]) => !k.startsWith("_"))
+    .map(([k, v]) => [k, [...(v.required ?? []), ...(v.alsoOk ?? [])]]),
+);
 const panelRotate = (Object.values(
   import.meta.glob("../photos/panel/rotate.json", { eager: true, import: "default" }),
 )[0] ?? {}) as Record<string, number>;
@@ -398,13 +404,31 @@ $("runAll").addEventListener("click", () => {
     .then(() => (ideaOn("sink") ? runIdea("sink") : undefined))
     .then(() => log("All done."));
 });
-$("save").addEventListener("click", () => {
-  const body = JSON.stringify({ panel: section("panel"), sink: section("sink") });
+function saveAll(): void {
+  const body = JSON.stringify({
+    panel: section("panel"),
+    sink: section("sink"),
+    ...flippedSections(),
+  });
   void fetch("/__save-results", { method: "POST", body }).then((r) =>
     log(
       r.ok ? `Saved tools/vision-spike/RESULTS.md (App Check: ${appCheckStatus})` : "Save failed",
     ),
   );
-});
+}
+$("save").addEventListener("click", saveAll);
+$("save-all").addEventListener("click", saveAll);
+
+// Tabs
+for (const tab of document.querySelectorAll<HTMLButtonElement>("nav.tabs [data-tab]")) {
+  tab.addEventListener("click", () => {
+    for (const t of document.querySelectorAll<HTMLButtonElement>("nav.tabs [data-tab]")) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", String(on));
+      $(`tab-${t.dataset["tab"] ?? ""}`).hidden = !on;
+    }
+  });
+}
 
 void boot();
+void bootFlipped();

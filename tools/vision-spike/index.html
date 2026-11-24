@@ -84,64 +84,187 @@
         max-width: 320px;
         height: auto;
       }
+      nav.tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 8px 0 16px;
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        padding: 6px 0;
+        z-index: 1;
+      }
+      nav.tabs button[aria-selected="true"] {
+        font-weight: 700;
+        outline: 2px solid currentColor;
+      }
+      .small {
+        font-size: 12px;
+      }
+      ul.items {
+        margin: 0;
+        padding-left: 0;
+        list-style: none;
+        font-size: 13px;
+      }
+      ul.items li {
+        margin: 2px 0;
+      }
+      .bars li {
+        margin: 2px 0;
+      }
     </style>
   </head>
   <body>
     <h1>Vision spike — on-device photo reading</h1>
-    <p class="muted">Throwaway. Localhost only. Photos are read from tools/vision-spike/photos/.</p>
-    <p id="counts"></p>
-    <p id="avail"></p>
-    <button id="download" hidden>Download on-device image model</button>
+    <nav class="tabs" role="tablist" aria-label="Tests">
+      <button role="tab" data-tab="baseline" aria-selected="true">On-device baseline</button>
+      <button role="tab" data-tab="t1">T1 Panel map (cloud)</button>
+      <button role="tab" data-tab="t2">T2 Panel reasoning (device)</button>
+      <button role="tab" data-tab="t3">T3 Sink labels (cloud)</button>
+      <button id="save-all" title="Writes every section into tools/vision-spike/RESULTS.md">
+        Save RESULTS.md
+      </button>
+    </nav>
+    <section id="tab-baseline" role="tabpanel">
+      <p class="muted">
+        Throwaway. Localhost only. Photos are read from tools/vision-spike/photos/.
+      </p>
+      <p id="counts"></p>
+      <p id="avail"></p>
+      <button id="download" hidden>Download on-device image model</button>
 
-    <fieldset>
-      <legend>Paths</legend>
-      <label><input type="checkbox" id="pathA" checked /> A — Prompt API directly</label><br />
-      <label
-        ><input type="checkbox" id="pathB" checked /> B — Firebase AI Logic ONLY_ON_DEVICE</label
-      ><br />
-      <label
-        ><input type="checkbox" id="pathC" /> C — Firebase AI Logic ONLY_IN_CLOUD (sends
-        photos)</label
-      >
-      <div id="cloudNote" class="muted"></div>
-    </fieldset>
+      <fieldset>
+        <legend>Paths</legend>
+        <label><input type="checkbox" id="pathA" checked /> A — Prompt API directly</label><br />
+        <label
+          ><input type="checkbox" id="pathB" checked /> B — Firebase AI Logic ONLY_ON_DEVICE</label
+        ><br />
+        <label
+          ><input type="checkbox" id="pathC" /> C — Firebase AI Logic ONLY_IN_CLOUD (sends
+          photos)</label
+        >
+        <div id="cloudNote" class="muted"></div>
+      </fieldset>
 
-    <fieldset>
-      <legend>Run all includes</legend>
-      <label
-        ><input type="checkbox" id="idea-panel" /> Panel (already measured — about 10 min)</label
-      ><br />
-      <label><input type="checkbox" id="idea-sink" checked /> Under the Sink</label>
-    </fieldset>
+      <fieldset>
+        <legend>Run all includes</legend>
+        <label
+          ><input type="checkbox" id="idea-panel" /> Panel (already measured — about 10 min)</label
+        ><br />
+        <label><input type="checkbox" id="idea-sink" checked /> Under the Sink</label>
+      </fieldset>
 
-    <button id="runPanel">Run panel</button>
-    <button id="runSink">Run sink</button>
-    <button id="runAll">Run all</button>
-    <button id="save">Save RESULTS.md</button>
+      <button id="runPanel">Run panel</button>
+      <button id="runSink">Run sink</button>
+      <button id="runAll">Run all</button>
+      <button id="save">Save RESULTS.md</button>
 
-    <h2>Summary</h2>
-    <ul id="summary"></ul>
+      <h2>Summary</h2>
+      <ul id="summary"></ul>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Idea</th>
-          <th>File</th>
-          <th>Path · ran on</th>
-          <th>Strict</th>
-          <th>Loose</th>
-          <th>Hallucinations</th>
-          <th>Steps</th>
-          <th>Latency</th>
-          <th>Detail</th>
-          <th>Predicted positions (red = used in steps / expected)</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+      <table>
+        <thead>
+          <tr>
+            <th>Idea</th>
+            <th>File</th>
+            <th>Path · ran on</th>
+            <th>Strict</th>
+            <th>Loose</th>
+            <th>Hallucinations</th>
+            <th>Steps</th>
+            <th>Latency</th>
+            <th>Detail</th>
+            <th>Predicted positions (red = used in steps / expected)</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
 
-    <h2>Log</h2>
-    <ul id="log"></ul>
+      <h2>Log</h2>
+      <ul id="log"></ul>
+    </section>
+
+    <section id="tab-t1" role="tabpanel" hidden>
+      <h2>T1 — Panel map (cloud vision, once per appliance)</h2>
+      <p id="t1-cloud" class="muted"></p>
+      <button id="smoke">Check cloud setup (1 tiny text call)</button> <span id="smoke-out"></span>
+      <p>
+        <button id="t1-run">Run T1 (9 photos → maps)</button>
+        <button id="t1-ground">Run grounding (9 Google-Search calls)</button>
+        <span id="t1-status" class="muted"></span>
+      </p>
+      <p class="muted">
+        Checklist: photos/panel/panel-controls.json (please correct). Red boxes = controls your goal
+        needs. Rate each photo's boxes.
+      </p>
+      <ul id="t1-summary" class="bars"></ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Photo</th>
+            <th>Latency</th>
+            <th>Map</th>
+            <th>Required recall</th>
+            <th>Invented</th>
+            <th>Bad recipe refs</th>
+            <th>Your goal covered as-is</th>
+            <th>Boxes + your rating</th>
+            <th>Grounding</th>
+          </tr>
+        </thead>
+        <tbody id="t1-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="tab-t2" role="tabpanel" hidden>
+      <h2>T2 — Panel reasoning (on-device, text only, from the saved T1 maps)</h2>
+      <p>
+        <label><input type="checkbox" id="t2-pathA" checked /> Path A — Prompt API</label>
+        <label
+          ><input type="checkbox" id="t2-pathB" checked /> Path B — Firebase ONLY_ON_DEVICE</label
+        >
+        <button id="t2-run">Run T2 (9 goals)</button>
+        <span id="t2-status" class="muted"></span>
+      </p>
+      <ul id="t2-summary" class="bars"></ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Photo</th>
+            <th>Goal</th>
+            <th>Cheap recipe lookup</th>
+            <th>Path A</th>
+            <th>Path B</th>
+          </tr>
+        </thead>
+        <tbody id="t2-rows"></tbody>
+      </table>
+    </section>
+
+    <section id="tab-t3" role="tabpanel" hidden>
+      <h2>T3 — Sink label transcription (cloud vision) + deterministic mix check</h2>
+      <p id="t3-cloud" class="muted"></p>
+      <p>
+        <button id="t3-run">Run T3 (4 photos)</button> <span id="t3-status" class="muted"></span>
+      </p>
+      <ul id="t3-summary" class="bars"></ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Photo</th>
+            <th>Latency</th>
+            <th>Type · signal</th>
+            <th>Recall</th>
+            <th>Transcribed items — mark each printed / INVENTED</th>
+          </tr>
+        </thead>
+        <tbody id="t3-rows"></tbody>
+      </table>
+      <h3>Mix check</h3>
+      <ul id="t3-mix"></ul>
+    </section>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

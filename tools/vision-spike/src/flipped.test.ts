@@ -1,0 +1,199 @@
+import { describe, expect, it } from "vitest";
+import {
+  bestRecipe,
+  classesOf,
+  idsFor,
+  mixCheck,
+  scoreSteps,
+  scoreT1,
+  scoreT3,
+  t2Schema,
+  type PanelMap,
+  type Product,
+} from "./flipped";
+
+const box = { x: 0, y: 0, w: 0.1, h: 0.1 };
+const c = (id: string, label: string, kind = "button") => ({ id, label, kind, function: "", box });
+
+const MICRO: PanelMap = {
+  appliance: "microwave",
+  visibleModelText: "GE",
+  controls: [
+    c("defrost", "Defrost Weight/Time"),
+    c("cook_time", "Cook Time"),
+    c("start_pause", "Start Pause"),
+    c("cancel", "Cancel Off"),
+    ...["0", "1", "2", "3"].map((d) => c(`digit_${d}`, d, "keypad-digit")),
+    c("brand", "Convenience Microwave"),
+    c("ghost", "Grill"),
+  ],
+  recipes: [
+    {
+      goal: "Defrost meat by weight",
+      steps: [
+        { controlId: "defrost", action: "press" },
+        { controlId: "digit_1", action: "enter" },
+        { controlId: "start_pause", action: "press" },
+      ],
+    },
+    {
+      goal: "Cook for a set time",
+      steps: [
+        { controlId: "cook_time", action: "press" },
+        { controlId: "nope", action: "press" },
+      ],
+    },
+  ],
+};
+
+describe("T1 scoring", () => {
+  it("recall, invented labels, goal controls and bad recipe refs", () => {
+    const s = scoreT1(
+      MICRO,
+      {
+        required: [
+          "Defrost Weight/Time",
+          "Cook Time",
+          "Start/Pause",
+          "Cancel/Off",
+          "0",
+          "1",
+          "2",
+          "3",
+          "Popcorn",
+        ],
+        alsoOk: ["Convenience Microwave"],
+      },
+      ["Defrost Weight/Time", "1", "Start/Pause"],
+    );
+    expect(s.missing).toEqual(["Popcorn"]);
+    expect(s.recall).toBeCloseTo(8 / 9);
+    expect(s.invented).toEqual(["Grill"]);
+    expect(s.goalControlsPresent).toBe(true);
+    expect(s.rightControls).toBe(true);
+    expect(s.badRecipeRefs).toBe(1);
+  });
+
+  it("thermostat SYSTEM switch maps to the slider", () => {
+    const m: PanelMap = {
+      ...MICRO,
+      controls: [c("sys_heat", "HEAT", "slider"), c("up", "[Up arrow]", "arrow")],
+    };
+    expect(idsFor(m, "SYSTEM switch to HEAT")).toEqual(["sys_heat"]);
+    expect(idsFor(m, "Up arrow")).toEqual(["up"]);
+  });
+});
+
+describe("T2 scoring", () => {
+  it("in-order match with extra steps allowed; invalid ids fail", () => {
+    const exp = ["Defrost Weight/Time", "1", "Start/Pause"];
+    const ok = scoreSteps(MICRO, exp, [
+      { controlId: "defrost", action: "press" },
+      { controlId: "digit_1", action: "enter" },
+      { controlId: "start_pause", action: "press" },
+    ]);
+    expect(ok).toMatchObject({ correct: true, extraSteps: 0 });
+    expect(
+      scoreSteps(MICRO, exp, [
+        { controlId: "defrost", action: "press" },
+        { controlId: "start_pause", action: "press" },
+      ]).correct,
+    ).toBe(false);
+    expect(scoreSteps(MICRO, exp, [{ controlId: "made_up", action: "press" }]).invalidIds).toEqual([
+      "made_up",
+    ]);
+    expect(scoreSteps(MICRO, ["Popcorn"], []).unmappable).toEqual(["Popcorn"]);
+  });
+
+  it("cheap recipe lookup and an id enum in the schema", () => {
+    expect(bestRecipe(MICRO, "defrost 1 pound of chicken")?.recipe.goal).toBe(
+      "Defrost meat by weight",
+    );
+    const schema = JSON.stringify(t2Schema(MICRO));
+    expect(schema).toContain('"enum":["defrost","cook_time"');
+  });
+});
+
+describe("T3 scoring", () => {
+  it("warning and ingredient recall", () => {
+    const s = scoreT3(
+      {
+        file: "x",
+        productType: "toilet bowl cleaner",
+        signalWord: "WARNING",
+        mixWarnings: ["never use with chlorine bleach"],
+        activeIngredients: ["didecyl dimethyl ammonium chloride"],
+      },
+      {
+        productType: "toilet bowl cleaner",
+        signalWord: "WARNING",
+        warningsVerbatim: ["Never use with Chlorine Bleach or any other chemical product."],
+        activeIngredientsVerbatim: ["Didecyl dimethyl ammonium chloride 0.5%"],
+        otherIngredientsVerbatim: [],
+      },
+    );
+    expect(s).toMatchObject({
+      warningFound: 1,
+      warningTotal: 1,
+      ingFound: 1,
+      ingTotal: 1,
+      signalOk: true,
+    });
+  });
+});
+
+const p = (
+  name: string,
+  productType: string,
+  ingredients: string[],
+  warnings: string[],
+): Product => ({ name, photos: [], productType, ingredients, warnings });
+
+describe("deterministic mix check", () => {
+  const toilet = p(
+    "Toilet cleaner",
+    "toilet bowl cleaner",
+    ["Alkyl dimethyl benzyl ammonium chloride"],
+    ["Never use with Chlorine Bleach or any other chemical product."],
+  );
+  const bleach = p("Bleach", "bleach", ["Sodium hypochlorite 6%"], []);
+  const dish = p(
+    "Dish soap",
+    "dish soap",
+    ["Water", "Sodium Laureth Sulfate"],
+    ["Do not mix with other chemicals."],
+  );
+
+  it("classes come from ingredients, not from warnings that mention bleach", () => {
+    expect(classesOf(toilet)).toEqual(["QUAT"]);
+    expect(classesOf(bleach)).toEqual(["BLEACH"]);
+    expect(classesOf(p("x", "bleach-free cleaner", [], []))).toEqual([]);
+    expect(classesOf(p("x", "glass cleaner", ["Ammonium hydroxide"], []))).toEqual(["AMMONIA"]);
+  });
+
+  it("toilet cleaner + bleach: the label rule fires", () => {
+    const f = mixCheck(toilet, bleach);
+    expect(f.map((x) => x.rule)).toContain("R4 label: Toilet cleaner vs bleach");
+    expect(f.some((x) => x.level === "NEVER")).toBe(true);
+  });
+
+  it("dish soap + toilet cleaner: both labels say don't mix", () => {
+    const f = mixCheck(dish, toilet);
+    expect(f.map((x) => x.rule)).toEqual([
+      "R5 label: Dish soap says don't mix",
+      "R5 label: Toilet cleaner says don't mix",
+    ]);
+  });
+
+  it("chemistry rules and the never-'safe' fallback", () => {
+    expect(mixCheck(bleach, p("Glass", "glass cleaner", ["ammonia"], []))[0]?.rule).toBe(
+      "R1 bleach + ammonia",
+    );
+    expect(mixCheck(bleach, p("Descaler", "descaler", ["Citric acid"], []))[0]?.rule).toBe(
+      "R2 bleach + acid",
+    );
+    const none = mixCheck(p("A", "dish soap", ["water"], []), p("B", "hand soap", ["water"], []));
+    expect(none[0]?.level).toBe("NO_RULE");
+    expect(none[0]?.why).toMatch(/does not mean the mix is safe/);
+  });
+});

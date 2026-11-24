@@ -161,7 +161,7 @@ export async function runPathA(
 let ai: AI | null = null;
 export let appCheckStatus = "not started";
 
-function firebaseAi(): AI {
+export function firebaseAi(): AI {
   if (ai) return ai;
   const app = initializeApp(firebaseConfig, "vision-spike");
   const token = import.meta.env["VITE_APPCHECK_DEBUG_TOKEN"] as string | undefined;
@@ -251,5 +251,59 @@ export async function runPathC(
     text: r.response.text(),
     latencyMs: Math.round(performance.now() - t0),
     ranOn: r.response.inferenceSource ?? "unknown",
+  };
+}
+
+// ---------- Text-only on-device calls (T2: reasoning over a stored map, no image) ----------
+
+const TEXT_ONLY = { expectedInputs: [TEXT], expectedOutputs: [TEXT] };
+
+export async function runTextA(
+  system: string,
+  prompt: string,
+  schema: object,
+): Promise<CallResult> {
+  const lm = promptApi();
+  if (!lm) throw new Error("No Prompt API in this browser");
+  const t0 = performance.now();
+  const session = await lm.create({
+    ...TEXT_ONLY,
+    initialPrompts: [{ role: "system", content: system }],
+  });
+  try {
+    const text = await session.prompt(prompt, { responseConstraint: schema });
+    return { path: "A", text, latencyMs: Math.round(performance.now() - t0), ranOn: "on_device" };
+  } finally {
+    session.destroy();
+  }
+}
+
+export async function runTextB(
+  system: string,
+  prompt: string,
+  schema: object,
+): Promise<CallResult> {
+  if (!promptApi())
+    throw new Error("Skipped: no Prompt API (would otherwise fall back to the cloud)");
+  // One model per schema: the id enum differs per appliance map.
+  const model = getGenerativeModel(firebaseAi(), {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: {
+      createOptions: {
+        ...TEXT_ONLY,
+        initialPrompts: [{ role: "system", content: [{ type: "text", value: system }] }],
+      },
+      promptOptions: { responseConstraint: schema },
+    },
+  });
+  const t0 = performance.now();
+  const r = await model.generateContent(prompt);
+  const ranOn = r.response.inferenceSource ?? "unknown";
+  if (ranOn !== "on_device") throw new Error(`Path B ran "${ranOn}", expected on_device`);
+  return {
+    path: "B",
+    text: r.response.text(),
+    latencyMs: Math.round(performance.now() - t0),
+    ranOn,
   };
 }

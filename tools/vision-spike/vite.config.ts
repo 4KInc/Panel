@@ -1,6 +1,37 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+
+const SECTIONS = ["panel", "sink", "t1", "t2", "t3"] as const;
+
+/** Dev-only: POST /__save-json?name=… writes out/<name>.json (T1 maps, T3 transcriptions). */
+function saveJson(): Plugin {
+  return {
+    name: "save-json",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/__save-json", (req, res) => {
+        const name = new URL(req.url ?? "", "http://localhost").searchParams.get("name") ?? "";
+        if (req.method !== "POST" || !/^[a-z0-9._-]+$/i.test(name)) {
+          res.statusCode = 400;
+          res.end();
+          return;
+        }
+        let body = "";
+        req.on("data", (chunk: Buffer) => {
+          body += chunk.toString("utf8");
+          if (body.length > 2_000_000) req.destroy();
+        });
+        req.on("end", () => {
+          const dir = resolve(import.meta.dirname, "out");
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(resolve(dir, `${name}.json`), body);
+          res.end("saved");
+        });
+      });
+    },
+  };
+}
 
 /** Dev-only: POST /__save-results writes RESULTS.md next to this file. Localhost only. */
 function saveResults(): Plugin {
@@ -23,8 +54,8 @@ function saveResults(): Plugin {
           // Body: { panel: string | null, sink: string | null }. Each section is kept in its own
           // file so a later run of one idea never wipes the other.
           const dir = import.meta.dirname;
-          const parsed = JSON.parse(body) as { panel?: string | null; sink?: string | null };
-          for (const idea of ["panel", "sink"] as const) {
+          const parsed = JSON.parse(body) as Record<string, string | null | undefined>;
+          for (const idea of SECTIONS) {
             const md = parsed[idea];
             if (md) writeFileSync(resolve(dir, `results-${idea}.md`), md);
           }
@@ -40,6 +71,12 @@ function saveResults(): Plugin {
               read("results-panel-summary.md"),
               read("results-panel.md"),
               read("results-sink.md") || "## Under the Sink\n\n_Not run yet._\n",
+              "# Flipped hybrid (cloud vision once, on-device reasoning)",
+              "",
+              read("results-t1.md") || "## T1 — Panel map (cloud vision)\n\n_Not run yet._\n",
+              read("results-t2.md") || "## T2 — Panel reasoning (on-device)\n\n_Not run yet._\n",
+              read("results-t3.md") ||
+                "## T3 — Sink label transcription (cloud vision)\n\n_Not run yet._\n",
             ].join("\n"),
           );
           res.end("saved");
@@ -50,7 +87,7 @@ function saveResults(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [saveResults()],
+  plugins: [saveResults(), saveJson()],
   // Reuse the web app's git-ignored .env.local (VITE_APPCHECK_DEBUG_TOKEN) for optional Path C.
   envDir: resolve(import.meta.dirname, "../../apps/web"),
   server: { port: 5174, strictPort: true, host: "localhost" },
