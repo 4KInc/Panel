@@ -115,12 +115,14 @@ export interface ModelCallRecord {
 }
 
 /**
- * Map the SDK's `response.inferenceSource` ("ON_DEVICE" | "IN_CLOUD", per the Firebase AI Logic
- * hybrid docs) to our record. ONLY_* modes can't fall back, so they're trusted when it's missing.
+ * Map the SDK's `response.inferenceSource` to our record. The docs write it as "ON_DEVICE" /
+ * "IN_CLOUD"; the shipped JS SDK (firebase 13.4.0, @firebase/ai 3.1.0) uses "on_device" /
+ * "in_cloud" — both are accepted. ONLY_* modes can't fall back, so they're trusted when it's missing.
  */
 export function resolveRanOn(mode: InferenceModeName, inferenceSource: string | undefined): RanOn {
-  if (inferenceSource === "ON_DEVICE") return "device";
-  if (inferenceSource === "IN_CLOUD") return "cloud";
+  const source = inferenceSource?.toUpperCase();
+  if (source === "ON_DEVICE") return "device";
+  if (source === "IN_CLOUD") return "cloud";
   if (mode === "ONLY_ON_DEVICE") return "device";
   if (mode === "ONLY_IN_CLOUD") return "cloud";
   throw new Error(`Cannot tell where a ${mode} call ran without inferenceSource.`);

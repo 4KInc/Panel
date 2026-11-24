@@ -1,6 +1,7 @@
 // All examples are fictional (555-01xx numbers, .test websites).
 import { describe, expect, it } from "vitest";
 import {
+  formatPhoneForDisplay,
   detectFlags,
   detectRequestType,
   extractLinks,
@@ -52,6 +53,14 @@ describe("extractPhones", () => {
       "202-555-0148",
     ];
     expect(extractPhones(`Call ${many.join(" or ")}`)).toHaveLength(5);
+  });
+});
+
+describe("formatPhoneForDisplay", () => {
+  it("formats US numbers nationally and others internationally", () => {
+    expect(formatPhoneForDisplay("+12025550143")).toBe("(202) 555-0143");
+    expect(formatPhoneForDisplay("+442079460958")).toBe("+44 20 7946 0958");
+    expect(formatPhoneForDisplay("not a number")).toBe("not a number");
   });
 });
 

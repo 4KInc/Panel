@@ -125,6 +125,9 @@ describe("routing", () => {
   it("resolves where a call ran", () => {
     expect(resolveRanOn("PREFER_IN_CLOUD", "ON_DEVICE")).toBe("device");
     expect(resolveRanOn("PREFER_IN_CLOUD", "IN_CLOUD")).toBe("cloud");
+    // Values as shipped by the JS SDK (lowercase).
+    expect(resolveRanOn("PREFER_IN_CLOUD", "on_device")).toBe("device");
+    expect(resolveRanOn("PREFER_ON_DEVICE", "in_cloud")).toBe("cloud");
     expect(resolveRanOn("ONLY_ON_DEVICE", undefined)).toBe("device");
     expect(resolveRanOn("ONLY_IN_CLOUD", undefined)).toBe("cloud");
     expect(() => resolveRanOn("PREFER_ON_DEVICE", undefined)).toThrow();

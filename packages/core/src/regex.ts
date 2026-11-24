@@ -88,6 +88,13 @@ export function normalisePhone(raw: string): string | null {
   return parsed?.isValid() ? parsed.number : null;
 }
 
+/** Human-friendly display of an E.164 number ("+12025550143" → "(202) 555-0143"). Plain text only. */
+export function formatPhoneForDisplay(e164: string): string {
+  const parsed = parsePhoneNumberFromString(e164);
+  if (!parsed) return e164;
+  return parsed.countryCallingCode === "1" ? parsed.formatNational() : parsed.formatInternational();
+}
+
 export interface PhoneMatch {
   readonly start: number;
   readonly end: number;
