@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vision Spike</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --text: #111;
+        --muted: #555;
+        --line: #ccc;
+        --pass: #0a7a2f;
+        --fail: #b00020;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15171a;
+          --text: #eee;
+          --muted: #aaa;
+          --line: #444;
+          --pass: #5fd38a;
+          --fail: #ff7a8a;
+        }
+      }
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.4rem;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      fieldset {
+        border: 1px solid var(--line);
+        margin: 12px 0;
+      }
+      button {
+        font: inherit;
+        padding: 6px 12px;
+        margin: 4px 4px 4px 0;
+        cursor: pointer;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 12px;
+        font-size: 14px;
+      }
+      th,
+      td {
+        border: 1px solid var(--line);
+        padding: 6px;
+        vertical-align: top;
+        text-align: left;
+      }
+      td:nth-child(9) {
+        max-width: 42ch;
+        overflow-wrap: anywhere;
+      }
+      .pass {
+        color: var(--pass);
+        font-weight: 700;
+      }
+      .fail {
+        color: var(--fail);
+        font-weight: 700;
+      }
+      #log {
+        font-size: 13px;
+        color: var(--muted);
+        max-height: 10rem;
+        overflow: auto;
+      }
+      canvas {
+        max-width: 320px;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Vision spike — on-device photo reading</h1>
+    <p class="muted">Throwaway. Localhost only. Photos are read from tools/vision-spike/photos/.</p>
+    <p id="counts"></p>
+    <p id="avail"></p>
+    <button id="download" hidden>Download on-device image model</button>
+
+    <fieldset>
+      <legend>Paths</legend>
+      <label><input type="checkbox" id="pathA" checked /> A — Prompt API directly</label><br />
+      <label
+        ><input type="checkbox" id="pathB" checked /> B — Firebase AI Logic ONLY_ON_DEVICE</label
+      ><br />
+      <label
+        ><input type="checkbox" id="pathC" /> C — Firebase AI Logic ONLY_IN_CLOUD (sends
+        photos)</label
+      >
+      <div id="cloudNote" class="muted"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Run all includes</legend>
+      <label
+        ><input type="checkbox" id="idea-panel" /> Panel (already measured — about 10 min)</label
+      ><br />
+      <label><input type="checkbox" id="idea-sink" checked /> Under the Sink</label>
+    </fieldset>
+
+    <button id="runPanel">Run panel</button>
+    <button id="runSink">Run sink</button>
+    <button id="runAll">Run all</button>
+    <button id="save">Save RESULTS.md</button>
+
+    <h2>Summary</h2>
+    <ul id="summary"></ul>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Idea</th>
+          <th>File</th>
+          <th>Path · ran on</th>
+          <th>Strict</th>
+          <th>Loose</th>
+          <th>Hallucinations</th>
+          <th>Steps</th>
+          <th>Latency</th>
+          <th>Detail</th>
+          <th>Predicted positions (red = used in steps / expected)</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <h2>Log</h2>
+    <ul id="log"></ul>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

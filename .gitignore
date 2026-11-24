@@ -37,3 +37,10 @@ apps/android/captures/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Vision spike: real photos stay local (they may show a home or labels)
+tools/vision-spike/photos/**/*.jpg
+tools/vision-spike/photos/**/*.jpeg
+tools/vision-spike/photos/**/*.png
+tools/vision-spike/photos/**/*.heic
+tools/vision-spike/out/
