@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel Holdout</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --text: #111;
+        --muted: #555;
+        --line: #ccc;
+        --pass: #0a7a2f;
+        --fail: #b00020;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15171a;
+          --text: #eee;
+          --muted: #aaa;
+          --line: #444;
+          --pass: #5fd38a;
+          --fail: #ff7a8a;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        margin: 0 auto;
+        max-width: 1100px;
+        padding: 16px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .pass {
+        color: var(--pass);
+      }
+      .fail {
+        color: var(--fail);
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px;
+        margin: 12px 0;
+      }
+      canvas {
+        display: block;
+        max-width: 100%;
+        margin: 8px 0;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 6px 12px;
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Panel holdout</h1>
+    <p class="muted">
+      New photos, fixed pipeline, no tuning. T1: fast map (LOW, box_2d, ~5 tasks) then a text-only
+      recipes call. T2: round 5 (ids renamed in code + code checks), Path A and B. Bar: T2 ≥ 4/6, 0
+      invented ids.
+    </p>
+    <p>
+      <button id="run-t1">1. Run T1 (cloud map)</button>
+      <button id="run-t2">2. Run T2 (on device, A + B)</button>
+      <button id="run-t2c">2b. Run T2-C (cloud baseline)</button>
+      <button id="save">3. Save results</button>
+    </p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <h2>Summary</h2>
+    <ul id="summary"></ul>
+    <p class="muted">
+      Boxes: red = controls for the goal, blue = everything else. Rate each photo good / ok / bad.
+    </p>
+    <div id="rows"></div>
+    <script type="module" src="/src/holdout.ts"></script>
+  </body>
+</html>

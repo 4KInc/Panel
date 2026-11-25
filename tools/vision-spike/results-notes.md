@@ -251,6 +251,116 @@ Run A's latency was read from the page; its saved entries were overwritten when 
 - **Curved-edge photos:** a prompt can't stop the model writing text from memory where most of a block is hidden. That needs a code guard (for example, drop any sentence that doesn't fit inside the visible text), or the app has to ask for a flatter photo of that side.
 - **Pesticides** are already outside the mixing check, but invented first aid would be dangerous to show. The app must never display transcribed first aid from a photo like that.
 
+## Panel holdout (2026-11-24): 8 new photos, no tuning
+
+**Setup:**
+
+- 8 photos of 7 appliances, none of them among the 9 used so far: washer, dryer (dials), thermostat (buttons), streaming TV remote, dishwasher, keypad microwave, and a fridge with icon-only buttons (two angles).
+- Goals and control checklists were written by Claude from the photos before any model ran; the owner hasn't reviewed them yet.
+- Fixed pipeline: fast map (thinking LOW, `box_2d`, ~5 tasks), then the text-only tasks call; T2 = round 5 (ids renamed in code + code checks), Paths A and B.
+- Boxes were rated by Claude, not the owner.
+
+**Results:**
+
+| Measure                                         | Path A       | Path B   |
+| ----------------------------------------------- | ------------ | -------- |
+| Scorer, all 8 (bar 6/8)                         | **6/8 PASS** | 5/8 FAIL |
+| Scorer, the 6 original-request photos (bar 4/6) | **4/6 PASS** | 3/6 FAIL |
+| Claude's strict review, all 8                   | 3/8          | 3/8      |
+| Invented control ids                            | **0**        | **0**    |
+| Median answer time                              | 2.4 s        | 2.5 s    |
+
+- **T1:** 0 errors. Highlights ready (fast map) at 11.2 s median; full map with tasks at 31.8 s.
+- **Boxes:** 7/8 good or ok (4 good, 3 ok, 1 bad). The bad one is the angled fridge photo: boxes sit below the button strip, on the drawer handle.
+- **Invented controls:** none really. The scorer's 11 "invented" are checklist gaps: the dryer dial's minute marks, the remote's input button named "Source", and the fridge's icons under other names.
+
+**Where the scorer was too kind (strict review):**
+
+- **Fridge, fast freeze (both paths):** both maps named the wrong icon "Freezer": it's actually the fridge button. The answer points at the wrong physical button, and says "press" where the label says "Hold 3 sec". B also pressed it 10 times.
+- **Fridge, °F (both paths):** the right button, but pressed 2 times (A) and 3 times (B). On a toggle, A ends back where it started.
+- **Washer (Path A):** adds Drain & Spin, a separate cycle that would replace Towels.
+- **Strictly right:** A on the dryer, microwave and remote; B on the dryer, remote and washer.
+
+**Failures the scorer did catch:**
+
+- **Thermostat (both paths):** pressed up 4 times to go from 70 to 68.
+- **Dishwasher (both paths):** T1 merged its two option buttons into one "Options", so "High Temp" had no control to press.
+- **Microwave (Path B):** put the step names in the wrong field, so every press pointed at Cook Time or Cook Power.
+
+**What this means:**
+
+- The round-5 figures (7–9/9) were partly fitted to the original photos. On new panels, A is at the bar by the scorer and well under it on strict review.
+- 0 invented ids held everywhere, and the photo-read side held up: 7/8 boxes good or ok, no T1 errors.
+- **New failure types:**
+  - Direction (up instead of down).
+  - Repeated presses on toggle buttons.
+  - Icon-only buttons misnamed, so the highlight lands on the wrong button.
+  - Merged buttons in T1.
+  - "Hold 3 sec" second functions.
+- Round 5's code checks changed 0 answers here.
+
+## Panel holdout round 2 (2026-11-24): reliable by design
+
+### 1. Cloud baseline (T2-C), the first holdout goals, old map and prompt
+
+Strict review: **5/8**. Right: washer, dryer (the scorer said ✗ only because the dials were turned in a different order), fridge °F (one press), microwave and remote. Median 6.8 s.
+
+All three misses came from the **map**, not the reasoning:
+
+- **Dishwasher:** the option buttons were merged, so there was no High Temp button to press.
+- **Thermostat:** the old map had no display value, so the cloud pressed up once.
+- **Fridge fast-freeze:** the icon was mislabelled. The cloud also correctly said "hold", and the round-5 lock rule turned it into "press" (that rule is now removed from the design).
+
+Nano's extra failures (Drain & Spin, repeated toggles, Path B's field mix-up) are **reasoning** failures.
+
+### 2–5. What changed (no photo-specific logic)
+
+- **Richer map:** each control has a kind (toggle, arrow_up/down, dial, dial_position, keypad_digit…), a group, pressMode, holdSeconds (also read by code from "Hold N sec"), holdFunction, the options it steps through, isIconOnly, confidence and mergedOrUncertain. The map also records the display's current value.
+- **Deterministic rules,** each unit-tested on made-up maps (`src/panel2.test.ts`, 30 tests):
+  - R0 unknown ids are dropped;
+  - R1 power first;
+  - R2 no unasked timed or cancel controls;
+  - R3 no unasked cycle choices;
+  - R4 "press until <option> is lit" for stepping buttons;
+  - R5 hold N seconds, from pressMode or holdFunction (replaces round 5's lock rule);
+  - R6 direction and count from the display, or "press until the display shows N" when the display value is unknown;
+  - R7 toggles pressed once, no repeats, counts from the goal.
+- **Recipes:** the cloud writes 10–15 parameterised recipes at Teach time (`press_until` for stepping buttons). On device, the model's first job is **match-and-fill**: pick a recipe id from an enum and fill its parameters. Code expands the recipe into presses. Composing from controls is the fallback, labelled "Suggested steps — check the display". Both answers are validated in code and re-asked once if they fail.
+- **Confirm step:** the owner's answers were applied (fridge icons renamed with new ids, dishwasher option buttons renamed). Fridge and freezer were swapped in the cloud map.
+
+### 6. Second goal set (written at 19:50, before any run): strict review
+
+| Photo              | Goal                       | A                                                                                                                       | B                    | C                                                                     |
+| ------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------------------------- |
+| washer-front       | whites on heavy duty       | ✗ wrong recipe (whites + sanitize); R3 dropped Sanitize but Heavy Duty is missing                                       | ✗ same               | ✓ (fallback) Power → Whites → Heavy Duty → hold Start until it starts |
+| dryer-dials        | timed dry 40 min, low heat | ✗ "press" the cycle dial, no 40, no Low                                                                                 | ✗ same               | ✗ (fallback) turns both dials but gives no positions                  |
+| thermostat-buttons | set to 73                  | ✓ up ×3 (fallback; R6 fixed the count)                                                                                  | ✓ same               | ✓ up ×3 (fallback)                                                    |
+| remote-streaming   | up two channels            | ✓ CH up ×2 (fallback)                                                                                                   | ✓ same               | ✓ same                                                                |
+| dishwasher-top     | quick wash with heat dry   | ✓ Cycles until Quick → left Options until Heat Dry → Start (wrong recipe "Normal + heat dry"; R4 corrected it to Quick) | ✓ (fallback; R4, R7) | ✓ (fallback; R4)                                                      |
+| microwave-keypad   | cook 1:30                  | ✓ recipe                                                                                                                | ✓ recipe             | ✓ recipe                                                              |
+| fridge-icons-front | fast cool                  | ✓ hold Fridge 3 s (recipe)                                                                                              | ✓                    | ✓                                                                     |
+| fridge-icons-angle | lock the controls          | ✓ hold °C/°F 3 s (recipe)                                                                                               | ✓                    | ✓                                                                     |
+| **Strict**         |                            | **6/8**                                                                                                                 | **6/8**              | **7/8**                                                               |
+
+- **Invented ids:** 0 on every path. **Re-asks:** 0; the validation never had to fire. Path B's field mix-up didn't recur, and the code check for it is in place.
+- **Median latency** excluding the first call: A 1.9 s, B 1.9 s, C 6.6 s. A's first call took 28.9 s while the model warmed up.
+- **Recipe vs fallback:** A used a recipe 6/8, B 5/8, C 3/8. Every fallback answer carried the "Suggested steps" line.
+- **Rules that fired:**
+  - R3 (washer A, B);
+  - R4 (dishwasher A, B, C);
+  - R5 (washer, all paths: "hold until it starts" instead of an invented 3 s);
+  - R6 (thermostat A, B: raw 1 press → 3);
+  - R7 (dishwasher B).
+
+**Still wrong, and why:**
+
+- **Dials with positions:** the dryer's cycle dial had no options in the map, and recipes "choose" a dial without a position. Fix: map a dial's printed positions as its options, and add a "turn_to <position>" step.
+- **Near-miss recipe matches:** Nano picks the closest recipe even when it names a different cycle (washer). Fix: if expanding a recipe drops a cycle the goal didn't name, or misses one the goal did name, fall back to compose.
+- **Thermostat recipe:** written without its arrow ids, so it expanded to nothing and fell back. Fix: reject a set_number recipe that has no arrows at Teach time and re-ask once.
+- **Extra keys:** B's fill carried a stray key that validation didn't reject. Fix: reject unknown keys.
+
+**Verdict against the bar (strict ≥ 5/8): A 6/8, B 6/8, C 7/8, so build as designed.** Answers that came from the fallback keep the "Suggested steps — check the display" wording.
+
 ## Recommendation
 
 **Under the Sink is still the better bet, with one condition.**
