@@ -490,3 +490,23 @@ More answers now go through compose, which costs a second call on device.
 On A and B the option guard rejected the `timed_dry` recipe (it doesn't set the temperature), and compose gave the full answer. Latency: A 4.0 / 32.2 s (first call after a reload), B 4.7 / 4.9 s, C 12.2 / 14.9 s.
 
 With the dryer fixed, set 1 becomes A 7/8 (washer), B 6/8 (washer, thermostat), C 8/8; set 2 becomes A 8/8, B 7/8 (washer), C 8/8. These hold only until the next full live run.
+
+## Web app live check (2026-11-25, desktop Chrome with on-device AI)
+
+The panels were taught in the web app itself: microwave and dryer from the practice set, not the holdout. The dryer was re-taught after the steps-through fix. Ask ran through panel-core `answerGoal` with `PREFER_ON_DEVICE`.
+
+| Panel | Goal | Answer | Where | Latency | Strict |
+|---|---|---|---|---|---|
+| Microwave | cook for 1 minute 30 seconds | Cook Time → 1 → 3 → 0 → Start Pause (recipe) | Answered on this device | 27.1 s first call; 1.1 s warm | ✓ |
+| Dryer (button panel) | timed dry for 40 minutes on low heat | Power → "Turn the dial to Cycle" → Level until Dry → Temp until Low → Time Dry once → Start Pause (suggested steps) | Answered on this device | 7.1 s | ✗ |
+
+**Why the dryer is wrong:**
+- The dial turn has no position.
+- An unasked Level setting was added.
+- "40 minutes" isn't turned into presses of Time Dry. The panel shows the time on its display and adds time per press, and the map doesn't record the step size.
+
+Temp → Low and Start last are right.
+
+**Teach timings:**
+- Microwave: map 30 s, recipes 26 s, 29 controls.
+- Dryer: map about 16 s, recipes about 35 s, 9 controls.
