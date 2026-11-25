@@ -38,3 +38,16 @@ export async function toBase64(blob: Blob): Promise<string> {
     s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 }
+
+/**
+ * A photo Panel already prepared and saved (upright JPEG, at most 1536 px): its exact bytes, so a
+ * re-Teach sends the same image as the first Teach. Anything else is prepared as new.
+ */
+export async function reusePhoto(saved: Blob, max = PHOTO_MAX): Promise<PreparedPhoto> {
+  if (saved.type !== "image/jpeg") return preparePhoto(saved, max);
+  const bitmap = await createImageBitmap(saved);
+  const { width, height } = bitmap;
+  bitmap.close();
+  if (Math.max(width, height) > max) return preparePhoto(saved, max);
+  return { blob: saved, base64: await toBase64(saved), width, height };
+}

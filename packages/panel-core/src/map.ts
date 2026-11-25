@@ -1,6 +1,6 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
 import { addsTime, holdOnly, stepSeconds } from "./goal";
-import type { Control, Corrections, PanelMap } from "./types";
+import type { Box, Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
 
 export const MAP_PROMPT = [
@@ -268,4 +268,247 @@ export function applyCorrections(map: PanelMap, corr: Corrections | undefined): 
     });
   }
   return { ...map, controls: out };
+}
+
+/**
+ * A control's printed label, normalized for matching across reads of the same photo:
+ * "START Resume", "Start/Resume" and "start resume" are one key.
+ */
+export function labelKey(label: string): string {
+  return label
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+/**
+ * Each control's key: its label key, with "#2", "#3"… for later controls that print the same label
+ * (left to right, then top to bottom), so two "Options" buttons stay apart.
+ */
+export function controlKeys(map: PanelMap): Map<string, string> {
+  const byKey = new Map<string, Control[]>();
+  for (const c of map.controls) {
+    const k = labelKey(c.label) || c.id;
+    byKey.set(k, [...(byKey.get(k) ?? []), c]);
+  }
+  const out = new Map<string, string>();
+  for (const [k, cs] of byKey) {
+    [...cs]
+      .sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y)
+      .forEach((c, i) => out.set(c.id, i === 0 ? k : `${k}#${i + 1}`));
+  }
+  return out;
+}
+
+/** Saved corrections: keyed by printed label (not id), with the label to show if one goes missing. */
+export interface SavedCorrections extends Corrections {
+  labels?: Record<string, string>;
+  /** Where each corrected button was on the photo: the fallback match when its label reads differently. */
+  boxes?: Record<string, Box>;
+}
+
+/**
+ * Corrections keyed by control id (as the confirm step makes them) → keyed by printed label, so they
+ * survive a re-Teach whose ids differ. Ids that aren't on `raw` (a split part, an added button) are
+ * looked up on the corrected map.
+ */
+export function keyCorrections(raw: PanelMap, corr: Corrections): SavedCorrections {
+  const keys = controlKeys(raw);
+  const fixed = applyCorrections(raw, corr);
+  const fixedKeys = controlKeys(fixed);
+  const labels: Record<string, string> = {};
+  const boxes: Record<string, Box> = {};
+  const key = (id: string) => {
+    const k = keys.get(id) ?? fixedKeys.get(id) ?? id;
+    const shown = fixed.controls.find((c) => c.id === id) ?? raw.controls.find((c) => c.id === id);
+    labels[k] = shown?.label ?? id;
+    const at = raw.controls.find((c) => c.id === id)?.box ?? shown?.box;
+    if (at) boxes[k] = at;
+    return k;
+  };
+  const out: SavedCorrections = {};
+  if (corr.rename && Object.keys(corr.rename).length)
+    out.rename = Object.fromEntries(Object.entries(corr.rename).map(([id, p]) => [key(id), p]));
+  if (corr.split && Object.keys(corr.split).length)
+    out.split = Object.fromEntries(Object.entries(corr.split).map(([id, p]) => [key(id), p]));
+  if (corr.remove?.length) out.remove = corr.remove.map(key);
+  if (corr.add?.length) out.add = [...corr.add];
+  if (Object.keys(labels).length) out.labels = labels;
+  if (Object.keys(boxes).length) out.boxes = boxes;
+  return out;
+}
+
+/** A saved part or added button as a rename patch: everything but its id and box. */
+function patchOf(p: Partial<Control>): NonNullable<Corrections["rename"]>[string] {
+  const out: Partial<Control> = { ...p };
+  delete out.id;
+  delete out.box;
+  return out as NonNullable<Corrections["rename"]>[string];
+}
+
+export interface MissingCorrection {
+  /** The saved key ("sound", "options#2"). */
+  key: string;
+  /** What to call it: "I couldn't find Sound on this new read." */
+  label: string;
+  kind: "rename" | "split";
+}
+
+/**
+ * Saved corrections → corrections for a new read of the same photo (id-keyed). Each saved button is
+ * found by its printed label (or the name the person gave it), else by where it was on the photo.
+ * A split whose buttons the new read already found apart becomes renames of those buttons; renames
+ * saved for buttons the new read merged into one box split that box. An added button the new read
+ * found becomes a rename. Renames and splits that match nothing come back in `missing` (never
+ * dropped silently) with `leftover`, the part still to place. Removals that match nothing are done.
+ */
+export function matchCorrections(
+  raw: PanelMap,
+  saved: SavedCorrections | undefined,
+): { corr: Corrections; missing: MissingCorrection[]; leftover: SavedCorrections } {
+  const corr: Corrections = {};
+  const missing: MissingCorrection[] = [];
+  const leftover: SavedCorrections = {};
+  if (!saved) return { corr, missing, leftover };
+  const keys = controlKeys(raw);
+  const idOf = new Map([...keys].map(([id, k]) => [k, id]));
+  const used = new Set<string>();
+  const free = (id: string | undefined) => (id && !used.has(id) ? id : undefined);
+  const byLabel = (...ks: (string | undefined)[]) =>
+    ks.map((k) => free(k ? idOf.get(k) : undefined)).find(Boolean);
+  const boxOf = (k: string) => saved.boxes?.[k];
+  /** The unused control that overlaps the saved box most (at least 40% intersection over union). */
+  const byBox = (k: string) => {
+    const b = boxOf(k);
+    if (!b) return undefined;
+    let best: string | undefined;
+    let score = 0.4;
+    for (const c of raw.controls) {
+      if (used.has(c.id)) continue;
+      const o = iou(b, c.box);
+      if (o >= score) [best, score] = [c.id, o];
+    }
+    return best;
+  };
+  /** Unused controls whose centres lie inside the saved box, left to right then top to bottom. */
+  const within = (k: string) => {
+    const b = boxOf(k);
+    if (!b) return [];
+    return raw.controls
+      .filter((c) => !used.has(c.id) && contains(b, centre(c.box)))
+      .sort((x, y) => x.box.x - y.box.x || x.box.y - y.box.y)
+      .map((c) => c.id);
+  };
+  const base = (k: string) => k.replace(/#\d+$/, "");
+  const order = (k: string) => Number(k.split("#")[1] ?? 1);
+  /** The new read's unused controls printing this label, in key order ("options", "options#2"). */
+  const sameLabel = (b: string) =>
+    [...idOf.keys()]
+      .filter((k) => base(k) === b)
+      .sort((x, y) => order(x) - order(y))
+      .map((k) => idOf.get(k) as string)
+      .filter((id) => !used.has(id));
+  const shown = (k: string) => saved.labels?.[k] ?? k;
+  const rename = (id: string, p: NonNullable<Corrections["rename"]>[string]) => {
+    used.add(id);
+    corr.rename = { ...corr.rename, [id]: { ...corr.rename?.[id], ...p } };
+  };
+  const split = (id: string, parts: Partial<Control>[]) => {
+    used.add(id);
+    corr.split = { ...corr.split, [id]: parts };
+  };
+
+  const pending = Object.keys(saved.rename ?? {});
+  // 1. Renames saved for several buttons the new read merged into one box (their centres fall in
+  //    it, or they print one label the new read has once): split that box.
+  const asPart = (k: string): Partial<Control> => ({
+    ...saved.rename?.[k],
+    label: saved.rename?.[k]?.label ?? shown(k),
+  });
+  for (const c of raw.controls) {
+    if (used.has(c.id)) continue;
+    const inBox = pending.filter((k) => {
+      const b = boxOf(k);
+      return b ? contains(c.box, centre(b)) : false;
+    });
+    const sameName =
+      sameLabel(keys.get(c.id) ?? "").length === 1
+        ? pending.filter((k) => base(k) === keys.get(c.id))
+        : [];
+    const group = inBox.length >= 2 ? inBox : sameName.length >= 2 ? sameName : [];
+    if (!group.length) continue;
+    const sorted = [...group].sort(
+      (x, y) => (boxOf(x)?.x ?? 0) - (boxOf(y)?.x ?? 0) || order(x) - order(y),
+    );
+    split(c.id, sorted.map(asPart));
+    for (const k of sorted) pending.splice(pending.indexOf(k), 1);
+  }
+  // 2. Renames, by label, then by the name the person gave, then by position.
+  for (const k of [...pending]) {
+    const p = saved.rename?.[k] ?? {};
+    const id = byLabel(k, p.label ? labelKey(p.label) : undefined) ?? byBox(k);
+    if (id) {
+      rename(id, p);
+      pending.splice(pending.indexOf(k), 1);
+    }
+  }
+  for (const k of pending) {
+    const p = saved.rename?.[k] ?? {};
+    missing.push({ key: k, label: shown(k), kind: "rename" });
+    leftover.rename = { ...leftover.rename, [k]: p };
+  }
+  // 3. Splits: already apart on the new read (by position, then by label) → renames in order;
+  //    else split the box found by label or position.
+  for (const [k, parts] of Object.entries(saved.split ?? {})) {
+    const apartHere = within(k);
+    const apart = apartHere.length >= parts.length ? apartHere : sameLabel(base(k));
+    if (parts.length > 1 && apart.length >= parts.length) {
+      parts.forEach((p, i) => rename(apart[i] as string, patchOf(p)));
+      continue;
+    }
+    const byParts = parts.map((p) => (p.label ? free(idOf.get(labelKey(p.label))) : undefined));
+    if (parts.length > 1 && byParts.every(Boolean) && new Set(byParts).size === parts.length) {
+      parts.forEach((p, i) => rename(byParts[i] as string, patchOf(p)));
+      continue;
+    }
+    const id = byLabel(k) ?? byBox(k);
+    if (id) {
+      split(id, parts);
+      continue;
+    }
+    missing.push({ key: k, label: shown(k), kind: "split" });
+    leftover.split = { ...leftover.split, [k]: parts };
+  }
+  for (const k of saved.remove ?? []) {
+    const id = byLabel(k) ?? byBox(k);
+    if (id) {
+      used.add(id);
+      corr.remove = [...(corr.remove ?? []), id];
+    }
+  }
+  for (const a of saved.add ?? []) {
+    const id = byLabel(labelKey(a.label));
+    if (id) rename(id, patchOf(a));
+    else corr.add = [...(corr.add ?? []), a];
+  }
+  if (missing.length) {
+    if (saved.labels)
+      leftover.labels = Object.fromEntries(missing.map((m) => [m.key, shown(m.key)]));
+    const boxes = Object.fromEntries(
+      missing.flatMap((m) => (boxOf(m.key) ? [[m.key, boxOf(m.key) as Box]] : [])),
+    );
+    if (Object.keys(boxes).length) leftover.boxes = boxes;
+  }
+  return { corr, missing, leftover };
+}
+
+const centre = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+const contains = (b: Box, p: { x: number; y: number }) =>
+  p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+function iou(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  if (w <= 0 || h <= 0) return 0;
+  const i = w * h;
+  return i / (a.w * a.h + b.w * b.h - i);
 }

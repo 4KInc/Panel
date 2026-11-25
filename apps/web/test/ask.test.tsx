@@ -324,51 +324,119 @@ describe("5a.2 a dropped dial step comes back as one short question", () => {
     });
     const user = open(ask, panel({ map: dryer, name: "Dryer" }));
     await askFor(user, "dry my clothes");
-    expect(
-      await screen.findByText("Which Cycle setting do you want? (Normal, Delicates)"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Which cycle should the dial be on?")).toBeTruthy();
     expect(screen.queryByTestId("box-dial")).toBeNull();
+    // Tapping a printed position adds the dial step (first: this panel has no Power step).
+    await user.click(screen.getByRole("button", { name: "Delicates" }));
+    expect(screen.queryByText("Which cycle should the dial be on?")).toBeNull();
+    expect(await screen.findByText("Turn Cycle to Delicates")).toBeTruthy();
   });
 });
 
-describe("5a: a hung on-device call never leaves a spinner", () => {
-  const env = (call: AskEnvCall) => ({
+describe("a hung on-device call: cloud when online, a fresh device try when offline", () => {
+  type Call = Parameters<typeof askPanel>[2]["call"];
+  const hang: Call = () => new Promise(() => undefined);
+  const answers = (ranOn: "device" | "cloud", log: string[], name: string): Call => {
+    const queue = [{ recipeId: "popcorn" }];
+    return () => {
+      log.push(name);
+      const next = queue.shift() ?? { recipeId: "popcorn" };
+      return Promise.resolve({ text: JSON.stringify(next), ranOn, latencyMs: 5 });
+    };
+  };
+  const env = (call: Call, extra: Partial<Parameters<typeof askPanel>[2]> = {}) => ({
     call,
     deviceReady: () => true,
     online: () => true,
-    cloudEnabled: async () => false,
+    cloudEnabled: async () => true,
     ruleToggles: async () => ({}),
+    ...extra,
   });
-  type AskEnvCall = Parameters<typeof askPanel>[2]["call"];
+  const limits = { callMs: 20, totalMs: 200 };
 
-  it('a call that never returns → AskProblem "slow", and the call is aborted', async () => {
+  it("online: the hung call is aborted and the same goal is answered in the cloud", async () => {
     const signals: AbortSignal[] = [];
-    const hang: AskEnvCall = (_s, _p, _sc, signal) => {
-      if (signal) signals.push(signal);
-      return new Promise(() => undefined);
-    };
-    const err = await askPanel(microwave(), "cook for 1 minute", env(hang), {
-      callMs: 30,
-      totalMs: 100,
-    }).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(AskProblem);
-    expect((err as AskProblem).kind).toBe("slow");
+    const log: string[] = [];
+    const r = await askPanel(
+      microwave(),
+      "make popcorn",
+      env(
+        (_s, _p, _sc, signal) => {
+          if (signal) signals.push(signal);
+          return new Promise(() => undefined);
+        },
+        { cloudCall: answers("cloud", log, "cloud") },
+      ),
+      limits,
+    );
+    expect(r.path).toBe("cloud-after-timeout");
+    expect(r.ranOn).toBe("cloud"); // → "Answered online"
+    expect(r.answer.steps.map((s) => s.controlId)).toEqual(["popcorn"]);
+    expect(log).toEqual(["cloud"]);
     expect(signals.length).toBeGreaterThan(0);
     expect(signals.every((s) => s.aborted)).toBe(true);
   });
 
-  it("a slow first call is re-asked and the answer still comes back", async () => {
+  it("online but the kill switch is off: no cloud; a fresh device try instead", async () => {
     let n = 0;
-    const call: AskEnvCall = () => {
-      n++;
-      if (n === 1) return new Promise(() => undefined);
-      return Promise.resolve({
-        text: JSON.stringify({ recipeId: "popcorn" }),
-        ranOn: "device",
-        latencyMs: 5,
-      });
-    };
-    const r = await askPanel(microwave(), "make popcorn", env(call), { callMs: 30, totalMs: 1000 });
+    const log: string[] = [];
+    const flaky: Call = (...a) => (n++ === 0 ? hang(...a) : answers("device", log, "device")(...a));
+    const r = await askPanel(
+      microwave(),
+      "make popcorn",
+      env(flaky, { cloudEnabled: async () => false, cloudCall: answers("cloud", log, "cloud") }),
+      limits,
+    );
+    expect(r.path).toBe("device-retry");
+    expect(log).toEqual(["device"]);
+  });
+
+  it("offline: one more try on a fresh device session answers", async () => {
+    let n = 0;
+    const log: string[] = [];
+    const flaky: Call = (...a) => (n++ === 0 ? hang(...a) : answers("device", log, "device")(...a));
+    const r = await askPanel(
+      microwave(),
+      "make popcorn",
+      env(flaky, { online: () => false, cloudCall: answers("cloud", log, "cloud") }),
+      limits,
+    );
+    expect(r.path).toBe("device-retry");
+    expect(r.ranOn).toBe("device");
     expect(r.answer.steps.map((s) => s.controlId)).toEqual(["popcorn"]);
+  });
+
+  it('offline and the retry hangs too → "slow" (That took too long)', async () => {
+    const err = await askPanel(
+      microwave(),
+      "make popcorn",
+      env(hang, { online: () => false }),
+      limits,
+    )
+      .then(() => null)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AskProblem);
+    expect((err as AskProblem).kind).toBe("slow");
+  });
+
+  it("the Ask screen shows a cloud answer after a hang with the online label", async () => {
+    const log: string[] = [];
+    const ask = fakeAsk({ answers: [] });
+    const p = panel();
+    render(
+      <Ask
+        panel={p}
+        deps={{
+          ...ask,
+          env: env(hang, { cloudCall: answers("cloud", log, "cloud") }),
+          limits,
+        }}
+        onBack={() => undefined}
+      />,
+    );
+    const user = userEvent.setup();
+    await askFor(user, "make popcorn");
+    expect(await screen.findByText("Press Popcorn")).toBeTruthy();
+    expect(screen.getByTestId("where").textContent).toMatch(/online/i);
   });
 });

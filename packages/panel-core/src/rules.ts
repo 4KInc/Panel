@@ -16,7 +16,7 @@ import {
 } from "./goal";
 import { isStepper } from "./map";
 import { byId, setNumber } from "./steps";
-import type { Control, PanelMap, Step } from "./types";
+import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
 /** Remote Config `code_checks`: each rule can be switched off. R0 (unknown ids) is always on. */
 export const RULE_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"] as const;
@@ -42,7 +42,7 @@ export interface RulesResult {
   steps: Step[];
   fired: string[];
   /** One short question per step the rules dropped instead of guessing (a dial with no position). */
-  questions?: string[];
+  questions?: AskQuestion[];
 }
 
 /** A setting button: steps through printed choices (Level, Temp) or picks a mode. Not a cycle. */
@@ -54,6 +54,45 @@ const isSetting = (x: Control) =>
     // An on/off extra described as toggling something (Signal, Ext Tumble, eDry): a setting the
     // goal has to ask for. (Toggle-kind controls like °C/°F keep R7's press-once handling.)
     (x.kind === "button" && /^toggles?\b/i.test(x.function)));
+
+/**
+ * Plain fabric words → the dial position made for them, when exactly one position fits
+ * ("towels" → "Cottons", "silk" → "Delicates"). General laundry words only.
+ */
+const FABRIC: readonly (readonly [RegExp, RegExp])[] = [
+  [/\b(towels?|sheets?|bedding|jeans|denim|cottons?|heavy)\b/i, /cotton|heavy|towel|bulky/i],
+  [
+    /\b(delicates?|lingerie|silks?|wool(?:ens|lens)?|gentle)\b/i,
+    /delicate|gentle|hand ?wash|wool/i,
+  ],
+  [/\b(everyday|mixed|normal)\b/i, /normal|mixed/i],
+];
+function fabricOption(x: Control, goal: string): string | undefined {
+  for (const [said, fits] of FABRIC) {
+    if (!said.test(goal)) continue;
+    const hits = x.options.filter((o) => fits.test(o));
+    if (hits.length === 1) return hits[0];
+  }
+  return undefined;
+}
+
+/** The question for a dial left without a position, with its printed positions as tap choices. */
+function dialQuestion(x: Control): AskQuestion {
+  return {
+    text:
+      x.group === "cycle"
+        ? "Which cycle should the dial be on?"
+        : `Which setting should ${printedName(x.label)} be turned to?`,
+    controlId: x.id,
+    ...(x.options.length ? { choices: [...x.options] } : {}),
+  };
+}
+
+/** Where a cycle dial step goes: right after Power, or first when Power isn't pressed. */
+export function dialSpot(map: PanelMap, steps: readonly Step[]): number {
+  const p = steps.findIndex((s) => byId(map, s.controlId)?.group === "power");
+  return p + 1;
+}
 
 /** "add 30 seconds" in a goal: the add-time button's own name, not part of the time wanted. */
 const ADD_PHRASE = /\b(?:add|plus|\+)\s*\d+\s*(?:s|sec|secs|seconds?|m|min|mins|minutes?)\b/i;
@@ -202,7 +241,7 @@ export function applyRules(
 
   // R4 a button that steps through printed options → "press until <option> is lit";
   //    a dial with printed positions → "turn to <position>".
-  const questions: string[] = [];
+  const questions: AskQuestion[] = [];
   steps = steps.flatMap((s): Step[] => {
     const x = c(s);
     // A dial turn needs a real position: the one the step names, else the one the goal names,
@@ -216,17 +255,13 @@ export function applyRules(
       const named = x.options
         .filter((o) => optionNamed(map, goal, x, o, usedIds()))
         .sort((a, b) => b.length - a.length)[0];
-      const picked = named ?? partialOption(map, x, goal);
+      const picked = named ?? partialOption(map, x, goal) ?? fabricOption(x, goal);
       if (picked) {
         fire("R4 dial position from the goal");
         return [{ ...s, until: picked }];
       }
       fire("R4 dial with no position: ask");
-      questions.push(
-        x.options.length
-          ? `Which ${printedName(x.label)} setting do you want? (${x.options.join(", ")})`
-          : `Which setting should ${printedName(x.label)} be turned to?`,
-      );
+      questions.push(dialQuestion(x));
       return [];
     }
     return [s];
@@ -303,7 +338,7 @@ export function applyRules(
 
   // R7 toggles once; merge repeats of the same control; counts from the goal for arrows.
   if (on("R7")) steps = r7(steps);
-  if (on("R8")) steps = r8(steps);
+  if (on("R8")) steps = cycleDial(r8(steps));
   return { steps, fired, ...(questions.length ? { questions } : {}) };
 
   function r7(input7: Step[]): Step[] {
@@ -396,6 +431,47 @@ export function applyRules(
       }
     }
     return steps;
+  }
+
+  /**
+   * R8 the cycle dial is set right after Power, and a run on a panel whose cycle is picked on a
+   * dial always sets it: from the goal ("towels" → Cottons), or one short question with choices.
+   */
+  function cycleDial(input: Step[]): Step[] {
+    const dials = map.controls.filter(
+      (x) => x.kind === "dial" && x.group === "cycle" && x.options.length > 0 && !x.statusLight,
+    );
+    if (dials.length !== 1) return input;
+    const d = dials[0] as Control;
+    const at = input.findIndex((s) => s.controlId === d.id);
+    if (at !== -1) {
+      const rest = input.filter((_, i) => i !== at);
+      const spot = dialSpot(map, rest);
+      if (spot === at) return input;
+      fire("R8 cycle dial set right after Power");
+      return [...rest.slice(0, spot), input[at] as Step, ...rest.slice(spot)];
+    }
+    const runs = input.some((s) => c(s).group === "start");
+    const otherCycle = input.some((s) => c(s).group === "cycle");
+    if (!runs || otherCycle || questions.some((q) => q.controlId === d.id)) return input;
+    const pos =
+      d.options
+        .filter((o) => optionNamed(map, goal, d, o, usedIds()))
+        .sort((a, b) => b.length - a.length)[0] ??
+      partialOption(map, d, goal) ??
+      fabricOption(d, goal);
+    if (!pos) {
+      fire("R8 cycle dial not set: ask");
+      questions.push(dialQuestion(d));
+      return input;
+    }
+    fire("R8 cycle dial set from the goal");
+    const spot = dialSpot(map, input);
+    return [
+      ...input.slice(0, spot),
+      { controlId: d.id, action: "turn_to", until: pos },
+      ...input.slice(spot),
+    ];
   }
 
   /**

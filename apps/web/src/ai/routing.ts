@@ -4,7 +4,7 @@
  */
 export type InferenceModeName =
   "ONLY_ON_DEVICE" | "PREFER_ON_DEVICE" | "ONLY_IN_CLOUD" | "PREFER_IN_CLOUD";
-export type StepId = "map" | "recipes" | "ask";
+export type StepId = "map" | "recipes" | "ask" | "askFallback";
 export type RanOn = "device" | "cloud" | "unknown";
 
 export const ROUTES: Readonly<
@@ -16,6 +16,8 @@ export const ROUTES: Readonly<
   recipes: { mode: "ONLY_IN_CLOUD", cloud: true },
   /** Ask: goal + saved map → match-and-fill or compose. Cloud only when Nano is missing ("Answered online"). */
   ask: { mode: "PREFER_ON_DEVICE", cloud: true },
+  /** Ask again in the cloud after an on-device call hung (online, kill switch on). Labelled. */
+  askFallback: { mode: "PREFER_IN_CLOUD", cloud: true },
 };
 // TODO(stretch, Fri–Sun): "manual" — grounded manual reference, ONLY_IN_CLOUD, online only, labelled.
 

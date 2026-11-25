@@ -13,7 +13,8 @@ older adults and anyone facing an unfamiliar appliance.
   recipe and fills its numbers (compose-from-controls fallback, labelled) → rules R0–R8 → numbered
   highlights on the saved photo, large-text steps and read-aloud. Online answers say "Answered online".
 - **Hybrid story:** expensive seeing once in the cloud; instant, private help forever on the device.
-  Questions never leave the device when on-device AI is available (see ARCHITECTURE.md conflicts).
+  Questions never leave the device when on-device AI is available (see ARCHITECTURE.md conflicts),
+  except when an on-device call hangs while online: then the cloud answers, labelled "Answered online".
 
 Design, routing, privacy notes and verified APIs: [ARCHITECTURE.md](ARCHITECTURE.md).
 Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-spike/RESULTS.md](tools/vision-spike/RESULTS.md).

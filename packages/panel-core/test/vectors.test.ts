@@ -8,6 +8,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  keyCorrections,
+  labelKey,
+  matchCorrections,
+  chooseAnswer,
   applyRules,
   comboRecipes,
   expandRecipe,
@@ -279,6 +283,38 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
         P("power"),
         { controlId: "temp", action: "press_until", until: "Low" },
         P("time_dry"),
+      ],
+    },
+    {
+      name: "R8 cycle dial not set on a run: ask with choices",
+      map: "buttonDryer",
+      goal: "timed dry for 40 minutes on low heat",
+      steps: [
+        P("power"),
+        { controlId: "temp", action: "press_until", until: "Low" },
+        P("time_dry"),
+        P("start"),
+      ],
+    },
+    {
+      name: "R8 cycle dial from a fabric word, right after Power",
+      map: "buttonDryer",
+      goal: "timed dry towels for 40 min on low",
+      steps: [
+        P("power"),
+        { controlId: "temp", action: "press_until", until: "Low" },
+        P("time_dry"),
+        P("start"),
+      ],
+    },
+    {
+      name: "R8 cycle dial moved to right after Power",
+      map: "buttonDryer",
+      goal: "dry delicates",
+      steps: [
+        { controlId: "cycle_dial", action: "turn_to", until: "Delicates" },
+        P("power"),
+        P("start"),
       ],
     },
     {
@@ -805,6 +841,80 @@ function build() {
         expected: expandRecipe(dishwasher, recipe, { recipeId: recipe.id, option }, goal),
       })),
     ),
+    chooseAnswer: (["Cottons", "Towels"] as const).map((choice) => {
+      const answer = {
+        mode: "fallback" as const,
+        recipeId: null,
+        fill: null,
+        missing: [],
+        mismatch: null,
+        rawSteps: [],
+        steps: [P("power"), P("time_dry"), P("start")],
+        noAnswer: null,
+        questions: [
+          {
+            text: "Which cycle should the dial be on?",
+            controlId: "cycle_dial",
+            choices: ["Normal", "Cottons", "Delicates", "Speed Dry"],
+          },
+        ],
+        words: [],
+        fired: [],
+        reasks: 0,
+      };
+      const out = chooseAnswer(buttonDryer, answer, 0, choice);
+      return {
+        map: "buttonDryer",
+        steps: answer.steps,
+        questions: answer.questions,
+        choice,
+        expected: { steps: out.steps, questions: out.questions ?? [], words: out.words },
+      };
+    }),
+    labelKey: ["START Resume", "Start/Resume", "Add 30 Sec", "°C/°F", "[bulb icon]"].map(
+      (label) => ({ label, expected: labelKey(label) }),
+    ),
+    corrections: (() => {
+      const box = (x: number) => ({ box: { x, y: 0.1, w: 0.1, h: 0.1 } });
+      const first = map([
+        ctl("sound_button", "Sound", box(0.1)),
+        ctl("opts", "Options", box(0.5)),
+        ctl("opts_b", "Options", box(0.7)),
+        ctl("clean_light", "Clean", box(0.8)),
+      ]);
+      const saved = keyCorrections(first, {
+        rename: {
+          sound_button: { holdUnknown: true },
+          opts_b: { label: "Sani Rinse / High Temp" },
+        },
+        split: { opts: [{ label: "Heat Dry" }, { label: "Extended Dry" }] },
+        remove: ["clean_light"],
+      });
+      const reads = {
+        sameLabelsNewIds: map([
+          ctl("b1", "SOUND", box(0.1)),
+          ctl("b2", "Options", box(0.5)),
+          ctl("b3", "Options", box(0.7)),
+          ctl("b4", "Clean", box(0.8)),
+        ]),
+        splitAlreadyApart: map([
+          ctl("b1", "Sound", box(0.1)),
+          ctl("hd", "Heat Dry", box(0.45)),
+          ctl("ed", "Extended Dry", box(0.55)),
+          ctl("b3", "Sani Rinse / High Temp", box(0.7)),
+        ]),
+        soundMissing: map([ctl("b2", "Options", box(0.5))]),
+      };
+      return {
+        first,
+        saved,
+        reads: Object.entries(reads).map(([name, m]) => ({
+          name,
+          map: m,
+          expected: matchCorrections(m, saved),
+        })),
+      };
+    })(),
     powerFromGoal: [
       "heat at half power for 2 minutes",
       "cook at power 7",

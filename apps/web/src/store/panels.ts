@@ -1,5 +1,5 @@
 /** Saved panels live on this device only (IndexedDB). No sync, no sign-in. */
-import type { PanelMap } from "@panel/core";
+import type { PanelMap, SavedCorrections } from "@panel/core";
 
 export type RecipesStatus = "writing" | "ready" | "failed";
 
@@ -12,6 +12,8 @@ export interface SavedPanel {
   readonly recipes: RecipesStatus;
   readonly createdAt: number;
   readonly updatedAt: number;
+  /** The owner's confirm-step corrections, keyed by printed label: re-applied on a re-Teach. */
+  readonly corrections?: SavedCorrections;
 }
 
 export interface PanelStore {

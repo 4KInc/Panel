@@ -72,7 +72,9 @@ export function createMapModel(
       generationConfig: {
         responseMimeType: "application/json",
         responseJsonSchema: schema as Record<string, unknown>,
+        // Same photo → same map as far as the model allows: no sampling (no seed in this SDK).
         temperature: 0,
+        topK: 1,
         thinkingConfig: { thinkingLevel: "LOW" as ThinkingLevel },
       },
     },
@@ -107,9 +109,10 @@ export function createAskModel(
   system: string,
   schema: object,
   model: string = DEFAULT_MODELS.askCloud,
+  mode: InferenceModeName = modeFor("ask"),
 ): GenerativeModel {
   return getGenerativeModel(ai, {
-    mode: SDK_MODE[modeFor("ask")],
+    mode: SDK_MODE[mode],
     inCloudParams: {
       model,
       systemInstruction: system,

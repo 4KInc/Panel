@@ -4,6 +4,10 @@
  */
 import {
   applyCorrections,
+  keyCorrections,
+  matchCorrections,
+  type MissingCorrection,
+  type SavedCorrections,
   secondsFromAnswer,
   stepSeconds,
   confirmQuestions,
@@ -23,6 +27,8 @@ import { useObjectUrl } from "./useObjectUrl";
 export interface TeachDeps {
   readonly services: TeachServices;
   readonly prepare: (file: Blob) => Promise<PreparedPhoto>;
+  /** A saved photo's exact bytes for a re-Teach (default: prepare it again). */
+  readonly reuse?: (saved: Blob) => Promise<PreparedPhoto>;
   /** For tests: a shorter map timeout. */
   readonly timeoutMs?: number;
 }
@@ -32,6 +38,25 @@ export interface TeachResult {
   readonly map: PanelMap;
   readonly photo: Blob;
   readonly tasks: string[];
+  /** Every correction, keyed by printed label, including ones still to place. */
+  readonly corrections: SavedCorrections;
+}
+
+/** Read a saved panel's photo again, keeping the owner's corrections. */
+export interface TeachAgain {
+  readonly photo: Blob;
+  readonly name: string;
+  readonly tasks: readonly string[];
+  readonly corrections?: SavedCorrections | undefined;
+}
+
+/** New corrections win; saved ones not placed yet are kept for the next read. */
+export function mergeSaved(now: SavedCorrections, kept: SavedCorrections): SavedCorrections {
+  const out: SavedCorrections = { ...now };
+  if (kept.rename) out.rename = { ...kept.rename, ...now.rename };
+  if (kept.split) out.split = { ...kept.split, ...now.split };
+  if (kept.labels) out.labels = { ...kept.labels, ...now.labels };
+  return out;
 }
 
 type Stage =
@@ -43,6 +68,7 @@ type Stage =
   | { k: "split"; id: string | null }
   | { k: "notButton" }
   | { k: "question"; i: number }
+  | { k: "missing"; i: number }
   | { k: "name" };
 
 const PROGRESS: Record<LearnProgress, string> = {
@@ -64,14 +90,23 @@ function guessText(c: Control): string {
 
 export function Teach({
   deps,
+  again,
   onDone,
   onCancel,
 }: {
   deps: TeachDeps;
+  again?: TeachAgain;
   onDone: (r: TeachResult) => void;
   onCancel: () => void;
 }) {
-  const [stage, setStage] = useState<Stage>({ k: "pick" });
+  const [stage, setStage] = useState<Stage>(
+    again ? { k: "mapping", progress: "finding" } : { k: "pick" },
+  );
+  /** Saved corrections the new read didn't match: asked about, never dropped silently. */
+  const [missing, setMissing] = useState<MissingCorrection[]>([]);
+  const [leftover, setLeftover] = useState<SavedCorrections>({});
+  /** The missing correction being placed now (add a missed button / split a box). */
+  const [placing, setPlacing] = useState<{ m: MissingCorrection; i: number } | null>(null);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [raw, setRaw] = useState<PanelMap | null>(null);
   const [corr, setCorr] = useState<Corrections>({});
@@ -99,24 +134,45 @@ export function Teach({
       });
       if (ctl.signal.aborted) return;
       setRaw(m);
-      setCorr({});
-      setStage({ k: "overview" });
+      const matched = matchCorrections(m, again?.corrections);
+      setCorr(matched.corr);
+      setMissing(matched.missing);
+      setLeftover(matched.leftover);
+      setStage(matched.missing.length ? { k: "missing", i: 0 } : { k: "overview" });
     } catch (e) {
       if (ctl.signal.aborted) return;
       setStage({ k: "problem", kind: classifyProblem(e) });
     }
   }
 
-  async function usePhoto(file: Blob | undefined | null) {
+  async function usePhoto(file: Blob | undefined | null, saved = false) {
     if (!file) return;
     try {
-      const p = await deps.prepare(file);
+      const p = await (saved && deps.reuse ? deps.reuse : deps.prepare)(file);
       setPhoto(p);
       await learn(p);
     } catch {
       setStage({ k: "problem", kind: "unclear" });
     }
   }
+
+  useEffect(() => {
+    if (again) void usePhoto(again.photo, true);
+    // Once, on open: read the saved photo again.
+  }, []);
+  const forget = (key: string) =>
+    setLeftover((l) => {
+      const out: SavedCorrections = { ...l };
+      if (out.rename)
+        out.rename = Object.fromEntries(Object.entries(out.rename).filter(([k]) => k !== key));
+      if (out.split)
+        out.split = Object.fromEntries(Object.entries(out.split).filter(([k]) => k !== key));
+      if (out.labels)
+        out.labels = Object.fromEntries(Object.entries(out.labels).filter(([k]) => k !== key));
+      return out;
+    });
+  const nextMissing = (i: number) =>
+    setStage(i + 1 < missing.length ? { k: "missing", i: i + 1 } : { k: "overview" });
 
   const cancel = () => {
     abort.current?.abort();
@@ -241,6 +297,50 @@ export function Teach({
   if (!map || !photo) return null;
   const controls = map.controls;
 
+  // ---------- re-Teach: a saved correction the new read didn't match ----------
+  if (stage.k === "missing") {
+    const m = missing[stage.i];
+    if (!m) return null;
+    const q = `I couldn't find ${m.label} on this new read. Is it still there?`;
+    return (
+      <section class="teach">
+        <p class="muted">{`${stage.i + 1} of ${missing.length} from your last check`}</p>
+        {h(q)}
+        <ReadAloud text={q} />
+        <PhotoBoxes url={url} alt="Your photo with each button numbered" controls={controls} />
+        <div class="actions">
+          <button
+            type="button"
+            class="button button--primary"
+            onClick={() => {
+              setPlacing({ m, i: stage.i });
+              setStage(m.kind === "split" ? { k: "split", id: null } : { k: "add", spot: null });
+            }}
+          >
+            Yes, show me where
+          </button>
+          <button
+            type="button"
+            class="button button--secondary"
+            onClick={() => {
+              forget(m.key);
+              nextMissing(stage.i);
+            }}
+          >
+            No, it's gone
+          </button>
+          <button
+            type="button"
+            class="button button--secondary"
+            onClick={() => nextMissing(stage.i)}
+          >
+            Ask me next time
+          </button>
+        </div>
+      </section>
+    );
+  }
+
   // ---------- confirm, screen 1 ----------
   if (stage.k === "overview") {
     const q = `I found ${controls.length} buttons. Did I miss any, or count two as one?`;
@@ -294,13 +394,27 @@ export function Teach({
         controls={controls}
         spot={stage.spot}
         onSpot={(spot) => setStage({ k: "add", spot })}
+        initialLabel={placing ? (leftover.rename?.[placing.m.key]?.label ?? placing.m.label) : ""}
         onAdd={(label) => {
           if (!stage.spot) return;
           const box = boxAround(stage.spot);
-          setCorr((c) => ({ ...c, add: [...(c.add ?? []), { label, function: label, box }] }));
-          setStage({ k: "overview" });
+          const saved = placing ? leftover.rename?.[placing.m.key] : undefined;
+          setCorr((c) => ({
+            ...c,
+            add: [...(c.add ?? []), { function: label, ...saved, label, box }],
+          }));
+          if (placing) {
+            forget(placing.m.key);
+            setPlacing(null);
+            nextMissing(placing.i);
+          } else setStage({ k: "overview" });
         }}
-        onBack={() => setStage({ k: "overview" })}
+        onBack={() => {
+          if (placing) {
+            setStage({ k: "missing", i: placing.i });
+            setPlacing(null);
+          } else setStage({ k: "overview" });
+        }}
       />
     );
   }
@@ -315,18 +429,24 @@ export function Teach({
           url={url}
           controls={controls}
           control={chosen}
+          initial={placing ? leftover.split?.[placing.m.key]?.map((p) => p.label ?? "") : undefined}
           onSplit={(a, b) => {
+            const saved = placing ? leftover.split?.[placing.m.key] : undefined;
             setCorr((c) => ({
               ...c,
               split: {
                 ...c.split,
                 [chosen.id]: [
-                  { label: a, function: a },
-                  { label: b, function: b },
+                  { function: a, ...saved?.[0], label: a },
+                  { function: b, ...saved?.[1], label: b },
                 ],
               },
             }));
-            setStage({ k: "overview" });
+            if (placing) {
+              forget(placing.m.key);
+              setPlacing(null);
+              nextMissing(placing.i);
+            } else setStage({ k: "overview" });
           }}
           onBack={() => setStage({ k: "overview" })}
         />
@@ -419,8 +539,17 @@ export function Teach({
   return (
     <NameAndTasks
       heading={h}
-      suggestion={map.appliance}
-      onSave={(name, tasks) => onDone({ name, map, photo: photo.blob, tasks })}
+      suggestion={again?.name ?? map.appliance}
+      tasks={again?.tasks}
+      onSave={(name, tasks) =>
+        onDone({
+          name,
+          map,
+          photo: photo.blob,
+          tasks,
+          corrections: mergeSaved(raw ? keyCorrections(raw, corr) : {}, leftover),
+        })
+      }
     />
   );
 }
@@ -432,11 +561,12 @@ function AddButton(props: {
   url: string;
   controls: readonly Control[];
   spot: { x: number; y: number } | null;
+  initialLabel?: string;
   onSpot: (s: { x: number; y: number }) => void;
   onAdd: (label: string) => void;
   onBack: () => void;
 }) {
-  const [label, setLabel] = useState("");
+  const [label, setLabel] = useState(props.initialLabel ?? "");
   const q = props.spot ? "What is this button called?" : "Tap the spot of the missed button";
   return (
     <section class="teach">
@@ -479,11 +609,12 @@ function SplitNames(props: {
   url: string;
   controls: readonly Control[];
   control: Control;
+  initial?: string[] | undefined;
   onSplit: (a: string, b: string) => void;
   onBack: () => void;
 }) {
-  const [a, setA] = useState("");
-  const [b, setB] = useState("");
+  const [a, setA] = useState(props.initial?.[0] ?? "");
+  const [b, setB] = useState(props.initial?.[1] ?? "");
   const q = `What are the 2 buttons in "${props.control.label}" called?`;
   return (
     <section class="teach">
@@ -671,12 +802,13 @@ function Question(props: {
 function NameAndTasks(props: {
   heading: Heading;
   suggestion: string;
+  tasks?: readonly string[] | undefined;
   onSave: (name: string, tasks: string[]) => void;
 }) {
   const [name, setName] = useState(
     props.suggestion ? props.suggestion[0]?.toUpperCase() + props.suggestion.slice(1) : "",
   );
-  const [tasks, setTasks] = useState(["", "", ""]);
+  const [tasks, setTasks] = useState([0, 1, 2].map((i) => props.tasks?.[i] ?? ""));
   const q = "What should we call this appliance?";
   return (
     <section class="teach">

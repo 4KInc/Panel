@@ -2,6 +2,10 @@
  * Ask: panel-core's answerGoal (split → match-and-fill → expand / compose fallback → rules R0–R8 →
  * id validation) over one model-call function. Where it may run:
  *   on-device AI ready         → on the device (works offline; the kill switch doesn't apply)
+ *   on-device call hangs       → that answer is thrown away; online (and the kill switch on): the
+ *                                same goal is answered in the cloud, labelled "Answered online";
+ *                                offline: one more try on a fresh on-device session, then
+ *                                "That took too long"
  *   no on-device AI, online    → in the cloud, behind the kill switch, labelled "Answered online"
  *   no on-device AI, offline   → a calm note, no guess
  */
@@ -21,9 +25,9 @@ export type AskCall = (
   signal?: AbortSignal,
 ) => Promise<{ text: string } & CallRecord>;
 
-/** A hung on-device generation must never leave a spinner: per call, and for the whole answer. */
-export const ASK_CALL_TIMEOUT_MS = 15_000;
-export const ASK_TOTAL_TIMEOUT_MS = 30_000;
+/** A hung generation must never leave a spinner: a limit per call and per answer attempt. */
+export const ASK_CALL_TIMEOUT_MS = 10_000;
+export const ASK_TOTAL_TIMEOUT_MS = 25_000;
 
 class AskTimeout extends Error {
   constructor() {
@@ -32,8 +36,13 @@ class AskTimeout extends Error {
   }
 }
 
+/** Which path produced the answer (kept with the result and logged). */
+export type AskPath = "device" | "cloud" | "cloud-after-timeout" | "device-retry";
+
 export interface AskEnv {
   readonly call: AskCall;
+  /** The same Ask in the cloud (PREFER_IN_CLOUD), used only when an on-device call hangs. */
+  readonly cloudCall?: AskCall;
   deviceReady(): boolean;
   online(): boolean;
   cloudEnabled(): Promise<boolean>;
@@ -66,7 +75,9 @@ export interface AskResult {
   readonly records: readonly CallRecord[];
   /** "cloud" if any call ran in the cloud. */
   readonly ranOn: RanOn;
+  /** Includes time spent on a call that hung before the fallback answered. */
   readonly latencyMs: number;
+  readonly path: AskPath;
 }
 
 export async function askPanel(
@@ -76,8 +87,6 @@ export async function askPanel(
   limits: { callMs?: number; totalMs?: number; now?: () => number } = {},
 ): Promise<AskResult> {
   const now = limits.now ?? (() => performance.now());
-  const deadline = now() + (limits.totalMs ?? ASK_TOTAL_TIMEOUT_MS);
-  let timedOut = false;
   const device = env.deviceReady();
   if (!device) {
     if (!env.online()) throw new AskProblem("needs-ai");
@@ -86,61 +95,84 @@ export async function askPanel(
   const toggles = device && !env.online() ? {} : await env.ruleToggles().catch(() => ({}));
   const records: CallRecord[] = [];
 
-  /** One model call, aborted (and recorded) if it runs past the per-call or total limit. */
-  async function once(system: string, prompt: string, schema: object): Promise<string> {
-    const left = Math.min(limits.callMs ?? ASK_CALL_TIMEOUT_MS, deadline - now());
-    if (left <= 0) {
-      timedOut = true;
-      throw new AskTimeout();
-    }
-    const abort = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const started = now();
+  /**
+   * One whole answer over one call function. Every call is aborted (and recorded) when it runs
+   * past the per-call or per-attempt limit; then the attempt throws AskTimeout, even if
+   * answerGoal would have carried on without that call.
+   */
+  async function attempt(call: AskCall, ranOn: RanOn): Promise<AskResult["answer"]> {
+    const deadline = now() + (limits.totalMs ?? ASK_TOTAL_TIMEOUT_MS);
+    let timedOut = false;
+    const once = async (system: string, prompt: string, schema: object): Promise<string> => {
+      const left = Math.min(limits.callMs ?? ASK_CALL_TIMEOUT_MS, deadline - now());
+      if (left <= 0) {
+        timedOut = true;
+        throw new AskTimeout();
+      }
+      const abort = new AbortController();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const started = now();
+      try {
+        const r = await Promise.race([
+          call(system, prompt, schema, abort.signal),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              timedOut = true;
+              abort.abort();
+              reject(new AskTimeout());
+            }, left);
+          }),
+        ]);
+        records.push({ ranOn: r.ranOn, latencyMs: r.latencyMs });
+        return r.text;
+      } catch (e) {
+        if (e instanceof AskTimeout) records.push({ ranOn, latencyMs: now() - started });
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+    let answer: AskResult["answer"];
     try {
-      const r = await Promise.race([
-        env.call(system, prompt, schema, abort.signal),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            timedOut = true;
-            abort.abort();
-            reject(new AskTimeout());
-          }, left);
-        }),
-      ]);
-      records.push({ ranOn: r.ranOn, latencyMs: r.latencyMs });
-      return r.text;
+      answer = await answerGoal(map, goal, once, toggles);
     } catch (e) {
-      if (e instanceof AskTimeout)
-        records.push({ ranOn: device ? "device" : "unknown", latencyMs: now() - started });
+      if (timedOut) throw new AskTimeout();
       throw e;
-    } finally {
-      clearTimeout(timer);
     }
+    if (timedOut) throw new AskTimeout();
+    return answer;
   }
 
   let answer: AskResult["answer"];
+  let path: AskPath = device ? "device" : "cloud";
   try {
-    answer = await answerGoal(
-      map,
-      goal,
-      async (system, prompt, schema) => {
-        // A timed-out call is tried once more while the answer's time budget lasts.
-        for (let attempt = 1; ; attempt++) {
-          try {
-            return await once(system, prompt, schema);
-          } catch (e) {
-            if (!(e instanceof AskTimeout) || attempt >= 2 || deadline - now() <= 0) throw e;
-          }
-        }
-      },
-      toggles,
-    );
+    try {
+      answer = await attempt(env.call, device ? "device" : "unknown");
+    } catch (e) {
+      if (!(e instanceof AskTimeout)) throw e;
+      // The hung session is thrown away (aborted); the next attempt builds a fresh one.
+      const cloud =
+        device &&
+        env.cloudCall !== undefined &&
+        env.online() &&
+        (await env.cloudEnabled().catch(() => false));
+      if (cloud && env.cloudCall) {
+        path = "cloud-after-timeout";
+        answer = await attempt(env.cloudCall, "cloud");
+      } else {
+        path = "device-retry";
+        answer = await attempt(env.call, device ? "device" : "unknown");
+      }
+    }
   } catch (e) {
-    throw new AskProblem(timedOut ? "slow" : !device && !env.online() ? "needs-ai" : "failed", e);
+    throw new AskProblem(
+      e instanceof AskTimeout ? "slow" : !device && !env.online() ? "needs-ai" : "failed",
+      e,
+    );
   }
-  // A call that timed out was re-asked or fell through to an answer; if nothing is left to show,
-  // say it was slow rather than "can't do that".
-  if (timedOut && answer.steps.length === 0) throw new AskProblem("slow");
+  // Every result carries its path; a fallback (after a hung call) is also logged.
+  if (path === "cloud-after-timeout" || path === "device-retry")
+    console.warn(`[Panel] Ask: a call hung; answered via ${path}`);
   const ranOn: RanOn = records.some((r) => r.ranOn === "cloud")
     ? "cloud"
     : records.length && records.every((r) => r.ranOn === "device")
@@ -148,5 +180,11 @@ export async function askPanel(
       : device
         ? "device"
         : "unknown";
-  return { answer, records, ranOn, latencyMs: records.reduce((n, r) => n + r.latencyMs, 0) };
+  return {
+    answer,
+    records,
+    ranOn,
+    path,
+    latencyMs: Math.round(records.reduce((n, r) => n + r.latencyMs, 0)),
+  };
 }

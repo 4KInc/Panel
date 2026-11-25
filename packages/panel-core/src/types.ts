@@ -155,3 +155,12 @@ export interface Corrections {
   /** Not buttons (status lights such as Clean or Sanitized): left out of the map. */
   remove?: string[];
 }
+
+/** A step the rules dropped instead of guessing, asked back as one short question. */
+export interface AskQuestion {
+  text: string;
+  /** The control the answer sets (a dial): tapping a choice adds that step. */
+  controlId?: string;
+  /** The printed positions to offer as tap choices. */
+  choices?: string[];
+}

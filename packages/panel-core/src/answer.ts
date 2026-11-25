@@ -40,9 +40,9 @@ import {
   recipesSchema,
   validateRecipes,
 } from "./recipes";
-import { applyRules, type RuleToggles } from "./rules";
+import { applyRules, dialSpot, type RuleToggles } from "./rules";
 import { byId, expandRecipe } from "./steps";
-import type { Control, PanelMap, Recipe, Step } from "./types";
+import type { AskQuestion, Control, PanelMap, Recipe, Step } from "./types";
 import { SAFETY_LINE, stepWords } from "./words";
 
 /** One model call returning JSON text. `system` may be folded into the prompt by the caller. */
@@ -241,7 +241,7 @@ export interface Answer {
   /** Why there are no steps: the panel can't do it, or it couldn't be worked out. Null with steps. */
   noAnswer?: "cant" | "unclear" | null;
   /** One short question when a step was dropped instead of guessed (a dial with no position). */
-  questions?: string[];
+  questions?: AskQuestion[];
   /** Plain-word steps, then the fallback label (if any), then the safety line. */
   words: string[];
   fired: string[];
@@ -375,11 +375,11 @@ function answerWords(
   mode: Answer["mode"],
   noAnswer: Answer["noAnswer"],
   failed: readonly string[] = [],
-  questions: readonly string[] = [],
+  questions: readonly AskQuestion[] = [],
 ): string[] {
   return [
     ...steps.map((s) => stepWords(map, s)),
-    ...questions,
+    ...questions.map((q) => q.text),
     ...failed.map((p) => `I couldn't work out "${p}".`),
     ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
     ...(noAnswer === "cant" ? [CANT_LINE] : noAnswer === "unclear" ? [UNCLEAR_LINE] : []),
@@ -442,4 +442,32 @@ export async function answerGoal(
       : {}),
     ...(errors.length ? { error: errors.join(" | ") } : {}),
   };
+}
+
+/**
+ * The person tapped a choice for a question ("Cottons" for "Which cycle should the dial be on?"):
+ * add that dial step where it belongs (right after Power) and drop the question. A choice that
+ * isn't one of the question's printed positions changes nothing.
+ */
+export function chooseAnswer<A extends Answer>(
+  map: PanelMap,
+  answer: A,
+  index: number,
+  choice: string,
+): A {
+  const q = answer.questions?.[index];
+  if (!q?.controlId || !q.choices?.includes(choice) || !byId(map, q.controlId)) return answer;
+  const spot = dialSpot(map, answer.steps);
+  const steps: Step[] = [
+    ...answer.steps.slice(0, spot),
+    { controlId: q.controlId, action: "turn_to", until: choice },
+    ...answer.steps.slice(spot),
+  ];
+  const questions = answer.questions?.filter((_, i) => i !== index) ?? [];
+  const mode = answer.mode === "none" ? "fallback" : answer.mode;
+  const out: A = { ...answer, steps, mode, noAnswer: null };
+  if (questions.length) out.questions = questions;
+  else delete out.questions;
+  out.words = answerWords(map, steps, mode, null, [], questions);
+  return out;
 }

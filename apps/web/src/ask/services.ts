@@ -1,15 +1,19 @@
-/** The real Ask call: Firebase AI Logic, PREFER_ON_DEVICE, recorded and routing-checked. */
+/**
+ * The real Ask call: Firebase AI Logic, PREFER_ON_DEVICE, recorded and routing-checked. With
+ * step "askFallback" the same call is PREFER_IN_CLOUD, used only after an on-device call hung.
+ */
 import { createAskModel, DEFAULT_MODELS } from "../ai/hybrid";
 import { recordedCall } from "../ai/record";
 import { modeFor } from "../ai/routing";
 import type { FirebaseServices } from "../firebase/app";
 import type { AskCall } from "./pipeline";
 
-export function createAskCall(fb: FirebaseServices): AskCall {
+export function createAskCall(fb: FirebaseServices, step: "ask" | "askFallback" = "ask"): AskCall {
   return async (system, prompt, schema, signal) => {
-    const model = createAskModel(fb.ai, system, schema);
+    // A new model (and on-device session) per call: a hung session is never reused.
+    const model = createAskModel(fb.ai, system, schema, DEFAULT_MODELS.askCloud, modeFor(step));
     const { value, record } = await recordedCall(
-      { step: "ask", mode: modeFor("ask"), modelName: DEFAULT_MODELS.askCloud },
+      { step, mode: modeFor(step), modelName: DEFAULT_MODELS.askCloud },
       async () => {
         const r = await model.generateContent(prompt, signal ? { signal } : undefined);
         return { value: r.response.text(), inferenceSource: r.response.inferenceSource };

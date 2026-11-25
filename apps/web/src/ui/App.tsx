@@ -24,7 +24,7 @@ const SIZE_NAMES: Record<TextSize, string> = {
 
 export function App({ deps }: { deps: AppDeps }) {
   const [state, setState] = useState<DeviceAiState>(deps.deviceAi.current);
-  const [screen, setScreen] = useState<"home" | "teach" | "ask">("home");
+  const [screen, setScreen] = useState<"home" | "teach" | "ask" | "again">("home");
   const [open, setOpen] = useState<SavedPanel | null>(null);
   const [panels, setPanels] = useState<SavedPanel[]>([]);
   const [size, setSize] = useState<TextSize>(() => loadTextSize());
@@ -48,18 +48,22 @@ export function App({ deps }: { deps: AppDeps }) {
     if (state.kind === "ready" && hasPanels) void deps.deviceAi.warmUp();
   }, [state.kind, hasPanels, deps.deviceAi]);
 
-  /** Save straight away (usable for Ask at once), then write recipes in the background. */
-  async function saved(r: TeachResult) {
+  /**
+   * Save straight away (usable for Ask at once), then write recipes in the background. A re-Teach
+   * replaces the same panel (same id), keeping when it was first taught.
+   */
+  async function saved(r: TeachResult, existing?: SavedPanel) {
     const t = now();
     const panel: SavedPanel = {
-      id: newPanelId(),
+      id: existing?.id ?? newPanelId(),
       name: r.name,
       map: r.map,
       photo: r.photo,
       tasks: r.tasks,
       recipes: "writing",
-      createdAt: t,
+      createdAt: existing?.createdAt ?? t,
       updatedAt: t,
+      corrections: r.corrections,
     };
     await deps.store.put(panel);
     setScreen("home");
@@ -99,6 +103,20 @@ export function App({ deps }: { deps: AppDeps }) {
           panel={panels.find((p) => p.id === open.id) ?? open}
           deps={deps.ask}
           onBack={() => setScreen("home")}
+          onTeachAgain={() => setScreen("again")}
+        />
+      ) : screen === "again" && open ? (
+        <Teach
+          key={`again-${open.id}`}
+          deps={deps.teach}
+          again={{
+            photo: open.photo,
+            name: open.name,
+            tasks: open.tasks,
+            corrections: open.corrections,
+          }}
+          onDone={(r) => void saved(r, open)}
+          onCancel={() => setScreen("ask")}
         />
       ) : screen === "home" ? (
         <Home

@@ -1,6 +1,7 @@
 /** 5a: time added per press, dial turns with no position, R2 for steppers and mode buttons. */
 import { describe, expect, it } from "vitest";
 import {
+  chooseAnswer,
   addsTime,
   answerGoal,
   applyRules,
@@ -139,7 +140,11 @@ describe("5a.2 dial turns with no position", () => {
     ]);
     expect(r.steps).toEqual([]);
     expect(r.questions).toEqual([
-      "Which Cycle setting do you want? (Normal, Cottons, Delicates, Speed Dry)",
+      {
+        text: "Which cycle should the dial be on?",
+        controlId: "cycle_dial",
+        choices: ["Normal", "Cottons", "Delicates", "Speed Dry"],
+      },
     ]);
   });
 
@@ -173,11 +178,13 @@ describe("5a.2 dial turns with no position", () => {
     const a = await answerGoal(m, "dry my clothes", fakeAsk([{ recipeId: "run_cycle" }]));
     expect(a.mode).toBe("recipe");
     expect(a.questions).toEqual([
-      "Which Cycle setting do you want? (Normal, Cottons, Delicates, Speed Dry)",
+      {
+        text: "Which cycle should the dial be on?",
+        controlId: "cycle_dial",
+        choices: ["Normal", "Cottons", "Delicates", "Speed Dry"],
+      },
     ]);
-    expect(a.words).toContain(
-      "Which Cycle setting do you want? (Normal, Cottons, Delicates, Speed Dry)",
-    );
+    expect(a.words).toContain("Which cycle should the dial be on?");
     expect(a.steps.map((s) => s.controlId)).toEqual(["power", "start"]);
   });
 });
@@ -232,7 +239,7 @@ describe("5a.4 the live dryer answer, all three fixes together", () => {
       "Press Time Dry Press To Add More Time until the display shows 40 minutes",
       "Press Start Pause",
     ]);
-    expect(r.questions?.[0]).toMatch(/^Which Cycle setting/);
+    expect(r.questions?.[0]?.text).toBe("Which cycle should the dial be on?");
   });
 });
 
@@ -323,5 +330,86 @@ describe("5a live follow-ups, round 2", () => {
       { controlId: "temp", action: "press_until", until: "Low" },
     ]);
     expect(r.steps.some((s) => s.controlId === "start")).toBe(false);
+  });
+});
+
+describe("dryer dial question: choices, named cycle or fabric, order", () => {
+  const timed = [
+    P("power"),
+    { controlId: "temp", action: "press_until" as const, until: "Low" },
+    P("time_dry"),
+    P("start"),
+  ];
+
+  it("a run with no dial step asks which cycle, with the printed positions as choices", () => {
+    const r = applyRules(buttonDryer, "timed dry for 40 minutes on low heat", timed);
+    expect(r.steps.some((s) => s.controlId === "cycle_dial")).toBe(false);
+    expect(r.questions).toEqual([
+      {
+        text: "Which cycle should the dial be on?",
+        controlId: "cycle_dial",
+        choices: ["Normal", "Cottons", "Delicates", "Speed Dry"],
+      },
+    ]);
+    expect(r.fired).toContain("R8 cycle dial not set: ask");
+  });
+
+  it('a fabric in the goal picks the position: "towels" → Cottons, right after Power', () => {
+    const r = applyRules(buttonDryer, "timed dry towels for 40 min on low", timed);
+    expect(r.steps.slice(0, 2)).toEqual([
+      P("power"),
+      { controlId: "cycle_dial", action: "turn_to", until: "Cottons" },
+    ]);
+    expect(r.questions).toBeUndefined();
+  });
+
+  it("a cycle named in the goal is used; the model's dial step moves to right after Power", () => {
+    const r = applyRules(buttonDryer, "timed dry on delicates for 30 minutes", [
+      { controlId: "temp", action: "press_until", until: "Low" },
+      { controlId: "cycle_dial", action: "turn_to", until: "Delicates" },
+      P("power"),
+      P("time_dry"),
+      P("start"),
+    ]);
+    expect(r.steps.map((s) => s.controlId).slice(0, 2)).toEqual(["power", "cycle_dial"]);
+    expect(r.fired).toContain("R8 cycle dial set right after Power");
+  });
+
+  it("with no Power step the dial goes first", () => {
+    const r = applyRules(buttonDryer, "dry the sheets", [P("start")]);
+    expect(r.steps).toEqual([
+      { controlId: "cycle_dial", action: "turn_to", until: "Cottons" },
+      P("start"),
+    ]);
+  });
+
+  it("chooseAnswer adds the tapped position after Power and drops the question", async () => {
+    const a = await answerGoal(
+      buttonDryer,
+      "timed dry for 40 minutes on low heat",
+      fakeAsk([
+        { recipeId: "none" },
+        {
+          possible: true,
+          steps: [
+            { controlId: "power", action: "press" },
+            { controlId: "temp", action: "press" },
+            { controlId: "time_dry", action: "press" },
+            { controlId: "start", action: "press" },
+          ],
+        },
+      ]),
+    );
+    expect(a.questions).toHaveLength(1);
+    const b = chooseAnswer(buttonDryer, a, 0, "Cottons");
+    expect(b.steps.slice(0, 2)).toEqual([
+      P("power"),
+      { controlId: "cycle_dial", action: "turn_to", until: "Cottons" },
+    ]);
+    expect(b.questions).toBeUndefined();
+    expect(b.words).toContain("Turn Cycle to Cottons");
+    expect(b.words).not.toContain("Which cycle should the dial be on?");
+    // A choice that isn't a printed position changes nothing.
+    expect(chooseAnswer(buttonDryer, a, 0, "Towels")).toBe(a);
   });
 });

@@ -178,7 +178,13 @@ describe("c. 'turn' only on dials", () => {
       { controlId: "fan", action: "press" },
       { controlId: "lever", action: "slide", until: "2" },
     ]);
-    expect(r.questions).toEqual(["Which Heat setting do you want? (Low, High)"]);
+    expect(r.questions).toEqual([
+      {
+        text: "Which setting should Heat be turned to?",
+        controlId: "knob",
+        choices: ["Low", "High"],
+      },
+    ]);
     expect(r.fired).toContain("R0 turn only on dials");
     expect(stepWords(m, { controlId: "lever", action: "slide", until: "2" })).toBe(
       "Slide Speed to 2",

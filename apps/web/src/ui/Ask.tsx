@@ -1,5 +1,6 @@
 /** Ask: a saved panel, a goal, and the answer in plain words (on the device when it can be). */
 import {
+  chooseAnswer,
   CANT_LINE,
   FALLBACK_LABEL,
   SAFETY_LINE,
@@ -29,6 +30,8 @@ export interface AskDeps {
   readonly env: AskEnv;
   /** For tests: whether on-device listening is available (default: ask the browser). */
   readonly canListen?: () => Promise<boolean>;
+  /** For tests: shorter Ask time limits. */
+  readonly limits?: Parameters<typeof askPanel>[3];
 }
 
 /** Up to 6 suggestions: the person's own tasks first, then recipe goals without blanks. */
@@ -115,10 +118,13 @@ export function Ask({
   panel,
   deps,
   onBack,
+  onTeachAgain,
 }: {
   panel: SavedPanel;
   deps: AskDeps;
   onBack: () => void;
+  /** Read this panel's photo again (corrections are kept). */
+  onTeachAgain?: () => void;
 }) {
   const url = useObjectUrl(panel.photo);
   const [goal, setGoal] = useState("");
@@ -153,7 +159,7 @@ export function Ask({
     setProblem(null);
     setResult(null);
     try {
-      setResult(await askPanel(panel.map, g, deps.env));
+      setResult(await askPanel(panel.map, g, deps.env, deps.limits));
     } catch (e) {
       setProblem(e instanceof AskProblem ? e.kind : "failed");
     } finally {
@@ -186,6 +192,11 @@ export function Ask({
         ← My panels
       </button>
       <h2>{panel.name}</h2>
+      {onTeachAgain ? (
+        <button type="button" class="button button--secondary button--small" onClick={onTeachAgain}>
+          Read the photo again
+        </button>
+      ) : null}
       {offline ? <p class="chip chip--ready">Works offline</p> : null}
       {url ? <PhotoBoxes url={url} alt={`Photo of the ${panel.name}`} controls={[]} /> : null}
       <form
@@ -260,6 +271,9 @@ export function Ask({
           heading={heading}
           stepMode={stepMode}
           setStepMode={setStepMode}
+          onChoose={(index, choice) =>
+            setResult({ ...result, answer: chooseAnswer(panel.map, result.answer, index, choice) })
+          }
         />
       ) : null}
     </section>
@@ -276,6 +290,7 @@ function Result(props: {
   heading: { current: HTMLHeadingElement | null };
   stepMode: boolean;
   setStepMode: (on: boolean) => void;
+  onChoose: (index: number, choice: string) => void;
 }) {
   const { panel, result, steps, failed, url } = props;
   const [i, setI] = useState(0);
@@ -292,13 +307,34 @@ function Result(props: {
   const current = steps[i];
   const photo = photoTargets(panel.map, steps);
   const target = photo.steps[i];
+  // Asked above the steps: the answer (a dial position) goes near the start.
+  const asks = questions.map((q, n) => (
+    <div key={q.text} class="question" role="group" aria-labelledby={`q${n}`}>
+      <p id={`q${n}`} data-testid="question">
+        {q.text}
+      </p>
+      {q.choices?.length ? (
+        <ul class="chips">
+          {q.choices.map((choice) => (
+            <li key={choice}>
+              <button
+                type="button"
+                class="button button--secondary"
+                onClick={() => props.onChoose(n, choice)}
+              >
+                {choice}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  ));
+  const spoken = questions.map((q) =>
+    q.choices?.length ? `${q.text} Choices: ${q.choices.join(", ")}.` : q.text,
+  );
   const footer = (
     <>
-      {questions.map((q) => (
-        <p key={q} class="question" data-testid="question">
-          {q}
-        </p>
-      ))}
       {notes.map((f) => (
         <p key={f}>{f}</p>
       ))}
@@ -326,6 +362,7 @@ function Result(props: {
         <p class="muted" ref={props.heading as never} tabIndex={-1}>
           Step {i + 1} of {steps.length}
         </p>
+        {asks}
         <h3 class="step-card" aria-live="polite">
           {words[i]}
         </h3>
@@ -368,10 +405,11 @@ function Result(props: {
           `${steps.length === 1 ? "1 step" : `${steps.length} steps`} for “${props.goal}”`}
       </h3>
       {noAnswer ? <p class="muted">You asked: “{props.goal}”</p> : null}
+      {asks}
       {steps.length ? (
         <>
           <ReadAloud
-            text={[...words.map((w, n) => `Step ${n + 1}. ${w}.`), ...questions, SAFETY_LINE].join(
+            text={[...words.map((w, n) => `Step ${n + 1}. ${w}.`), ...spoken, SAFETY_LINE].join(
               " ",
             )}
             label="Read all steps"

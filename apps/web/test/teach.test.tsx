@@ -306,3 +306,85 @@ describe("5a.1 confirm step: time added per press", () => {
     expect(saved?.map.controls.find((c) => c.id === "add")?.addsSeconds).toBeNull();
   });
 });
+
+describe("re-Teach keeps the owner's corrections (matched by printed label)", () => {
+  const first = {
+    id: "p1",
+    name: "Kitchen microwave",
+    map: madeUpMap(),
+    photo: new Blob(["x"], { type: "image/jpeg" }),
+    tasks: ["reheat coffee"],
+    recipes: "ready" as const,
+    createdAt: 1,
+    updatedAt: 1,
+    corrections: {
+      rename: {
+        bulbicon: { label: "Light", function: "turn the light on or off" },
+        mode: { options: ["Defrost", "Grill"] },
+      },
+      remove: ["clean"],
+      labels: { bulbicon: "Light", mode: "Mode", clean: "Clean" },
+    },
+  };
+  // The new read: different ids, and no Mode button this time.
+  const reread = (): PanelMap => ({
+    ...madeUpMap(),
+    controls: [
+      ctl("b1", "START", { group: "start" }),
+      ctl("b2", "Stop", { group: "cancel" }),
+      ctl("b3", "[Bulb Icon]", { isIconOnly: true, function: "light" }),
+      ctl("b4", "Clean", { function: "status" }),
+    ],
+  });
+  async function reTeach(choice: string) {
+    const store = memoryStore([first]);
+    const teach = fakeTeach({ map: reread() });
+    const { user } = setup(teach, store);
+    await user.click(await screen.findByRole("button", { name: /Kitchen microwave/ }));
+    await user.click(screen.getByRole("button", { name: "Read the photo again" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "I couldn't find Mode on this new read. Is it still there?",
+      }),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: choice }));
+    // The other corrections are already back: renamed light, Clean left out.
+    expect(await screen.findByText("Light")).toBeTruthy();
+    expect(screen.queryByText("Clean")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Looks right" }));
+    const skip = screen.queryByRole("button", { name: "Skip the rest and keep my guesses" });
+    if (skip) await user.click(skip);
+    expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe("Kitchen microwave");
+    await user.click(screen.getByRole("button", { name: "Save this appliance" }));
+    await waitFor(async () => expect((await store.get("p1"))?.updatedAt).not.toBe(1));
+    const saved = await store.get("p1");
+    expect((await store.list()).length).toBe(1); // replaced, not added
+    expect(saved?.createdAt).toBe(1);
+    expect(saved?.map.controls.map((c) => c.label)).toEqual(["START", "Stop", "Light"]);
+    return saved;
+  }
+
+  it('"Ask me next time" keeps the unplaced correction for the next read', async () => {
+    const saved = await reTeach("Ask me next time");
+    expect(saved?.corrections?.rename?.["mode"]).toEqual({ options: ["Defrost", "Grill"] });
+    expect(saved?.corrections?.rename?.["bulbicon"]).toMatchObject({ label: "Light" });
+  });
+
+  it('"No, it\'s gone" drops it, and only it', async () => {
+    const saved = await reTeach("No, it's gone");
+    expect(saved?.corrections?.rename?.["mode"]).toBeUndefined();
+    expect(saved?.corrections?.rename?.["bulbicon"]).toMatchObject({ label: "Light" });
+    expect(saved?.corrections?.remove).toEqual(["clean"]);
+  });
+
+  it('"Yes, show me where" opens the add-a-button screen, keyboard-usable, name filled in', async () => {
+    const store = memoryStore([first]);
+    const { user } = setup(fakeTeach({ map: reread() }), store);
+    await user.click(await screen.findByRole("button", { name: /Kitchen microwave/ }));
+    await user.click(screen.getByRole("button", { name: "Read the photo again" }));
+    await user.click(await screen.findByRole("button", { name: "Yes, show me where" }));
+    expect(
+      await screen.findByRole("heading", { name: "Tap the spot of the missed button" }),
+    ).toBeTruthy();
+  });
+});
