@@ -5035,6 +5035,205 @@
       }
     }
   ],
+  "splitIds": [
+    {
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "start",
+            "label": "Start",
+            "kind": "button",
+            "group": "other",
+            "function": "start",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "opts",
+            "label": "Options",
+            "kind": "button",
+            "group": "other",
+            "function": "options",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.2,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "split": {
+        "opts": [
+          {
+            "label": "Heat Dry"
+          },
+          {
+            "label": "High Temp"
+          }
+        ]
+      },
+      "expected": [
+        "start",
+        "heat_dry",
+        "high_temp"
+      ]
+    },
+    {
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "start",
+            "label": "Start",
+            "kind": "button",
+            "group": "other",
+            "function": "start",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "opts",
+            "label": "Options",
+            "kind": "button",
+            "group": "other",
+            "function": "options",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.2,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "split": {
+        "opts": [
+          {
+            "label": "Start"
+          },
+          {
+            "label": "Heat Dry"
+          }
+        ]
+      },
+      "expected": [
+        "start",
+        "start_2",
+        "heat_dry"
+      ]
+    },
+    {
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "start",
+            "label": "Start",
+            "kind": "button",
+            "group": "other",
+            "function": "start",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "opts",
+            "label": "Options",
+            "kind": "button",
+            "group": "other",
+            "function": "options",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.2,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "split": {
+        "opts": [
+          {},
+          {}
+        ]
+      },
+      "expected": [
+        "start",
+        "opts_1",
+        "opts_2"
+      ]
+    }
+  ],
   "labelKey": [
     {
       "label": "START Resume",

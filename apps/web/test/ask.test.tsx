@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DeviceAi } from "../src/ai/availability";
 import { askPanel, AskProblem } from "../src/ask/pipeline";
-import { canListenOnDevice } from "../src/ask/speech";
+import { canListenOnDevice, installVoiceInput, voiceStatus } from "../src/ask/speech";
 import { memoryStore, type SavedPanel } from "../src/store/panels";
 import { App } from "../src/ui/App";
 import { Ask, knownSteps, stepNumbers, suggestions } from "../src/ui/Ask";
@@ -171,6 +171,56 @@ describe("Ask screen (4a)", () => {
     expect(screen.queryByRole("button", { name: "Speak" })).toBeNull();
     render(<Ask panel={panel()} deps={fakeAsk({ canListen: true })} onBack={() => undefined} />);
     expect(await screen.findByRole("button", { name: "Speak" })).toBeTruthy();
+  });
+
+  it('5b.5 "Download voice input" installs the pack from a click; then the mic shows', async () => {
+    let ready = false;
+    const install = vi.fn(async () => (ready = true));
+    const deps = {
+      ...fakeAsk(),
+      voice: {
+        status: async () => (ready ? ("available" as const) : ("downloadable" as const)),
+        install,
+      },
+    };
+    render(<Ask panel={panel()} deps={deps} onBack={() => undefined} />);
+    const user = userEvent.setup();
+    expect(screen.queryByRole("button", { name: "Speak" })).toBeNull(); // not local yet
+    await user.click(await screen.findByRole("button", { name: "Download voice input" }));
+    expect(install).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("button", { name: "Speak" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Download voice input" })).toBeNull();
+  });
+
+  it("a failed download keeps the mic hidden and says so", async () => {
+    const deps = {
+      ...fakeAsk(),
+      voice: { status: async () => "downloadable" as const, install: async () => false },
+    };
+    render(<Ask panel={panel()} deps={deps} onBack={() => undefined} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Download voice input" }));
+    expect(await screen.findByText(/Voice input couldn't download/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Speak" })).toBeNull();
+  });
+
+  it("voice status and install use processLocally and only the browser's own pack", async () => {
+    expect(await voiceStatus()).toBe("unavailable");
+    const available = vi.fn(async () => "downloadable");
+    const install = vi.fn(async () => true);
+    const Rec = Object.assign(function Rec() {}, { available, install });
+    Object.defineProperty(Rec.prototype, "processLocally", {
+      get: () => false,
+      configurable: true,
+    });
+    vi.stubGlobal("SpeechRecognition", Rec);
+    expect(await voiceStatus()).toBe("downloadable");
+    available.mockResolvedValue("available");
+    expect(await installVoiceInput()).toBe(true);
+    expect(install).toHaveBeenCalledWith({ langs: ["en-US"], processLocally: true });
+    available.mockResolvedValue("unavailable");
+    expect(await voiceStatus()).toBe("unavailable");
+    vi.unstubAllGlobals();
   });
 
   it("on-device listening check: needs processLocally and an installed pack", async () => {

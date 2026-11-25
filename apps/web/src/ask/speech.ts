@@ -2,7 +2,8 @@
  * Voice input, on the device only. Chrome's Web Speech API can recognise speech locally when
  * `processLocally` is set and the language pack is installed (`SpeechRecognition.available()`).
  * The mic is shown only when that check says "available"; audio is never sent to a server.
- * TODO: offer `SpeechRecognition.install()` from a click when the pack is "downloadable".
+ * When the pack is "downloadable", Ask offers "Download voice input" (`SpeechRecognition.install`,
+ * from a click); the mic appears once the check says "available".
  */
 interface LocalRecognition {
   lang: string;
@@ -17,7 +18,11 @@ interface LocalRecognition {
 interface RecognitionCtor {
   new (): LocalRecognition;
   available?: (o: { langs: string[]; processLocally: boolean }) => Promise<string>;
+  install?: (o: { langs: string[]; processLocally: boolean }) => Promise<boolean>;
 }
+
+/** On-device voice input: ready, can be downloaded (a click installs it), or not on this browser. */
+export type VoiceStatus = "available" | "downloadable" | "unavailable";
 
 const LANG = "en-US";
 
@@ -29,12 +34,34 @@ function ctor(): RecognitionCtor | undefined {
   return g.SpeechRecognition ?? g.webkitSpeechRecognition;
 }
 
+/** Whether recognition can run on this device now, after a download, or not at all. */
+export async function voiceStatus(): Promise<VoiceStatus> {
+  const C = ctor();
+  if (!C?.available || !("processLocally" in C.prototype)) return "unavailable";
+  try {
+    const s = await C.available({ langs: [LANG], processLocally: true });
+    if (s === "available") return "available";
+    // "downloading" counts as downloadable: install() joins the download already under way.
+    if ((s === "downloadable" || s === "downloading") && C.install) return "downloadable";
+    return "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+
 /** True only when recognition is guaranteed to run on this device. */
 export async function canListenOnDevice(): Promise<boolean> {
+  return (await voiceStatus()) === "available";
+}
+
+/** Download the on-device speech pack (must be called from a click). True when it's ready. */
+export async function installVoiceInput(): Promise<boolean> {
   const C = ctor();
-  if (!C?.available || !("processLocally" in C.prototype)) return false;
+  if (!C?.install) return false;
   try {
-    return (await C.available({ langs: [LANG], processLocally: true })) === "available";
+    return (
+      (await C.install({ langs: [LANG], processLocally: true })) && (await canListenOnDevice())
+    );
   } catch {
     return false;
   }

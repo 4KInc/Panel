@@ -501,9 +501,17 @@ h3[tabindex="-1"]:focus-visible {
   font-weight: 700;
   margin: 0.75rem 0;
 }
+/* Back / Next stay on screen at the bottom, even at 200% zoom and the largest text. */
 .step-nav {
   display: flex;
   gap: 0.75rem;
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 0.75rem -0.25rem 0;
+  padding: 0.75rem 0.25rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
+  border-top: 2px solid var(--border);
 }
 .step-nav .button {
   flex: 1;
@@ -514,4 +522,34 @@ h3[tabindex="-1"]:focus-visible {
   border-left: 6px solid var(--primary);
   padding: 0.5rem 0.75rem;
   margin: 1rem 0;
+}
+
+/* Leader line: badge → its box, black with a yellow edge so it reads on any photo. */
+.box__line {
+  position: absolute;
+  height: 2px;
+  margin-top: -1px;
+  background: #000;
+  box-shadow: 0 0 0 1px #ffd400;
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+
+/* Destructive action: white on dark red (7.4:1), never colour alone (the words say "Delete"). */
+.button--danger {
+  background: #9b1c1c;
+  border-color: #9b1c1c;
+  color: #fff;
+}
+.button--danger:hover {
+  background: #7a1515;
+}
+.confirm {
+  border: 3px solid #9b1c1c;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+.panel-actions {
+  margin: 0.5rem 0 1rem;
 }

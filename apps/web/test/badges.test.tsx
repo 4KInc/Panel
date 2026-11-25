@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/preact";
 import type { Control, PanelMap } from "@panel/core";
 import { describe, expect, it } from "vitest";
-import { placeBadges, type Rect } from "../src/ui/badges";
+import { leaderLine, placeBadges, type Rect } from "../src/ui/badges";
 import { PAD_ID, photoTargets, stepNumbers } from "../src/ui/Ask";
 import { PhotoBoxes } from "../src/ui/PhotoBoxes";
 
@@ -115,5 +115,94 @@ describe("badge placement", () => {
   it("moves a badge below a box at the top edge", () => {
     const [o] = placeBadges([{ x: 100, y: 2, w: 40, h: 40 }], [size], { w: W, h: H });
     expect(o?.dy).toBe(44);
+  });
+});
+
+describe("5b.2 leader lines and the far ring", () => {
+  it("a line runs from the badge centre to the nearest point of the box edge", () => {
+    expect(leaderLine({ w: 40, h: 20 }, { dx: 6, dy: -32 }, { w: 28, h: 28 })).toEqual({
+      x1: 20,
+      y1: -18,
+      x2: 20,
+      y2: 0,
+    });
+    // Off a corner: to the corner.
+    expect(leaderLine({ w: 40, h: 20 }, { dx: 50, dy: 30 }, { w: 20, h: 20 })).toEqual({
+      x1: 60,
+      y1: 40,
+      x2: 40,
+      y2: 20,
+    });
+  });
+
+  it("a crowded row: every badge gets its own spot (the far ring when the near one is taken)", () => {
+    // 6 small keys side by side, badges wider than the keys.
+    const boxes = Array.from({ length: 6 }, (_, i) => ({ x: 100 + i * 22, y: 100, w: 20, h: 20 }));
+    const sizes = boxes.map(() => ({ w: 28, h: 28 }));
+    const out = placeBadges(boxes, sizes, { w: 400, h: 300 });
+    const rects = out.map((o, i) => ({
+      x: (boxes[i]?.x ?? 0) + o.dx,
+      y: (boxes[i]?.y ?? 0) + o.dy,
+      w: 28,
+      h: 28,
+    }));
+    for (let i = 0; i < rects.length; i++)
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i] as Rect;
+        const b = rects[j] as Rect;
+        const overlap =
+          Math.min(a.x + a.w, b.x + b.w) > Math.max(a.x, b.x) &&
+          Math.min(a.y + a.h, b.y + b.h) > Math.max(a.y, b.y);
+        expect(overlap, `badges ${i + 1} and ${j + 1}`).toBe(false);
+      }
+  });
+
+  it("the photo draws a leader line from each measured badge to its box", () => {
+    // jsdom has no layout: give the photo and badges a size so placement runs.
+    const rect = HTMLElement.prototype.getBoundingClientRect;
+    const ow = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
+    const oh = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    HTMLElement.prototype.getBoundingClientRect = () =>
+      ({
+        x: 0,
+        y: 0,
+        left: 0,
+        top: 0,
+        width: 400,
+        height: 300,
+        right: 400,
+        bottom: 300,
+      }) as DOMRect;
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+      configurable: true,
+      get: () => 28,
+    });
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get: () => 28,
+    });
+    try {
+      const keys: Control[] = ["1", "2", "3"].map((d, i) => ({
+        id: `digit_${d}`,
+        label: d,
+        kind: "keypad_digit",
+        group: "keypad",
+        function: d,
+        pressMode: "press",
+        holdSeconds: null,
+        holdFunction: null,
+        options: [],
+        isIconOnly: false,
+        confidence: 1,
+        mergedOrUncertain: false,
+        box: { x: 0.4 + i * 0.05, y: 0.5, w: 0.045, h: 0.06 },
+      }));
+      render(<PhotoBoxes url="x.jpg" alt="photo" controls={keys} />);
+      expect(screen.getAllByTestId("leader")).toHaveLength(3);
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = rect;
+      if (ow) Object.defineProperty(HTMLElement.prototype, "offsetWidth", ow);
+      if (oh) Object.defineProperty(HTMLElement.prototype, "offsetHeight", oh);
+    }
   });
 });

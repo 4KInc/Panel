@@ -164,8 +164,9 @@ describe("Stage 2b: confirm step", () => {
     await user.click(await screen.findByRole("button", { name: "Not a button" }));
     await user.click(screen.getByRole("button", { name: "6. Clean" }));
     expect(await screen.findByRole("heading", { name: /I found 5 buttons/ })).toBeTruthy();
-    expect(screen.getByTestId("box-stop_1")).toBeTruthy();
-    expect(screen.getByTestId("box-stop_2")).toBeTruthy();
+    // 5b.4: the 2 buttons get ids from their names.
+    expect(screen.getByTestId("box-stop")).toBeTruthy();
+    expect(screen.getByTestId("box-clear")).toBeTruthy();
     expect(screen.queryByTestId("box-clean")).toBeNull();
   });
 
@@ -386,5 +387,51 @@ describe("re-Teach keeps the owner's corrections (matched by printed label)", ()
     expect(
       await screen.findByRole("heading", { name: "Tap the spot of the missed button" }),
     ).toBeTruthy();
+  });
+});
+
+describe("5b.3 panels: rename, and delete with a confirm", () => {
+  const two = () =>
+    memoryStore([{ ...panelOf("p1", "Dryer", 2) }, { ...panelOf("p2", "Laundry dryer", 1) }]);
+  function panelOf(id: string, name: string, createdAt: number) {
+    return {
+      id,
+      name,
+      map: madeUpMap(),
+      photo: new Blob(["x"]),
+      tasks: [],
+      recipes: "ready" as const,
+      createdAt,
+      updatedAt: createdAt,
+    };
+  }
+
+  it("renames a panel", async () => {
+    const store = two();
+    const { user } = setup(fakeTeach(), store);
+    await user.click(await screen.findByRole("button", { name: /Laundry dryer/ }));
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+    const field = screen.getByLabelText("New name");
+    await user.clear(field);
+    await user.type(field, "Basement dryer");
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+    expect(await screen.findByRole("heading", { name: "Basement dryer" })).toBeTruthy();
+    expect((await store.get("p2"))?.name).toBe("Basement dryer");
+  });
+
+  it('"Keep it" deletes nothing; "Delete <name>" removes only that panel', async () => {
+    const store = two();
+    const { user } = setup(fakeTeach(), store);
+    await user.click(await screen.findByRole("button", { name: /Laundry dryer/ }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("heading", { name: "Delete Laundry dryer?" })).toBeTruthy();
+    expect(screen.getByText(/You can't undo this/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+    expect((await store.list()).length).toBe(2);
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Delete Laundry dryer" }));
+    expect(await screen.findByRole("heading", { name: "Your panels" })).toBeTruthy();
+    expect((await store.list()).map((p) => p.name)).toEqual(["Dryer"]);
   });
 });

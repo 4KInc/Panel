@@ -19,7 +19,7 @@ import {
   type AskProblemKind,
   type AskResult,
 } from "../ask/pipeline";
-import { canListenOnDevice, listenOnce } from "../ask/speech";
+import { installVoiceInput, listenOnce, voiceStatus, type VoiceStatus } from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
 import { answeredWhere } from "./copy";
 import { PhotoBoxes } from "./PhotoBoxes";
@@ -30,6 +30,8 @@ export interface AskDeps {
   readonly env: AskEnv;
   /** For tests: whether on-device listening is available (default: ask the browser). */
   readonly canListen?: () => Promise<boolean>;
+  /** For tests: on-device voice status and install (default: ask the browser). */
+  readonly voice?: { status(): Promise<VoiceStatus>; install(): Promise<boolean> };
   /** For tests: shorter Ask time limits. */
   readonly limits?: Parameters<typeof askPanel>[3];
 }
@@ -119,19 +121,25 @@ export function Ask({
   deps,
   onBack,
   onTeachAgain,
+  onRename,
+  onDelete,
 }: {
   panel: SavedPanel;
   deps: AskDeps;
   onBack: () => void;
   /** Read this panel's photo again (corrections are kept). */
   onTeachAgain?: () => void;
+  onRename?: (name: string) => void | Promise<void>;
+  /** Called only after the person confirms. */
+  onDelete?: () => void | Promise<void>;
 }) {
   const url = useObjectUrl(panel.photo);
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
   const [problem, setProblem] = useState<AskProblemKind | null>(null);
-  const [mic, setMic] = useState(false);
+  const [voice, setVoice] = useState<VoiceStatus | "installing" | "failed">("unavailable");
+  const mic = voice === "available";
   const [listening, setListening] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const [stepMode, setStepMode] = useState(isPhone);
@@ -148,7 +156,12 @@ export function Ask({
   const offline = deps.env.deviceReady() && !deps.env.online();
 
   useEffect(() => {
-    void (deps.canListen ?? canListenOnDevice)().then(setMic);
+    const status = deps.voice
+      ? deps.voice.status()
+      : deps.canListen
+        ? deps.canListen().then((ok): VoiceStatus => (ok ? "available" : "unavailable"))
+        : voiceStatus();
+    void status.then(setVoice);
   }, [deps]);
 
   async function ask(text: string) {
@@ -169,6 +182,12 @@ export function Ask({
   useEffect(() => {
     if (result || problem) heading.current?.focus();
   }, [result, problem]);
+
+  async function getVoice() {
+    setVoice("installing");
+    const ok = await (deps.voice?.install ?? installVoiceInput)();
+    setVoice(ok ? "available" : "failed");
+  }
 
   async function listen() {
     setListening(true);
@@ -192,11 +211,12 @@ export function Ask({
         ← My panels
       </button>
       <h2>{panel.name}</h2>
-      {onTeachAgain ? (
-        <button type="button" class="button button--secondary button--small" onClick={onTeachAgain}>
-          Read the photo again
-        </button>
-      ) : null}
+      <PanelActions
+        name={panel.name}
+        onTeachAgain={onTeachAgain}
+        onRename={onRename}
+        onDelete={onDelete}
+      />
       {offline ? <p class="chip chip--ready">Works offline</p> : null}
       {url ? <PhotoBoxes url={url} alt={`Photo of the ${panel.name}`} controls={[]} /> : null}
       <form
@@ -232,6 +252,16 @@ export function Ask({
               {listening ? "Listening…" : "Speak"}
             </button>
           ) : null}
+          {voice === "downloadable" || voice === "installing" || voice === "failed" ? (
+            <button
+              type="button"
+              class="button button--secondary button--big"
+              onClick={() => void getVoice()}
+              disabled={voice === "installing"}
+            >
+              {voice === "installing" ? "Downloading voice input…" : "Download voice input"}
+            </button>
+          ) : null}
         </div>
       </form>
       {suggestions(panel).length ? (
@@ -250,7 +280,13 @@ export function Ask({
         </ul>
       ) : null}
       <p role="status" aria-live="polite" class="progress">
-        {busy ? "Working it out…" : ""}
+        {busy
+          ? "Working it out…"
+          : voice === "installing"
+            ? "Downloading voice input to this device…"
+            : voice === "failed"
+              ? "Voice input couldn't download. You can still type, or try again."
+              : ""}
       </p>
       {problem ? (
         <div role="alert">
@@ -430,6 +466,116 @@ function Result(props: {
       ) : null}
       {toggle}
       {footer}
+    </div>
+  );
+}
+
+/** Rename, read the photo again, or delete (with a plain confirm, never a browser dialog). */
+function PanelActions(props: {
+  name: string;
+  onTeachAgain?: (() => void) | undefined;
+  onRename?: ((name: string) => void | Promise<void>) | undefined;
+  onDelete?: (() => void | Promise<void>) | undefined;
+}) {
+  const [mode, setMode] = useState<"idle" | "rename" | "delete">("idle");
+  const [name, setName] = useState(props.name);
+  const focus = useRef<HTMLElement | null>(null);
+  useEffect(() => focus.current?.focus(), [mode]);
+  if (!props.onTeachAgain && !props.onRename && !props.onDelete) return null;
+  if (mode === "rename")
+    return (
+      <form
+        class="panel-actions"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!name.trim()) return;
+          void props.onRename?.(name.trim());
+          setMode("idle");
+        }}
+      >
+        <label class="field">
+          New name
+          <input
+            ref={(el) => {
+              focus.current = el;
+            }}
+            value={name}
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+        </label>
+        <div class="actions">
+          <button type="submit" class="button button--primary" disabled={!name.trim()}>
+            Save name
+          </button>
+          <button
+            type="button"
+            class="button button--secondary"
+            onClick={() => {
+              setName(props.name);
+              setMode("idle");
+            }}
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    );
+  if (mode === "delete")
+    return (
+      <div class="panel-actions confirm" role="group" aria-labelledby="delete-q">
+        <h3
+          id="delete-q"
+          ref={(el) => {
+            focus.current = el;
+          }}
+          tabIndex={-1}
+        >
+          Delete {props.name}?
+        </h3>
+        <p>This removes its photo, buttons and how-tos from this device. You can't undo this.</p>
+        <div class="actions">
+          <button
+            type="button"
+            class="button button--danger"
+            onClick={() => void props.onDelete?.()}
+          >
+            Delete {props.name}
+          </button>
+          <button type="button" class="button button--secondary" onClick={() => setMode("idle")}>
+            Keep it
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div class="actions panel-actions">
+      {props.onRename ? (
+        <button
+          type="button"
+          class="button button--secondary button--small"
+          onClick={() => setMode("rename")}
+        >
+          Rename
+        </button>
+      ) : null}
+      {props.onTeachAgain ? (
+        <button
+          type="button"
+          class="button button--secondary button--small"
+          onClick={props.onTeachAgain}
+        >
+          Read the photo again
+        </button>
+      ) : null}
+      {props.onDelete ? (
+        <button
+          type="button"
+          class="button button--secondary button--small"
+          onClick={() => setMode("delete")}
+        >
+          Delete
+        </button>
+      ) : null}
     </div>
   );
 }

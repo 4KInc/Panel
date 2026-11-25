@@ -20,6 +20,8 @@ export interface PanelStore {
   list(): Promise<SavedPanel[]>;
   get(id: string): Promise<SavedPanel | undefined>;
   put(panel: SavedPanel): Promise<void>;
+  /** Removes the panel (its photo, map and how-tos) from this device. */
+  delete(id: string): Promise<void>;
 }
 
 export function newPanelId(): string {
@@ -41,6 +43,9 @@ export function memoryStore(initial: SavedPanel[] = []): PanelStore {
     },
     async put(p) {
       rows.set(p.id, p);
+    },
+    async delete(id) {
+      rows.delete(id);
     },
   };
 }
@@ -82,6 +87,9 @@ export function idbStore(): PanelStore {
     },
     async put(p) {
       await run("readwrite", (s) => s.put(p));
+    },
+    async delete(id) {
+      await run("readwrite", (s) => s.delete(id));
     },
   };
 }

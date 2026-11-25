@@ -1,6 +1,6 @@
 import type { Box, Control } from "@panel/core";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
-import { placeBadges, type Offset } from "./badges";
+import { leaderLine, placeBadges, type Leader, type Offset, type Rect } from "./badges";
 
 export interface PhotoBoxesProps {
   readonly url: string;
@@ -39,7 +39,7 @@ export function PhotoBoxes({
   // Badges start above each box (CSS); once the photo and badges are measured, they move so no
   // badge sits on another one, on the photo's edge, or (where avoidable) on another outlined key.
   const root = useRef<HTMLDivElement>(null);
-  const [offsets, setOffsets] = useState<Record<string, Offset>>({});
+  const [offsets, setOffsets] = useState<Record<string, Offset & { line: Leader }>>({});
   const layoutKey = shown.map((c) => `${c.id}:${numbers?.[c.id] ?? ""}`).join("|");
   useLayoutEffect(() => {
     const el = root.current;
@@ -57,7 +57,15 @@ export function PhotoBoxes({
         h: c.box.h * r.height,
       }));
       const out = placeBadges(rects, sizes, { w: r.width, h: r.height });
-      setOffsets(Object.fromEntries(shown.map((c, n) => [c.id, out[n] as Offset])));
+      setOffsets(
+        Object.fromEntries(
+          shown.map((c, n) => {
+            const at = out[n] as Offset;
+            const line = leaderLine(rects[n] as Rect, at, sizes[n] as { w: number; h: number });
+            return [c.id, { ...at, line }];
+          }),
+        ),
+      );
     };
     place();
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
@@ -117,6 +125,7 @@ export function PhotoBoxes({
             data-testid={`box-${c.id}`}
             aria-hidden="true"
           >
+            {at ? <Line line={at.line} /> : null}
             <span
               class={`box__num${below ? " box__num--below" : ""}`}
               style={
@@ -139,5 +148,24 @@ export function PhotoBoxes({
         />
       ) : null}
     </div>
+  );
+}
+
+/** A thin leader line (badge → box edge), drawn under the badge. Positions are box-relative px. */
+function Line({ line }: { line: Leader }) {
+  const len = Math.hypot(line.x2 - line.x1, line.y2 - line.y1);
+  if (len < 1) return null;
+  const angle = Math.atan2(line.y2 - line.y1, line.x2 - line.x1);
+  return (
+    <span
+      class="box__line"
+      data-testid="leader"
+      style={{
+        left: `${line.x1}px`,
+        top: `${line.y1}px`,
+        width: `${len}px`,
+        transform: `rotate(${angle}rad)`,
+      }}
+    />
   );
 }

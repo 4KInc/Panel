@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  applyCorrections,
   keyCorrections,
   labelKey,
   matchCorrections,
@@ -869,6 +870,23 @@ function build() {
         questions: answer.questions,
         choice,
         expected: { steps: out.steps, questions: out.questions ?? [], words: out.words },
+      };
+    }),
+    splitIds: (
+      [
+        [{ label: "Heat Dry" }, { label: "High Temp" }],
+        [{ label: "Start" }, { label: "Heat Dry" }],
+        [{}, {}],
+      ] as const
+    ).map((parts) => {
+      const m = map([
+        ctl("start", "Start"),
+        ctl("opts", "Options", { box: { x: 0, y: 0, w: 0.2, h: 0.1 } }),
+      ]);
+      return {
+        map: m,
+        split: { opts: parts },
+        expected: applyCorrections(m, { split: { opts: [...parts] } }).controls.map((c) => c.id),
       };
     }),
     labelKey: ["START Resume", "Start/Resume", "Add 30 Sec", "°C/°F", "[bulb icon]"].map(

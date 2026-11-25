@@ -104,6 +104,19 @@ export function App({ deps }: { deps: AppDeps }) {
           deps={deps.ask}
           onBack={() => setScreen("home")}
           onTeachAgain={() => setScreen("again")}
+          onRename={async (name) => {
+            const p = panels.find((x) => x.id === open.id) ?? open;
+            const next = { ...p, name, updatedAt: now() };
+            await deps.store.put(next);
+            setOpen(next);
+            await refresh();
+          }}
+          onDelete={async () => {
+            await deps.store.delete(open.id);
+            setOpen(null);
+            setScreen("home");
+            await refresh();
+          }}
         />
       ) : screen === "again" && open ? (
         <Teach

@@ -230,13 +230,19 @@ export function applyCorrections(map: PanelMap, corr: Corrections | undefined): 
       const horizontal = c.box.w >= c.box.h;
       parts.forEach((p, i) => {
         const n = parts.length;
+        // Ids from the names the person gave ("heat_dry"), unique on the map; else "<id>_<n>".
+        const named = p.label ? slug(p.label) : "";
+        let id = p.id ?? (named || `${c.id}_${i + 1}`);
+        const taken = (x: string) =>
+          out.some((o) => o.id === x) || map.controls.some((o) => o.id === x && o.id !== c.id);
+        for (let k = 2; !p.id && taken(id); k++) id = `${named || c.id}_${k}`;
         const box = horizontal
           ? { x: c.box.x + (c.box.w * i) / n, y: c.box.y, w: c.box.w / n, h: c.box.h }
           : { x: c.box.x, y: c.box.y + (c.box.h * i) / n, w: c.box.w, h: c.box.h / n };
         out.push({
           ...c,
           ...p,
-          id: p.id ?? `${c.id}_${i + 1}`,
+          id,
           box,
           mergedOrUncertain: false,
           confirmed: true,

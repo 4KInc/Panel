@@ -26,6 +26,28 @@ describe("confirm-step corrections: add and remove", () => {
 
 const at = (x: number) => ({ box: { x, y: 0.1, w: 0.1, h: 0.1 } });
 
+describe("5b.4 split buttons get ids from their names", () => {
+  it("heat_dry and high_temp; a name already used gets _2; no name falls back to <id>_<n>", () => {
+    const m = map([
+      ctl("start", "Start"),
+      ctl("opts", "Options", { box: { x: 0, y: 0, w: 0.2, h: 0.1 } }),
+    ]);
+    const ids = (parts: { label?: string }[]) =>
+      applyCorrections(m, { split: { opts: parts } }).controls.map((c) => c.id);
+    expect(ids([{ label: "Heat Dry" }, { label: "High Temp" }])).toEqual([
+      "start",
+      "heat_dry",
+      "high_temp",
+    ]);
+    expect(ids([{ label: "Start" }, { label: "Heat Dry" }])).toEqual([
+      "start",
+      "start_2",
+      "heat_dry",
+    ]);
+    expect(ids([{}, {}])).toEqual(["start", "opts_1", "opts_2"]);
+  });
+});
+
 describe("label keys", () => {
   it("normalizes case, spaces and punctuation", () => {
     expect(labelKey("START Resume")).toBe(labelKey("Start/Resume"));
