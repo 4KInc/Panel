@@ -38,14 +38,17 @@ export interface RulesResult {
 
 const TIME_WORDS =
   /\b(\d+\s*(mins?|secs?|hours?|hrs?)|minutes?|seconds?|hours?|timer|delay|time)\b/i;
+/** Goals that mean "and start it": run a wash, start a cycle, begin drying. */
+const RUN_WORDS = /\b(run|start|begin|go)\b/i;
 const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
 
 /**
  * Deterministic checks, in order. Each is general (no appliance-specific logic):
- * R0 drop unknown ids; R1 power first; R2 no unasked timed/cancel controls; R3 cycle choices
+ * R0 drop unknown ids and status lights; R1 power first; R2 no unasked timed/cancel controls (or
+ * buttons whose hold is unknown); R3 cycle choices
  * the goal didn't name are dropped; R4 options buttons → "press until <option>"; R5 hold vs press (a printed hold wins);
  * R6 numeric targets from the display; R7 toggles once, no needless repeats, counts from the goal;
- * R8 Start goes last.
+ * R8 Start goes last (and is added when a "run …" goal picks a cycle but never presses it).
  */
 export function applyRules(
   map: PanelMap,
@@ -61,6 +64,10 @@ export function applyRules(
   const c = (s: Step) => byId(map, s.controlId) as Control;
   let steps = input.filter((s) => byId(map, s.controlId));
   if (steps.length < input.length) fire("R0 unknown ids dropped");
+  // R0 status lights ("Clean", "Sanitized") are never pressed.
+  const lit = steps.length;
+  steps = steps.filter((s) => !c(s).statusLight);
+  if (steps.length < lit) fire("R0 status light dropped");
 
   // R0 kinds: "turn" only on dials; a slider slides; anything else is pressed. Never invent a dial.
   steps = steps.map((s) => {
@@ -102,6 +109,9 @@ export function applyRules(
     const x = c(s);
     // A control whose hold job the goal asks for is asked, whatever its group (Set Clock → lock).
     if (x.holdFunction && !holdOnly(x) && goalWantsHold(goal, x)) return true;
+    // A button the person couldn't explain is pressed only when the goal names it.
+    if (x.holdUnknown)
+      return goalMentions(goal, printedName(x.label)) || goalMentions(goal, x.function);
     if (
       x.group === "time" &&
       !TIME_WORDS.test(goal) &&
@@ -112,7 +122,7 @@ export function applyRules(
     if (x.group === "cancel" && !CANCEL_WORDS.test(goal)) return false;
     return true;
   });
-  if (steps.length < before2) fire("R2 unasked timed/cancel dropped");
+  if (steps.length < before2) fire("R2 unasked timed/cancel/unknown dropped");
 
   // R3 cycle choices the goal didn't name (keep the named ones; if none named, keep the first).
   const isCycle = (x: Control) =>
@@ -135,7 +145,15 @@ export function applyRules(
     if (!on("R4") || x.options.length === 0 || s.action === "hold") return s;
     if (x.kind !== "button" && x.kind !== "dial" && x.kind !== "slider") return s;
     const opt = x.options.find((o) => goalNamesOption(goal, o));
-    if (!opt) return s;
+    if (!opt) {
+      // Never a press count on a button whose options have their own lights: the starting
+      // light varies. With no option named, press until the wanted one is lit.
+      if (x.kind === "button" && s.action === "press" && (s.times ?? 1) > 1) {
+        fire("R4 press count → press until lit");
+        return { controlId: s.controlId, action: "press_until", until: "the one you want" };
+      }
+      return s;
+    }
     const action = x.kind === "dial" ? "turn_to" : x.kind === "slider" ? "slide" : "press_until";
     if (s.action === action && s.until === opt) return s;
     fire(
@@ -259,7 +277,23 @@ export function applyRules(
   function r8(input8: Step[]): Step[] {
     const isStart = (x: Control) => x.group === "start";
     const first = input8.findIndex((s) => isStart(c(s)));
-    if (first === -1) return input8;
+    if (first === -1) {
+      // A goal that says to run something ("run a heavy wash") and an answer that picks a cycle
+      // but never presses Start: add the panel's one Start button at the end.
+      const start = map.controls.filter((x) => isStart(x) && !x.statusLight);
+      const picksCycle = input8.some((s) => c(s).group === "cycle");
+      if (start.length === 1 && picksCycle && RUN_WORDS.test(goal)) {
+        fire("R8 Start added for a run goal");
+        const st = start[0] as Control;
+        return [
+          ...input8,
+          st.pressMode === "hold"
+            ? { controlId: st.id, action: "hold", seconds: st.holdSeconds ?? null }
+            : { controlId: st.id, action: "press" },
+        ];
+      }
+      return input8;
+    }
     const starts = input8.filter((s) => isStart(c(s)));
     const before = input8.slice(0, first).filter((s) => !isStart(c(s)));
     const after = input8.slice(first + 1).filter((s) => !isStart(c(s)));

@@ -176,6 +176,7 @@ export function goalDigitStrings(goal: string): Set<string> {
  * and function.
  */
 export function holdOnly(c: Control): boolean {
+  if (c.holdUnknown) return false;
   if (c.pressMode === "hold") return true;
   if (c.holdSeconds === null || c.holdSeconds === undefined) return false;
   if (!c.holdFunction) return true;
@@ -191,6 +192,7 @@ export function holdOnly(c: Control): boolean {
  * ("lock the controls" → Set Clock's "lock control panel"; "set the clock" stays a press).
  */
 export function goalWantsHold(goal: string, c: Control): boolean {
+  if (c.holdUnknown) return false;
   if (holdOnly(c)) return true;
   if (!c.holdFunction) return false;
   const own = contentWords(c.function);

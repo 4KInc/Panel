@@ -82,8 +82,33 @@ const washer = map(
 const dishwasher = map([
   ctl("cycles", "Cycles", { group: "cycle", options: ["Normal", "Quick", "Heavy"] }),
   ctl("opt_left", "Options", { group: "option", options: ["Heat Dry", "Extended Dry"] }),
+  ctl("opt_right", "Options", { group: "option", options: ["Sani Rinse", "High Temp"] }),
   ctl("start", "Start", { group: "start" }),
   ctl("cancel", "Cancel", { group: "cancel" }),
+  ctl("clean", "Clean", { group: "other", statusLight: true }),
+]);
+/** A fridge with icon buttons; the owner doesn't know what holding the speaker does. */
+const fridge = map([
+  ctl("sound", "Sound", {
+    group: "volume",
+    function: "turn alert sounds on or off",
+    holdSeconds: 3,
+    holdUnknown: true,
+  }),
+  ctl("fridge", "Fridge", {
+    group: "temperature",
+    function: "set the fridge temperature",
+    holdSeconds: 3,
+    holdFunction: "fast cool",
+  }),
+  ctl("unit", "°C/°F", {
+    kind: "toggle",
+    group: "mode",
+    function: "switch temperature unit",
+    holdSeconds: 3,
+    holdFunction: "control lock",
+    options: ["°C", "°F"],
+  }),
 ]);
 const keypad = map([
   ...["0", "1", "2", "3", "5"].map((d) =>
@@ -128,6 +153,7 @@ const MAPS = {
   dryer,
   panel,
   microwave,
+  fridge,
 } as const;
 type MapName = keyof typeof MAPS;
 
@@ -170,6 +196,48 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
       map: "dishwasher",
       goal: "quick wash with heat dry",
       steps: [P("cycles"), P("opt_left"), P("start")],
+    },
+    {
+      name: "R4 high temp on the right options button",
+      map: "dishwasher",
+      goal: "run a heavy wash with high temp",
+      steps: [P("cycles"), P("opt_right"), P("start")],
+    },
+    {
+      name: "R4 never a press count on a lit-option button",
+      map: "dishwasher",
+      goal: "pick a wash cycle and start",
+      steps: [P("cycles", { times: 3 }), P("start")],
+    },
+    {
+      name: "R8 Start added for a run goal",
+      map: "dishwasher",
+      goal: "run a heavy wash with high temp",
+      steps: [P("cycles"), P("opt_right")],
+    },
+    {
+      name: "R0 status light never pressed",
+      map: "dishwasher",
+      goal: "run a quick wash and make sure it's clean",
+      steps: [P("cycles"), P("clean"), P("start")],
+    },
+    {
+      name: "R5 hold unknown: never held, pressed when named",
+      map: "fridge",
+      goal: "turn the sound off",
+      steps: [{ controlId: "sound", action: "hold", seconds: 3 }],
+    },
+    {
+      name: "R2 hold unknown: dropped when not named",
+      map: "fridge",
+      goal: "turn on fast cool",
+      steps: [{ controlId: "fridge", action: "hold", seconds: 3 }, P("sound")],
+    },
+    {
+      name: "R5 fast cool is a hold",
+      map: "fridge",
+      goal: "turn on fast cool",
+      steps: [P("fridge")],
     },
     {
       name: "R4 dial position",

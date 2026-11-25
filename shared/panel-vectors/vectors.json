@@ -439,6 +439,29 @@
           "mergedOrUncertain": false
         },
         {
+          "id": "opt_right",
+          "label": "Options",
+          "kind": "button",
+          "group": "option",
+          "function": "options",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Sani Rinse",
+            "High Temp"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
           "id": "start",
           "label": "Start",
           "kind": "button",
@@ -477,6 +500,27 @@
           "isIconOnly": false,
           "confidence": 0.9,
           "mergedOrUncertain": false
+        },
+        {
+          "id": "clean",
+          "label": "Clean",
+          "kind": "button",
+          "group": "other",
+          "function": "clean",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "statusLight": true
         }
       ],
       "recipes": []
@@ -1372,6 +1416,80 @@
           ]
         }
       ]
+    },
+    "fridge": {
+      "appliance": "test appliance",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "sound",
+          "label": "Sound",
+          "kind": "button",
+          "group": "volume",
+          "function": "turn alert sounds on or off",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": 3,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "holdUnknown": true
+        },
+        {
+          "id": "fridge",
+          "label": "Fridge",
+          "kind": "button",
+          "group": "temperature",
+          "function": "set the fridge temperature",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": 3,
+          "holdFunction": "fast cool",
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "unit",
+          "label": "°C/°F",
+          "kind": "toggle",
+          "group": "mode",
+          "function": "switch temperature unit",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": 3,
+          "holdFunction": "control lock",
+          "options": [
+            "°C",
+            "°F"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        }
+      ],
+      "recipes": []
     }
   },
   "applyRules": [
@@ -1460,7 +1578,7 @@
           }
         ],
         "fired": [
-          "R2 unasked timed/cancel dropped",
+          "R2 unasked timed/cancel/unknown dropped",
           "R6 direction and count from the display"
         ]
       }
@@ -1516,7 +1634,7 @@
           }
         ],
         "fired": [
-          "R2 unasked timed/cancel dropped",
+          "R2 unasked timed/cancel/unknown dropped",
           "R4 press until option is lit"
         ]
       }
@@ -1592,6 +1710,225 @@
         ],
         "fired": [
           "R4 press until option is lit"
+        ]
+      }
+    },
+    {
+      "name": "R4 high temp on the right options button",
+      "map": "dishwasher",
+      "goal": "run a heavy wash with high temp",
+      "steps": [
+        {
+          "controlId": "cycles",
+          "action": "press"
+        },
+        {
+          "controlId": "opt_right",
+          "action": "press"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cycles",
+            "action": "press_until",
+            "until": "Heavy"
+          },
+          {
+            "controlId": "opt_right",
+            "action": "press_until",
+            "until": "High Temp"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R4 press until option is lit"
+        ]
+      }
+    },
+    {
+      "name": "R4 never a press count on a lit-option button",
+      "map": "dishwasher",
+      "goal": "pick a wash cycle and start",
+      "steps": [
+        {
+          "controlId": "cycles",
+          "action": "press",
+          "times": 3
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cycles",
+            "action": "press_until",
+            "until": "the one you want"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R4 press count → press until lit"
+        ]
+      }
+    },
+    {
+      "name": "R8 Start added for a run goal",
+      "map": "dishwasher",
+      "goal": "run a heavy wash with high temp",
+      "steps": [
+        {
+          "controlId": "cycles",
+          "action": "press"
+        },
+        {
+          "controlId": "opt_right",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cycles",
+            "action": "press_until",
+            "until": "Heavy"
+          },
+          {
+            "controlId": "opt_right",
+            "action": "press_until",
+            "until": "High Temp"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R4 press until option is lit",
+          "R8 Start added for a run goal"
+        ]
+      }
+    },
+    {
+      "name": "R0 status light never pressed",
+      "map": "dishwasher",
+      "goal": "run a quick wash and make sure it's clean",
+      "steps": [
+        {
+          "controlId": "cycles",
+          "action": "press"
+        },
+        {
+          "controlId": "clean",
+          "action": "press"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cycles",
+            "action": "press_until",
+            "until": "Quick"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R0 status light dropped",
+          "R4 press until option is lit"
+        ]
+      }
+    },
+    {
+      "name": "R5 hold unknown: never held, pressed when named",
+      "map": "fridge",
+      "goal": "turn the sound off",
+      "steps": [
+        {
+          "controlId": "sound",
+          "action": "hold",
+          "seconds": 3
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "sound",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R5 hold → press (hold is a different function)"
+        ]
+      }
+    },
+    {
+      "name": "R2 hold unknown: dropped when not named",
+      "map": "fridge",
+      "goal": "turn on fast cool",
+      "steps": [
+        {
+          "controlId": "fridge",
+          "action": "hold",
+          "seconds": 3
+        },
+        {
+          "controlId": "sound",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "fridge",
+            "action": "hold",
+            "seconds": 3
+          }
+        ],
+        "fired": [
+          "R2 unasked timed/cancel/unknown dropped"
+        ]
+      }
+    },
+    {
+      "name": "R5 fast cool is a hold",
+      "map": "fridge",
+      "goal": "turn on fast cool",
+      "steps": [
+        {
+          "controlId": "fridge",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "fridge",
+            "action": "hold",
+            "seconds": 3
+          }
+        ],
+        "fired": [
+          "R5 hold N seconds"
         ]
       }
     },

@@ -55,6 +55,13 @@ export interface Control {
   dial?: string;
   /** Set when a person confirmed or renamed it in the confirm step. */
   confirmed?: boolean;
+  /**
+   * The person said what holding it does is unknown: never suggest a hold, and press it only
+   * when the goal names it (a fridge's speaker button).
+   */
+  holdUnknown?: boolean;
+  /** A status light, not a button ("Clean", "Sanitized"): never pressed. */
+  statusLight?: boolean;
 }
 
 export type RecipeAction =
@@ -120,7 +127,17 @@ export interface Corrections {
     Partial<
       Pick<
         Control,
-        "id" | "label" | "function" | "holdFunction" | "holdSeconds" | "kind" | "group" | "options"
+        | "id"
+        | "label"
+        | "function"
+        | "holdFunction"
+        | "holdSeconds"
+        | "kind"
+        | "group"
+        | "options"
+        | "pressMode"
+        | "holdUnknown"
+        | "statusLight"
       >
     >
   >;
