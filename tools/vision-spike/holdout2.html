@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel Holdout v2</title>
+    <style>
+      :root {
+        --bg: #fff;
+        --text: #111;
+        --muted: #555;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15171a;
+          --text: #eee;
+          --muted: #aaa;
+        }
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        margin: 0 auto;
+        max-width: 1200px;
+        padding: 16px;
+      }
+      pre {
+        white-space: pre-wrap;
+        font-size: 13px;
+      }
+      button {
+        font: inherit;
+        padding: 6px 12px;
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Panel holdout v2</h1>
+    <p>
+      <button id="run-maps">1. T1 v2 maps</button>
+      <button id="run-recipes">2. Corrections + recipes</button>
+      <button id="run-t2">3. T2 v2 (A, B, C)</button>
+    </p>
+    <p id="status" role="status" aria-live="polite"></p>
+    <h2>Answers</h2>
+    <pre id="answers"></pre>
+    <h2>Maps and confirm questions</h2>
+    <pre id="questions"></pre>
+    <script type="module" src="/src/holdout2.ts"></script>
+  </body>
+</html>
