@@ -1,10 +1,10 @@
-/** Deterministic answer rules R0–R7 over every answer. General: no appliance-specific logic. */
+/** Deterministic answer rules R0–R8 over every answer. General: no appliance-specific logic. */
 import { countFromGoal, goalMentions, goalNamesOption, goalOverlaps, numberTarget } from "./goal";
 import { byId, setNumber } from "./steps";
 import type { Control, PanelMap, Step } from "./types";
 
 /** Remote Config `code_checks`: each rule can be switched off. R0 (unknown ids) is always on. */
-export const RULE_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"] as const;
+export const RULE_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 export type RuleToggles = Partial<Record<RuleId, boolean>>;
 
@@ -36,7 +36,8 @@ const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
  * Deterministic checks, in order. Each is general (no appliance-specific logic):
  * R0 drop unknown ids; R1 power first; R2 no unasked timed/cancel controls; R3 cycle choices
  * the goal didn't name are dropped; R4 options buttons → "press until <option>"; R5 hold vs press;
- * R6 numeric targets from the display; R7 toggles once, no needless repeats, counts from the goal.
+ * R6 numeric targets from the display; R7 toggles once, no needless repeats, counts from the goal;
+ * R8 Start goes last.
  */
 export function applyRules(
   map: PanelMap,
@@ -175,54 +176,85 @@ export function applyRules(
   }
 
   // R7 toggles once; merge repeats of the same control; counts from the goal for arrows.
-  if (!on("R7")) return { steps, fired };
-  const merged: Step[] = [];
-  for (const s of steps) {
-    const x = c(s);
-    const prev = merged.find((m) => m.controlId === s.controlId);
-    const isDigit = x.kind === "keypad_digit";
-    if (prev && !isDigit) {
-      if (x.kind === "arrow_up" || x.kind === "arrow_down") {
-        if (prev.action === "press" && s.action === "press" && merged[merged.length - 1] === prev) {
-          prev.times = (prev.times ?? 1) + (s.times ?? 1);
-          continue;
+  if (on("R7")) steps = r7(steps);
+  if (on("R8")) steps = r8(steps);
+  return { steps, fired };
+
+  function r7(input7: Step[]): Step[] {
+    let steps = input7;
+    const merged: Step[] = [];
+    for (const s of steps) {
+      const x = c(s);
+      const prev = merged.find((m) => m.controlId === s.controlId);
+      const isDigit = x.kind === "keypad_digit";
+      if (prev && !isDigit) {
+        if (x.kind === "arrow_up" || x.kind === "arrow_down") {
+          if (
+            prev.action === "press" &&
+            s.action === "press" &&
+            merged[merged.length - 1] === prev
+          ) {
+            prev.times = (prev.times ?? 1) + (s.times ?? 1);
+            continue;
+          }
+        }
+        fire(x.kind === "toggle" ? "R7 toggle pressed once" : "R7 repeated control removed");
+        continue;
+      }
+      merged.push({ ...s });
+    }
+    steps = merged;
+    for (const s of steps) {
+      const x = c(s);
+      if (x.kind === "toggle" && (s.times ?? 1) !== 1) {
+        s.times = 1;
+        fire("R7 toggle pressed once");
+      }
+      if (
+        x.kind !== "toggle" &&
+        x.kind !== "keypad_digit" &&
+        s.action === "press" &&
+        (s.times ?? 1) > 1 &&
+        !["arrow_up", "arrow_down"].includes(x.kind)
+      ) {
+        const n = countFromGoal(goal);
+        if (n === null) {
+          s.times = 1;
+          fire("R7 repeated presses removed");
         }
       }
-      fire(x.kind === "toggle" ? "R7 toggle pressed once" : "R7 repeated control removed");
-      continue;
     }
-    merged.push({ ...s });
-  }
-  steps = merged;
-  for (const s of steps) {
-    const x = c(s);
-    if (x.kind === "toggle" && (s.times ?? 1) !== 1) {
-      s.times = 1;
-      fire("R7 toggle pressed once");
-    }
-    if (
-      x.kind !== "toggle" &&
-      x.kind !== "keypad_digit" &&
-      s.action === "press" &&
-      (s.times ?? 1) > 1 &&
-      !["arrow_up", "arrow_down"].includes(x.kind)
-    ) {
-      const n = countFromGoal(goal);
-      if (n === null) {
-        s.times = 1;
-        fire("R7 repeated presses removed");
+    const count = countFromGoal(goal);
+    if (count !== null && target === null) {
+      const arrows = steps.filter(
+        (s) => ["arrow_up", "arrow_down"].includes(c(s).kind) && s.action === "press",
+      );
+      if (arrows.length === 1 && (arrows[0] as Step).times !== count) {
+        (arrows[0] as Step).times = count;
+        fire("R7 count from the goal");
       }
     }
+    return steps;
   }
-  const count = countFromGoal(goal);
-  if (count !== null && target === null) {
-    const arrows = steps.filter(
-      (s) => ["arrow_up", "arrow_down"].includes(c(s).kind) && s.action === "press",
-    );
-    if (arrows.length === 1 && (arrows[0] as Step).times !== count) {
-      (arrows[0] as Step).times = count;
-      fire("R7 count from the goal");
-    }
+
+  /**
+   * R8 Start goes last: Start / Resume / Hold-to-Start moves to the final step. A step after it that
+   * the goal named moves before it; a step after it the goal didn't name is dropped.
+   */
+  function r8(input8: Step[]): Step[] {
+    const isStart = (x: Control) => x.group === "start";
+    const first = input8.findIndex((s) => isStart(c(s)));
+    if (first === -1) return input8;
+    const starts = input8.filter((s) => isStart(c(s)));
+    const before = input8.slice(0, first).filter((s) => !isStart(c(s)));
+    const after = input8.slice(first + 1).filter((s) => !isStart(c(s)));
+    const named = (s: Step) => {
+      const x = c(s);
+      return goalMentions(goal, x.label) || (s.until ? goalNamesOption(goal, s.until) : false);
+    };
+    const keep = after.filter(named);
+    if (keep.length) fire("R8 named step moved before Start");
+    if (keep.length < after.length) fire("R8 unasked step after Start dropped");
+    return [...before, ...keep, ...starts];
   }
-  return { steps, fired };
 }

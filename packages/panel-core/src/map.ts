@@ -153,13 +153,32 @@ export function canonicalizeMap(map: PanelMap): PanelMap {
 }
 
 /** The questions the confirm step asks: icon-only, merged/uncertain or low-confidence controls. */
+/** A button that steps through modes or programs: group mode, or a cycle/option button whose function says so. */
+export function isStepper(c: Control): boolean {
+  if (c.group === "mode") return true;
+  return (
+    (c.group === "cycle" || c.group === "option") &&
+    /\b(select|selects|cycle|cycles|step|steps|choose|chooses|mode|modes|program|programs)\b/i.test(
+      c.function,
+    )
+  );
+}
+
 export function confirmQuestions(map: PanelMap): { id: string; question: string }[] {
   const list = {
     id: "_all",
     question: `I found ${map.controls.length} controls: ${map.controls.map((c) => c.label).join(", ")}. Did I miss any, or count two buttons as one?`,
   };
+  // A mode or stepping button with no options listed: ask what it steps through (stored as options).
+  const stepsThrough = map.controls
+    .filter((c) => c.kind === "button" && c.options.length === 0 && isStepper(c))
+    .map((c) => ({
+      id: `${c.id}:options`,
+      question: `What does ${c.label} step through? (for example: Heat, Cool, Off)`,
+    }));
   return [
     list,
+    ...stepsThrough,
     ...map.controls
       .filter((c) => c.isIconOnly || c.mergedOrUncertain || c.confidence < 0.6)
       .map((c) => ({

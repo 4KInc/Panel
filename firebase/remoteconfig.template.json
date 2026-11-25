@@ -1,36 +1,46 @@
 {
   "parameters": {
     "cloud_checks_enabled": {
-      "defaultValue": { "value": "true" },
+      "defaultValue": {
+        "value": "true"
+      },
       "valueType": "BOOLEAN",
       "description": "Kill switch for every cloud AI call (Teach map, recipes, and Ask online fallback). When false, Teach is paused and Ask works on saved panels with on-device AI only."
     },
     "map_model": {
-      "defaultValue": { "value": "gemini-3.8-flash" },
+      "defaultValue": {
+        "value": "gemini-3.8-flash"
+      },
       "valueType": "STRING",
       "description": "Teach 1: photo to fast map (ONLY_IN_CLOUD)."
     },
     "map_thinking_level": {
-      "defaultValue": { "value": "LOW" },
+      "defaultValue": {
+        "value": "LOW"
+      },
       "valueType": "STRING",
       "description": "Teach 1 thinking level. LOW is the speed lever; gemini-3.8-flash rejects MINIMAL."
     },
     "recipes_model": {
-      "defaultValue": { "value": "gemini-3.8-flash" },
+      "defaultValue": {
+        "value": "gemini-3.8-flash"
+      },
       "valueType": "STRING",
       "description": "Teach 3: corrected map (text, no photo) to 10-15 recipes (ONLY_IN_CLOUD)."
     },
     "ask_cloud_model": {
-      "defaultValue": { "value": "gemini-3.8-flash" },
+      "defaultValue": {
+        "value": "gemini-3.8-flash"
+      },
       "valueType": "STRING",
       "description": "Ask: cloud half of PREFER_ON_DEVICE, used only when on-device AI is missing; answers are labelled \"Answered online\"."
     },
     "code_checks": {
       "defaultValue": {
-        "value": "{\"R1_powerFirst\":true,\"R2_dropUnaskedTimed\":true,\"R3_dropUnaskedCycle\":true,\"R4_pressUntilLit\":true,\"R5_hold\":true,\"R6_displayCount\":true,\"R7_noRepeats\":true}"
+        "value": "{\"R1_powerFirst\":true,\"R2_dropUnaskedTimed\":true,\"R3_dropUnaskedCycle\":true,\"R4_pressUntilLit\":true,\"R5_hold\":true,\"R6_displayCount\":true,\"R7_noRepeats\":true,\"R8_startLast\":true}"
       },
       "valueType": "JSON",
-      "description": "Toggles for the deterministic answer rules R1-R7 (panel-core applyRules). R0 (drop unknown ids) is always on."
+      "description": "Toggles for the deterministic answer rules R1-R8 (panel-core applyRules). R0 (drop unknown ids) is always on."
     }
   }
 }
