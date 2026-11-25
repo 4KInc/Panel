@@ -2,7 +2,7 @@
   "name": "panel",
   "private": true,
   "type": "module",
-  "description": "Second Look — a private scam checker for older adults, built on Firebase AI Logic hybrid inference.",
+  "description": "Panel \u2014 point, ask, press: an accessibility-first appliance assistant built on Firebase AI Logic hybrid inference.",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.33.4",
   "engines": {

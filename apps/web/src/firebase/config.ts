@@ -1,6 +1,6 @@
 /**
  * Firebase web config — public by design (identifies the project; it is not a secret).
- * This is the ONLY place it lives. There is deliberately no measurement ID: Second Look uses no
+ * This is the ONLY place it lives. There is deliberately no measurement ID: Panel uses no
  * analytics of any kind.
  */
 export const firebaseConfig = {
