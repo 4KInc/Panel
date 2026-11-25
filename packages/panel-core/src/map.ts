@@ -153,11 +153,12 @@ export function canonicalizeMap(map: PanelMap): PanelMap {
 }
 
 /** The questions the confirm step asks: icon-only, merged/uncertain or low-confidence controls. */
-/** A button that steps through modes or programs: group mode, or a cycle/option button whose function says so. */
+/** A button that steps through settings: group mode, or a setting button (cycle, option, temperature…) whose function says it selects or steps through them. */
 export function isStepper(c: Control): boolean {
   if (c.group === "mode") return true;
   return (
-    (c.group === "cycle" || c.group === "option") &&
+    c.kind === "button" &&
+    !["power", "start", "cancel", "keypad", "navigation", "volume", "channel"].includes(c.group) &&
     /\b(selects?|chooses?|steps?|modes?)\b|\b(cycles?|toggles?|goes) (through|between)\b/i.test(
       c.function,
     )
