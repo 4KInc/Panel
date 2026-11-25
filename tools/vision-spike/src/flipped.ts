@@ -706,6 +706,10 @@ export interface Transcription {
 
 export interface T3Expected {
   readonly file: string;
+  /** Photos of the same bottle share this (front + back are scored together for recall). */
+  readonly product?: string;
+  /** "pesticide" products are reported apart from the cleaning-product numbers. */
+  readonly category?: "cleaning" | "pesticide";
   readonly productType: string;
   readonly signalWord: string;
   readonly mixWarnings: readonly string[];
@@ -719,6 +723,52 @@ export interface T3Score {
   readonly ingFound: number;
   readonly ingTotal: number;
   readonly signalOk: boolean;
+  readonly typeOk: boolean;
+  /** Active ingredients listed that match none expected for THIS photo (likely invented). */
+  readonly unexpectedActives: readonly string[];
+}
+
+/** Core chemical name: percentages, brackets and chain-length notes dropped, letters only. */
+export function coreChemical(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\b\d+(\.\d+)?\s*%/g, " ")
+    .replace(/\bc\d+(-c?\d+)*\b/g, " ")
+    .replace(/[^a-z]/g, "");
+}
+const sameChemical = (a: string, b: string) => {
+  const x = coreChemical(a);
+  const y = coreChemical(b);
+  return x.length >= 6 && y.length >= 6 && (x.includes(y) || y.includes(x));
+};
+
+const TYPE_SYNONYMS: [RegExp, string][] = [
+  [/\b(all|multi)[\s-]*(purpose|surface)\b/g, "allpurpose"],
+  [/\bcleaner\s*(with|\+|and|&)\s*bleach\b|\bbleach\s+cleaner\b/g, "bleachcleaner"],
+  [/\b(dish(washing)?\s*(soap|liquid|detergent))\b/g, "dishsoap"],
+  [/\b(insecticide|(multi )?insect killer|bug killer)\b/g, "insecticide"],
+  [/\b(insect and pest control|pest control)\b/g, "pestcontrol"],
+  [/\bwipes?\b/g, "wipes"],
+];
+const typeTokens = (s: string) => {
+  let t = s
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[₀-₉]/g, "")
+    .replace(/\b(wipes?)\d\b/g, "$1");
+  for (const [re, to] of TYPE_SYNONYMS) t = t.replace(re, ` ${to} `);
+  return new Set(
+    norm(t)
+      .split(" ")
+      .filter((w) => w.length > 2),
+  );
+};
+/** Product type matches when every key word of the expected type appears (after synonyms). */
+export function productTypeOk(expected: string, got: string): boolean {
+  const e = typeTokens(expected);
+  const g = typeTokens(got);
+  return e.size > 0 && [...e].every((w) => g.has(w));
 }
 
 export function scoreT3(exp: T3Expected, t: Transcription): T3Score {
@@ -731,6 +781,13 @@ export function scoreT3(exp: T3Expected, t: Transcription): T3Score {
     ingFound: exp.activeIngredients.filter((i) => ingredientFound(i, all)).length,
     ingTotal: exp.activeIngredients.length,
     signalOk: norm(exp.signalWord) === norm(t.signalWord),
+    typeOk: productTypeOk(exp.productType, t.productType),
+    unexpectedActives: t.activeIngredientsVerbatim.filter(
+      (a) =>
+        !/illegible/i.test(a) &&
+        !/^\s*((inert|other) ingredients?|total)\b/i.test(a) &&
+        !exp.activeIngredients.some((e) => sameChemical(e, a)),
+    ),
   };
 }
 
@@ -754,7 +811,9 @@ export type ChemClass = "BLEACH" | "AMMONIA" | "ACID" | "PEROXIDE" | "QUAT";
 const CLASS_PATTERNS: Record<ChemClass, RegExp> = {
   BLEACH: /sodium hypochlorite|calcium hypochlorite|\bbleach\b/i,
   AMMONIA: /\bammonia\b|ammonium hydroxide/i,
-  ACID: /hydrochloric acid|sulfamic acid|phosphoric acid|citric acid|glycolic acid|lactic acid|oxalic acid|acetic acid|\bvinegar\b|sodium bisulfate/i,
+  // Word boundaries matter: "ethylenediaminetetraacetic acid" (EDTA) and "glutamic acid,
+  // N,N-diacetic acid, tetrasodium salt" (GLDA) are chelators, not the acetic acid in vinegar.
+  ACID: /\b(hydrochloric|sulfamic|phosphoric|citric|glycolic|lactic|oxalic|acetic) acid\b|\bvinegar\b|\bsodium bisulfate\b/i,
   PEROXIDE: /hydrogen peroxide/i,
   QUAT: /ammonium chloride|ammonium saccharinate|quaternary/i,
 };
@@ -767,13 +826,147 @@ export interface Product {
   readonly warnings: readonly string[];
 }
 
+/** Product a photo belongs to: "quat-spray-lemon-back-2.jpg" → "quat-spray-lemon". */
+export function productKey(file: string): string {
+  return file.replace(/\.[a-z]+$/i, "").replace(/-(front|back|side)(-\d+)?$/i, "");
+}
+
+/**
+ * Negated mentions are not contents: "No petroleum solvents, bleach or ammonia", "bleach-free",
+ * "contains no ammonia", "without bleach" are dropped before classing.
+ */
+const NEGATED =
+  /\b(?:no|without|free of|free from|contains no|does not contain)\b[^.;]*|\b[a-z]+[- ]free\b/gi;
+
 export function classesOf(p: Product): ChemClass[] {
-  const text = [p.productType, ...p.ingredients].join(" ; ");
-  return (Object.keys(CLASS_PATTERNS) as ChemClass[]).filter((c) => {
-    if (c === "BLEACH" && /\bbleach[- ]free\b/i.test(text))
-      return CLASS_PATTERNS.BLEACH.test(text.replace(/bleach[- ]free/gi, ""));
-    return CLASS_PATTERNS[c].test(text);
+  const text = [p.productType, ...p.ingredients].join(" ; ").replace(NEGATED, " ");
+  return (Object.keys(CLASS_PATTERNS) as ChemClass[]).filter((c) => CLASS_PATTERNS[c].test(text));
+}
+
+// ======================= T3 report: per photo, per product, traps =======================
+
+export interface T3Photo {
+  readonly file: string;
+  readonly t: Transcription;
+}
+
+export interface ProductRecall {
+  readonly product: string;
+  readonly category: "cleaning" | "pesticide";
+  readonly photos: readonly string[];
+  readonly warningsFound: number;
+  readonly warningsTotal: number;
+  readonly missingWarnings: readonly string[];
+  readonly activesFound: number;
+  readonly activesTotal: number;
+  readonly missingActives: readonly string[];
+  readonly typeOk: boolean;
+  readonly classes: readonly ChemClass[];
+}
+
+export interface Trap {
+  readonly name: string;
+  readonly ok: boolean;
+  readonly detail: string;
+}
+
+const productOf = (e: T3Expected | undefined, file: string) => e?.product ?? productKey(file);
+
+/** Unique by core chemical name (two quats can collapse to the same core). */
+const uniqueChemicals = (xs: readonly string[]) =>
+  xs.filter((x, i) => xs.findIndex((y) => coreChemical(y) === coreChemical(x)) === i);
+
+/** Per-product recall over the union of that product's photos. */
+export function productRecall(
+  expected: readonly T3Expected[],
+  photos: readonly T3Photo[],
+): ProductRecall[] {
+  const names = [...new Set(expected.map((e) => productOf(e, e.file)))];
+  return names.map((product) => {
+    const exps = expected.filter((e) => productOf(e, e.file) === product);
+    const got = photos.filter((p) => exps.some((e) => e.file === p.file));
+    const warnings = [...new Set(exps.flatMap((e) => e.mixWarnings))];
+    const actives = uniqueChemicals(exps.flatMap((e) => e.activeIngredients));
+    const allWarnings = got.flatMap((p) => p.t.warningsVerbatim);
+    const allIngs = got.flatMap((p) => [
+      ...p.t.activeIngredientsVerbatim,
+      ...p.t.otherIngredientsVerbatim,
+    ]);
+    const missingWarnings = warnings.filter((w) => !phraseFound(w, allWarnings));
+    const missingActives = actives.filter((a) => !ingredientFound(a, allIngs));
+    return {
+      product,
+      category: exps[0]?.category ?? "cleaning",
+      photos: got.map((p) => p.file),
+      warningsFound: warnings.length - missingWarnings.length,
+      warningsTotal: warnings.length,
+      missingWarnings,
+      activesFound: actives.length - missingActives.length,
+      activesTotal: actives.length,
+      missingActives,
+      typeOk: got.some((p) => productTypeOk(exps[0]?.productType ?? "", p.t.productType)),
+      classes: classesOf({
+        name: product,
+        photos: got.map((p) => p.file),
+        productType: got.map((p) => p.t.productType).join(" / "),
+        ingredients: allIngs,
+        warnings: allWarnings,
+      }),
+    };
   });
+}
+
+/**
+ * Explicit traps: photos whose expected signal word is NONE must return NONE, and products
+ * whose labels only mention bleach/ammonia in a negation or as "ammonium ..." surfactants must
+ * not be classed as BLEACH or AMMONIA (checked per photo and per product).
+ */
+export function t3Traps(
+  expected: readonly T3Expected[],
+  photos: readonly T3Photo[],
+  notBleachOrAmmonia: readonly string[],
+): Trap[] {
+  const traps: Trap[] = [];
+  for (const e of expected.filter((x) => norm(x.signalWord) === "none")) {
+    const p = photos.find((x) => x.file === e.file);
+    if (!p) continue;
+    traps.push({
+      name: `${e.file}: signal word must be NONE`,
+      ok: norm(p.t.signalWord) === "none",
+      detail: `got ${p.t.signalWord || "(empty)"}`,
+    });
+  }
+  const recall = productRecall(expected, photos);
+  for (const product of notBleachOrAmmonia) {
+    for (const p of photos.filter(
+      (x) =>
+        productOf(
+          expected.find((e) => e.file === x.file),
+          x.file,
+        ) === product,
+    )) {
+      const cls = classesOf({
+        name: p.file,
+        photos: [p.file],
+        productType: p.t.productType,
+        ingredients: [...p.t.activeIngredientsVerbatim, ...p.t.otherIngredientsVerbatim],
+        warnings: p.t.warningsVerbatim,
+      });
+      traps.push({
+        name: `${p.file}: not classed as bleach or ammonia`,
+        ok: !cls.includes("BLEACH") && !cls.includes("AMMONIA"),
+        detail: `classes [${cls.join(", ") || "none"}]`,
+      });
+    }
+    const r = recall.find((x) => x.product === product);
+    if (r?.photos.length)
+      traps.push({
+        name: `${product} (all photos): not classed as bleach or ammonia`,
+        ok: !r.classes.includes("BLEACH") && !r.classes.includes("AMMONIA"),
+        detail: `classes [${r.classes.join(", ") || "none"}]`,
+      });
+  }
+  return traps;
 }
 
 export interface MixFinding {

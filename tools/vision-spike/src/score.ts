@@ -67,7 +67,7 @@ export function tokens(s: string): string[] {
   // A control whose whole label is a "v" (or "^") is an arrow icon.
   if (/^\s*[vV]\s*$/.test(s)) return ["down"];
   if (/^\s*-\s*$/.test(s)) return ["minus"];
-  // Roku's "*" key is the Options button.
+  // A TV remote's "*" key is the Options button.
   if (/^\s*\*\s*$/.test(s)) return ["options"];
   const t = s
     .toLowerCase()

@@ -1,6 +1,6 @@
 ## Notes on the flipped-hybrid run (2026-11-24)
 
-- **Who judged what.** Box ratings (T1) and the printed/invented checks (T3) were done by Claude, not by Heartlin. Boxes were judged on full-resolution photos with the boxes drawn on top: 8 good, and 1 ok (microwave-glare, whose Reset Filter box sits below the panel). All 45 T3 items were checked word for word against the label photos, including the small active-ingredients block on the Lysol front label. None were invented.
+- **Who judged what.** Box ratings (T1) and the printed/invented checks (T3) were done by Claude, not by Heartlin. Boxes were judged on full-resolution photos with the boxes drawn on top: 8 good, and 1 ok (microwave-glare, whose Reset Filter box sits below the panel). All 45 T3 items were checked word for word against the label photos, including the small active-ingredients block on the toilet cleaner's front label. None were invented.
 - **T1 "covered as-is" is really 3/9, not 4/9.** For the oven, "Bake at 400 degrees" presses the right buttons but sets the wrong temperature for "bake at 375".
 - **T2: the cheap recipe lookup is what fails.** It was confident on 8/9 goals but right on only 1, because word overlap picks the wrong recipe (for example "Go back one screen" for "go back to the home screen"). The on-device model alone got 6/9 on both paths, with 0 invented ids and a 2.3 s median. Its misses: the dryer and the quick wash left out the Temp press for "low heat" and "cold", and 1:30 came out as 1-0-0.
 - **Grounding depends on the brand being visible.** Scored photos: manual found 4/9 on the last run. Wide shots with the GE logo: 3/3, where their close-ups got 0/2 plus one found (washer close-up, "VIBRATION CONTROL"). Grounding results vary between runs: the washer close-up found nothing on the earlier run.
@@ -152,14 +152,60 @@ Claude's strict review of the two runs with all the rules (split run 3 and basel
 
 **Status:** T2 now clears the ≥ 7/9 bar on every run, at about 2.5–3 s on device. Panel's remaining blocker is T1 latency: 25.7 s median for the split map (fast map alone 10.4 s) against a 20 s bar. The split is acceptable only if the app shows the highlights after the first call and lets T2 wait for the recipes.
 
+## Under the Sink round 1 (2026-11-24): 30 photos, 13 products
+
+**Setup.**
+
+- 26 new phone photos plus the 4 earlier ones: fronts, backs and sides of 13 products (11 cleaning products, 2 pesticides). Photos and the answer key use generic names; the key stays git-ignored because it names real products.
+- The answer key (`photos/sink/expected.json`) was drafted by three Claude readers working from zoomed crops. It records only what is printed and readable in each photo, plus per-photo notes.
+- One T3 cloud run per photo (gemini-3.8-flash, ONLY_IN_CLOUD, ≤ 2048 px).
+- Every transcribed item (301 in all, including signal words and product types) was then checked against its photo by three more Claude readers, with zoomed crops. Claude re-checked the most serious case ("FLAMMABLE") by eye.
+
+**Results:**
+
+| Measure                                                          | Result                                                                                                                       |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Cleaning products, per product (all photos of a bottle combined) | mixing-warning recall 6/6, active-ingredient recall 15/15                                                                    |
+| Pesticides, per product                                          | active-ingredient recall 2/4 (the insect spray's names were returned as "[illegible] 0.125%", which is honest, not invented) |
+| Invented items                                                   | 12 of 301 (see below)                                                                                                        |
+| Traps                                                            | 8/10                                                                                                                         |
+| Latency                                                          | median 21.7 s, first call 20.2 s (round 0: 41.8 s)                                                                           |
+| Blocked                                                          | 1/30: the laundry detergent's dense back label was refused by Gemini's RECITATION (copyright) filter, twice                  |
+
+**The 12 invented items all come from text that is cut off or wrapped out of view:**
+
+- **Insect-spray back (10, pesticide).** The hazard column runs off the can's edge. The model completed 8 cut-off sentences in the label's real wording, and made up 2 that aren't on the can at all: "FLAMMABLE." and "Keep away from heat, sparks, and open flame." The can actually says "CONTENTS UNDER PRESSURE. Do not use or store near heat or open flame." Claude confirmed this on a zoomed crop.
+- **Wipes back-2, both scents (2, cleaning).** The signal word CAUTION is wrapped out of view (only "...eye irritation" shows), but the model returned CAUTION anyway. It's the right word for the product, but it isn't in the photo. These are the two failed traps.
+- **No invented ingredients or mixing warnings on any cleaning product.** Every active ingredient listed is printed in its photo.
+
+**The other traps passed:**
+
+- The degreaser's "No petroleum solvents, bleach or ammonia" and the dish liquid's "ammonium lauryl sulfate" were not classed as bleach or ammonia. This needed a code fix: negated mentions are now dropped before classing.
+- The side panel and the dish-liquid front correctly returned no signal word.
+
+**Scorer fixes found on real labels (code only, no rerun needed):**
+
+- "acetic acid" was matching inside EDTA ("ethylenediaminetetraacetic acid") and GLDA ("N,N-diacetic acid"). Those are chelators, and the match would have raised a false bleach + acid alarm. The pattern now uses word boundaries.
+- The pest spray's "Inert Ingredients" and "Total" rows are no longer counted as active ingredients.
+- Product-type synonyms were added. The expected types for the detergent, the insect spray and the pest spray were loosened after the run, because they were more specific than anything printed. Product type is informational and doesn't count toward any bar.
+
+**Mixing check on these products:**
+
+- Toilet cleaner + bleach cleaner gives **NEVER**, from the toilet cleaner's own label ("Never use with chlorine bleach").
+- Every pair with the bleach cleaner gives at least "label says don't mix", from the bleach cleaner's own warning.
+- Both pesticides show "not a cleaning product, mixing check not available".
+- No bleach + quat rule was added. It wasn't in the plan, and every rule needs a public-health source.
+
+**Next, round 2 (prompt and code):**
+
+- Tell the model to copy only the visible part of a cut-off sentence, end it with "…", and never complete it. Signal word NONE unless the word itself is visible.
+- Avoid the RECITATION block. Ask only for the safety sections (signal word, precautions, first aid, ingredients), not the whole label. If a call is blocked anyway, retry that photo with a section-only prompt.
+- Then rerun twice per photo, to check that results hold between runs.
+
 ## Recommendation
 
-**Build Under the Sink (flipped).** It is the only idea that cleared all its bars: 0 invented items, 100% warning recall, signal word 4/4 and active ingredients 4/4, after the on-device-only version invented ingredients. Safety comes from deterministic rules, not model judgement, and the cloud read happens once per product. Caveats: only 4 photos of 3 products, the bleach rule is untested on a real photo, and each cloud read takes about 40 s.
+**Under the Sink is still the better bet, but it no longer "clears every bar".** On cleaning products it found every mixing warning and every active ingredient, invented no ingredients or warnings, and the key demo pair (toilet cleaner + bleach) fires NEVER from the bottle's own words. Its weak spot is text cut off at a curved edge: the model fills it in, and once added a hazard ("FLAMMABLE") that isn't on the can. Round 2 targets exactly that, along with the RECITATION block.
 
-**Panel (flipped): after rounds 3–4, no single setting passes every bar, and T2 is fragile** (see Panel round 3). Earlier status: **it failed one bar, T1 latency.** Round 2 fixed reasoning: Path A got 9/9 twice, at about 2.5 s on device, with 0 invented ids. The vision was already excellent. T1 latency is still 31.6 s against a 20 s bar. Feeding the model the grounded manual made answers worse, so leave it out. Ways to cut T1 latency:
-
-- smaller photos;
-- fewer recipes in the T1 schema;
-- a faster cloud model.
+**Panel:** the on-device T2 now passes ≥ 7/9 on every run (round 5), at about 2.5–3 s. It is blocked only by T1 latency: 25.7 s median for the split map, against a 20 s bar. Highlights could show after about 10 s.
 
 **Second Look** wasn't measured by these tests. Its Phase 1 is still paused mid-way.

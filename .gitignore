@@ -43,4 +43,6 @@ tools/vision-spike/photos/**/*.jpg
 tools/vision-spike/photos/**/*.jpeg
 tools/vision-spike/photos/**/*.png
 tools/vision-spike/photos/**/*.heic
+# Sink answer key names real products (trademarks): keep it local, like the photos.
+tools/vision-spike/photos/sink/expected.json
 tools/vision-spike/out/

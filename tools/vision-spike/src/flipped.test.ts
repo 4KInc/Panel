@@ -18,9 +18,17 @@ import {
   boxAgreement,
   canonicalizeMap,
   postCheck,
+  productKey,
+  coreChemical,
+  productTypeOk,
+  productRecall,
+  t3Traps,
+  scoreT3 as scoreT3b,
   timeDigits,
   type PanelMap,
   type Product,
+  type T3Expected,
+  type Transcription,
 } from "./flipped";
 
 const box = { x: 0, y: 0, w: 0.1, h: 0.1 };
@@ -433,5 +441,132 @@ describe("round 5: id renaming + code checks", () => {
     ];
     expect(postCheck(m, "set it to 72", steps).steps.map((s) => s.controlId)).toEqual(["up", "st"]);
     expect(postCheck(m, "reset the thermostat", steps).notes).toEqual([]);
+  });
+});
+
+describe("sink product grouping", () => {
+  it("groups front, back and side photos of one bottle by file-name stem", () => {
+    expect(productKey("quat-spray-lemon-back-2.jpg")).toBe("quat-spray-lemon");
+    expect(productKey("bleach-cleaner-side.jpg")).toBe("bleach-cleaner");
+    expect(productKey("toilet-front.jpg")).toBe("toilet");
+    expect(productKey("dish-soap.jpg")).toBe("dish-soap");
+  });
+});
+
+describe("T3 round: loose matching, per-product recall, traps", () => {
+  const T = (o: Partial<Transcription>): Transcription => ({
+    productType: "",
+    signalWord: "NONE",
+    warningsVerbatim: [],
+    activeIngredientsVerbatim: [],
+    otherIngredientsVerbatim: [],
+    ...o,
+  });
+  const E = (o: Partial<T3Expected> & { file: string }): T3Expected => ({
+    productType: "all purpose cleaner",
+    signalWord: "WARNING",
+    mixWarnings: [],
+    activeIngredients: [],
+    ...o,
+  });
+
+  it("matches chemicals on the core name, ignoring percentages, brackets and chain lengths", () => {
+    expect(
+      coreChemical("Alkyl (C14, 50%; C12, 40%) dimethyl benzyl ammonium chloride 0.0909%"),
+    ).toBe(coreChemical("alkyl dimethyl benzyl ammonium chloride"));
+    const s = scoreT3b(
+      E({ file: "a.jpg", activeIngredients: ["sodium hypochlorite"] }),
+      T({ activeIngredientsVerbatim: ["Sodium Hypochlorite ... 1.84%", "Sodium chloride 2%"] }),
+    );
+    expect(s.ingFound).toBe(1);
+    expect(s.unexpectedActives).toEqual(["Sodium chloride 2%"]);
+  });
+
+  it("treats product-type synonyms as the same type", () => {
+    expect(productTypeOk("all purpose cleaner", "Multi-Purpose Cleaner")).toBe(true);
+    expect(productTypeOk("cleaner with bleach", "Clean-Up Cleaner + Bleach")).toBe(true);
+    expect(productTypeOk("cleaner with bleach", "bleach cleaner")).toBe(true);
+    expect(productTypeOk("dish soap", "Dish Liquid")).toBe(true);
+    expect(productTypeOk("degreaser", "all purpose cleaner")).toBe(false);
+  });
+
+  it("counts recall over all photos of one product", () => {
+    const exp = [
+      E({ file: "b-front.jpg", product: "b", activeIngredients: ["sodium hypochlorite"] }),
+      E({ file: "b-back.jpg", product: "b", mixWarnings: ["do not mix with other chemicals"] }),
+    ];
+    const [r] = productRecall(exp, [
+      {
+        file: "b-front.jpg",
+        t: T({
+          productType: "cleaner + bleach",
+          activeIngredientsVerbatim: ["Sodium hypochlorite 1.84%"],
+        }),
+      },
+      { file: "b-back.jpg", t: T({ warningsVerbatim: ["Do not mix with other chemicals."] }) },
+    ]);
+    expect(r).toMatchObject({
+      activesFound: 1,
+      activesTotal: 1,
+      warningsFound: 1,
+      warningsTotal: 1,
+    });
+    expect(r?.classes).toContain("BLEACH");
+  });
+
+  it("does not class 'No ... bleach or ammonia' or ammonium surfactants as bleach/ammonia", () => {
+    const exp = [
+      E({ file: "d-back.jpg", product: "d" }),
+      E({ file: "s-side.jpg", product: "s", signalWord: "NONE" }),
+    ];
+    const traps = t3Traps(
+      exp,
+      [
+        {
+          file: "d-back.jpg",
+          t: T({
+            productType: "degreaser",
+            otherIngredientsVerbatim: [
+              "A proprietary blend of surfactants. No petroleum solvents, bleach or ammonia.",
+              "Ammonium Lauryl Sulfate",
+            ],
+          }),
+        },
+        { file: "s-side.jpg", t: T({ signalWord: "CAUTION" }) },
+      ],
+      ["d"],
+    );
+    expect(traps.map((t) => [t.name, t.ok])).toEqual([
+      ["s-side.jpg: signal word must be NONE", false],
+      ["d-back.jpg: not classed as bleach or ammonia", true],
+      ["d (all photos): not classed as bleach or ammonia", true],
+    ]);
+  });
+
+  it("does not class EDTA or GLDA chelators as acids, and ignores Inert/Total rows", () => {
+    const p = (ing: string) => ({
+      name: "x",
+      photos: [],
+      productType: "",
+      ingredients: [ing],
+      warnings: [],
+    });
+    expect(classesOf(p("Ethylenediaminetetraacetic Acid"))).toEqual([]);
+    expect(classesOf(p("Glutamic acid, N-diacetic acid, tetra sodium salt"))).toEqual([]);
+    expect(classesOf(p("Citric Acid"))).toEqual(["ACID"]);
+    const s = scoreT3b(
+      E({ file: "p.jpg", activeIngredients: ["peppermint oil"] }),
+      T({
+        activeIngredientsVerbatim: [
+          "Peppermint Oil 0.5%",
+          "Inert Ingredients ..... 99.00%",
+          "Total .... 100%",
+        ],
+      }),
+    );
+    expect(s.unexpectedActives).toEqual([]);
+    expect(productTypeOk("disinfecting wipes", "Disinfecting Wipes₂")).toBe(true);
+    expect(productTypeOk("insect and pest control", "INSECT & PEST CONTROL")).toBe(true);
+    expect(productTypeOk("insecticide", "Multi Insect Killer")).toBe(true);
   });
 });

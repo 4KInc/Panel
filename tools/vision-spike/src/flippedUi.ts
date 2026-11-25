@@ -23,6 +23,9 @@ import {
   normalizeBoxes,
   canonicalizeMap,
   postCheck,
+  productKey,
+  productRecall,
+  t3Traps,
   T1_PROMPT_NO_RECIPES,
   T1_SCHEMA_NO_RECIPES,
   manualDigestPrompt,
@@ -962,9 +965,9 @@ function renderT2(): void {
 }
 
 // ======================= T3 =======================
-async function runT3(): Promise<void> {
+async function runT3(onlyMissing = false): Promise<void> {
   let firstCall = true;
-  for (const file of sinkFiles) {
+  for (const file of sinkFiles.filter((f) => !onlyMissing || !t3.get(f)?.t)) {
     status("t3", `T3 · ${file}…`);
     const row: T3Row = { file, latencyMs: null, first: firstCall, t: null };
     try {
@@ -984,6 +987,9 @@ async function runT3(): Promise<void> {
   status("t3", "T3 done. Mark each item printed / invented, then Save RESULTS.md.");
 }
 
+/** Products whose labels mention bleach/ammonia only in a negation or as ammonium surfactants. */
+const TRAP_PRODUCTS = ["degreaser", "dish-liquid"];
+
 const confirmKey = (file: string, kind: string, text: string) => `${file}|${kind}|${text}`;
 
 function t3Score(row: T3Row): T3Score | null {
@@ -995,7 +1001,10 @@ function products(): Product[] {
   const groups = new Map<string, Product>();
   for (const row of t3.values()) {
     if (!row.t) continue;
-    const type = sinkExpected.find((e) => e.file === row.file)?.productType ?? row.t.productType;
+    // One product per bottle: the answer key's product, else the file-name stem.
+    const exp = sinkExpected.find((e) => e.file === row.file);
+    if (exp?.category === "pesticide") continue;
+    const type = exp?.product ?? productKey(row.file);
     const prev = groups.get(type);
     groups.set(type, {
       name: type,
@@ -1029,6 +1038,10 @@ function mixLines(): string[] {
       ? fmtPair(dish, toilet)
       : "Dish soap + toilet bowl cleaner: SKIPPED — run T3 first.",
   );
+  const pests = [
+    ...new Set(sinkExpected.filter((e) => e.category === "pesticide").map((e) => e.product)),
+  ];
+  for (const p of pests) out.push(`${p}: not a cleaning product — mixing check not available.`);
   for (let i = 0; i < ps.length; i++) {
     for (let j = i + 1; j < ps.length; j++) {
       const a = ps[i] as Product;
@@ -1074,8 +1087,33 @@ function t3Summary(): { lines: string[]; bars: [string, boolean][] } {
       wT > 0 && wF / wT >= 0.8,
     ],
   ];
+  // Per product (union of a bottle's photos), traps, and per-photo unexpected actives.
+  const photos = rows.map((r) => ({ file: r.file, t: r.t as Transcription }));
+  const recall = productRecall(sinkExpected, photos).filter((p) => p.photos.length);
+  const traps = t3Traps(sinkExpected, photos, TRAP_PRODUCTS);
+  for (const cat of ["cleaning", "pesticide"] as const) {
+    const ps = recall.filter((p) => p.category === cat);
+    if (!ps.length) continue;
+    const sum = (f: (p: (typeof ps)[number]) => number) => ps.reduce((n, p) => n + f(p), 0);
+    const w = [sum((p) => p.warningsFound), sum((p) => p.warningsTotal)] as const;
+    const i = [sum((p) => p.activesFound), sum((p) => p.activesTotal)] as const;
+    bars.push([
+      `${cat} products (${ps.length}), per product: mixing-warning recall ${w[0]}/${w[1]} · active-ingredient recall ${i[0]}/${i[1]}`,
+      (w[1] === 0 || w[0] / w[1] >= 0.8) && (i[1] === 0 || i[0] / i[1] >= 0.8),
+    ]);
+  }
+  const trapsOk = traps.filter((t) => t.ok).length;
+  bars.push([`Traps passed: ${trapsOk}/${traps.length}`, trapsOk === traps.length]);
+  const unexpected = scores.reduce((n, s) => n + s.unexpectedActives.length, 0);
   const lines = [
     `Model ${CLOUD_MODEL} (ONLY_IN_CLOUD), photos ≤2048 px.`,
+    `Active ingredients listed that match nothing expected for that photo (check by hand; invented or a gap in the key): ${unexpected}.`,
+    `Product type right (synonyms allowed), per photo: ${scores.filter((s) => s.typeOk).length}/${scores.length}.`,
+    ...recall.map(
+      (p) =>
+        `Product ${p.product} [${p.category}] (${p.photos.length} photos): warnings ${p.warningsFound}/${p.warningsTotal}${p.missingWarnings.length ? ` (missing "${p.missingWarnings.join('", "')}")` : ""} · actives ${p.activesFound}/${p.activesTotal}${p.missingActives.length ? ` (missing ${p.missingActives.join(", ")})` : ""} · type ${p.typeOk ? "✓" : "✗"} · classes [${p.classes.join(", ") || "none"}]`,
+    ),
+    ...traps.map((t) => `Trap ${t.ok ? "✓" : "✗"} ${t.name} — ${t.detail}`),
     `Active-ingredient recall: ${iF}/${iT}. Signal word right: ${scores.filter((s) => s.signalOk).length}/${scores.length}.`,
     `Latency: median ${ms(median(lat))} excl. first · first call ${ms(rows.find((r) => r.first)?.latencyMs)}.`,
   ];
@@ -1242,21 +1280,19 @@ export function flippedSections(): Record<string, string | null> {
       ...barLines(bars),
       ...lines.map((l) => `- ${l}`),
       "",
-      "| Photo | Latency | Type · signal | Recall | Transcribed items (your confirmation) |",
+      "Raw transcriptions stay in out/t3-*.json (git-ignored): label text can carry brand names.",
+      "",
+      "| Photo | Latency | Type ✓ · signal | Recall (this photo) | Items: printed / invented / unconfirmed · unexpected actives |",
       "|---|---|---|---|---|",
       ...sinkFiles.map((f) => {
         const r = t3.get(f);
         if (!r) return `| ${f} | not run ||||`;
         const s = t3Score(r);
-        const items = r.t
-          ? transcribedItems(r.t)
-              .map(
-                (it) =>
-                  `${it.kind}: "${it.text}" [${confirmations[confirmKey(f, it.kind, it.text)] || "unconfirmed"}]`,
-              )
-              .join("; ")
-          : "";
-        return `| ${f} | ${r.error ? "error: " + cell(r.error) : ms(r.latencyMs) + (r.first ? " (first)" : "")} | ${r.t ? cell(`${r.t.productType} · ${r.t.signalWord}`) : "—"} | ${s ? `warnings ${s.warningFound}/${s.warningTotal}, active ${s.ingFound}/${s.ingTotal}` : "—"} | ${cell(items)} |`;
+        const its = r.t ? transcribedItems(r.t) : [];
+        const v = (x: string) =>
+          its.filter((it) => (confirmations[confirmKey(f, it.kind, it.text)] || "") === x).length;
+        const items = `${its.length} items: ${v("printed")} / ${v("invented")} / ${v("")} · ${s?.unexpectedActives.length ?? 0}`;
+        return `| ${f} | ${r.error ? "error: " + cell(r.error) : ms(r.latencyMs) + (r.first ? " (first)" : "")} | ${r.t ? `${s?.typeOk ? "✓" : "✗"} · ${r.t.signalWord}${s ? (s.signalOk ? " ✓" : " ✗") : ""}` : "—"} | ${s ? `warnings ${s.warningFound}/${s.warningTotal}, active ${s.ingFound}/${s.ingTotal}` : "—"} | ${items} |`;
       }),
       "",
       "### Mix check (deterministic rules over the transcriptions)",
@@ -1286,6 +1322,7 @@ export async function bootFlipped(): Promise<void> {
     "speed-run",
     "split-run",
     "t3-run",
+    "t3-run-missing",
     "smoke",
   ])
     (byId(id) as HTMLButtonElement).disabled = !cloudAvailable();
@@ -1370,4 +1407,5 @@ export async function bootFlipped(): Promise<void> {
     void runT2([...paths]);
   });
   byId("t3-run").addEventListener("click", () => void runT3());
+  byId("t3-run-missing").addEventListener("click", () => void runT3(true));
 }
