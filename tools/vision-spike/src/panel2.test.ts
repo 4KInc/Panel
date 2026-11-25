@@ -20,6 +20,12 @@ import {
   type Recipe,
 } from "./panel2";
 
+function firstStep<T>(steps: readonly T[]): T {
+  const s = steps[0];
+  if (s === undefined) throw new Error("expected at least one step");
+  return s;
+}
+
 // ---------- synthetic maps (no holdout photos) ----------
 const box = { x: 0, y: 0, w: 0.1, h: 0.1 };
 function ctl(id: string, label: string, extra: Partial<Control2> = {}): Control2 {
@@ -129,7 +135,7 @@ describe("R6 numeric target from the display", () => {
     const m = { ...heater, display: { currentValue: null, unit: null } };
     const r = applyRules(m, "set it to 17", [{ controlId: "up", action: "press" }]);
     expect(r.steps[0]?.action).toBe("press_until");
-    expect(stepWords(m, r.steps[0]!)).toBe("Press ▲ or ▼ until the display shows 17");
+    expect(stepWords(m, firstStep(r.steps))).toBe("Press ▲ or ▼ until the display shows 17");
   });
   it("drops the arrows when the display already shows the target", () => {
     expect(setNumber(heater, "up", "down", 20)).toEqual([]);
@@ -174,7 +180,7 @@ describe("R5 hold", () => {
       { controlId: "units", action: "press" },
     ]);
     expect(r.steps).toEqual([{ controlId: "units", action: "hold", seconds: 3 }]);
-    expect(stepWords(heater, r.steps[0]!)).toBe("Hold °C/°F for 3 seconds");
+    expect(stepWords(heater, firstStep(r.steps))).toBe("Hold °C/°F for 3 seconds");
   });
   it("presses (not holds) when the goal wants the press function", () => {
     const r = applyRules(heater, "show Fahrenheit", [{ controlId: "units", action: "hold" }]);
@@ -223,7 +229,7 @@ describe("R2/R3/R4 unasked choices", () => {
       { controlId: "start", action: "press" },
     ]);
     expect(r.steps[0]).toEqual({ controlId: "cycles", action: "press_until", until: "Quick" });
-    expect(stepWords(washer, r.steps[0]!)).toBe("Press Cycles until Quick is lit");
+    expect(stepWords(washer, firstStep(r.steps))).toBe("Press Cycles until Quick is lit");
   });
   it("puts power first when the panel's tasks start with it", () => {
     const m = {
