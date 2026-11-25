@@ -1,5 +1,19 @@
 import preact from "@preact/preset-vite";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 import { defineConfig } from "vitest/config";
+
+// @firebase/ai lists its "node" export before "browser", so vitest would load the Node build, which
+// has no on-device adapter. Point tests at the browser build Chrome actually runs.
+const require = createRequire(import.meta.url);
+const firebaseAiBrowser = join(
+  dirname(
+    require.resolve("@firebase/ai/package.json", {
+      paths: [dirname(require.resolve("firebase/package.json"))],
+    }),
+  ),
+  "dist/esm/index.esm.js",
+);
 
 export default defineConfig({
   plugins: [preact()],
@@ -11,6 +25,7 @@ export default defineConfig({
     // so the no-cloud tests exercise the same code Chrome runs.
     server: { deps: { inline: [/firebase/, /@firebase\//] } },
     include: ["test/**/*.test.{ts,tsx}"],
+    alias: [{ find: /^@firebase\/ai$/, replacement: firebaseAiBrowser }],
     setupFiles: ["test/setup.ts"],
     coverage: {
       provider: "v8",

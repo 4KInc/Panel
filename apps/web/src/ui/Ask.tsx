@@ -78,6 +78,16 @@ export function Ask({
   const [listening, setListening] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const [stepMode, setStepMode] = useState(isPhone);
+  const [, setNet] = useState(0);
+  useEffect(() => {
+    const bump = () => setNet((n) => n + 1);
+    globalThis.addEventListener?.("online", bump);
+    globalThis.addEventListener?.("offline", bump);
+    return () => {
+      globalThis.removeEventListener?.("online", bump);
+      globalThis.removeEventListener?.("offline", bump);
+    };
+  }, []);
   const offline = deps.env.deviceReady() && !deps.env.online();
 
   useEffect(() => {
