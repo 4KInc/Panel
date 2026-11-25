@@ -1,5 +1,13 @@
 /** Deterministic answer rules R0–R8 over every answer. General: no appliance-specific logic. */
-import { countFromGoal, goalMentions, goalNamesOption, goalOverlaps, numberTarget } from "./goal";
+import {
+  countFromGoal,
+  goalMentions,
+  goalNamesOption,
+  goalWantsHold,
+  holdOnly,
+  numberTarget,
+  printedName,
+} from "./goal";
 import { byId, setNumber } from "./steps";
 import type { Control, PanelMap, Step } from "./types";
 
@@ -35,7 +43,7 @@ const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
 /**
  * Deterministic checks, in order. Each is general (no appliance-specific logic):
  * R0 drop unknown ids; R1 power first; R2 no unasked timed/cancel controls; R3 cycle choices
- * the goal didn't name are dropped; R4 options buttons → "press until <option>"; R5 hold vs press;
+ * the goal didn't name are dropped; R4 options buttons → "press until <option>"; R5 hold vs press (a printed hold wins);
  * R6 numeric targets from the display; R7 toggles once, no needless repeats, counts from the goal;
  * R8 Start goes last.
  */
@@ -92,7 +100,15 @@ export function applyRules(
   steps = steps.filter((s) => {
     if (!on("R2")) return true;
     const x = c(s);
-    if (x.group === "time" && !TIME_WORDS.test(goal) && !goalMentions(goal, x.label)) return false;
+    // A control whose hold job the goal asks for is asked, whatever its group (Set Clock → lock).
+    if (x.holdFunction && !holdOnly(x) && goalWantsHold(goal, x)) return true;
+    if (
+      x.group === "time" &&
+      !TIME_WORDS.test(goal) &&
+      !goalMentions(goal, printedName(x.label)) &&
+      !goalMentions(goal, x.function)
+    )
+      return false;
     if (x.group === "cancel" && !CANCEL_WORDS.test(goal)) return false;
     return true;
   });
@@ -138,10 +154,9 @@ export function applyRules(
   steps = steps.map((s) => {
     const x = c(s);
     if (!on("R5")) return s;
-    const wantsHoldFn = x.holdFunction
-      ? goalOverlaps(goal, x.holdFunction) && !goalMentions(goal, x.function)
-      : false;
-    if (wantsHoldFn || x.pressMode === "hold") {
+    // Hold when the panel prints a hold for this job: a hold-only control ("Hold 3 Sec" under
+    // Display On/Off), or a goal that asks for the hold job ("lock the controls" on Set Clock).
+    if (goalWantsHold(goal, x)) {
       if (s.action !== "hold" || s.seconds !== (x.holdSeconds ?? null)) {
         fire("R5 hold N seconds");
         return { controlId: s.controlId, action: "hold", seconds: x.holdSeconds ?? null };

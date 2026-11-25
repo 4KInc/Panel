@@ -1,4 +1,5 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
+import { holdOnly } from "./goal";
 import type { Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
 
@@ -12,9 +13,10 @@ export const MAP_PROMPT = [
   "- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
   "- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.",
   "- function: what pressing it does, plain words, at most 10 words.",
-  '- pressMode: hold if the control must be held to do its main job (e.g. "Hold to Start"); otherwise press.',
-  '- holdSeconds: seconds printed near it ("Hold 3 sec" → 3); otherwise null.',
-  "- holdFunction: what holding it does, if a label or icon shows a hold function different from pressing (e.g. control lock, fast freeze); otherwise null.",
+  '- label: never include printed hold text ("Hold 3 Sec") or a second printed name in the label; those go in holdSeconds and holdFunction.',
+  '- pressMode: hold if the control must be held to do its main job (e.g. "Hold to Start"), or if "Hold N Sec" is printed on or under it and no second name is printed for the hold; otherwise press.',
+  '- holdSeconds: seconds printed on, under or next to it ("Hold 3 Sec" → 3); otherwise null. Printed "Hold N Sec" text always sets this.',
+  '- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. "Lock Control" printed under "Set Clock" → "lock control panel"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.',
   "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise [].",
   "- isIconOnly: true if no printed word on or next to it says what it is.",
   "- confidence: 0–1, how sure you are of its label and function.",
@@ -98,12 +100,17 @@ export function fromRawMap(raw: {
     seen.add(id);
     const [y0 = 0, x0 = 0, y1 = 0, x1 = 0] = box_2d;
     const fromLabel = holdSecondsFromLabel(c.label);
+    const holdSeconds = c.holdSeconds ?? fromLabel;
+    // Printed hold text with no second name for the hold: holding is how it does its main job.
+    const printedHoldOnly =
+      holdSeconds !== null && holdOnly({ ...c, holdSeconds, pressMode: c.pressMode } as Control);
     return {
       ...c,
       id,
       options: c.options ?? [],
-      holdSeconds: c.holdSeconds ?? fromLabel,
-      pressMode: /^\s*hold to\b/i.test(c.label) ? ("hold" as const) : c.pressMode,
+      holdSeconds,
+      pressMode:
+        /^\s*hold to\b/i.test(c.label) || printedHoldOnly ? ("hold" as const) : c.pressMode,
       box: { x: x0 / 1000, y: y0 / 1000, w: (x1 - x0) / 1000, h: (y1 - y0) / 1000 },
     };
   });

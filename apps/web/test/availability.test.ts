@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { DeviceAi, getLanguageModel, toState, type DeviceAiState } from "../src/ai/availability";
 import { DEVICE_LANGUAGE_OPTIONS } from "../src/ai/deviceOptions";
+import { chipText } from "../src/ui/copy";
 import { fakeLanguageModel } from "./fakes";
 
 const kinds = (ai: DeviceAi) => {
@@ -108,5 +109,45 @@ describe("DeviceAi", () => {
     off();
     await ai.refresh();
     expect(listener).toHaveBeenCalledTimes(1); // only the immediate call on subscribe
+  });
+});
+
+describe("warm-up (first Ask latency)", () => {
+  it("loads the model once when it is available, says 'Getting ready…' meanwhile, keeps the session", async () => {
+    const lm = fakeLanguageModel({ availability: "available", promptOutputs: ["OK"] });
+    const ai = new DeviceAi({ languageModel: lm });
+    const seen: string[] = [];
+    ai.subscribe((s) => seen.push(s.kind));
+    await ai.refresh();
+    let t = 0;
+    const warming = ai.warmUp(() => (t += 400));
+    expect(ai.current.kind).toBe("warming");
+    expect(chipText(ai.current)).toBe("Getting ready…");
+    expect(ai.isReady).toBe(true); // asking while warming still runs on the device
+    await warming;
+    await ai.warmUp(); // second call: no new session
+    expect(lm.createCalls).toHaveLength(1);
+    expect(lm.prompts).toHaveLength(1);
+    expect(ai.isWarm).toBe(true);
+    expect(ai.warmUpMs).toBe(400);
+    expect(seen).toEqual(["checking", "ready", "warming", "ready"]);
+  });
+
+  it("never warms up (or downloads) when the model isn't available yet", async () => {
+    const lm = fakeLanguageModel({ availability: "downloadable" });
+    const ai = new DeviceAi({ languageModel: lm });
+    await ai.refresh();
+    await ai.warmUp();
+    expect(lm.createCalls).toHaveLength(0);
+    expect(ai.current.kind).toBe("downloadable");
+  });
+
+  it("a failed warm-up leaves the device ready", async () => {
+    const lm = fakeLanguageModel({ availability: "available", createError: new Error("busy") });
+    const ai = new DeviceAi({ languageModel: lm });
+    await ai.refresh();
+    await ai.warmUp();
+    expect(ai.current.kind).toBe("ready");
+    expect(ai.isWarm).toBe(false);
   });
 });

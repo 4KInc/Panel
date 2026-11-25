@@ -1,4 +1,5 @@
 /** Steps in plain words for the screen and read-aloud. */
+import { printedName } from "./goal";
 import { byId } from "./steps";
 import type { PanelMap, Step } from "./types";
 
@@ -8,7 +9,7 @@ export function stepWords(map: PanelMap, s: Step): string {
   const x = byId(map, s.controlId);
   // Printed hints are not part of the name: "°C/°F Hold 3 sec" → "°C/°F".
   const label = x ? x.label : s.controlId;
-  const name = label.replace(/\s*\bhold\s*\d+\s*s(?:ec(?:ond)?s?)?\b.*$/i, "").trim() || label;
+  const name = printedName(label);
   switch (s.action) {
     case "hold": {
       // "Hold to Start" → "Hold Start …" (the printed word a person looks for is "Start").
@@ -26,6 +27,8 @@ export function stepWords(map: PanelMap, s: Step): string {
           : `${s.until} is lit`;
       return `Press ${name}${alt ? ` or ${alt}` : ""} until ${until}`;
     }
+    case "enter":
+      return `Enter ${s.until ?? "the amount"} on the number pad`;
     case "slide":
       return s.until ? `Slide ${name} to ${s.until}` : `Slide ${name}`;
     default:

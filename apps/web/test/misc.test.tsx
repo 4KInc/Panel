@@ -154,6 +154,7 @@ describe("copy, settings and shell", () => {
     for (const s of [
       { kind: "checking" },
       { kind: "ready" },
+      { kind: "warming" },
       { kind: "downloadable" },
       { kind: "downloading", progress: null },
       { kind: "downloading", progress: 0.5 },

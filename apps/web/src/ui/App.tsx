@@ -41,6 +41,12 @@ export function App({ deps }: { deps: AppDeps }) {
   }, [size]);
   const refresh = useCallback(async () => setPanels(await deps.store.list()), [deps.store]);
   useEffect(() => void refresh(), [refresh]);
+  // Warm the on-device model in the background once there is a saved panel to ask about: on
+  // load, and right after Teach saves the first one. Only when the model is already available.
+  const hasPanels = panels.length > 0;
+  useEffect(() => {
+    if (state.kind === "ready" && hasPanels) void deps.deviceAi.warmUp();
+  }, [state.kind, hasPanels, deps.deviceAi]);
 
   /** Save straight away (usable for Ask at once), then write recipes in the background. */
   async function saved(r: TeachResult) {

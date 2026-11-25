@@ -3,10 +3,19 @@
  * Firebase AI Logic call; the spike and tests pass fakes or cached outputs.
  *
  * Teach 3: recipes (validated, one re-ask, invalid ones dropped).
- * Ask: match-and-fill (validated, one re-ask) → expand in code → recipe-mismatch guard →
- *      compose fallback if needed (validated, one re-ask, labelled) → rules R0–R7 → words.
+ * Ask: match-and-fill (validated, numbers only from the goal, one re-ask) → expand in code →
+ *      recipe-mismatch guard → compose fallback if needed (validated, one re-ask, labelled; made-up
+ *      digits → "Enter …", the goal's time and power typed in) → rules R0–R8 → no steps left →
+ *      "can't do that" / "couldn't work that out", never a blank list → words.
  */
-import { goalMentions, goalNamesOption, splitGoal } from "./goal";
+import {
+  contentWords,
+  goalMentions,
+  goalNamesOption,
+  goalOverlaps,
+  printedName,
+  splitGoal,
+} from "./goal";
 import { canonicalizeMap } from "./map";
 import {
   COMPOSE_SYSTEM,
@@ -16,6 +25,8 @@ import {
   MATCH_SYSTEM,
   matchPrompt,
   matchSchema,
+  fixComposedNumbers,
+  sanitizeFill,
   validateCompose,
   validateFill,
   type Fill,
@@ -42,6 +53,11 @@ export function isTruncation(e: unknown): boolean {
 }
 
 export const FALLBACK_LABEL = "Suggested steps — check the display.";
+/** The goal is something this panel doesn't do ("make toast" on a microwave). */
+export const CANT_LINE = "This panel can't do that.";
+/** No steps survived (or the model gave no valid answer): never a blank list shown as success. */
+export const UNCLEAR_LINE =
+  "I couldn't work that out for this panel. Try saying it another way, or pick one of the suggestions.";
 
 const parse = (t: string): unknown => JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, ""));
 
@@ -136,7 +152,23 @@ export function recipeMismatch(map: PanelMap, goal: string, steps: readonly Step
   const used = new Set(steps.map((s) => s.controlId));
   const usedLabels = map.controls.filter((x) => used.has(x.id)).map((x) => x.label);
   const cycles = map.controls.filter(isCycleChoice);
-  const extra = cycles.filter((x) => used.has(x.id) && !goalMentions(goal, x.label));
+  // A button followed by a number (Power Level → 5, Defrost Weight/Time → enter) is asked when
+  // the goal names part of it ("half power", "defrost chicken").
+  const takesNumber = (id: string) =>
+    steps.some((s, i) => {
+      const next = steps[i + 1];
+      return (
+        s.controlId === id &&
+        next !== undefined &&
+        (next.action === "enter" || byId(map, next.controlId)?.kind === "keypad_digit")
+      );
+    });
+  const extra = cycles.filter(
+    (x) =>
+      used.has(x.id) &&
+      !goalMentions(goal, x.label) &&
+      !(takesNumber(x.id) && goalOverlaps(goal, x.label)),
+  );
   // A named program is covered when a pressed control's label carries its words ("Cook" by "Cook Time").
   const absent = cycles.filter(
     (x) =>
@@ -162,8 +194,25 @@ export function recipeMismatch(map: PanelMap, goal: string, steps: readonly Step
       if (!anywhere && !got.includes(n)) missingOpt.push(`${n} on ${x.label}`);
     }
   }
-  if (!extra.length && !absent.length && !wrongOpt.length && !missingOpt.length) return null;
+  // A control the goal names by its whole label ("turn the display off" → Display On/Off) must be
+  // used when the recipe uses none of the controls the goal names (the mute task is not it).
+  const named = map.controls.filter(
+    (x) =>
+      !["start", "cancel", "keypad"].includes(x.group) &&
+      contentWords(printedName(x.label)).size > 0 &&
+      goalMentions(goal, printedName(x.label)) &&
+      !usedLabels.some((l) => goalMentions(l, printedName(x.label))),
+  );
+  const unnamed =
+    named.length > 0 && !named.some((x) => used.has(x.id))
+      ? named.filter((x) => !absent.includes(x))
+      : [];
+  if (!extra.length && !absent.length && !unnamed.length && !wrongOpt.length && !missingOpt.length)
+    return null;
   return [
+    unnamed.length
+      ? `leaves out ${unnamed.map((x) => printedName(x.label)).join(", ")} (named)`
+      : "",
     extra.length ? `presses ${extra.map((x) => x.label).join(", ")} (not asked)` : "",
     absent.length ? `leaves out ${absent.map((x) => x.label).join(", ")} (asked)` : "",
     wrongOpt.length ? `sets ${wrongOpt.join("; ")} (not asked)` : "",
@@ -182,6 +231,8 @@ export interface Answer {
   mismatch: string | null;
   rawSteps: Step[];
   steps: Step[];
+  /** Why there are no steps: the panel can't do it, or it couldn't be worked out. Null with steps. */
+  noAnswer?: "cant" | "unclear" | null;
   /** Plain-word steps, then the fallback label (if any), then the safety line. */
   words: string[];
   fired: string[];
@@ -203,26 +254,31 @@ async function answerOne(
     mismatch: null,
     rawSteps: [],
     steps: [],
+    noAnswer: null,
     words: [],
     fired: [],
     reasks: 0,
   };
+  let composedNothing = false;
   if (map.recipes.length) {
     const m = await askValid<Fill>(
       ask,
       MATCH_SYSTEM,
       matchPrompt(map, goal),
       matchSchema(map),
-      (o) => validateFill(map, o),
+      (o) => validateFill(map, o, goal),
     );
     a.reasks += m.reasks;
-    a.fill = m.value;
+    // After a failed re-ask over made-up numbers only, keep the pick and drop those numbers.
+    const fill =
+      m.value ?? (m.last && validateFill(map, m.last) === null ? sanitizeFill(m.last, goal) : null);
+    a.fill = fill ? sanitizeFill(fill, goal) : null;
     const recipe =
-      m.value && m.value.recipeId !== "none"
-        ? map.recipes.find((r) => r.id === m.value?.recipeId)
+      a.fill && a.fill.recipeId !== "none"
+        ? map.recipes.find((r) => r.id === a.fill?.recipeId)
         : undefined;
-    if (recipe && m.value) {
-      const e = expandRecipe(map, recipe, m.value, goal);
+    if (recipe && a.fill) {
+      const e = expandRecipe(map, recipe, a.fill, goal);
       a.recipeId = recipe.id;
       a.missing = e.missing;
       a.mismatch = e.steps.length ? recipeMismatch(map, goal, e.steps) : null;
@@ -234,30 +290,89 @@ async function answerOne(
   }
   if (a.mode === "none") {
     const c = await askValid<{
+      possible?: boolean;
       steps: { controlId: string; action: Step["action"]; times?: number }[];
     }>(ask, COMPOSE_SYSTEM, composePrompt(map, goal), composeSchema(map), (o) =>
       validateCompose(map, o),
     );
     a.reasks += c.reasks;
-    if (c.value) {
+    // The model's own verdict: this appliance can't do the goal at all, or it found no steps.
+    if (c.value && (c.value.possible === false || c.value.steps.length === 0))
+      composedNothing = true;
+    else if (c.value) {
       a.mode = "fallback";
-      a.rawSteps = c.value.steps.map((s) => ({
-        controlId: s.controlId,
-        action: s.action,
-        ...(s.times && s.times > 1 ? { times: s.times } : {}),
-      }));
+      const fixed = fixComposedNumbers(
+        map,
+        goal,
+        c.value.steps.map((s) => ({
+          controlId: s.controlId,
+          action: s.action,
+          ...(s.times && s.times > 1 ? { times: s.times } : {}),
+        })),
+      );
+      a.rawSteps = fixed.steps;
+      a.fired.push(...fixed.fired);
     } else a.error = c.error ?? "no valid answer";
   }
   const r = applyRules(map, goal, a.rawSteps, toggles);
   a.steps = r.steps.filter((s) => byId(map, s.controlId)); // never show a made-up control
-  a.fired = r.fired;
-  a.words = [
-    ...a.steps.map((s) => stepWords(map, s)),
-    ...(a.mode === "fallback" ? [FALLBACK_LABEL] : []),
-    ...(a.mode === "none" ? ["I couldn't work that out. Try saying it another way."] : []),
+  a.fired.push(...r.fired);
+  // An answer (matched or composed) that only types an unknown amount and presses Start or Cancel,
+  // for a goal that shares no word with this panel ("make toast"), is not an answer: the panel
+  // can't do it.
+  if (a.steps.length > 0 && genericOnly(map, a.steps) && !panelSpeaks(map, goal)) {
+    a.fired.push("only generic steps for a goal this panel doesn't mention");
+    a.steps = [];
+    composedNothing = true;
+  }
+  // Never a blank list shown as an answer: no steps left means no answer, said plainly.
+  if (a.steps.length === 0) {
+    if (a.mode !== "none") a.fired.push("no steps left after the rules");
+    a.mode = "none";
+    a.noAnswer = composedNothing ? "cant" : "unclear";
+  }
+  a.words = answerWords(map, a.steps, a.mode, a.noAnswer);
+  return a;
+}
+
+/** Every step is an "Enter …" or a Start / Cancel press: nothing specific to the goal. */
+function genericOnly(map: PanelMap, steps: readonly Step[]): boolean {
+  return steps.every((s) => {
+    if (s.action === "enter") return true;
+    const g = byId(map, s.controlId)?.group;
+    return g === "start" || g === "cancel";
+  });
+}
+
+/** Does the goal share a word with anything on this panel (labels, jobs, options, saved tasks)? */
+function panelSpeaks(map: PanelMap, goal: string): boolean {
+  const g = contentWords(goal);
+  const vocab = [
+    map.appliance,
+    ...map.controls.flatMap((c) => [c.label, c.function, c.holdFunction ?? "", ...c.options]),
+    ...map.recipes.map((r) => r.goal),
+  ];
+  if (vocab.some((t) => [...contentWords(t)].some((w) => g.has(w)))) return true;
+  // Short labels ("A", "Hi") count when the goal uses the whole label as a word.
+  const words = new Set(goal.toLowerCase().split(/[^a-z0-9]+/));
+  return map.controls.some((c) => words.has(printedName(c.label).toLowerCase()));
+}
+
+/** Plain-word steps, then the fallback label or the no-answer line, then the safety line. */
+function answerWords(
+  map: PanelMap,
+  steps: readonly Step[],
+  mode: Answer["mode"],
+  noAnswer: Answer["noAnswer"],
+  failed: readonly string[] = [],
+): string[] {
+  return [
+    ...steps.map((s) => stepWords(map, s)),
+    ...failed.map((p) => `I couldn't work out "${p}".`),
+    ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
+    ...(noAnswer === "cant" ? [CANT_LINE] : noAnswer === "unclear" ? [UNCLEAR_LINE] : []),
     SAFETY_LINE,
   ];
-  return a;
 }
 
 /**
@@ -284,6 +399,8 @@ export async function answerGoal(
   const steps = answers.flatMap((a) => a.steps);
   const failed = parts.filter((_, i) => answers[i]?.mode === "none");
   const errors = answers.map((a) => a.error).filter(Boolean);
+  const noAnswer: Answer["noAnswer"] =
+    mode !== "none" ? null : answers.every((a) => a.noAnswer === "cant") ? "cant" : "unclear";
   return {
     mode,
     parts,
@@ -297,15 +414,10 @@ export async function answerGoal(
         .join(" | ") || null,
     rawSteps: answers.flatMap((a) => a.rawSteps),
     steps,
+    noAnswer,
     fired: [...new Set(answers.flatMap((a) => a.fired))],
     reasks: answers.reduce((n, a) => n + a.reasks, 0),
-    words: [
-      ...steps.map((s) => stepWords(map, s)),
-      ...failed.map((p) => `I couldn't work out "${p}".`),
-      ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
-      ...(mode === "none" ? ["I couldn't work that out. Try saying it another way."] : []),
-      SAFETY_LINE,
-    ],
+    words: answerWords(map, steps, mode, noAnswer, mode === "none" ? [] : failed),
     ...(errors.length ? { error: errors.join(" | ") } : {}),
   };
 }

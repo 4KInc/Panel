@@ -10,6 +10,7 @@ import {
   parseRuleToggles,
   recipeMismatch,
   SAFETY_LINE,
+  UNCLEAR_LINE,
   stepWords,
   validateFill,
   validateRecipes,
@@ -331,7 +332,8 @@ describe("Ask pipeline edges", () => {
     const a = await answerGoal(heater, "make toast", fakeAsk(["nonsense", "{}"]));
     expect(a.mode).toBe("none");
     expect(a.error).toBeTruthy();
-    expect(a.words).toEqual(["I couldn't work that out. Try saying it another way.", SAFETY_LINE]);
+    expect(a.noAnswer).toBe("unclear");
+    expect(a.words).toEqual([UNCLEAR_LINE, SAFETY_LINE]);
   });
 
   it("skips matching when the panel has no recipes", async () => {

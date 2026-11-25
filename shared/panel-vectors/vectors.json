@@ -869,6 +869,509 @@
         }
       ],
       "recipes": []
+    },
+    "microwave": {
+      "appliance": "over-the-range microwave",
+      "display": {
+        "currentValue": 12.33,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "digit_0",
+          "label": "0",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "0",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_1",
+          "label": "1",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "1",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_2",
+          "label": "2",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "2",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_3",
+          "label": "3",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "3",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_4",
+          "label": "4",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "4",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_5",
+          "label": "5",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "5",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_6",
+          "label": "6",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "6",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_7",
+          "label": "7",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "7",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_8",
+          "label": "8",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "8",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_9",
+          "label": "9",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "9",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "defrost",
+          "label": "Defrost Weight/Time",
+          "kind": "button",
+          "group": "cycle",
+          "function": "defrost food by weight or time",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "start_pause",
+          "label": "Start Pause",
+          "kind": "button",
+          "group": "start",
+          "function": "start or pause cooking",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "cook_time",
+          "label": "Cook Time",
+          "kind": "button",
+          "group": "time",
+          "function": "set cooking duration",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "add_30",
+          "label": "Add 30 Sec",
+          "kind": "button",
+          "group": "time",
+          "function": "add 30 seconds of cooking time",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "power_level",
+          "label": "Power Level",
+          "kind": "button",
+          "group": "cycle",
+          "function": "set microwave power level",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "display",
+          "label": "Display On/Off Hold 3 Sec",
+          "kind": "toggle",
+          "group": "other",
+          "function": "turn display on or off",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": 3,
+          "holdFunction": "turn display on or off",
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "set_clock",
+          "label": "Set Clock Lock Control Hold 3 Sec",
+          "kind": "button",
+          "group": "time",
+          "function": "set the clock",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": 3,
+          "holdFunction": "lock control panel",
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "mute",
+          "label": "Mute On/Off",
+          "kind": "toggle",
+          "group": "volume",
+          "function": "mute or unmute beeps",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "reset_filter",
+          "label": "Reset Filter",
+          "kind": "button",
+          "group": "other",
+          "function": "reset filter indicator",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "hold",
+          "holdSeconds": 3,
+          "holdFunction": "reset filter",
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        }
+      ],
+      "recipes": [
+        {
+          "id": "cook_timed",
+          "goal": "cook_timed",
+          "params": [
+            "minutes",
+            "seconds"
+          ],
+          "options": [],
+          "steps": [
+            {
+              "action": "press",
+              "controlId": "cook_time"
+            },
+            {
+              "action": "enter_time"
+            },
+            {
+              "action": "press",
+              "controlId": "start_pause"
+            }
+          ]
+        },
+        {
+          "id": "cook_with_power",
+          "goal": "cook_with_power",
+          "params": [
+            "minutes",
+            "seconds",
+            "power"
+          ],
+          "options": [],
+          "steps": [
+            {
+              "action": "press",
+              "controlId": "cook_time"
+            },
+            {
+              "action": "enter_time"
+            },
+            {
+              "action": "press",
+              "controlId": "power_level"
+            },
+            {
+              "action": "enter_number",
+              "param": "power"
+            },
+            {
+              "action": "press",
+              "controlId": "start_pause"
+            }
+          ]
+        },
+        {
+          "id": "quick_30",
+          "goal": "quick_30",
+          "params": [],
+          "options": [],
+          "steps": [
+            {
+              "action": "press",
+              "controlId": "add_30"
+            }
+          ]
+        },
+        {
+          "id": "toggle_mute",
+          "goal": "toggle_mute",
+          "params": [],
+          "options": [],
+          "steps": [
+            {
+              "action": "press",
+              "controlId": "mute"
+            }
+          ]
+        },
+        {
+          "id": "lock_controls",
+          "goal": "lock_controls",
+          "params": [],
+          "options": [],
+          "steps": [
+            {
+              "action": "hold",
+              "controlId": "set_clock",
+              "seconds": 3
+            }
+          ]
+        },
+        {
+          "id": "defrost_timed",
+          "goal": "defrost_timed",
+          "params": [
+            "minutes",
+            "seconds"
+          ],
+          "options": [],
+          "steps": [
+            {
+              "action": "press",
+              "controlId": "defrost"
+            },
+            {
+              "action": "enter_time"
+            },
+            {
+              "action": "press",
+              "controlId": "start_pause"
+            }
+          ]
+        }
+      ]
     }
   },
   "applyRules": [
@@ -1451,6 +1954,72 @@
       }
     },
     {
+      "name": "R2 keeps a timed control whose hold job is asked (lock → Set Clock)",
+      "map": "microwave",
+      "goal": "lock the controls",
+      "steps": [
+        {
+          "controlId": "set_clock",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "set_clock",
+            "action": "hold",
+            "seconds": 3
+          }
+        ],
+        "fired": [
+          "R5 hold N seconds"
+        ]
+      }
+    },
+    {
+      "name": "R5 printed hold wins even when the goal names the button",
+      "map": "microwave",
+      "goal": "turn the display off",
+      "steps": [
+        {
+          "controlId": "display",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "display",
+            "action": "hold",
+            "seconds": 3
+          }
+        ],
+        "fired": [
+          "R5 hold N seconds"
+        ]
+      }
+    },
+    {
+      "name": "R5 second printed name not asked → press",
+      "map": "microwave",
+      "goal": "set the clock",
+      "steps": [
+        {
+          "controlId": "set_clock",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "set_clock",
+            "action": "press"
+          }
+        ],
+        "fired": []
+      }
+    },
+    {
       "name": "digits kept",
       "map": "keypad",
       "goal": "cook for 1 minute",
@@ -1557,7 +2126,8 @@
             "action": "press"
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1606,7 +2176,8 @@
             "action": "press"
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1646,7 +2217,8 @@
             "action": "press"
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1681,7 +2253,8 @@
             "times": 3
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1716,7 +2289,8 @@
             "altId": "down"
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1758,7 +2332,8 @@
             "action": "press"
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1788,7 +2363,8 @@
             "seconds": 3
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1839,7 +2415,8 @@
             "action": "press"
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
       }
     },
     {
@@ -1888,7 +2465,133 @@
             "action": "press"
           }
         ],
-        "missing": []
+        "missing": [],
+        "toEnter": []
+      }
+    },
+    {
+      "name": "half power from the goal",
+      "map": "microwave",
+      "recipe": {
+        "id": "cook_with_power",
+        "goal": "cook_with_power",
+        "params": [
+          "minutes",
+          "seconds",
+          "power"
+        ],
+        "options": [],
+        "steps": [
+          {
+            "action": "press",
+            "controlId": "cook_time"
+          },
+          {
+            "action": "enter_time"
+          },
+          {
+            "action": "press",
+            "controlId": "power_level"
+          },
+          {
+            "action": "enter_number",
+            "param": "power"
+          },
+          {
+            "action": "press",
+            "controlId": "start_pause"
+          }
+        ]
+      },
+      "fill": {
+        "recipeId": "cook_with_power",
+        "minutes": 2
+      },
+      "goal": "heat at half power for 2 minutes",
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cook_time",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_2",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "press"
+          },
+          {
+            "controlId": "power_level",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_5",
+            "action": "press"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "missing": [],
+        "toEnter": []
+      }
+    },
+    {
+      "name": "no time given → enter step",
+      "map": "microwave",
+      "recipe": {
+        "id": "defrost_timed",
+        "goal": "defrost_timed",
+        "params": [
+          "minutes",
+          "seconds"
+        ],
+        "options": [],
+        "steps": [
+          {
+            "action": "press",
+            "controlId": "defrost"
+          },
+          {
+            "action": "enter_time"
+          },
+          {
+            "action": "press",
+            "controlId": "start_pause"
+          }
+        ]
+      },
+      "fill": {
+        "recipeId": "defrost_timed"
+      },
+      "goal": "defrost chicken",
+      "expected": {
+        "steps": [
+          {
+            "controlId": "defrost",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "enter",
+            "until": "the time"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "missing": [],
+        "toEnter": [
+          "time"
+        ]
       }
     },
     {
@@ -1921,7 +2624,8 @@
         "steps": [],
         "missing": [
           "option"
-        ]
+        ],
+        "toEnter": []
       }
     }
   ],
@@ -1933,6 +2637,63 @@
         "recipeId": "a"
       },
       "expected": null
+    },
+    {
+      "name": "invented time",
+      "map": "microwave",
+      "fill": {
+        "recipeId": "defrost_timed",
+        "minutes": 1,
+        "seconds": 23
+      },
+      "goal": "defrost chicken",
+      "expected": "minutes 1, seconds 23 not in the goal; leave them out"
+    },
+    {
+      "name": "time from the goal",
+      "map": "microwave",
+      "fill": {
+        "recipeId": "cook_timed",
+        "minutes": 1,
+        "seconds": 30
+      },
+      "goal": "cook for 1:30",
+      "expected": null
+    },
+    {
+      "name": "half power is 5",
+      "map": "microwave",
+      "fill": {
+        "recipeId": "cook_with_power",
+        "minutes": 2,
+        "power": 5
+      },
+      "goal": "heat at half power for 2 minutes",
+      "expected": null
+    },
+    {
+      "name": "zeros are blanks",
+      "map": "microwave",
+      "fill": {
+        "recipeId": "quick_30",
+        "minutes": 0,
+        "seconds": 0,
+        "power": 0,
+        "temperature": 0,
+        "count": 0
+      },
+      "goal": "cook for 30 seconds",
+      "expected": null
+    },
+    {
+      "name": "invented power",
+      "map": "microwave",
+      "fill": {
+        "recipeId": "cook_with_power",
+        "power": 7
+      },
+      "goal": "heat at half power",
+      "expected": "power 7 not in the goal; leave them out"
     },
     {
       "name": "none",
@@ -2129,6 +2890,46 @@
       "expected": null
     },
     {
+      "name": "named control left out (mute task for the display)",
+      "map": "microwave",
+      "goal": "turn the display off",
+      "steps": [
+        {
+          "controlId": "mute",
+          "action": "press"
+        }
+      ],
+      "expected": "leaves out Display On/Off (named)"
+    },
+    {
+      "name": "number-taking button named in part",
+      "map": "microwave",
+      "goal": "heat at half power for 2 minutes",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_2",
+          "action": "press"
+        },
+        {
+          "controlId": "power_level",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_5",
+          "action": "press"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": null
+    },
+    {
       "name": "wrong cycle",
       "map": "washer",
       "goal": "wash on strong",
@@ -2303,6 +3104,16 @@
       "expected": "Press SYSTEM until Heat shows"
     },
     {
+      "name": "enter on the number pad",
+      "map": "microwave",
+      "step": {
+        "controlId": "digit_1",
+        "action": "enter",
+        "until": "the weight or time"
+      },
+      "expected": "Enter the weight or time on the number pad"
+    },
+    {
       "name": "turn to position",
       "map": "dryer",
       "step": {
@@ -2311,6 +3122,188 @@
         "until": "40"
       },
       "expected": "Turn Program to 40"
+    }
+  ],
+  "fixComposedNumbers": [
+    {
+      "name": "made-up digits → enter step",
+      "map": "microwave",
+      "goal": "defrost chicken",
+      "steps": [
+        {
+          "controlId": "defrost",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_2",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_3",
+          "action": "press"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "defrost",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_1",
+            "action": "enter",
+            "until": "the weight or time"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "made-up number 123 → enter step"
+        ]
+      }
+    },
+    {
+      "name": "goal time and power typed in",
+      "map": "microwave",
+      "goal": "heat at half power for 2 minutes",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "power_level",
+          "action": "press"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cook_time",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_2",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "press"
+          },
+          {
+            "controlId": "power_level",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_5",
+            "action": "press"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "goal time typed after Cook Time",
+          "goal power typed after Power Level"
+        ]
+      }
+    },
+    {
+      "name": "goal digits kept",
+      "map": "microwave",
+      "goal": "cook for 1 minute 30 seconds",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_3",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_0",
+          "action": "press"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cook_time",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_1",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_3",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "press"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": []
+      }
+    }
+  ],
+  "powerFromGoal": [
+    {
+      "goal": "heat at half power for 2 minutes",
+      "expected": 5
+    },
+    {
+      "goal": "cook at power 7",
+      "expected": 7
+    },
+    {
+      "goal": "power level 3 for a minute",
+      "expected": 3
+    },
+    {
+      "goal": "70% power",
+      "expected": 7
+    },
+    {
+      "goal": "full power",
+      "expected": 10
+    },
+    {
+      "goal": "cook for 2 minutes",
+      "expected": null
     }
   ]
 }

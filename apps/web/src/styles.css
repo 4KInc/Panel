@@ -485,6 +485,13 @@ h3[tabindex="-1"]:focus,
 h3[tabindex="-1"]:focus-visible {
   outline: none;
 }
+.box--group {
+  border-style: dashed;
+}
+.box__num {
+  z-index: 1;
+  white-space: nowrap;
+}
 .box__num--below {
   bottom: auto;
   top: calc(100% + 4px);

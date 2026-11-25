@@ -1,4 +1,6 @@
 import type { Box, Control } from "@panel/core";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { placeBadges, type Offset } from "./badges";
 
 export interface PhotoBoxesProps {
   readonly url: string;
@@ -34,6 +36,34 @@ export function PhotoBoxes({
         .map((id) => controls.find((c) => c.id === id) as Control)
     : controls;
   const dim = Boolean(highlight);
+  // Badges start above each box (CSS); once the photo and badges are measured, they move so no
+  // badge sits on another one, on the photo's edge, or (where avoidable) on another outlined key.
+  const root = useRef<HTMLDivElement>(null);
+  const [offsets, setOffsets] = useState<Record<string, Offset>>({});
+  const layoutKey = shown.map((c) => `${c.id}:${numbers?.[c.id] ?? ""}`).join("|");
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const place = () => {
+      const r = el.getBoundingClientRect();
+      const badges = [...el.querySelectorAll<HTMLElement>(".box__num")];
+      if (!r.width || !r.height || badges.length !== shown.length) return;
+      const sizes = badges.map((b) => ({ w: b.offsetWidth, h: b.offsetHeight }));
+      if (sizes.some((z) => !z.w || !z.h)) return;
+      const rects = shown.map((c) => ({
+        x: c.box.x * r.width,
+        y: c.box.y * r.height,
+        w: c.box.w * r.width,
+        h: c.box.h * r.height,
+      }));
+      const out = placeBadges(rects, sizes, { w: r.width, h: r.height });
+      setOffsets(Object.fromEntries(shown.map((c, n) => [c.id, out[n] as Offset])));
+    };
+    place();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [layoutKey, url]);
   const pick = (e: MouseEvent & { currentTarget: HTMLDivElement }) => {
     if (!onPick) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -59,6 +89,7 @@ export function PhotoBoxes({
   };
   return (
     <div
+      ref={root}
       class={`photo${dim ? " photo--dim" : ""}${onPick ? " photo--pick" : ""}`}
       onClick={pick}
       onKeyDown={key}
@@ -75,15 +106,27 @@ export function PhotoBoxes({
         const n = numbers?.[c.id] ?? String(controls.indexOf(c) + 1);
         // The number sits outside the box (above it, or below when the box is at the top edge).
         const below = c.box.y < 0.06;
+        const at = offsets[c.id];
+        // A group outline (the whole number pad for "Enter …") is dashed: any of these keys.
+        const group = c.id.startsWith("_");
         return (
           <div
             key={c.id}
-            class="box"
+            class={`box${group ? " box--group" : ""}`}
             style={style(c.box)}
             data-testid={`box-${c.id}`}
             aria-hidden="true"
           >
-            <span class={`box__num${below ? " box__num--below" : ""}`}>{n}</span>
+            <span
+              class={`box__num${below ? " box__num--below" : ""}`}
+              style={
+                at
+                  ? { left: `${at.dx}px`, top: `${at.dy}px`, bottom: "auto", transform: "none" }
+                  : undefined
+              }
+            >
+              {n}
+            </span>
           </div>
         );
       })}

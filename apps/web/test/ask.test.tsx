@@ -130,9 +130,33 @@ describe("Ask screen (4a)", () => {
     const user = open(ask);
     await askFor(user, "fly to the moon");
     expect(
-      await screen.findByText("I couldn't work that out. Try saying it another way."),
+      await screen.findByRole("heading", {
+        name: "I couldn't work that out for this panel. Try saying it another way, or pick one of the suggestions.",
+      }),
     ).toBeTruthy();
+    expect(screen.getByText("You asked: “fly to the moon”")).toBeTruthy();
+    expect(document.querySelector("ol.steps")).toBeNull();
     expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
+  });
+
+  it("an out-of-scope goal says the panel can't do it, with no steps", async () => {
+    const ask = fakeAsk({ answers: [{ recipeId: "none" }, { steps: [] }] });
+    const user = open(ask);
+    await askFor(user, "make toast");
+    expect(await screen.findByRole("heading", { name: "This panel can't do that." })).toBeTruthy();
+    expect(document.querySelector("ol.steps")).toBeNull();
+  });
+
+  it("no steps left after the rules never shows a blank answer", async () => {
+    // The model offers only an unasked timed button: R2 drops it, nothing is left.
+    const ask = fakeAsk({
+      answers: [{ recipeId: "none" }, { steps: [{ controlId: "cook_time", action: "press" }] }],
+    });
+    const user = open(ask);
+    await askFor(user, "make it louder");
+    expect(await screen.findByRole("heading", { name: /couldn't work that out/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /“make it louder”/ })).toBeNull();
+    expect(document.querySelector("ol.steps")).toBeNull();
   });
 
   it("cloud answers say 'Answered online'", async () => {

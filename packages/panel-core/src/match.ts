@@ -1,5 +1,15 @@
 /** Ask (device): match-and-fill first, compose-from-controls as the labelled fallback. Both validated in code. */
-import { PARAMS, type PanelMap } from "./types";
+import {
+  countFromGoal,
+  goalDigitStrings,
+  goalNumbers,
+  goalSeconds,
+  numberTarget,
+  powerFromGoal,
+  timeDigitsOf,
+} from "./goal";
+import { ENTER_WHAT, byId, keypadId } from "./steps";
+import { PARAMS, type Control, type PanelMap, type Step } from "./types";
 
 export const MATCH_SYSTEM =
   "You help a person use an appliance. You pick the saved task that does exactly what they asked and fill in its numbers. Answer with JSON only.";
@@ -47,8 +57,65 @@ export interface Fill {
   option?: string;
 }
 
-/** Schema validation in code. Returns an error string (→ re-ask once) or null. */
-export function validateFill(map: PanelMap, f: unknown): string | null {
+/**
+ * Schema validation in code. Returns an error string (→ re-ask once) or null.
+ * With the goal: every number filled must come from the goal's words (a time it states, its power
+ * level, or a number it writes). A number the goal doesn't give is never filled with an example.
+ */
+export function validateFill(map: PanelMap, f: unknown, goal?: string): string | null {
+  const shape = validateFillShape(map, f);
+  if (shape || goal === undefined) return shape;
+  const bad = inventedNumbers(dropZeros(f as Fill, goal), goal);
+  return bad.length ? `${bad.join(", ")} not in the goal; leave them out` : null;
+}
+
+/** The filled numbers the goal doesn't give ("minutes 1", "power 5"). */
+export function inventedNumbers(f: Fill, goal: string): string[] {
+  if (f.recipeId === "none") return [];
+  const out: string[] = [];
+  const nums = new Set(goalNumbers(goal));
+  if (f.minutes !== undefined || f.seconds !== undefined) {
+    const total = (f.minutes ?? 0) * 60 + (f.seconds ?? 0);
+    const gs = goalSeconds(goal);
+    const each = [f.minutes, f.seconds].every((v) => v === undefined || v === 0 || nums.has(v));
+    if (gs === null || (total !== gs && !each)) {
+      if (f.minutes !== undefined) out.push(`minutes ${f.minutes}`);
+      if (f.seconds !== undefined) out.push(`seconds ${f.seconds}`);
+    }
+  }
+  if (f.power !== undefined && f.power !== powerFromGoal(goal)) out.push(`power ${f.power}`);
+  if (
+    f.temperature !== undefined &&
+    !nums.has(f.temperature) &&
+    f.temperature !== numberTarget(goal)
+  )
+    out.push(`temperature ${f.temperature}`);
+  if (f.count !== undefined && !nums.has(f.count) && f.count !== countFromGoal(goal))
+    out.push(`count ${f.count}`);
+  return out;
+}
+
+/**
+ * A 0 the goal doesn't write is a blank, not a number (on-device models fill every number field
+ * with 0): dropped quietly, no re-ask. "0 seconds" or "power 0" written in the goal is kept.
+ */
+export function dropZeros(f: Fill, goal: string): Fill {
+  if (goalNumbers(goal).includes(0)) return f;
+  const zero = (k: string, v: unknown) => k !== "recipeId" && k !== "option" && v === 0;
+  const out = Object.fromEntries(Object.entries(f).filter(([k, v]) => !zero(k, v))) as Fill;
+  // Keep "1 minute 0 seconds" whole: a 0 next to a real minute count is part of the time.
+  if (f.seconds === 0 && out.minutes !== undefined) out.seconds = 0;
+  return out;
+}
+
+/** Drop the filled numbers the goal doesn't give: zeros quietly, and made-up ones after a re-ask. */
+export function sanitizeFill(f: Fill, goal: string): Fill {
+  const g = dropZeros(f, goal);
+  const bad = new Set(inventedNumbers(g, goal).map((b) => b.split(" ")[0]));
+  return Object.fromEntries(Object.entries(g).filter(([k]) => !bad.has(k))) as unknown as Fill;
+}
+
+function validateFillShape(map: PanelMap, f: unknown): string | null {
   if (!f || typeof f !== "object") return "not an object";
   const o = f as Record<string, unknown>;
   if (typeof o.recipeId !== "string") return "recipeId missing";
@@ -85,6 +152,8 @@ export function composePrompt(map: PanelMap, goal: string): string {
     `Goal: "${goal}"`,
     "List the steps, at most 8. controlId is one of the ids above. action is press, hold, turn_to (dials only) or slide (sliders only). times is how many presses (default 1).",
     "Press a toggle once. Use hold only for a hold function or a control that must be held.",
+    "Press number keys only for a number the goal gives; never make up a number.",
+    "possible: false if this appliance can't do the goal at all (a job for a different appliance, e.g. toast on a washer), with an empty steps list; otherwise true.",
   ].join("\n");
 }
 
@@ -92,6 +161,7 @@ export function composeSchema(map: PanelMap): object {
   return {
     type: "object",
     properties: {
+      possible: { type: "boolean" },
       steps: {
         type: "array",
         maxItems: MAX_STEPS,
@@ -106,7 +176,7 @@ export function composeSchema(map: PanelMap): object {
         },
       },
     },
-    required: ["steps"],
+    required: ["possible", "steps"],
   };
 }
 
@@ -115,6 +185,8 @@ export function validateCompose(map: PanelMap, out: unknown): string | null {
   if (!out || typeof out !== "object" || !Array.isArray((out as { steps?: unknown }).steps))
     return "steps missing";
   const ids = new Set(map.controls.map((c) => c.id));
+  const possible = (out as { possible?: unknown }).possible;
+  if (possible !== undefined && typeof possible !== "boolean") return "possible is not true/false";
   const all = (out as { steps: Record<string, unknown>[] }).steps;
   if (all.length > MAX_STEPS) return `more than ${MAX_STEPS} steps`;
   for (const s of all) {
@@ -129,4 +201,103 @@ export function validateCompose(map: PanelMap, out: unknown): string | null {
       return `bad times ${String(s.times)}`;
   }
   return null;
+}
+
+// ---------- numbers in composed steps ----------
+
+const isDigit = (c: Control | undefined) => c?.kind === "keypad_digit";
+
+/** What a value typed after this control is, in plain words ("Defrost Weight/Time" → the weight or time). */
+export function enterWhat(c: Control | undefined): string {
+  const t = c ? `${c.label} ${c.function}`.toLowerCase() : "";
+  const weight = /\bweight\b/.test(t);
+  const time = /\b(time|timer|duration)\b/.test(t);
+  if (weight && time) return "the weight or time";
+  if (weight) return "the weight";
+  if (/\bpower\b/.test(t)) return ENTER_WHAT["power"] ?? "the power level";
+  if (time) return ENTER_WHAT["time"] ?? "the time";
+  if (/\btemp(erature)?\b/.test(t)) return ENTER_WHAT["temperature"] ?? "the temperature";
+  return "the amount";
+}
+
+/** A button that sets the cooking or running time, followed by digits (Cook Time; not Add 30 Sec, not a timer toggle). */
+const setsTime = (c: Control) =>
+  c.kind === "button" &&
+  c.group === "time" &&
+  /\btime\b/i.test(c.label) &&
+  !/\badd\b/i.test(c.label);
+/** A button that sets the power level, followed by a digit. */
+const setsPower = (c: Control) =>
+  c.kind !== "keypad_digit" && /\bpower\b/i.test(c.label) && c.group !== "power";
+
+/**
+ * Composed steps (fallback), checked in code:
+ * 1. Digits never invented: a run of number keys that doesn't spell a number from the goal becomes
+ *    one "Enter <what> on the number pad" step.
+ * 2. Numbers the goal gives are kept: after a time button (Cook Time) or a power button (Power
+ *    Level) with no digits after it, the goal's time or power is typed in.
+ */
+export function fixComposedNumbers(
+  map: PanelMap,
+  goal: string,
+  input: readonly Step[],
+): { steps: Step[]; fired: string[] } {
+  const fired: string[] = [];
+  const allowed = goalDigitStrings(goal);
+  const pad = keypadId(map);
+  const digitOf = (d: string) =>
+    map.controls.find((c) => c.kind === "keypad_digit" && c.label.trim() === d)?.id;
+  const type = (digits: string): Step[] | null => {
+    const ids = [...digits].map(digitOf);
+    return ids.every(Boolean)
+      ? ids.map((id) => ({ controlId: id as string, action: "press" }))
+      : null;
+  };
+  // 1. Invented digit runs → "Enter …".
+  const out: Step[] = [];
+  for (let i = 0; i < input.length;) {
+    const s = input[i] as Step;
+    if (!isDigit(byId(map, s.controlId)) || s.action !== "press") {
+      out.push(s);
+      i++;
+      continue;
+    }
+    let j = i;
+    let digits = "";
+    while (j < input.length) {
+      const t = input[j] as Step;
+      const c = byId(map, t.controlId);
+      if (!isDigit(c) || t.action !== "press") break;
+      digits += (c?.label.trim() ?? "").repeat(t.times ?? 1);
+      j++;
+    }
+    if (allowed.has(digits) || allowed.has(String(Number(digits)))) out.push(...input.slice(i, j));
+    else {
+      const prev = out.length ? byId(map, (out[out.length - 1] as Step).controlId) : undefined;
+      out.push({ controlId: s.controlId, action: "enter", until: enterWhat(prev) });
+      fired.push(`made-up number ${digits} → enter step`);
+    }
+    i = j;
+  }
+  // 2. Carry the goal's time and power into digits after their buttons.
+  const time = timeDigitsOf(goal);
+  const power = powerFromGoal(goal);
+  const steps: Step[] = [];
+  for (let i = 0; i < out.length; i++) {
+    const s = out[i] as Step;
+    steps.push(s);
+    const c = byId(map, s.controlId);
+    const next = out[i + 1];
+    const nextIsNumber =
+      next !== undefined && (isDigit(byId(map, next.controlId)) || next.action === "enter");
+    if (!c || nextIsNumber || !pad) continue;
+    const value = setsTime(c) ? time : setsPower(c) && power !== null ? String(power) : null;
+    if (!value) continue;
+    const typed = type(value);
+    if (typed) {
+      steps.push(...typed);
+      fired.push(`goal ${setsTime(c) ? "time" : "power"} typed after ${c.label}`);
+    }
+  }
+  return { steps, fired };
 }

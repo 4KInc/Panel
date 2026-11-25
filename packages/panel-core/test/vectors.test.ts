@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest";
 import {
   applyRules,
   expandRecipe,
+  fixComposedNumbers,
   fromRawMap,
+  powerFromGoal,
   recipeMismatch,
   splitGoal,
   stepWords,
@@ -23,7 +25,7 @@ import {
   type RuleToggles,
   type Step,
 } from "../src";
-import { ctl, map } from "./helpers";
+import { ctl, map, microwave } from "./helpers";
 
 const OUT = resolve(__dirname, "../../../shared/panel-vectors/vectors.json");
 
@@ -117,7 +119,16 @@ const panel = map([
   ctl("speed", "Speed", { kind: "slider", options: ["1", "2", "3"] }),
   ctl("rinse", "Rinse options", { group: "option", options: ["Sani Rinse", "High Temp"] }),
 ]);
-const MAPS = { heater, heaterNoDisplay, washer, dishwasher, keypad, dryer, panel } as const;
+const MAPS = {
+  heater,
+  heaterNoDisplay,
+  washer,
+  dishwasher,
+  keypad,
+  dryer,
+  panel,
+  microwave,
+} as const;
 type MapName = keyof typeof MAPS;
 
 const P = (controlId: string, extra: Partial<Step> = {}): Step => ({
@@ -225,6 +236,24 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
     },
     { name: "R4 mode shows", map: "panel", goal: "switch to cool", steps: [P("system")] },
     {
+      name: "R2 keeps a timed control whose hold job is asked (lock → Set Clock)",
+      map: "microwave",
+      goal: "lock the controls",
+      steps: [P("set_clock")],
+    },
+    {
+      name: "R5 printed hold wins even when the goal names the button",
+      map: "microwave",
+      goal: "turn the display off",
+      steps: [P("display")],
+    },
+    {
+      name: "R5 second printed name not asked → press",
+      map: "microwave",
+      goal: "set the clock",
+      steps: [P("set_clock")],
+    },
+    {
       name: "digits kept",
       map: "keypad",
       goal: "cook for 1 minute",
@@ -238,6 +267,7 @@ const R = (
   params: Recipe["params"] = [],
   options: Recipe["options"] = [],
 ): Recipe => ({ id, goal: id, params, options, steps });
+const MW = (id: string): Recipe => microwave.recipes.find((r) => r.id === id) as Recipe;
 const expand: { name: string; map: MapName; recipe: Recipe; fill: Fill; goal: string }[] = [
   {
     name: "time from goal",
@@ -356,6 +386,20 @@ const expand: { name: string; map: MapName; recipe: Recipe; fill: Fill; goal: st
     goal: "strong wash",
   },
   {
+    name: "half power from the goal",
+    map: "microwave",
+    recipe: MW("cook_with_power"),
+    fill: { recipeId: "cook_with_power", minutes: 2 },
+    goal: "heat at half power for 2 minutes",
+  },
+  {
+    name: "no time given → enter step",
+    map: "microwave",
+    recipe: MW("defrost_timed"),
+    fill: { recipeId: "defrost_timed" },
+    goal: "defrost chicken",
+  },
+  {
     name: "missing option",
     map: "washer",
     recipe: R(
@@ -369,8 +413,38 @@ const expand: { name: string; map: MapName; recipe: Recipe; fill: Fill; goal: st
   },
 ];
 
-const fills: { name: string; map: MapName; fill: unknown }[] = [
+const fills: { name: string; map: MapName; fill: unknown; goal?: string }[] = [
   { name: "ok", map: "washer", fill: { recipeId: "a" } },
+  {
+    name: "invented time",
+    map: "microwave",
+    fill: { recipeId: "defrost_timed", minutes: 1, seconds: 23 },
+    goal: "defrost chicken",
+  },
+  {
+    name: "time from the goal",
+    map: "microwave",
+    fill: { recipeId: "cook_timed", minutes: 1, seconds: 30 },
+    goal: "cook for 1:30",
+  },
+  {
+    name: "half power is 5",
+    map: "microwave",
+    fill: { recipeId: "cook_with_power", minutes: 2, power: 5 },
+    goal: "heat at half power for 2 minutes",
+  },
+  {
+    name: "zeros are blanks",
+    map: "microwave",
+    fill: { recipeId: "quick_30", minutes: 0, seconds: 0, power: 0, temperature: 0, count: 0 },
+    goal: "cook for 30 seconds",
+  },
+  {
+    name: "invented power",
+    map: "microwave",
+    fill: { recipeId: "cook_with_power", power: 7 },
+    goal: "heat at half power",
+  },
   { name: "none", map: "washer", fill: { recipeId: "none" } },
   { name: "unknown recipe", map: "washer", fill: { recipeId: "zzz" } },
   { name: "unknown key", map: "washer", fill: { recipeId: "a", colour: "red" } },
@@ -432,6 +506,18 @@ const recipeSets: { name: string; map: MapName; out: unknown }[] = [
 ];
 const mismatches: { name: string; map: MapName; goal: string; steps: Step[] }[] = [
   { name: "match", map: "washer", goal: "wash cotton", steps: [P("power"), P("cotton")] },
+  {
+    name: "named control left out (mute task for the display)",
+    map: "microwave",
+    goal: "turn the display off",
+    steps: [P("mute")],
+  },
+  {
+    name: "number-taking button named in part",
+    map: "microwave",
+    goal: "heat at half power for 2 minutes",
+    steps: [P("cook_time"), P("digit_2"), P("power_level"), P("digit_5"), P("start_pause")],
+  },
   { name: "wrong cycle", map: "washer", goal: "wash on strong", steps: [P("power"), P("cotton")] },
   {
     name: "option not reached",
@@ -472,9 +558,35 @@ const words: { name: string; map: MapName; step: Step }[] = [
     step: { controlId: "system", action: "press_until", until: "Heat" },
   },
   {
+    name: "enter on the number pad",
+    map: "microwave",
+    step: { controlId: "digit_1", action: "enter", until: "the weight or time" },
+  },
+  {
     name: "turn to position",
     map: "dryer",
     step: { controlId: "program", action: "turn_to", until: "40" },
+  },
+];
+
+const composedNumbers: { name: string; map: MapName; goal: string; steps: Step[] }[] = [
+  {
+    name: "made-up digits → enter step",
+    map: "microwave",
+    goal: "defrost chicken",
+    steps: [P("defrost"), P("digit_1"), P("digit_2"), P("digit_3"), P("start_pause")],
+  },
+  {
+    name: "goal time and power typed in",
+    map: "microwave",
+    goal: "heat at half power for 2 minutes",
+    steps: [P("cook_time"), P("power_level"), P("start_pause")],
+  },
+  {
+    name: "goal digits kept",
+    map: "microwave",
+    goal: "cook for 1 minute 30 seconds",
+    steps: [P("cook_time"), P("digit_1"), P("digit_3"), P("digit_0"), P("start_pause")],
   },
 ];
 
@@ -491,7 +603,7 @@ function build() {
       ...c,
       expected: expandRecipe(MAPS[c.map], c.recipe, c.fill, c.goal),
     })),
-    validateFill: fills.map((c) => ({ ...c, expected: validateFill(MAPS[c.map], c.fill) })),
+    validateFill: fills.map((c) => ({ ...c, expected: validateFill(MAPS[c.map], c.fill, c.goal) })),
     validateCompose: composes.map((c) => ({ ...c, expected: validateCompose(MAPS[c.map], c.out) })),
     validateRecipes: recipeSets.map((c) => ({
       ...c,
@@ -511,6 +623,18 @@ function build() {
       "press a, then press b, then press c, then press d",
     ].map((goal) => ({ goal, expected: splitGoal(goal) })),
     stepWords: words.map((c) => ({ ...c, expected: stepWords(MAPS[c.map], c.step) })),
+    fixComposedNumbers: composedNumbers.map((c) => ({
+      ...c,
+      expected: fixComposedNumbers(MAPS[c.map], c.goal, c.steps),
+    })),
+    powerFromGoal: [
+      "heat at half power for 2 minutes",
+      "cook at power 7",
+      "power level 3 for a minute",
+      "70% power",
+      "full power",
+      "cook for 2 minutes",
+    ].map((goal) => ({ goal, expected: powerFromGoal(goal) })),
   };
 }
 

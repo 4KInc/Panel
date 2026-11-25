@@ -308,10 +308,10 @@ describe("recipes: expand and validate", () => {
       { controlId: "broil", action: "press" },
     ]);
   });
-  it("reports a missing parameter instead of guessing", () => {
-    expect(
-      expandRecipe(oven, cookAt, { recipeId: "cook_time_power" }, "cook something").missing,
-    ).toContain("time");
+  it("asks for a missing number with an Enter step instead of guessing", () => {
+    const e = expandRecipe(oven, cookAt, { recipeId: "cook_time_power" }, "cook something");
+    expect(e.toEnter).toContain("time");
+    expect(e.steps.filter((s) => s.action === "enter").map((s) => s.until)).toContain("the time");
   });
   it("rejects fills with unknown recipes or wrong types", () => {
     const m = { ...oven, recipes: [cookAt] };

@@ -98,14 +98,16 @@ export interface PanelMap {
   recipes: Recipe[];
 }
 
-export type StepAction = "press" | "hold" | "turn_to" | "press_until" | "slide";
+/** enter: type a value the goal didn't give on the number pad ("Enter the weight"); `until` says what. */
+export type StepAction = "press" | "hold" | "turn_to" | "press_until" | "slide" | "enter";
 export interface Step {
   controlId: string;
   action: StepAction;
   /** press: how many times (default 1). */
   times?: number;
   seconds?: number | null;
-  /** press_until: what the display or light should show; turn_to on a dial: the position. */
+  /** press_until: what the display or light should show; turn_to on a dial: the position;
+   *  enter: what to type ("the weight", "the cook time"). */
   until?: string;
   /** press_until with unknown direction: the other arrow. */
   altId?: string;

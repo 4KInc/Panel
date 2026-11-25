@@ -1,5 +1,14 @@
 /** Ask: a saved panel, a goal, and the answer in plain words (on the device when it can be). */
-import { FALLBACK_LABEL, SAFETY_LINE, stepWords, type Step } from "@panel/core";
+import {
+  CANT_LINE,
+  FALLBACK_LABEL,
+  SAFETY_LINE,
+  stepWords,
+  UNCLEAR_LINE,
+  type Control,
+  type PanelMap,
+  type Step,
+} from "@panel/core";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   askPanel,
@@ -49,6 +58,48 @@ export function isPhone(): boolean {
   } catch {
     return false;
   }
+}
+
+/** The photo target for "Enter … on the number pad": one outline around every number key. */
+export const PAD_ID = "_number_pad";
+
+export function padControl(map: PanelMap): Control | null {
+  const keys = map.controls.filter((c) => c.kind === "keypad_digit");
+  if (!keys.length) return null;
+  const x0 = Math.min(...keys.map((k) => k.box.x));
+  const y0 = Math.min(...keys.map((k) => k.box.y));
+  const x1 = Math.max(...keys.map((k) => k.box.x + k.box.w));
+  const y1 = Math.max(...keys.map((k) => k.box.y + k.box.h));
+  return {
+    id: PAD_ID,
+    label: "Number pad",
+    kind: "button",
+    group: "keypad",
+    function: "type a number",
+    pressMode: "press",
+    holdSeconds: null,
+    holdFunction: null,
+    options: [],
+    isIconOnly: false,
+    confidence: 1,
+    mergedOrUncertain: false,
+    box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
+  };
+}
+
+/**
+ * What the photo outlines for each step. An "Enter …" step never outlines one digit key (that
+ * reads as "press 1"): it outlines the whole number pad.
+ */
+export function photoTargets(
+  map: PanelMap,
+  steps: readonly Step[],
+): { controls: Control[]; steps: Step[] } {
+  const pad = steps.some((s) => s.action === "enter") ? padControl(map) : null;
+  return {
+    controls: pad ? [...map.controls, pad] : [...map.controls],
+    steps: steps.map((s) => (s.action === "enter" && pad ? { ...s, controlId: PAD_ID } : s)),
+  };
 }
 
 /** Badge text per control: the step numbers that use it ("1" or "1, 3"). */
@@ -124,7 +175,10 @@ export function Ask({
   }
 
   const steps = result ? knownSteps(panel, result.answer.steps) : [];
-  const failed = result ? result.answer.words.filter((w) => w.startsWith("I couldn't")) : [];
+  // Parts of a several-part goal that couldn't be worked out ('I couldn't work out "…".').
+  const failed = result
+    ? result.answer.words.filter((w) => w.startsWith("I couldn't work out"))
+    : [];
 
   return (
     <section class="ask">
@@ -227,15 +281,15 @@ function Result(props: {
   const [i, setI] = useState(0);
   useEffect(() => setI(0), [result]);
   const words = steps.map((s) => stepWords(panel.map, s));
-  const notes = [
-    ...failed,
-    ...(result.answer.mode === "none" && !failed.length
-      ? ["I couldn't work that out. Try saying it another way."]
-      : []),
-  ];
+  const notes = failed;
+  // Never a blank list shown as an answer: no steps → say why, plainly, as the heading.
+  const noAnswer =
+    steps.length === 0 ? (result.answer.noAnswer === "cant" ? CANT_LINE : UNCLEAR_LINE) : null;
   const where = `${answeredWhere(result.ranOn)} · ${(result.latencyMs / 1000).toFixed(1)} s`;
   const stepMode = props.stepMode && steps.length > 1;
   const current = steps[i];
+  const photo = photoTargets(panel.map, steps);
+  const target = photo.steps[i];
   const footer = (
     <>
       {notes.map((f) => (
@@ -272,9 +326,9 @@ function Result(props: {
         <PhotoBoxes
           url={url}
           alt={`Photo with ${words[i]} outlined`}
-          controls={panel.map.controls}
-          highlight={[current.controlId]}
-          numbers={{ [current.controlId]: String(i + 1) }}
+          controls={photo.controls}
+          highlight={target ? [target.controlId] : []}
+          numbers={target ? { [target.controlId]: String(i + 1) } : {}}
         />
         <div class="step-nav">
           <button
@@ -303,10 +357,10 @@ function Result(props: {
   return (
     <div class="result">
       <h3 ref={props.heading} tabIndex={-1}>
-        {steps.length
-          ? `${steps.length === 1 ? "1 step" : `${steps.length} steps`} for “${props.goal}”`
-          : `“${props.goal}”`}
+        {noAnswer ??
+          `${steps.length === 1 ? "1 step" : `${steps.length} steps`} for “${props.goal}”`}
       </h3>
+      {noAnswer ? <p class="muted">You asked: “{props.goal}”</p> : null}
       {steps.length ? (
         <>
           <ReadAloud
@@ -316,9 +370,9 @@ function Result(props: {
           <PhotoBoxes
             url={url}
             alt={`Photo with the ${steps.length} step buttons outlined and numbered`}
-            controls={panel.map.controls}
-            highlight={[...new Set(steps.map((s) => s.controlId))]}
-            numbers={stepNumbers(steps)}
+            controls={photo.controls}
+            highlight={[...new Set(photo.steps.map((s) => s.controlId))]}
+            numbers={stepNumbers(photo.steps)}
           />
           <ol class="steps">
             {words.map((w, n) => (

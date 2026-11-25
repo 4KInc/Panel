@@ -1,4 +1,4 @@
-import type { Control, PanelMap } from "../src";
+import type { Control, PanelMap, Recipe } from "../src";
 
 export function firstStep<T>(steps: readonly T[]): T {
   const s = steps[0];
@@ -35,3 +35,90 @@ export function map(controls: Control[], extra: Partial<PanelMap> = {}): PanelMa
     ...extra,
   };
 }
+
+const digits = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) =>
+  ctl(`digit_${d}`, d, { kind: "keypad_digit", group: "keypad" }),
+);
+const R = (id: string, steps: Recipe["steps"], params: Recipe["params"] = []): Recipe => ({
+  id,
+  goal: id,
+  params,
+  options: [],
+  steps,
+});
+/** A made-up keypad microwave shaped like the 2026-11-25 try-out map (generic words only). */
+export const microwave: PanelMap = map(
+  [
+    ...digits,
+    ctl("defrost", "Defrost Weight/Time", {
+      group: "cycle",
+      function: "defrost food by weight or time",
+    }),
+    ctl("start_pause", "Start Pause", { group: "start", function: "start or pause cooking" }),
+    ctl("cook_time", "Cook Time", { group: "time", function: "set cooking duration" }),
+    ctl("add_30", "Add 30 Sec", { group: "time", function: "add 30 seconds of cooking time" }),
+    ctl("power_level", "Power Level", { group: "cycle", function: "set microwave power level" }),
+    ctl("display", "Display On/Off Hold 3 Sec", {
+      kind: "toggle",
+      function: "turn display on or off",
+      holdSeconds: 3,
+      holdFunction: "turn display on or off",
+    }),
+    // As taught: the second printed name and the hold text ended up in the label.
+    ctl("set_clock", "Set Clock Lock Control Hold 3 Sec", {
+      group: "time",
+      function: "set the clock",
+      holdSeconds: 3,
+      holdFunction: "lock control panel",
+    }),
+    ctl("mute", "Mute On/Off", {
+      kind: "toggle",
+      group: "volume",
+      function: "mute or unmute beeps",
+    }),
+    ctl("reset_filter", "Reset Filter", {
+      function: "reset filter indicator",
+      pressMode: "hold",
+      holdSeconds: 3,
+      holdFunction: "reset filter",
+    }),
+  ],
+  {
+    appliance: "over-the-range microwave",
+    display: { currentValue: 12.33, unit: null },
+    recipes: [
+      R(
+        "cook_timed",
+        [
+          { action: "press", controlId: "cook_time" },
+          { action: "enter_time" },
+          { action: "press", controlId: "start_pause" },
+        ],
+        ["minutes", "seconds"],
+      ),
+      R(
+        "cook_with_power",
+        [
+          { action: "press", controlId: "cook_time" },
+          { action: "enter_time" },
+          { action: "press", controlId: "power_level" },
+          { action: "enter_number", param: "power" },
+          { action: "press", controlId: "start_pause" },
+        ],
+        ["minutes", "seconds", "power"],
+      ),
+      R("quick_30", [{ action: "press", controlId: "add_30" }]),
+      R("toggle_mute", [{ action: "press", controlId: "mute" }]),
+      R("lock_controls", [{ action: "hold", controlId: "set_clock", seconds: 3 }]),
+      R(
+        "defrost_timed",
+        [
+          { action: "press", controlId: "defrost" },
+          { action: "enter_time" },
+          { action: "press", controlId: "start_pause" },
+        ],
+        ["minutes", "seconds"],
+      ),
+    ],
+  },
+);

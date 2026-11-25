@@ -9,6 +9,8 @@ export function chipText(state: DeviceAiState): string {
       return "Checking this computer…";
     case "ready":
       return "Ready on this device";
+    case "warming":
+      return "Getting ready…";
     case "downloadable":
       return "On-device AI is not set up yet";
     case "downloading":

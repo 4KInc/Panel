@@ -14,12 +14,14 @@ export type DeviceAiState =
   | { readonly kind: "downloadable" }
   | { readonly kind: "downloading"; readonly progress: number | null }
   | { readonly kind: "ready" }
+  /** Ready, and loading the model into memory so the first Ask is quick ("Getting ready…"). */
+  | { readonly kind: "warming" }
   | { readonly kind: "error" };
 
 /** The subset of Chrome's LanguageModel API this module uses. */
 export interface LanguageModelLike {
   availability(options?: object): Promise<string>;
-  create(options?: object): Promise<{ destroy(): void }>;
+  create(options?: object): Promise<{ destroy(): void; prompt?(input: string): Promise<string> }>;
 }
 
 type Listener = (state: DeviceAiState) => void;
@@ -60,6 +62,11 @@ export class DeviceAi {
   private readonly pollMs: number;
   private pollTimer: ReturnType<typeof setTimeout> | null = null;
   private downloadInFlight = false;
+  /** Held open after warm-up so Chrome keeps the model loaded between Asks. */
+  private warmSession: { destroy(): void } | null = null;
+  private warmUpInFlight: Promise<void> | null = null;
+  /** How long the last warm-up took (ms), for the timing report. */
+  warmUpMs: number | null = null;
 
   constructor(options: DeviceAiOptions = {}) {
     this.lm = "languageModel" in options ? options.languageModel : getLanguageModel();
@@ -71,7 +78,38 @@ export class DeviceAi {
   }
 
   get isReady(): boolean {
-    return this.state.kind === "ready";
+    return this.state.kind === "ready" || this.state.kind === "warming";
+  }
+
+  get isWarm(): boolean {
+    return this.warmSession !== null;
+  }
+
+  /**
+   * Load the on-device model before the first Ask: create a session, run one tiny prompt, and keep
+   * the session open. Only when the model is already available (never starts a download, so no
+   * user gesture is needed). Best effort: a failure leaves the state ready.
+   */
+  warmUp(now: () => number = () => performance.now()): Promise<void> {
+    if (!this.lm || this.state.kind !== "ready" || this.warmSession) return Promise.resolve();
+    if (this.warmUpInFlight) return this.warmUpInFlight;
+    const lm = this.lm;
+    this.warmUpInFlight = (async () => {
+      const t0 = now();
+      this.set({ kind: "warming" });
+      try {
+        const session = await lm.create({ ...DEVICE_LANGUAGE_OPTIONS });
+        await session.prompt?.("Reply with the word OK.");
+        this.warmSession = session;
+        this.warmUpMs = now() - t0;
+      } catch {
+        // Stay usable: the first Ask just loads the model itself.
+      } finally {
+        this.warmUpInFlight = null;
+        if (this.state.kind === "warming") this.set({ kind: "ready" });
+      }
+    })();
+    return this.warmUpInFlight;
   }
 
   subscribe(listener: Listener): () => void {
@@ -91,7 +129,7 @@ export class DeviceAi {
       this.set({ kind: "unsupported" });
       return this.state;
     }
-    if (this.downloadInFlight) return this.state;
+    if (this.downloadInFlight || this.state.kind === "warming") return this.state;
     try {
       const next = toState(await this.lm.availability(DEVICE_LANGUAGE_OPTIONS));
       this.set(next);
@@ -143,6 +181,8 @@ export class DeviceAi {
 
   dispose(): void {
     if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.warmSession?.destroy();
+    this.warmSession = null;
     this.listeners.clear();
   }
 }
