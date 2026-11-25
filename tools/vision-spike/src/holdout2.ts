@@ -11,20 +11,16 @@
 import { cloudJson, cloudJsonText } from "./cloud";
 import {
   answerGoal,
+  writeRecipes,
   applyCorrections,
-  canonicalizeMap,
-  cleanRecipes,
   confirmQuestions,
   fromRawMap,
   MAP_PROMPT,
   MAP_SCHEMA,
-  recipesPrompt,
-  recipesSchema,
   type Answer as CoreAnswer,
   type AskJson,
   type Corrections,
   type PanelMap,
-  type Recipe,
 } from "@panel/core";
 import { prepareImage, runTextA, runTextB } from "./paths";
 import { median } from "./score";
@@ -76,13 +72,16 @@ async function loadJson<T>(name: string): Promise<T | null> {
   }
 }
 
-const files = [...new Set(goals.map((g) => g.file))];
+/** ?only=<file> limits every step to one photo; ?force=1 re-maps it even if a map exists. */
+const ONLY = new URLSearchParams(location.search).get("only");
+const FORCE = new URLSearchParams(location.search).get("force") === "1";
+const files = [...new Set(goals.map((g) => g.file))].filter((f) => !ONLY || f === ONLY);
 
 // ---------- 1. T1 v2 ----------
 async function runMaps(): Promise<void> {
   let firstCall = true;
   for (const file of files) {
-    if (await loadJson(`ho2-t1-${file}`)) continue; // keep maps already made
+    if (!FORCE && (await loadJson(`ho2-t1-${file}`))) continue; // keep maps already made
     status(`T1 v2 · ${file}…`);
     try {
       const image = await prepareImage(urlOf(file), 0, 1536);
@@ -125,16 +124,19 @@ async function runRecipes(): Promise<void> {
     status(`Recipes · ${file}…`);
     const corrected = applyCorrections(t1.map, corrections[file]);
     try {
-      const r = await cloudJsonText(recipesPrompt(corrected), recipesSchema(corrected));
-      const recipes = cleanRecipes(
-        corrected,
-        parseJson<{ recipes: Recipe[] }>(r.text).recipes ?? [],
-      );
-      const map = canonicalizeMap({ ...corrected, recipes });
+      // panel-core's Teach 3: validated, one re-ask, recipes that can't expand are dropped.
+      let ms = 0;
+      const r = await writeRecipes(corrected, async (system, prompt, schema) => {
+        const x = await cloudJsonText(`${system}\n\n${prompt}`, schema);
+        ms += x.latencyMs;
+        return x.text;
+      });
       await saveJson(`ho2-map-${file}`, {
-        map,
+        map: r.map,
         fastMs: t1.fastMs,
-        recipesMs: r.latencyMs,
+        recipesMs: ms,
+        reasks: r.reasks,
+        dropped: r.dropped,
         first: t1.first,
         corrected: Boolean(corrections[file]),
       });
@@ -181,7 +183,7 @@ const outName = (file: string) => `ho${ROUND}-s${SET}-t2-${file}`;
 
 async function runT2(paths: readonly Path[]): Promise<void> {
   const firstDone = new Set<Path>();
-  for (const g of runGoals) {
+  for (const g of runGoals.filter((x) => !ONLY || x.file === ONLY)) {
     const saved = await loadJson<{ map: PanelMap }>(`ho2-map-${g.file}`);
     if (!saved) continue;
     const prev = (await loadJson<Partial<Record<Path, Answer>>>(outName(g.file))) ?? {};

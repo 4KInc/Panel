@@ -475,3 +475,18 @@ More answers now go through compose, which costs a second call on device.
 - ask for a mode button's modes in the confirm step when the map lists none.
 
 **For the README:** report the lower numbers, A 7/8, B 5/8, C 7/8, across both goal sets.
+
+## Round 5 (2026-11-25): R8 Start goes last, steps-through question, dryer re-mapped
+
+- **R8:** Start, Resume and Hold-to-Start always come last. A step the goal named that came after Start moves before it; an unasked step after Start is dropped. Can be switched off with `code_checks.R8_startLast`. Covered by tests on synthetic maps. Its effect on the round-4 washer answers (Extra Rinse or Cycle Signal after Start) follows from those tests; the washer wasn't re-run live.
+- **Confirm step:** a mode or stepping button with no options now gets the question "What does <button> step through?", and the answer is stored as its options (confirmed).
+- **Dryer re-mapped** with the current map prompt (one cloud call, 8.6 s). The program dial now lists 18 printed positions, including Normal and 40. Recipes were rewritten through panel-core's `writeRecipes`: 11 recipes, no re-asks, none dropped (61.8 s).
+
+| Dryer goal | A | B | C |
+|---|---|---|---|
+| Set 1: "dry a normal load on medium heat" | ✓ Normal → Medium → Start | ✓ | ✓ |
+| Set 2: "timed dry for 40 minutes on low heat" | ✓ 40 → Low → Start | ✓ | ✓ |
+
+On A and B the option guard rejected the `timed_dry` recipe (it doesn't set the temperature), and compose gave the full answer. Latency: A 4.0 / 32.2 s (first call after a reload), B 4.7 / 4.9 s, C 12.2 / 14.9 s.
+
+With the dryer fixed, set 1 becomes A 7/8 (washer), B 6/8 (washer, thermostat), C 8/8; set 2 becomes A 8/8, B 7/8 (washer), C 8/8. These hold only until the next full live run.
