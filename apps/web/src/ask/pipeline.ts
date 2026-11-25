@@ -41,15 +41,20 @@ export type AskPath = "device" | "cloud" | "cloud-after-timeout" | "device-retry
 
 export interface AskEnv {
   readonly call: AskCall;
-  /** The same Ask in the cloud (PREFER_IN_CLOUD), used only when an on-device call hangs. */
+  /**
+   * The same Ask in the cloud (PREFER_IN_CLOUD), used only when an on-device call hangs. It is sent
+   * the goal text and the saved map as text (names, kinds, recipes); never the photo.
+   */
   readonly cloudCall?: AskCall;
+  /** The person's "Only answer on this device" setting: no cloud at all, ever. */
+  deviceOnly?(): boolean;
   deviceReady(): boolean;
   online(): boolean;
   cloudEnabled(): Promise<boolean>;
   ruleToggles(): Promise<RuleToggles>;
 }
 
-export type AskProblemKind = "needs-ai" | "paused" | "failed" | "slow";
+export type AskProblemKind = "needs-ai" | "paused" | "failed" | "slow" | "device-only";
 
 export class AskProblem extends Error {
   constructor(
@@ -67,7 +72,9 @@ export const ASK_PROBLEM_COPY: Readonly<Record<AskProblemKind, string>> = {
   paused:
     "Answering online is paused right now. Your saved panel is safe. Set up on-device AI to keep asking.",
   failed: "I couldn't work that out just now. Your saved panel is safe. Please try again.",
-  slow: "That took too long, so I stopped. Your saved panel is safe. Please try again.",
+  slow: "That took too long. Try again. Your saved panel is safe.",
+  "device-only":
+    "On-device AI isn't ready, and Panel is set to answer only on this device. Your saved panel is safe. Turn that setting off to answer online.",
 };
 
 export interface AskResult {
@@ -88,6 +95,8 @@ export async function askPanel(
 ): Promise<AskResult> {
   const now = limits.now ?? (() => performance.now());
   const device = env.deviceReady();
+  const deviceOnly = env.deviceOnly?.() ?? false;
+  if (!device && deviceOnly) throw new AskProblem("device-only");
   if (!device) {
     if (!env.online()) throw new AskProblem("needs-ai");
     if (!(await env.cloudEnabled())) throw new AskProblem("paused");
@@ -153,6 +162,7 @@ export async function askPanel(
       // The hung session is thrown away (aborted); the next attempt builds a fresh one.
       const cloud =
         device &&
+        !deviceOnly &&
         env.cloudCall !== undefined &&
         env.online() &&
         (await env.cloudEnabled().catch(() => false));

@@ -22,6 +22,7 @@ import {
 import { installVoiceInput, listenOnce, voiceStatus, type VoiceStatus } from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
 import { answeredWhere } from "./copy";
+import { loadDeviceOnly, saveDeviceOnly } from "./settings";
 import { PhotoBoxes } from "./PhotoBoxes";
 import { ReadAloud } from "./ReadAloud";
 import { useObjectUrl } from "./useObjectUrl";
@@ -154,6 +155,8 @@ export function Ask({
     };
   }, []);
   const offline = deps.env.deviceReady() && !deps.env.online();
+  const [deviceOnly, setDeviceOnly] = useState(loadDeviceOnly);
+  const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
     const status = deps.voice
@@ -172,7 +175,9 @@ export function Ask({
     setProblem(null);
     setResult(null);
     try {
-      setResult(await askPanel(panel.map, g, deps.env, deps.limits));
+      // Only the saved map (text) and the goal go to askPanel; the photo never does.
+      const env = { ...deps.env, deviceOnly: () => deviceOnly };
+      setResult(await askPanel(panel.map, g, env, deps.limits));
     } catch (e) {
       setProblem(e instanceof AskProblem ? e.kind : "failed");
     } finally {
@@ -218,6 +223,37 @@ export function Ask({
         onDelete={onDelete}
       />
       {offline ? <p class="chip chip--ready">Works offline</p> : null}
+      <button
+        type="button"
+        class="button button--secondary button--small"
+        aria-expanded={sheet}
+        aria-controls="answer-settings"
+        onClick={() => setSheet(!sheet)}
+      >
+        Answer settings
+      </button>
+      {sheet ? (
+        <section id="answer-settings" class="sheet" aria-labelledby="answer-settings-h">
+          <h3 id="answer-settings-h">Answer settings</h3>
+          <label class="switch">
+            <input
+              type="checkbox"
+              checked={deviceOnly}
+              onChange={(e) => {
+                const on = e.currentTarget.checked;
+                setDeviceOnly(on);
+                saveDeviceOnly(on);
+              }}
+            />
+            Only answer on this device
+          </label>
+          <p class="muted">
+            {deviceOnly
+              ? "On: questions are answered only on this device. If on-device AI stalls, Panel says so and you can try again."
+              : "Off: questions are answered on your device. If on-device AI stalls and you're online, the question text (never the photo) is answered online and labelled."}
+          </p>
+        </section>
+      ) : null}
       {url ? <PhotoBoxes url={url} alt={`Photo of the ${panel.name}`} controls={[]} /> : null}
       <form
         class="goal"

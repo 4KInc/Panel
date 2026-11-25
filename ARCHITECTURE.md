@@ -55,7 +55,11 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
 
 ### Privacy promises (and where the request had conflicts)
 
-- **The photo goes to the cloud once, at Teach.** Questions, voice and answers stay on the device.
+- **The photo goes to the cloud once, at Teach.** Voice stays on the device.
+- **Questions:** Questions are answered on your device. If on-device AI stalls and you're online, the question text (never the photo) is answered online and labelled. You can turn this off. The stall fallback (Ask 1b) sends the goal text and the saved map as
+  text (control names, kinds, recipes), never the photo or its bytes (pinned by
+  `apps/web/test/privacy.test.tsx`). "Only answer on this device" (Ask screen → Answer settings,
+  off by default, stored on the device) turns every cloud answer off.
 - **Conflict 1 — `PREFER_ON_DEVICE` sends the question to the cloud when Nano is missing.** Most
   judges' computers can't run Nano. Decision needed (see `docs/PLAN-PANEL.md`, open question 1):
   recommended — keep `PREFER_ON_DEVICE` so everyone gets an answer, label it on screen

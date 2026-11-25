@@ -23,6 +23,25 @@ export function saveTextSize(size: TextSize, storage: Storage | undefined = safe
   }
 }
 
+const DEVICE_ONLY = "panel.deviceOnly";
+
+/** "Only answer on this device": off unless the person turned it on. */
+export function loadDeviceOnly(storage: Storage | undefined = safeStorage()): boolean {
+  try {
+    return storage?.getItem(DEVICE_ONLY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+export function saveDeviceOnly(on: boolean, storage: Storage | undefined = safeStorage()): void {
+  try {
+    storage?.setItem(DEVICE_ONLY, on ? "on" : "off");
+  } catch {
+    // Blocked storage: the setting holds for this visit only.
+  }
+}
+
 function safeStorage(): Storage | undefined {
   try {
     return globalThis.localStorage;
