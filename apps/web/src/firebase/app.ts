@@ -2,9 +2,10 @@
  * Firebase bootstrap: app → App Check → AI Logic, in that order (App Check must be initialised
  * before any other Firebase service is used).
  *
- * - localhost: App Check debug provider; the token comes from VITE_APPCHECK_DEBUG_TOKEN in the
- *   git-ignored apps/web/.env.local and is set on self.FIREBASE_APPCHECK_DEBUG_TOKEN before init.
- * - anywhere else: reCAPTCHA Enterprise with VITE_RECAPTCHA_ENTERPRISE_SITE_KEY.
+ * - localhost (dev server only): App Check debug provider; the token comes from
+ *   VITE_APPCHECK_DEBUG_TOKEN in the git-ignored apps/web/.env.local and is set on
+ *   self.FIREBASE_APPCHECK_DEBUG_TOKEN before init. Production builds never contain it.
+ * - anywhere else: reCAPTCHA Enterprise with VITE_RECAPTCHA_SITE_KEY.
  * - Missing values never crash the app: App Check is skipped and its status recorded, so on-device
  *   checks still work and cloud checks (Phase 2) degrade calmly.
  *
@@ -30,7 +31,7 @@ export type AppCheckStatus =
   | "debug" // localhost with a debug token
   | "recaptcha" // production provider
   | "missing-debug-token" // localhost, VITE_APPCHECK_DEBUG_TOKEN not set
-  | "missing-site-key" // non-localhost, VITE_RECAPTCHA_ENTERPRISE_SITE_KEY not set
+  | "missing-site-key" // non-localhost, VITE_RECAPTCHA_SITE_KEY not set
   | "failed"; // initializeAppCheck threw
 
 export interface FirebaseServices {
@@ -42,7 +43,7 @@ export interface FirebaseServices {
 
 export interface BootstrapEnv {
   readonly VITE_APPCHECK_DEBUG_TOKEN?: string | undefined;
-  readonly VITE_RECAPTCHA_ENTERPRISE_SITE_KEY?: string | undefined;
+  readonly VITE_RECAPTCHA_SITE_KEY?: string | undefined;
 }
 
 export function isLocalhost(hostname: string): boolean {
@@ -56,7 +57,7 @@ function initAppCheck(
 ): { appCheck: AppCheck | null; status: AppCheckStatus } {
   const local = isLocalhost(hostname);
   const debugToken = env.VITE_APPCHECK_DEBUG_TOKEN?.trim();
-  const siteKey = env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY?.trim();
+  const siteKey = env.VITE_RECAPTCHA_SITE_KEY?.trim();
 
   if (local && !debugToken) return { appCheck: null, status: "missing-debug-token" };
   if (!local && !siteKey) return { appCheck: null, status: "missing-site-key" };
@@ -82,8 +83,20 @@ function initAppCheck(
 
 let services: FirebaseServices | null = null;
 
+/**
+ * What each build needs, and nothing more. Vite inlines every value referenced here into the bundle,
+ * so the App Check debug token is referenced only in dev builds (`import.meta.env.DEV` is false in
+ * `vite build`, and the branch is dropped); a production bundle carries only the public site key.
+ */
+export const BUILD_ENV: BootstrapEnv = {
+  VITE_APPCHECK_DEBUG_TOKEN: import.meta.env.DEV
+    ? import.meta.env.VITE_APPCHECK_DEBUG_TOKEN
+    : undefined,
+  VITE_RECAPTCHA_SITE_KEY: import.meta.env.VITE_RECAPTCHA_SITE_KEY,
+};
+
 export function bootstrapFirebase(
-  env: BootstrapEnv = import.meta.env,
+  env: BootstrapEnv = BUILD_ENV,
   hostname: string = globalThis.location?.hostname ?? "",
 ): FirebaseServices {
   if (services) return services;

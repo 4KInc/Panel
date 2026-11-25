@@ -22,7 +22,7 @@ without the owner's go-ahead. Never paste secrets into tracked files.
    **Monitoring only** for now.
 8. **Local web debug token** — App Check → Apps → web app → ⋮ → **Manage debug tokens** → add a
    token. Store it only in `apps/web/.env.local` as `VITE_APPCHECK_DEBUG_TOKEN=…` (git-ignored).
-   Put the reCAPTCHA site key there too as `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY=…`.
+   Put the reCAPTCHA site key there too as `VITE_RECAPTCHA_SITE_KEY=…`.
 9. **Firestore** — create the database (production mode). Rules and the directory seed are deployed
    later, only after approval.
 10. **Remote Config** — enable it. The template in `firebase/remoteconfig.template.json` is deployed

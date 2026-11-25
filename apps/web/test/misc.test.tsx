@@ -225,3 +225,13 @@ describe("copy, settings and shell", () => {
     expect(await screen.findByText("This computer can't run on-device AI")).toBeTruthy();
   });
 });
+
+describe("build env", () => {
+  it("passes only the debug token (dev builds) and the site key", async () => {
+    const { BUILD_ENV } = await import("../src/firebase/app");
+    expect(Object.keys(BUILD_ENV).sort()).toEqual([
+      "VITE_APPCHECK_DEBUG_TOKEN",
+      "VITE_RECAPTCHA_SITE_KEY",
+    ]);
+  });
+});
