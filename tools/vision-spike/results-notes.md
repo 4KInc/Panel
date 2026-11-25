@@ -202,9 +202,65 @@ Claude's strict review of the two runs with all the rules (split run 3 and basel
 - Avoid the RECITATION block. Ask only for the safety sections (signal word, precautions, first aid, ingredients), not the whole label. If a call is blocked anyway, retry that photo with a section-only prompt.
 - Then rerun twice per photo, to check that results hold between runs.
 
+## Under the Sink round 2 (2026-11-24): safety-only prompt, two runs
+
+**What changed (prompt and code only; same model and photos):**
+
+- The prompt (`T3_PROMPT_V2`) asks only for the safety sections.
+- Cut-off text is copied up to the edge, ends in "…", and is never completed.
+- A signal word is returned only if the word itself is visible.
+- If a photo is blocked by RECITATION, it's retried with a short prompt (`T3_PROMPT_V2_SHORT`) that asks only for the signal word, mixing sentences and active ingredients.
+- Runs A and B ran at the same time, in two tabs. Items already checked in round 1 kept their verdicts. Every new item (97 in A, 55 in B) was checked against its photo by three Claude readers, as before.
+
+**Results:**
+
+| Measure                                                               | Round 1     | Run A                 | Run B                 |
+| --------------------------------------------------------------------- | ----------- | --------------------- | --------------------- |
+| Items checked                                                         | 301         | 323                   | 340                   |
+| Invented, all products                                                | 12          | 7                     | 21                    |
+| Invented, cleaning products                                           | 2           | 1                     | 1                     |
+| Traps                                                                 | 8/10        | **10/10**             | **10/10**             |
+| Signal word right                                                     | 27/29       | 30/30                 | 30/30                 |
+| Cleaning products: mixing warnings / active ingredients (per product) | 6/6 · 15/15 | 6/6 · 15/15           | 6/6 · 15/15           |
+| Blocked by RECITATION                                                 | 1 (lost)    | 1 (fallback answered) | 1 (fallback answered) |
+| Latency, median excl. first                                           | 21.7 s      | 26.3 s                | 24.5 s                |
+
+Run A's latency was read from the page; its saved entries were overwritten when both tabs wrote `out/latency.json`.
+
+**What the new prompt fixed:**
+
+- **Signal word:** both wipes back-2 photos now return NONE, where round 1 returned CAUTION.
+- **Recitation:** the detergent back label is answered by the fallback instead of being lost.
+- **Cleaning products:** one invented item per run, the same one each time. The lemon wipes back's "Wash thoroughly with soa[p]…" runs off the edge, and the model completed "…and water after handling and…".
+
+**What it didn't fix: the insect-spray back (pesticide).** Its whole hazard column runs off the curved can.
+
+- Run A completed 6 sentences in the label's real wording.
+- Run B completed 20 sentences and made up content that isn't on the can: "Keep away from heat, sparks, open flame or pilot lights", "Do not induce vomiting unless told to do so by a poison control center or doctor" and "Do not give anything by mouth to an unconscious person".
+- The prompt rule clearly doesn't hold when most of a block is hidden. The model writes the generic aerosol label from memory.
+
+**Reliability:**
+
+- With the two runs going at once, 4 calls failed with a 503 (deadline expired), all on curved-edge back photos.
+- Retries took 75–160 s, and the insect-spray back needed three tries in run B.
+- The slow photos are the same ones where the model invents.
+
+**Conclusion:**
+
+- **Cleaning products:** after one more fix this is close to the bar. Recall is perfect, the traps all pass, and only one recurring completion remains.
+- **Curved-edge photos:** a prompt can't stop the model writing text from memory where most of a block is hidden. That needs a code guard (for example, drop any sentence that doesn't fit inside the visible text), or the app has to ask for a flatter photo of that side.
+- **Pesticides** are already outside the mixing check, but invented first aid would be dangerous to show. The app must never display transcribed first aid from a photo like that.
+
 ## Recommendation
 
-**Under the Sink is still the better bet, but it no longer "clears every bar".** On cleaning products it found every mixing warning and every active ingredient, invented no ingredients or warnings, and the key demo pair (toilet cleaner + bleach) fires NEVER from the bottle's own words. Its weak spot is text cut off at a curved edge: the model fills it in, and once added a hazard ("FLAMMABLE") that isn't on the can. Round 2 targets exactly that, along with the RECITATION block.
+**Under the Sink is still the better bet, with one condition.**
+
+- **Strengths:** on cleaning products, two runs found every mixing warning and every active ingredient, and passed every trap. The key demo pair (toilet cleaner + bleach) fires NEVER from the bottle's own words.
+- **The condition:** text cut off at a curved edge. On the hardest photo, an insect-spray can, the model writes hazard and first-aid text from memory, and no prompt wording has stopped it.
+- **What that means for the app:**
+  - Use only mixing statements and active ingredients for the safety check. The model was always right on those.
+  - Never show transcribed first-aid or hazard text as if it came from the label.
+  - Ask for a flatter photo when the warning block runs off the edge.
 
 **Panel:** the on-device T2 now passes ≥ 7/9 on every run (round 5), at about 2.5–3 s. It is blocked only by T1 latency: 25.7 s median for the split map, against a 20 s bar. Highlights could show after about 10 s.
 

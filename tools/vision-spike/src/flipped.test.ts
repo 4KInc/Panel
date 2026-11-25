@@ -23,6 +23,8 @@ import {
   productTypeOk,
   productRecall,
   t3Traps,
+  T3_PROMPT_V2,
+  T3_PROMPT_V2_SHORT,
   scoreT3 as scoreT3b,
   timeDigits,
   type PanelMap,
@@ -486,6 +488,7 @@ describe("T3 round: loose matching, per-product recall, traps", () => {
     expect(productTypeOk("all purpose cleaner", "Multi-Purpose Cleaner")).toBe(true);
     expect(productTypeOk("cleaner with bleach", "Clean-Up Cleaner + Bleach")).toBe(true);
     expect(productTypeOk("cleaner with bleach", "bleach cleaner")).toBe(true);
+    expect(productTypeOk("cleaner with bleach", "Cleaner + Bleach1")).toBe(true);
     expect(productTypeOk("dish soap", "Dish Liquid")).toBe(true);
     expect(productTypeOk("degreaser", "all purpose cleaner")).toBe(false);
   });
@@ -568,5 +571,15 @@ describe("T3 round: loose matching, per-product recall, traps", () => {
     expect(productTypeOk("disinfecting wipes", "Disinfecting Wipes₂")).toBe(true);
     expect(productTypeOk("insect and pest control", "INSECT & PEST CONTROL")).toBe(true);
     expect(productTypeOk("insecticide", "Multi Insect Killer")).toBe(true);
+  });
+});
+
+describe("T3 round 2 prompts", () => {
+  it("forbid completing cut-off text and inferring a signal word", () => {
+    for (const p of [T3_PROMPT_V2, T3_PROMPT_V2_SHORT]) {
+      expect(p).toMatch(/never complete/i);
+      expect(p).toMatch(/only if that word itself is visible/i);
+    }
+    expect(T3_PROMPT_V2).toMatch(/Skip directions for use/);
   });
 });

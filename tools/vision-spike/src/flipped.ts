@@ -696,6 +696,34 @@ export const T3_PROMPT = [
   "otherIngredientsVerbatim: items listed under other/inert ingredients or an ingredients list.",
 ].join("\n");
 
+/**
+ * Round 2: safety sections only (fewer words to copy, which also avoids Gemini's RECITATION
+ * filter on long labels), never complete cut-off text, and a signal word only when it is visible.
+ */
+export const T3_PROMPT_V2 = [
+  "Read the SAFETY information on this product label, from this one photo only.",
+  "Copy text exactly as printed, but ONLY from: the signal word, the product type line, precautionary statements and warnings, first aid, physical or chemical hazards, statements about mixing with other products, and ingredient lists. Skip directions for use, marketing claims, storage and disposal.",
+  'CUT-OFF TEXT: if a sentence runs off the edge of the photo, around the curve of the bottle, or under glare or fingers, copy only the words you can see and end it with "…". NEVER complete it, even if you know how it ends.',
+  "Do NOT add anything from your knowledge of this product or similar products. If something is not visible in this photo, leave it out.",
+  'If text is present but you cannot read it, write "[illegible]" in its place.',
+  "productType: the product type as printed in this photo (e.g. toilet bowl cleaner); empty if none is visible.",
+  "signalWord: DANGER, WARNING or CAUTION only if that word itself is visible in this photo; otherwise NONE. Do not infer it from other text.",
+  "warningsVerbatim: one item per warning, first-aid or hazard sentence, as printed (or cut off with …).",
+  'activeIngredientsVerbatim: only items listed under "Active ingredient(s)", with percentages if printed.',
+  "otherIngredientsVerbatim: items listed under other/inert ingredients or an ingredients list.",
+].join("\n");
+
+/** Fallback when a label is blocked by RECITATION: the few short items the safety check needs. */
+export const T3_PROMPT_V2_SHORT = [
+  "From this one photo of a product label, return only:",
+  "signalWord: DANGER, WARNING or CAUTION only if that word itself is visible; otherwise NONE.",
+  "productType: a few words, as printed; empty if none is visible.",
+  "warningsVerbatim: ONLY sentences about mixing or using with other products or chemicals (e.g. bleach, ammonia, acids), copied as printed; cut-off text ends with … and is never completed.",
+  'activeIngredientsVerbatim: items under "Active ingredient(s)" only.',
+  "otherIngredientsVerbatim: leave empty.",
+  "Do NOT add anything that is not visible in this photo.",
+].join("\n");
+
 export interface Transcription {
   productType: string;
   signalWord: string;
@@ -756,7 +784,8 @@ const typeTokens = (s: string) => {
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[₀-₉]/g, "")
-    .replace(/\b(wipes?)\d\b/g, "$1");
+    // Footnote marks glued to words: "Wipes2", "Bleach1".
+    .replace(/([a-z])\d+\b/g, "$1");
   for (const [re, to] of TYPE_SYNONYMS) t = t.replace(re, ` ${to} `);
   return new Set(
     norm(t)

@@ -42,6 +42,8 @@ import {
   t2Prompt,
   t2Schema,
   T3_PROMPT,
+  T3_PROMPT_V2,
+  T3_PROMPT_V2_SHORT,
   T3_SCHEMA,
   transcribedItems,
   type Checklist,
@@ -206,7 +208,29 @@ interface T3Row {
   first: boolean;
   t: Transcription | null;
   error?: string;
+  /** Round 2: the full prompt was blocked (RECITATION) and the short fallback answered. */
+  fallback?: boolean;
 }
+
+/** T3 runs kept side by side: round 1 files are t3-<file>, round 2 runs t3-r2a-/t3-r2b-<file>. */
+const T3_SETS = [
+  { prefix: "", label: "Round 1 (full-label prompt)", prompt: T3_PROMPT, section: "t3" },
+  {
+    prefix: "r2a-",
+    label: "Round 2, run A (safety-only prompt)",
+    prompt: T3_PROMPT_V2,
+    section: "t3r2a",
+  },
+  {
+    prefix: "r2b-",
+    label: "Round 2, run B (safety-only prompt)",
+    prompt: T3_PROMPT_V2,
+    section: "t3r2b",
+  },
+] as const;
+type T3Set = (typeof T3_SETS)[number];
+const t3Set = (): T3Set =>
+  T3_SETS.find((x) => x.prefix === (byId("t3-set") as HTMLSelectElement).value) ?? T3_SETS[0];
 
 const t1 = new Map<string, T1Row>();
 const t2: T2Row[] = [];
@@ -966,17 +990,28 @@ function renderT2(): void {
 
 // ======================= T3 =======================
 async function runT3(onlyMissing = false): Promise<void> {
+  const set = t3Set();
   let firstCall = true;
   for (const file of sinkFiles.filter((f) => !onlyMissing || !t3.get(f)?.t)) {
     status("t3", `T3 · ${file}…`);
     const row: T3Row = { file, latencyMs: null, first: firstCall, t: null };
     try {
       const image = await prepareImage(urlOf(sinkPhotos, file), 0, 2048);
-      const r = await cloudJson(image, T3_PROMPT, T3_SCHEMA);
+      let r: Awaited<ReturnType<typeof cloudJson>>;
+      try {
+        r = await cloudJson(image, set.prompt, T3_SCHEMA);
+      } catch (e) {
+        if (!set.prefix || !/RECITATION/i.test(msg(e))) throw e;
+        r = await cloudJson(image, T3_PROMPT_V2_SHORT, T3_SCHEMA);
+        row.fallback = true;
+      }
       row.latencyMs = r.latencyMs;
       row.t = parseJson<Transcription>(r.text);
-      await saveJson(`t3-${file}`, row.t);
-      await recordLatency(`t3-${file}`, r.latencyMs, firstCall);
+      await saveJson(
+        `t3-${set.prefix}${file}`,
+        row.fallback ? { ...row.t, fallback: true } : row.t,
+      );
+      await recordLatency(`t3-${set.prefix}${file}`, r.latencyMs, firstCall);
       firstCall = false;
     } catch (e) {
       row.error = msg(e);
@@ -1272,11 +1307,18 @@ export function flippedSections(): Record<string, string | null> {
   }
   if (t3.size) {
     const { lines, bars } = t3Summary();
-    out["t3"] = [
-      "## T3 — Sink label transcription (cloud vision) + deterministic mix check",
+    const set = t3Set();
+    const fb = [...t3.values()].filter((r) => r.fallback).map((r) => r.file);
+    out[set.section] = [
+      set.prefix
+        ? `## T3 ${set.label} + deterministic mix check`
+        : "## T3 — Sink label transcription (cloud vision) + deterministic mix check",
       "",
       stamp,
       "",
+      ...(fb.length
+        ? [`Blocked by RECITATION and answered by the short fallback prompt: ${fb.join(", ")}.`, ""]
+        : []),
       ...barLines(bars),
       ...lines.map((l) => `- ${l}`),
       "",
@@ -1373,10 +1415,23 @@ export async function bootFlipped(): Promise<void> {
     box.append(lab);
   }
   renderSpeed();
-  for (const file of sinkFiles) {
-    const t = await loadJson<Transcription>(`t3-${file}`);
-    if (t) t3.set(file, { file, ...lat(`t3-${file}`), t });
+  const setSel = byId("t3-set") as HTMLSelectElement;
+  for (const x of T3_SETS) {
+    const o = el("option", x.label);
+    o.value = x.prefix;
+    setSel.append(o);
   }
+  const loadT3Set = async () => {
+    t3.clear();
+    const pre = t3Set().prefix;
+    for (const file of sinkFiles) {
+      const t = await loadJson<Transcription & { fallback?: boolean }>(`t3-${pre}${file}`);
+      if (t) t3.set(file, { file, ...lat(`t3-${pre}${file}`), t, fallback: Boolean(t.fallback) });
+    }
+    renderT3();
+  };
+  setSel.addEventListener("change", () => void loadT3Set());
+  await loadT3Set();
   renderT1();
   renderT3();
   if (digests.size) status("t2", `Loaded ${digests.size} saved manual digests from out/.`);
