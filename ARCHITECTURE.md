@@ -14,16 +14,16 @@ spike results stay there for the README's "what we tried" section.
 
 ## Routing table
 
-| Step                    | Input                                        | Runs where                   | Firebase AI Logic mode                                                     | Why                                                                      |
-| ----------------------- | -------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| **Teach 1** Fast map    | One photo of the panel                       | Cloud, once per appliance    | `ONLY_IN_CLOUD`, `gemini-3.8-flash`, thinking LOW, `box_2d`, ~5 tasks      | Reading a whole panel needs a large vision model; ~10 s to highlights    |
-| **Teach 2** Tasks       | The fast map's control list (text, no photo) | Cloud, background            | `ONLY_IN_CLOUD`, default thinking, ids constrained to the map              | Careful example tasks make on-device answers right; nobody waits for it  |
-| **Teach 3** Clean map   | Map                                          | Device, plain code           | —                                                                          | `canonicalizeMap`: stable ids (`digit_N`, `power`, `start`)              |
-| **Teach 4** Save        | Map + photo                                  | Device; Firestore optional   | —                                                                          | Ask must work offline; the photo never leaves the device after Teach 1   |
-| **Ask 1** Compose steps | Goal (typed/spoken) + saved map              | Device                       | `PREFER_ON_DEVICE`, `responseConstraint` = map ids enum (see privacy note) | Private, instant, offline                                                |
-| **Ask 2** Code checks   | Steps + map + goal                           | Device, plain code           | —                                                                          | Round-5 `postCheck` fixes the on-device model's known mistakes           |
-| **Ask 3** Validate ids  | Steps + map                                  | Device, plain code           | —                                                                          | A step whose id isn't on the map is dropped; never show a made-up button |
-| **Manual** (optional)   | Appliance name + visible model text          | Cloud, online only, labelled | `ONLY_IN_CLOUD` + Google Search grounding                                  | Reference from the official manual; never feeds the answer (see below)   |
+| Step                            | Input                                        | Runs where                   | Firebase AI Logic mode                                                     | Why                                                                      |
+| ------------------------------- | -------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Teach 1** Fast map            | One photo of the panel                       | Cloud, once per appliance    | `ONLY_IN_CLOUD`, `gemini-3.8-flash`, thinking LOW, `box_2d`, ~5 tasks      | Reading a whole panel needs a large vision model; ~10 s to highlights    |
+| **Teach 2** Tasks               | The fast map's control list (text, no photo) | Cloud, background            | `ONLY_IN_CLOUD`, default thinking, ids constrained to the map              | Careful example tasks make on-device answers right; nobody waits for it  |
+| **Teach 3** Clean map           | Map                                          | Device, plain code           | —                                                                          | `canonicalizeMap`: stable ids (`digit_N`, `power`, `start`)              |
+| **Teach 4** Save                | Map + photo                                  | Device only                  | —                                                                          | Ask must work offline; the photo never leaves the device after Teach 1   |
+| **Ask 1** Compose steps         | Goal (typed/spoken) + saved map              | Device                       | `PREFER_ON_DEVICE`, `responseConstraint` = map ids enum (see privacy note) | Private, instant, offline                                                |
+| **Ask 2** Code checks           | Steps + map + goal                           | Device, plain code           | —                                                                          | Round-5 `postCheck` fixes the on-device model's known mistakes           |
+| **Ask 3** Validate ids          | Steps + map                                  | Device, plain code           | —                                                                          | A step whose id isn't on the map is dropped; never show a made-up button |
+| **Manual** (stretch, not built) | Appliance name + visible model text          | Cloud, online only, labelled | `ONLY_IN_CLOUD` + Google Search grounding                                  | Reference from the official manual; never feeds the answer (see below)   |
 
 The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps` move from
 `tools/vision-spike/src/flipped.ts` into a shared package (`packages/panel-core`) with their tests.
@@ -37,8 +37,8 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
    lands, Ask uses the fast map's ~5 tasks.
 4. The person confirms the appliance name ("Kitchen microwave"), editable.
 5. Save. Web: IndexedDB (map JSON + photo blob). Android: Room for maps, files dir for photos,
-   DataStore for settings. Optional sync of the **map only** (no photo) to Firestore under
-   anonymous Auth: `users/{uid}/panels/{panelId}`, owner-only rules, doc < 100 KB.
+   DataStore for settings. Maps stay on the device: no Firestore sync, no sign-in, Firestore
+   rules deny all (owner decision, 2026-11-24).
 
 ### Ask (anytime, offline)
 

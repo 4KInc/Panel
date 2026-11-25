@@ -42,16 +42,16 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 1. Create branch `archive/second-look` from `main` and commit the uncommitted Phase 1 files there: `apps/web/**` except `.env*`, plus `eslint.config.js` and `pnpm-lock.yaml`. Push, and tag it `second-look-final`. No history rewrite on `main`.
 2. On `main`, remove or replace files as below, then run `pnpm install` and get the tests green.
 
-| Path | Action |
-|---|---|
-| `packages/core`, `shared/*`, `firebase/seed/`, `eval/` | **Remove** (archived) |
-| `apps/web/src/pipeline/`, `src/samples/`, `ui/PasteScreen.tsx`, `ui/ResultScreen.tsx`, `ui/copy.ts`, `ui/App.tsx` | **Replace** with Panel screens |
-| `apps/web/src/ai/record.ts`, `validated.ts` | **Keep, retarget** (timing and re-ask-once stay; drop the Second Look types) |
-| `apps/web/src/firebase/app.ts`, `config.ts`, `ai/availability.ts`, `ui/StatusChip.tsx`, `ui/settings.ts`, `test/noAnalytics.test.ts`, `test/availability.test.ts` | **Reuse as-is** |
-| `apps/web/src/ai/hybrid.ts` | **Rework**: models `mapModel`, `recipesModel`, `askModel` (`PREFER_ON_DEVICE`) and `manualModel`; keep the "construct the device model only when `window.LanguageModel` exists" guard |
-| `firebase/firestore.rules` | **Replace**: `users/{uid}/panels/{id}` owner-only; everything else closed |
-| `firebase/remoteconfig.template.json` | **Replace** with the Panel parameters (kill switch key kept; `code_checks` toggles R1–R7) |
-| `README.md`, `TESTING.md` | **Rewrite** for Panel, including a "What we tried" section (generic names) |
+| Path                                                                                                                                                              | Action                                                                                                                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`, `shared/*`, `firebase/seed/`, `eval/`                                                                                                            | **Remove** (archived)                                                                                                                                                                                                   |
+| `apps/web/src/pipeline/`, `src/samples/`, `ui/PasteScreen.tsx`, `ui/ResultScreen.tsx`, `ui/copy.ts`, `ui/App.tsx`                                                 | **Replace** with Panel screens                                                                                                                                                                                          |
+| `apps/web/src/ai/record.ts`, `validated.ts`                                                                                                                       | **Keep, retarget** (timing and re-ask-once stay; drop the Second Look types)                                                                                                                                            |
+| `apps/web/src/firebase/app.ts`, `config.ts`, `ai/availability.ts`, `ui/StatusChip.tsx`, `ui/settings.ts`, `test/noAnalytics.test.ts`, `test/availability.test.ts` | **Reuse as-is**                                                                                                                                                                                                         |
+| `apps/web/src/ai/hybrid.ts`                                                                                                                                       | **Rework**: models `mapModel`, `recipesModel` and `askModel` (`PREFER_ON_DEVICE`); `manualModel` is a TODO only (stretch, Fri–Sun); keep the "construct the device model only when `window.LanguageModel` exists" guard |
+| `firebase/firestore.rules`                                                                                                                                        | **Replace**: deny all (Panel stores nothing in Firestore)                                                                                                                                                               |
+| `firebase/remoteconfig.template.json`                                                                                                                             | **Replace** with the Panel parameters (kill switch key kept; `code_checks` toggles R1–R7)                                                                                                                               |
+| `README.md`, `TESTING.md`                                                                                                                                         | **Rewrite** for Panel, including a "What we tried" section (generic names)                                                                                                                                              |
 
 ### 1. `packages/panel-core` (1.5 h)
 
@@ -69,7 +69,7 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 - **Fast map:** kill-switch guard, then `mapModel`. Show highlights and "Learning your <appliance>…".
 - **Confirm step:** the spec above.
 - **Recipes:** `recipesModel` in the background, with the optional "What do you usually do with this?" field. Name the appliance, then save.
-- **Storage:** IndexedDB (map JSON plus photo blob). Optional Firestore sync of the map only, behind a toggle that is off by default. The owner must enable Anonymous sign-in in the console.
+- **Storage:** IndexedDB only (map JSON plus photo blob). Maps stay on the device: no Firestore sync, no sign-in.
 - **Failures:** degrade calmly (ARCHITECTURE.md table); 45 s timeout plus one retry; a cancel button; progress text, never a spinner alone.
 
 ### 3. Ask flow (2.5 h)
@@ -131,10 +131,10 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 - **Release:** a GitHub release with the APK if App Check is settled. **Repo visibility changes only when the owner says so.**
 - **Fri–Sun:** buffer before the final deadline, for Android polish and the video.
 
-## Open questions for the owner
+## Owner answers (2026-11-24)
 
-1. **Ask fallback when Nano is missing:** keep `PREFER_ON_DEVICE` and label "Answered online" (recommended), or show an "on-device only" screen?
-2. **Manual reference:** fetch it goal-agnostically at Teach (recommended), or skip it for the deadline?
-3. **Firebase Android app:** the package is now `com.heartlinmachado.panel` (repo and folder renamed too). If an Android app was already registered in the console under `com.heartlinmachado.secondlook`, register a new one under the new package before Thursday (package names can't be edited), download its `google-services.json`, and move the API-key restriction and App Check debug token to it.
-4. **Firestore sync:** build it Wednesday, or cut it?
-5. **Confirm-step answers:** the speaker button's hold function and the dishwasher's stepping order weren't recorded; the answers use "press until lit". Fill them in if you want them in the demo.
+1. **Ask fallback:** keep `PREFER_ON_DEVICE`; when the answer came from the cloud, label it "Answered online".
+2. **Manual reference:** skipped for now; stretch goal Fri–Sun. No `manualModel` yet, only a TODO.
+3. **Firebase Android app:** none registered yet. The owner registers `com.heartlinmachado.panel` on Thursday morning; Android Firebase work waits for its `google-services.json`.
+4. **Firestore sync:** cut. Maps stay on the device (IndexedDB); no Anonymous Auth; Firestore rules deny all.
+5. **Confirm-step answers:** the owner adds the dishwasher's stepping order and the speaker's hold function on Wednesday; "press until <light> is lit" stays.

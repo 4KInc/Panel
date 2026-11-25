@@ -8,7 +8,7 @@ older adults and anyone facing an unfamiliar appliance.
 - **Teach (once, online):** photo → cloud map (controls, labels, kinds, boxes) shown as highlights at
   ~10 s with "Learning your <appliance>…", example tasks written in the background; the person
   confirms the appliance name. The map is saved on the device (IndexedDB on web, Room/DataStore on
-  Android) and optionally in Firestore under anonymous Auth (map only, never the photo).
+  Android) only. No Firestore sync and no sign-in; Firestore rules deny all.
 - **Ask (anytime, offline):** typed or spoken goal → on-device Nano (`PREFER_ON_DEVICE`) composes steps
   limited to the map's control ids → round-5 code checks → numbered highlights on the saved photo,
   large-text steps and read-aloud.
