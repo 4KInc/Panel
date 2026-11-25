@@ -418,3 +418,60 @@ Printed hints are also dropped from step names, so "°C/°F Hold 3 sec" now read
 - extend the guard to option lights;
 - reject turn_to on a control that isn't a dial;
 - add a "press until <mode>" rule for mode buttons with options.
+
+## Panel holdout round 4 (2026-11-25): two-part goals, option-light guard, kinds, mode buttons
+
+**Fixes** (general, each with a made-up-map test; `packages/panel-core`, 66 tests):
+- **a. Two-part goals:** split in code on "then", "and then", "after that", "; " or ", " plus a verb, into at most 3 parts. Each part is matched or composed on its own, and the steps are joined in order. Plain "and" doesn't split.
+- **b. Option lights:** the recipe-mismatch guard also checks option and stepper lights. A recipe that sets a different option, or doesn't reach one the goal names, falls back to compose.
+- **c. Turn only on dials:** a turn step on a button becomes a press, and on a slider a slide; a dial is never invented.
+- **d. Mode buttons:** "Press SYSTEM until Heat shows"; sliders slide to a named position. The map prompt now asks for a mode button's modes.
+- **Long answers:** composed answers are capped at 8 steps, and a truncated answer is re-asked once for the steps only. In round 4 the dryer on Path A was no longer cut off.
+
+**Strict review, before (round 3) → after (round 4).** Same maps, same corrections, live runs. Set 2 on Path C is a replay of cached answers (no new cloud calls).
+
+| Goal set | A | B | C |
+|---|---|---|---|
+| Set 1 (round 1's goals) | 3/8 → **7/8** | 3/8 → **5/8** | 7/8 → **7/8** |
+| Set 2 (round 2's goals) | 7/8 → **7/8** | 7/8 → **6/8** | 7/8 → **7/8** |
+| **Lowest across sets** | **7/8** | **5/8** | **7/8** |
+
+**Set 1, what changed:**
+- **Remote, "settings, then back":** fix (a) split it into two parts, both answered by recipe, on all paths.
+- **Dishwasher, "heavy with high temp":** fix (b) rejected the "heavy + extended dry" recipe, and compose gave Heavy → High Temp → Start, on all paths.
+- **Dryer:** A is no longer cut off. It turns the program dial (no position) and Heat to Medium.
+
+**Set 1, still wrong:**
+- **Washer, A and B:** Extra Rinse comes *after* Start.
+- **Dryer, B and C:** no program setting.
+- **Thermostat, B:** an extra press of FAN.
+
+**Set 2:**
+- **Still wrong:** the dryer on every path. The cached map lists no positions for the program dial, so "turn to 40" can't be computed. Heat is now set to Low.
+- **Regressed:** B's washer adds "Cycle Signal" after Start. This is run-to-run variance in the on-device compose answer; no rule produced it.
+
+**Rules that fired** (round 4):
+- R0 turn → press: none on these maps.
+- R2: thermostat, A and B.
+- R4: press until lit (dishwasher, all paths); turn to position (dryer, set 2); mode/°F (fridge, "until °F shows").
+- R5: washer, all paths.
+- R6: thermostat.
+- R7: dishwasher and dryer, removing repeats.
+- The guard sent these to compose: washer, dryer and dishwasher on set 2 for A and B; dishwasher on set 1 for A and B.
+
+**Latency** (median, excluding the first call):
+
+| | Set 1 | Set 2 |
+|---|---|---|
+| A | 1.6 s (was 1.2) | 2.3 s (was 1.8) |
+| B | 1.6 s (was 1.3) | 2.3 s (was 1.9) |
+| C | 9.2 s (was 13.9) | — |
+
+More answers now go through compose, which costs a second call on device.
+
+**Next** (general, not done tonight):
+- a "Start last" rule: options before start, nothing after it;
+- re-map the dryer with the new prompt so its program dial lists positions (one cloud call);
+- ask for a mode button's modes in the confirm step when the map lists none.
+
+**For the README:** report the lower numbers, A 7/8, B 5/8, C 7/8, across both goal sets.

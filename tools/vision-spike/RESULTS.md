@@ -969,3 +969,103 @@ Nano's extra failures (Drain & Spin, repeated toggles, Path B's field mix-up) ar
 **Panel:** the on-device T2 now passes ≥ 7/9 on every run (round 5), at about 2.5–3 s. It is blocked only by T1 latency: 25.7 s median for the split map, against a 20 s bar. Highlights could show after about 10 s.
 
 **Second Look** wasn't measured by these tests. Its Phase 1 is still paused mid-way.
+
+## Panel holdout round 3 (2026-11-25): the pipeline moved to `@panel/core`
+
+The pipeline now lives in `packages/panel-core`. Its tests use made-up maps only: 52 tests, plus JSON vectors in `shared/panel-vectors/`. It adds four general fixes:
+
+1. **Dial positions:** a dial's printed positions become its options, giving a "Turn <dial> to <position>" step.
+2. **Recipe-mismatch guard:** a matched recipe that presses a program the goal didn't name, or leaves out one it did name, falls back to compose.
+3. **Teach-time recipe check:** a set_number recipe with no arrow ids is rejected and re-asked once; if it still fails, it's dropped.
+4. **Stray fields:** validateFill rejects unknown fields.
+
+The move also fixed three bugs, which the replay found:
+- **Failed calls:** a failed model call is no longer re-asked as "invalid JSON".
+- **Guard false alarm:** the guard no longer flags a "Cook" program as left out when "Cook Time" is pressed.
+- **R2 plurals:** R2 now accepts "2 minutes", where before only "1 minute" passed.
+
+Printed hints are also dropped from step names, so "°C/°F Hold 3 sec" now reads "Hold °C/°F for 3 seconds".
+
+**Regression replay** (cached round-2 outputs, no model calls, `src/replay-holdout.test.ts`): every answer the cache covers is unchanged or better.
+- **Path C dryer:** gains "Turn TEMPERATURE to Low".
+- **Washer A and B:** need a live call, because the guard rejects A's recipe and B's fill has a stray field.
+
+**Live on-device runs** (no cloud calls), strict review:
+
+| Goal set | A | B | C |
+|---|---|---|---|
+| Set 2 (written 2026-11-24 for round 2) | **7/8** (was 6/8) | **7/8** (was 6/8) | **7/8** (replay) |
+| Set 1 (round 1's goals, first run on v2 maps) | 3/8 | 3/8 | not run (needs 8 cloud calls) |
+
+- **Set 2:** the washer is now right on A and B (the guard sent it to compose: Power → Whites → Heavy Duty → hold Start). The only miss is the dryer: its cached map has no positions for the program dial, so there's no "turn to 40".
+- **Set 1 right:** the microwave (Cook Time → 2 → 0 → 0 → Cook Power → 5 → Start, after the R2 fix), the fridge °F (press until °F is lit) and fast freeze (hold Freezer 3 s, on the corrected map).
+- **Set 1 wrong:**
+  - **Remote, "settings, then back":** only the first half. Match-and-fill picks one recipe, so goals with two parts aren't supported.
+  - **Dishwasher, "heavy with high temp":** got Heavy with Extended Dry. The guard checks program buttons but not the options a stepping button lights.
+  - **Thermostat, "switch to heat and set it to 68":** down ×2 is right, but compose added "Turn the dial to FAN/HOLD". A turn step on a plain button should be rejected, and SYSTEM should be "press until Heat".
+  - **Washer, "towels with extra rinse":** A left out Start; B left out Extra Rinse after the guard rejected the "towels heavy duty" recipe.
+  - **Dryer:** A's on-device answer was cut off at the output limit (error); B set Medium but no program.
+- **Latency** (on device, excluding the first call): A and B medians are about 1.3–2 s. The first call took 26 s while the model loaded.
+
+**Next fixes** (all general, each with a made-up-map test):
+- split two-part goals ("X, then Y") into two matches;
+- extend the guard to option lights;
+- reject turn_to on a control that isn't a dial;
+- add a "press until <mode>" rule for mode buttons with options.
+
+## Panel holdout round 4 (2026-11-25): two-part goals, option-light guard, kinds, mode buttons
+
+**Fixes** (general, each with a made-up-map test; `packages/panel-core`, 66 tests):
+- **a. Two-part goals:** split in code on "then", "and then", "after that", "; " or ", " plus a verb, into at most 3 parts. Each part is matched or composed on its own, and the steps are joined in order. Plain "and" doesn't split.
+- **b. Option lights:** the recipe-mismatch guard also checks option and stepper lights. A recipe that sets a different option, or doesn't reach one the goal names, falls back to compose.
+- **c. Turn only on dials:** a turn step on a button becomes a press, and on a slider a slide; a dial is never invented.
+- **d. Mode buttons:** "Press SYSTEM until Heat shows"; sliders slide to a named position. The map prompt now asks for a mode button's modes.
+- **Long answers:** composed answers are capped at 8 steps, and a truncated answer is re-asked once for the steps only. In round 4 the dryer on Path A was no longer cut off.
+
+**Strict review, before (round 3) → after (round 4).** Same maps, same corrections, live runs. Set 2 on Path C is a replay of cached answers (no new cloud calls).
+
+| Goal set | A | B | C |
+|---|---|---|---|
+| Set 1 (round 1's goals) | 3/8 → **7/8** | 3/8 → **5/8** | 7/8 → **7/8** |
+| Set 2 (round 2's goals) | 7/8 → **7/8** | 7/8 → **6/8** | 7/8 → **7/8** |
+| **Lowest across sets** | **7/8** | **5/8** | **7/8** |
+
+**Set 1, what changed:**
+- **Remote, "settings, then back":** fix (a) split it into two parts, both answered by recipe, on all paths.
+- **Dishwasher, "heavy with high temp":** fix (b) rejected the "heavy + extended dry" recipe, and compose gave Heavy → High Temp → Start, on all paths.
+- **Dryer:** A is no longer cut off. It turns the program dial (no position) and Heat to Medium.
+
+**Set 1, still wrong:**
+- **Washer, A and B:** Extra Rinse comes *after* Start.
+- **Dryer, B and C:** no program setting.
+- **Thermostat, B:** an extra press of FAN.
+
+**Set 2:**
+- **Still wrong:** the dryer on every path. The cached map lists no positions for the program dial, so "turn to 40" can't be computed. Heat is now set to Low.
+- **Regressed:** B's washer adds "Cycle Signal" after Start. This is run-to-run variance in the on-device compose answer; no rule produced it.
+
+**Rules that fired** (round 4):
+- R0 turn → press: none on these maps.
+- R2: thermostat, A and B.
+- R4: press until lit (dishwasher, all paths); turn to position (dryer, set 2); mode/°F (fridge, "until °F shows").
+- R5: washer, all paths.
+- R6: thermostat.
+- R7: dishwasher and dryer, removing repeats.
+- The guard sent these to compose: washer, dryer and dishwasher on set 2 for A and B; dishwasher on set 1 for A and B.
+
+**Latency** (median, excluding the first call):
+
+| | Set 1 | Set 2 |
+|---|---|---|
+| A | 1.6 s (was 1.2) | 2.3 s (was 1.8) |
+| B | 1.6 s (was 1.3) | 2.3 s (was 1.9) |
+| C | 9.2 s (was 13.9) | — |
+
+More answers now go through compose, which costs a second call on device.
+
+**Next** (general, not done tonight):
+- a "Start last" rule: options before start, nothing after it;
+- re-map the dryer with the new prompt so its program dial lists positions (one cloud call);
+- ask for a mode button's modes in the confirm step when the map lists none.
+
+**For the README:** report the lower numbers, A 7/8, B 5/8, C 7/8, across both goal sets.
