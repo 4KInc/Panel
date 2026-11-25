@@ -11,7 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "firebase": "13.4.0"
+    "firebase": "13.4.0",
+    "@panel/core": "workspace:*"
   },
   "devDependencies": {
     "vite": "8.3.8",

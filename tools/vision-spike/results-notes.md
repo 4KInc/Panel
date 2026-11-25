@@ -375,3 +375,46 @@ Nano's extra failures (Drain & Spin, repeated toggles, Path B's field mix-up) ar
 **Panel:** the on-device T2 now passes ≥ 7/9 on every run (round 5), at about 2.5–3 s. It is blocked only by T1 latency: 25.7 s median for the split map, against a 20 s bar. Highlights could show after about 10 s.
 
 **Second Look** wasn't measured by these tests. Its Phase 1 is still paused mid-way.
+
+## Panel holdout round 3 (2026-11-25): the pipeline moved to `@panel/core`
+
+The pipeline now lives in `packages/panel-core`. Its tests use made-up maps only: 52 tests, plus JSON vectors in `shared/panel-vectors/`. It adds four general fixes:
+
+1. **Dial positions:** a dial's printed positions become its options, giving a "Turn <dial> to <position>" step.
+2. **Recipe-mismatch guard:** a matched recipe that presses a program the goal didn't name, or leaves out one it did name, falls back to compose.
+3. **Teach-time recipe check:** a set_number recipe with no arrow ids is rejected and re-asked once; if it still fails, it's dropped.
+4. **Stray fields:** validateFill rejects unknown fields.
+
+The move also fixed three bugs, which the replay found:
+- **Failed calls:** a failed model call is no longer re-asked as "invalid JSON".
+- **Guard false alarm:** the guard no longer flags a "Cook" program as left out when "Cook Time" is pressed.
+- **R2 plurals:** R2 now accepts "2 minutes", where before only "1 minute" passed.
+
+Printed hints are also dropped from step names, so "°C/°F Hold 3 sec" now reads "Hold °C/°F for 3 seconds".
+
+**Regression replay** (cached round-2 outputs, no model calls, `src/replay-holdout.test.ts`): every answer the cache covers is unchanged or better.
+- **Path C dryer:** gains "Turn TEMPERATURE to Low".
+- **Washer A and B:** need a live call, because the guard rejects A's recipe and B's fill has a stray field.
+
+**Live on-device runs** (no cloud calls), strict review:
+
+| Goal set | A | B | C |
+|---|---|---|---|
+| Set 2 (written 2026-11-24 for round 2) | **7/8** (was 6/8) | **7/8** (was 6/8) | **7/8** (replay) |
+| Set 1 (round 1's goals, first run on v2 maps) | 3/8 | 3/8 | not run (needs 8 cloud calls) |
+
+- **Set 2:** the washer is now right on A and B (the guard sent it to compose: Power → Whites → Heavy Duty → hold Start). The only miss is the dryer: its cached map has no positions for the program dial, so there's no "turn to 40".
+- **Set 1 right:** the microwave (Cook Time → 2 → 0 → 0 → Cook Power → 5 → Start, after the R2 fix), the fridge °F (press until °F is lit) and fast freeze (hold Freezer 3 s, on the corrected map).
+- **Set 1 wrong:**
+  - **Remote, "settings, then back":** only the first half. Match-and-fill picks one recipe, so goals with two parts aren't supported.
+  - **Dishwasher, "heavy with high temp":** got Heavy with Extended Dry. The guard checks program buttons but not the options a stepping button lights.
+  - **Thermostat, "switch to heat and set it to 68":** down ×2 is right, but compose added "Turn the dial to FAN/HOLD". A turn step on a plain button should be rejected, and SYSTEM should be "press until Heat".
+  - **Washer, "towels with extra rinse":** A left out Start; B left out Extra Rinse after the guard rejected the "towels heavy duty" recipe.
+  - **Dryer:** A's on-device answer was cut off at the output limit (error); B set Medium but no program.
+- **Latency** (on device, excluding the first call): A and B medians are about 1.3–2 s. The first call took 26 s while the model loaded.
+
+**Next fixes** (all general, each with a made-up-map test):
+- split two-part goals ("X, then Y") into two matches;
+- extend the guard to option lights;
+- reject turn_to on a control that isn't a dial;
+- add a "press until <mode>" rule for mode buttons with options.
