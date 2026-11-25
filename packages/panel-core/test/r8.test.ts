@@ -45,11 +45,13 @@ describe("confirm step: what does a stepping button step through?", () => {
     ctl("cycles", "Cycles", { group: "cycle", function: "select wash cycle", options: ["Normal"] }),
     ctl("prog", "Program", { group: "cycle", function: "choose a program" }),
     ctl("start", "Start", { group: "start" }),
+    ctl("popcorn", "Popcorn", { group: "cycle", function: "start popcorn cooking cycle" }),
+    ctl("temp", "Temp", { group: "option", function: "cycles through Low, Medium, High" }),
   ]);
 
   it("asks only about mode/stepper buttons with no options", () => {
     const qs = confirmQuestions(m);
-    expect(qs.map((q) => q.id)).toEqual(["_all", "system:options", "prog:options"]);
+    expect(qs.map((q) => q.id)).toEqual(["_all", "system:options", "prog:options", "temp:options"]);
     expect(qs[1]?.question).toBe("What does SYSTEM step through? (for example: Heat, Cool, Off)");
   });
 

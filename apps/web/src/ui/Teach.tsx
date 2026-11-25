@@ -179,7 +179,6 @@ export function Teach({
     return (
       <section class="teach">
         {h("Learning your appliance")}
-        {url ? <PhotoBoxes url={url} alt="Your photo" controls={[]} /> : null}
         <p class="progress" role="status" aria-live="polite">
           <span class="progress__bar" aria-hidden="true" />
           {PROGRESS[stage.progress]}
@@ -187,6 +186,7 @@ export function Teach({
         <button type="button" class="button button--secondary" onClick={cancel}>
           Cancel
         </button>
+        {url ? <PhotoBoxes url={url} alt="Your photo" controls={[]} /> : null}
       </section>
     );
   }

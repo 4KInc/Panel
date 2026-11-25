@@ -193,7 +193,8 @@ h3 {
   outline: 4px solid var(--focus);
   outline-offset: 3px;
 }
-h2:focus {
+h2[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus-visible {
   outline: none;
 }
 h2:focus-visible {
@@ -419,4 +420,10 @@ h2:focus-visible,
 }
 .field legend {
   margin-bottom: 0.4rem;
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }

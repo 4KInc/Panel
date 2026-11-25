@@ -158,7 +158,7 @@ export function isStepper(c: Control): boolean {
   if (c.group === "mode") return true;
   return (
     (c.group === "cycle" || c.group === "option") &&
-    /\b(select|selects|cycle|cycles|step|steps|choose|chooses|mode|modes|program|programs)\b/i.test(
+    /\b(selects?|chooses?|steps?|modes?)\b|\b(cycles?|toggles?|goes) (through|between)\b/i.test(
       c.function,
     )
   );
