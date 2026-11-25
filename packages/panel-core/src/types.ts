@@ -1,0 +1,127 @@
+/** Panel map, recipe and step types. Pure data; shared with the Kotlin port via JSON vectors. */
+export const KINDS = [
+  "button",
+  "toggle",
+  "arrow_up",
+  "arrow_down",
+  "dial",
+  "dial_position",
+  "keypad_digit",
+  "slider",
+] as const;
+export type Kind = (typeof KINDS)[number];
+
+export const GROUPS = [
+  "power",
+  "cycle",
+  "option",
+  "temperature",
+  "time",
+  "keypad",
+  "start",
+  "cancel",
+  "navigation",
+  "volume",
+  "channel",
+  "mode",
+  "other",
+] as const;
+export type Group = (typeof GROUPS)[number];
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface Control {
+  id: string;
+  label: string;
+  kind: Kind;
+  group: Group;
+  function: string;
+  box: Box;
+  pressMode: "press" | "hold";
+  holdSeconds: number | null;
+  /** What holding does when it differs from pressing ("control lock", "fast freeze"). */
+  holdFunction: string | null;
+  /** Printed options the control steps through or selects (lights next to a Cycles button). */
+  options: string[];
+  isIconOnly: boolean;
+  confidence: number;
+  mergedOrUncertain: boolean;
+  /** dial_position: the id of the dial it belongs to. */
+  dial?: string;
+  /** Set when a person confirmed or renamed it in the confirm step. */
+  confirmed?: boolean;
+}
+
+export type RecipeAction =
+  "press" | "hold" | "press_until" | "enter_time" | "enter_number" | "set_number" | "choose";
+export const RECIPE_ACTIONS: readonly RecipeAction[] = [
+  "press",
+  "hold",
+  "press_until",
+  "enter_time",
+  "enter_number",
+  "set_number",
+  "choose",
+];
+export const PARAMS = ["minutes", "seconds", "power", "temperature", "count", "option"] as const;
+export type ParamName = (typeof PARAMS)[number];
+
+export interface RecipeStep {
+  action: RecipeAction;
+  controlId?: string;
+  /** set_number: the arrows. */
+  upId?: string;
+  downId?: string;
+  param?: ParamName;
+  seconds?: number;
+  /** press_until: the light or word to reach; "{option}" means the filled option. */
+  until?: string;
+}
+export interface Recipe {
+  id: string;
+  goal: string;
+  params: ParamName[];
+  /** For the "option" param: which control each option label means. */
+  options: { label: string; controlId: string }[];
+  steps: RecipeStep[];
+}
+
+export interface PanelMap {
+  appliance: string;
+  display: { currentValue: number | null; unit: string | null };
+  controls: Control[];
+  recipes: Recipe[];
+}
+
+export type StepAction = "press" | "hold" | "turn_to" | "press_until";
+export interface Step {
+  controlId: string;
+  action: StepAction;
+  /** press: how many times (default 1). */
+  times?: number;
+  seconds?: number | null;
+  /** press_until: what the display or light should show; turn_to on a dial: the position. */
+  until?: string;
+  /** press_until with unknown direction: the other arrow. */
+  altId?: string;
+}
+
+export interface Corrections {
+  /** Rename / re-describe a control after a person confirmed what it is. */
+  rename?: Record<
+    string,
+    Partial<
+      Pick<
+        Control,
+        "id" | "label" | "function" | "holdFunction" | "holdSeconds" | "kind" | "group" | "options"
+      >
+    >
+  >;
+  /** Split one box that covered several buttons into its real buttons (box divided evenly). */
+  split?: Record<string, Partial<Control>[]>;
+}

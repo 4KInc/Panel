@@ -1,0 +1,201 @@
+/** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
+import type { Control, Corrections, PanelMap } from "./types";
+import { GROUPS, KINDS } from "./types";
+
+export const MAP_PROMPT = [
+  "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
+  "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
+  "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one.",
+  "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see.",
+  "- id: short unique snake_case id.",
+  "- label: the text printed on or next to it, verbatim. If it has only an icon, describe the icon in brackets, e.g. [speaker icon], [two tall doors icon].",
+  "- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
+  "- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.",
+  "- function: what pressing it does, plain words, at most 10 words.",
+  '- pressMode: hold if the control must be held to do its main job (e.g. "Hold to Start"); otherwise press.',
+  '- holdSeconds: seconds printed near it ("Hold 3 sec" → 3); otherwise null.',
+  "- holdFunction: what holding it does, if a label or icon shows a hold function different from pressing (e.g. control lock, fast freeze); otherwise null.",
+  "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a dial (knob), its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise [].",
+  "- isIconOnly: true if no printed word on or next to it says what it is.",
+  "- confidence: 0–1, how sure you are of its label and function.",
+  "- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.",
+  "- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.",
+].join("\n");
+
+const BOX2D = { type: "array", items: { type: "integer" }, minItems: 4, maxItems: 4 };
+
+export const MAP_SCHEMA = {
+  type: "object",
+  properties: {
+    appliance: { type: "string" },
+    display: {
+      type: "object",
+      properties: {
+        currentValue: { type: ["number", "null"] },
+        unit: { type: ["string", "null"] },
+      },
+      required: ["currentValue", "unit"],
+    },
+    controls: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          id: { type: "string" },
+          label: { type: "string" },
+          kind: { type: "string", enum: [...KINDS] },
+          group: { type: "string", enum: [...GROUPS] },
+          function: { type: "string" },
+          pressMode: { type: "string", enum: ["press", "hold"] },
+          holdSeconds: { type: ["integer", "null"] },
+          holdFunction: { type: ["string", "null"] },
+          options: { type: "array", items: { type: "string" } },
+          isIconOnly: { type: "boolean" },
+          confidence: { type: "number" },
+          mergedOrUncertain: { type: "boolean" },
+          dial: { type: "string" },
+          box_2d: BOX2D,
+        },
+        required: [
+          "id",
+          "label",
+          "kind",
+          "group",
+          "function",
+          "pressMode",
+          "holdSeconds",
+          "holdFunction",
+          "options",
+          "isIconOnly",
+          "confidence",
+          "mergedOrUncertain",
+          "box_2d",
+        ],
+      },
+    },
+  },
+  required: ["appliance", "display", "controls"],
+};
+
+type RawControl = Omit<Control, "box"> & { box_2d: number[] };
+
+/** "Hold 3 sec" / "hold 5 seconds" in a label → 3 / 5. */
+export function holdSecondsFromLabel(label: string): number | null {
+  const m = /\bhold\s*(\d+)\s*s(?:ec(?:ond)?s?)?\b/i.exec(label);
+  return m ? Number(m[1]) : null;
+}
+
+/** Parse the cloud's raw map: box_2d → 0–1 boxes, hold seconds re-read from labels by code, unique ids. */
+export function fromRawMap(raw: {
+  appliance: string;
+  display?: { currentValue: number | null; unit: string | null } | null;
+  controls: RawControl[];
+}): PanelMap {
+  const seen = new Set<string>();
+  const controls = raw.controls.map(({ box_2d, ...c }) => {
+    let id = c.id || "control";
+    for (let n = 2; seen.has(id); n++) id = `${c.id}_${n}`;
+    seen.add(id);
+    const [y0 = 0, x0 = 0, y1 = 0, x1 = 0] = box_2d;
+    const fromLabel = holdSecondsFromLabel(c.label);
+    return {
+      ...c,
+      id,
+      options: c.options ?? [],
+      holdSeconds: c.holdSeconds ?? fromLabel,
+      pressMode: /^\s*hold to\b/i.test(c.label) ? ("hold" as const) : c.pressMode,
+      box: { x: x0 / 1000, y: y0 / 1000, w: (x1 - x0) / 1000, h: (y1 - y0) / 1000 },
+    };
+  });
+  // A dial's positions become its options when the model listed them as separate dial_position
+  // controls but not on the dial itself (so "turn the dial to <position>" can be computed).
+  const withPositions = controls.map((c) => {
+    if (c.kind !== "dial" || c.options.length > 0) return c;
+    const positions = controls.filter((p) => p.kind === "dial_position" && p.dial === c.id);
+    return positions.length ? { ...c, options: positions.map((p) => p.label) } : c;
+  });
+  return {
+    appliance: raw.appliance,
+    display: raw.display ?? { currentValue: null, unit: null },
+    controls: withPositions,
+    recipes: [],
+  };
+}
+
+/** Keypad digits get stable ids digit_0…digit_9 (the expansion code relies on them). */
+export function canonicalizeMap(map: PanelMap): PanelMap {
+  const rename = new Map<string, string>();
+  const used = new Set<string>();
+  const controls = map.controls.map((c) => {
+    const d = c.label.trim();
+    let id = c.id;
+    if (c.kind === "keypad_digit" && /^\d$/.test(d)) id = `digit_${d}`;
+    for (let n = 2; used.has(id); n++) id = `${c.id}_${n}`;
+    used.add(id);
+    rename.set(c.id, id);
+    return { ...c, id, ...(c.dial ? { dial: c.dial } : {}) };
+  });
+  const r = (id: string): string => rename.get(id) ?? id;
+  return {
+    ...map,
+    controls: controls.map((c) => (c.dial ? { ...c, dial: r(c.dial) } : c)),
+    recipes: map.recipes.map((rc) => ({
+      ...rc,
+      options: rc.options.map((o) => ({ ...o, controlId: r(o.controlId) })),
+      steps: rc.steps.map((s) => ({
+        ...s,
+        ...(s.controlId ? { controlId: r(s.controlId) } : {}),
+        ...(s.upId ? { upId: r(s.upId) } : {}),
+        ...(s.downId ? { downId: r(s.downId) } : {}),
+      })),
+    })),
+  };
+}
+
+/** The questions the confirm step asks: icon-only, merged/uncertain or low-confidence controls. */
+export function confirmQuestions(map: PanelMap): { id: string; question: string }[] {
+  const list = {
+    id: "_all",
+    question: `I found ${map.controls.length} controls: ${map.controls.map((c) => c.label).join(", ")}. Did I miss any, or count two buttons as one?`,
+  };
+  return [
+    list,
+    ...map.controls
+      .filter((c) => c.isIconOnly || c.mergedOrUncertain || c.confidence < 0.6)
+      .map((c) => ({
+        id: c.id,
+        question: c.mergedOrUncertain
+          ? `Is "${c.label}" one button, or several? (my guess: ${c.function})`
+          : `What does the ${c.label} button do? (my guess: ${c.function}${c.holdFunction ? `; holding it: ${c.holdFunction}` : ""})`,
+      })),
+  ];
+}
+
+export function applyCorrections(map: PanelMap, corr: Corrections | undefined): PanelMap {
+  if (!corr) return map;
+  const out: Control[] = [];
+  for (const c of map.controls) {
+    const parts = corr.split?.[c.id];
+    if (parts?.length) {
+      const horizontal = c.box.w >= c.box.h;
+      parts.forEach((p, i) => {
+        const n = parts.length;
+        const box = horizontal
+          ? { x: c.box.x + (c.box.w * i) / n, y: c.box.y, w: c.box.w / n, h: c.box.h }
+          : { x: c.box.x, y: c.box.y + (c.box.h * i) / n, w: c.box.w, h: c.box.h / n };
+        out.push({
+          ...c,
+          ...p,
+          id: p.id ?? `${c.id}_${i + 1}`,
+          box,
+          mergedOrUncertain: false,
+          confirmed: true,
+        } as Control);
+      });
+      continue;
+    }
+    const ren = corr.rename?.[c.id];
+    out.push(ren ? { ...c, ...ren, isIconOnly: c.isIconOnly, confirmed: true } : c);
+  }
+  return { ...map, controls: out };
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@panel/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Panel's fixed pipeline: map schema, confirm step, recipes, match-and-fill, compose fallback, rules R0-R7, words. Pure TypeScript, no Firebase.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "vectors": "vitest run test/vectors.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@vitest/coverage-v8": "5.1.1",
+    "vitest": "5.1.1"
+  }
+}

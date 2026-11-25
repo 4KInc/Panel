@@ -1,13 +1,14 @@
+// Synthetic maps only (never the holdout photos).
 import { describe, expect, it } from "vitest";
 import {
   applyCorrections,
   applyRules,
-  canonicalize2,
+  canonicalizeMap,
   cleanRecipes,
   confirmQuestions,
   countFromGoal,
   expandRecipe,
-  fromRawMap2,
+  fromRawMap,
   goalMentions,
   holdSecondsFromLabel,
   numberTarget,
@@ -15,46 +16,10 @@ import {
   stepWords,
   validateCompose,
   validateFill,
-  type Control2,
-  type Map2,
+  type PanelMap,
   type Recipe,
-} from "./panel2";
-
-function firstStep<T>(steps: readonly T[]): T {
-  const s = steps[0];
-  if (s === undefined) throw new Error("expected at least one step");
-  return s;
-}
-
-// ---------- synthetic maps (no holdout photos) ----------
-const box = { x: 0, y: 0, w: 0.1, h: 0.1 };
-function ctl(id: string, label: string, extra: Partial<Control2> = {}): Control2 {
-  return {
-    id,
-    label,
-    kind: "button",
-    group: "other",
-    function: label.toLowerCase(),
-    box,
-    pressMode: "press",
-    holdSeconds: null,
-    holdFunction: null,
-    options: [],
-    isIconOnly: false,
-    confidence: 0.9,
-    mergedOrUncertain: false,
-    ...extra,
-  };
-}
-function map(controls: Control2[], extra: Partial<Map2> = {}): Map2 {
-  return {
-    appliance: "test appliance",
-    display: { currentValue: null, unit: null },
-    controls,
-    recipes: [],
-    ...extra,
-  };
-}
+} from "../src";
+import { ctl, firstStep, map } from "./helpers";
 
 const heater = map(
   [
@@ -75,7 +40,7 @@ describe("parsing", () => {
     expect(holdSecondsFromLabel("Hold to Start")).toBeNull();
   });
   it("converts box_2d, fills hold seconds from the label, marks 'Hold to …' as hold, dedupes ids", () => {
-    const m = fromRawMap2({
+    const m = fromRawMap({
       appliance: "x",
       display: null,
       controls: [
@@ -89,7 +54,7 @@ describe("parsing", () => {
     expect(m.controls[1]?.pressMode).toBe("hold");
   });
   it("canonicalizes keypad digits to digit_N and rewrites recipes", () => {
-    const m = canonicalize2(
+    const m = canonicalizeMap(
       map([ctl("k1", "1", { kind: "keypad_digit" })], {
         recipes: [
           {
@@ -405,7 +370,7 @@ describe("confirm step", () => {
 
 describe("confirm step: id renames", () => {
   it("renames ids so a corrected control isn't called by its wrong name", () => {
-    const m: Map2 = {
+    const m: PanelMap = {
       appliance: "x",
       display: { currentValue: null, unit: null },
       recipes: [],
@@ -421,7 +386,7 @@ describe("confirm step: id renames", () => {
 
 describe("recipes: press until a light is lit", () => {
   it("expands press_until with the filled option, never a fixed count", () => {
-    const m: Map2 = {
+    const m: PanelMap = {
       appliance: "x",
       display: { currentValue: null, unit: null },
       controls: [

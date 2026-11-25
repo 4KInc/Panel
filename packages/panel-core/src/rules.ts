@@ -1,0 +1,201 @@
+/** Deterministic answer rules R0–R7 over every answer. General: no appliance-specific logic. */
+import { countFromGoal, goalMentions, goalNamesOption, goalOverlaps, numberTarget } from "./goal";
+import { byId, setNumber } from "./steps";
+import type { Control, PanelMap, Step } from "./types";
+
+/** Remote Config `code_checks`: each rule can be switched off. R0 (unknown ids) is always on. */
+export const RULE_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"] as const;
+export type RuleId = (typeof RULE_IDS)[number];
+export type RuleToggles = Partial<Record<RuleId, boolean>>;
+
+/** Read the Remote Config JSON ({"R1_powerFirst": true, …}); unknown or bad values keep a rule on. */
+export function parseRuleToggles(json: string): RuleToggles {
+  const out: RuleToggles = {};
+  try {
+    const o = JSON.parse(json) as Record<string, unknown>;
+    for (const [k, v] of Object.entries(o)) {
+      const id = RULE_IDS.find((r) => k === r || k.startsWith(`${r}_`));
+      if (id && v === false) out[id] = false;
+    }
+  } catch {
+    // keep every rule on
+  }
+  return out;
+}
+
+export interface RulesResult {
+  steps: Step[];
+  fired: string[];
+}
+
+const TIME_WORDS =
+  /\b(\d+\s*(mins?|secs?|hours?|hrs?)|minutes?|seconds?|hours?|timer|delay|time)\b/i;
+const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
+
+/**
+ * Deterministic checks, in order. Each is general (no appliance-specific logic):
+ * R0 drop unknown ids; R1 power first; R2 no unasked timed/cancel controls; R3 cycle choices
+ * the goal didn't name are dropped; R4 options buttons → "press until <option>"; R5 hold vs press;
+ * R6 numeric targets from the display; R7 toggles once, no needless repeats, counts from the goal.
+ */
+export function applyRules(
+  map: PanelMap,
+  goal: string,
+  input: readonly Step[],
+  toggles: RuleToggles = {},
+): RulesResult {
+  const on = (r: RuleId) => toggles[r] !== false;
+  const fired: string[] = [];
+  const fire = (r: string) => {
+    if (!fired.includes(r)) fired.push(r);
+  };
+  const c = (s: Step) => byId(map, s.controlId) as Control;
+  let steps = input.filter((s) => byId(map, s.controlId));
+  if (steps.length < input.length) fire("R0 unknown ids dropped");
+
+  // R1 power first: when most multi-step recipes start with the power control.
+  const power = map.controls.find((x) => x.group === "power" && x.kind !== "dial_position");
+  if (on("R1") && power && steps.length > 1) {
+    const multi = map.recipes.filter((r) => r.steps.length > 1);
+    const startsWith = multi.filter((r) => r.steps[0]?.controlId === power.id).length;
+    if (multi.length && startsWith / multi.length >= 0.8 && steps[0]?.controlId !== power.id) {
+      steps = [
+        { controlId: power.id, action: "press" },
+        ...steps.filter((s) => s.controlId !== power.id),
+      ];
+      fire("R1 power first");
+    }
+  }
+
+  // R2 unasked timed / cancel controls.
+  const before2 = steps.length;
+  steps = steps.filter((s) => {
+    if (!on("R2")) return true;
+    const x = c(s);
+    if (x.group === "time" && !TIME_WORDS.test(goal) && !goalMentions(goal, x.label)) return false;
+    if (x.group === "cancel" && !CANCEL_WORDS.test(goal)) return false;
+    return true;
+  });
+  if (steps.length < before2) fire("R2 unasked timed/cancel dropped");
+
+  // R3 cycle choices the goal didn't name (keep the named ones; if none named, keep the first).
+  const isCycle = (x: Control) =>
+    x.group === "cycle" &&
+    (x.kind === "button" || x.kind === "dial_position") &&
+    x.options.length === 0;
+  const cycleSteps = steps.filter((s) => isCycle(c(s)));
+  if (on("R3") && cycleSteps.length > 0) {
+    const named = cycleSteps.filter((s) => goalMentions(goal, c(s).label));
+    const keep = new Set((named.length ? named : cycleSteps.slice(0, 1)).map((s) => s.controlId));
+    const before3 = steps.length;
+    steps = steps.filter((s) => !isCycle(c(s)) || keep.has(s.controlId));
+    if (steps.length < before3) fire("R3 unasked cycle choices dropped");
+  }
+
+  // R4 a button that steps through printed options → "press until <option> is lit";
+  //    a dial with printed positions → "turn to <position>".
+  steps = steps.map((s) => {
+    const x = c(s);
+    if (!on("R4") || x.options.length === 0 || s.action === "hold") return s;
+    if (x.kind !== "button" && x.kind !== "dial") return s;
+    const opt = x.options.find((o) => goalNamesOption(goal, o));
+    if (!opt) return s;
+    const action = x.kind === "dial" ? "turn_to" : "press_until";
+    if (s.action === action && s.until === opt) return s;
+    fire(x.kind === "dial" ? "R4 turn dial to position" : "R4 press until option is lit");
+    return { controlId: s.controlId, action, until: opt };
+  });
+
+  // R5 hold vs press.
+  steps = steps.map((s) => {
+    const x = c(s);
+    if (!on("R5")) return s;
+    const wantsHoldFn = x.holdFunction
+      ? goalOverlaps(goal, x.holdFunction) && !goalMentions(goal, x.function)
+      : false;
+    if (wantsHoldFn || x.pressMode === "hold") {
+      if (s.action !== "hold" || s.seconds !== (x.holdSeconds ?? null)) {
+        fire("R5 hold N seconds");
+        return { controlId: s.controlId, action: "hold", seconds: x.holdSeconds ?? null };
+      }
+      return s;
+    }
+    if (s.action === "hold") {
+      fire("R5 hold → press (hold is a different function)");
+      return { controlId: s.controlId, action: "press" };
+    }
+    return s;
+  });
+
+  // R6 numeric target from the display (arrows only).
+  const target = numberTarget(goal);
+  const arrowIdx = steps.findIndex((s) => ["arrow_up", "arrow_down"].includes(c(s).kind));
+  if (on("R6") && target !== null && arrowIdx !== -1) {
+    const ref = c(steps[arrowIdx] as Step);
+    const pair = map.controls.filter(
+      (x) => (x.kind === "arrow_up" || x.kind === "arrow_down") && x.group === ref.group,
+    );
+    const up = pair.find((x) => x.kind === "arrow_up")?.id;
+    const down = pair.find((x) => x.kind === "arrow_down")?.id;
+    const computed = setNumber(map, up, down, target);
+    const others = steps.filter(
+      (s) => !["arrow_up", "arrow_down"].includes(c(s).kind) || c(s).group !== ref.group,
+    );
+    const next = [...others.slice(0, arrowIdx), ...computed, ...others.slice(arrowIdx)];
+    if (JSON.stringify(next) !== JSON.stringify(steps))
+      fire("R6 direction and count from the display");
+    steps = next;
+  }
+
+  // R7 toggles once; merge repeats of the same control; counts from the goal for arrows.
+  if (!on("R7")) return { steps, fired };
+  const merged: Step[] = [];
+  for (const s of steps) {
+    const x = c(s);
+    const prev = merged.find((m) => m.controlId === s.controlId);
+    const isDigit = x.kind === "keypad_digit";
+    if (prev && !isDigit) {
+      if (x.kind === "arrow_up" || x.kind === "arrow_down") {
+        if (prev.action === "press" && s.action === "press" && merged[merged.length - 1] === prev) {
+          prev.times = (prev.times ?? 1) + (s.times ?? 1);
+          continue;
+        }
+      }
+      fire(x.kind === "toggle" ? "R7 toggle pressed once" : "R7 repeated control removed");
+      continue;
+    }
+    merged.push({ ...s });
+  }
+  steps = merged;
+  for (const s of steps) {
+    const x = c(s);
+    if (x.kind === "toggle" && (s.times ?? 1) !== 1) {
+      s.times = 1;
+      fire("R7 toggle pressed once");
+    }
+    if (
+      x.kind !== "toggle" &&
+      x.kind !== "keypad_digit" &&
+      s.action === "press" &&
+      (s.times ?? 1) > 1 &&
+      !["arrow_up", "arrow_down"].includes(x.kind)
+    ) {
+      const n = countFromGoal(goal);
+      if (n === null) {
+        s.times = 1;
+        fire("R7 repeated presses removed");
+      }
+    }
+  }
+  const count = countFromGoal(goal);
+  if (count !== null && target === null) {
+    const arrows = steps.filter(
+      (s) => ["arrow_up", "arrow_down"].includes(c(s).kind) && s.action === "press",
+    );
+    if (arrows.length === 1 && (arrows[0] as Step).times !== count) {
+      (arrows[0] as Step).times = count;
+      fire("R7 count from the goal");
+    }
+  }
+  return { steps, fired };
+}
