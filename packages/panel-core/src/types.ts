@@ -124,4 +124,8 @@ export interface Corrections {
   >;
   /** Split one box that covered several buttons into its real buttons (box divided evenly). */
   split?: Record<string, Partial<Control>[]>;
+  /** Buttons the map missed: a person tapped their spot and named them. */
+  add?: (Partial<Control> & { label: string; box: Box })[];
+  /** Not buttons (status lights such as Clean or Sanitized): left out of the map. */
+  remove?: string[];
 }

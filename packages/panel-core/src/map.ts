@@ -190,10 +190,18 @@ export function confirmQuestions(map: PanelMap): { id: string; question: string 
   ];
 }
 
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
 export function applyCorrections(map: PanelMap, corr: Corrections | undefined): PanelMap {
   if (!corr) return map;
   const out: Control[] = [];
+  const removed = new Set(corr.remove ?? []);
   for (const c of map.controls) {
+    if (removed.has(c.id)) continue;
     const parts = corr.split?.[c.id];
     if (parts?.length) {
       const horizontal = c.box.w >= c.box.h;
@@ -215,6 +223,26 @@ export function applyCorrections(map: PanelMap, corr: Corrections | undefined): 
     }
     const ren = corr.rename?.[c.id];
     out.push(ren ? { ...c, ...ren, isIconOnly: c.isIconOnly, confirmed: true } : c);
+  }
+  for (const a of corr.add ?? []) {
+    const base = a.id ?? (slug(a.label) || "button");
+    let id = base;
+    for (let n = 2; out.some((c) => c.id === id); n++) id = `${base}_${n}`;
+    out.push({
+      kind: "button",
+      group: "other",
+      function: a.label,
+      pressMode: "press",
+      holdSeconds: null,
+      holdFunction: null,
+      options: [],
+      isIconOnly: false,
+      confidence: 1,
+      mergedOrUncertain: false,
+      ...a,
+      id,
+      confirmed: true,
+    });
   }
   return { ...map, controls: out };
 }
