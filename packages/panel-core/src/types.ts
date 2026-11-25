@@ -98,7 +98,7 @@ export interface PanelMap {
   recipes: Recipe[];
 }
 
-export type StepAction = "press" | "hold" | "turn_to" | "press_until";
+export type StepAction = "press" | "hold" | "turn_to" | "press_until" | "slide";
 export interface Step {
   controlId: string;
   action: StepAction;

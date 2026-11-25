@@ -12,6 +12,7 @@ import {
   expandRecipe,
   fromRawMap,
   recipeMismatch,
+  splitGoal,
   stepWords,
   validateCompose,
   validateFill,
@@ -110,7 +111,13 @@ const dryer = fromRawMap({
     { ...ctl("start", "Start", { group: "start" }), box_2d: [0, 0, 1, 1] },
   ],
 });
-const MAPS = { heater, heaterNoDisplay, washer, dishwasher, keypad, dryer } as const;
+const panel = map([
+  ctl("system", "SYSTEM", { group: "mode", options: ["Heat", "Cool", "Off"] }),
+  ctl("fan", "Fan", { group: "mode" }),
+  ctl("speed", "Speed", { kind: "slider", options: ["1", "2", "3"] }),
+  ctl("rinse", "Rinse options", { group: "option", options: ["Sani Rinse", "High Temp"] }),
+]);
+const MAPS = { heater, heaterNoDisplay, washer, dishwasher, keypad, dryer, panel } as const;
 type MapName = keyof typeof MAPS;
 
 const P = (controlId: string, extra: Partial<Step> = {}): Step => ({
@@ -198,6 +205,25 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
       steps: [P("start"), P("start")],
     },
     { name: "R7 count from goal", map: "heater", goal: "go up two steps", steps: [P("up")] },
+    {
+      name: "R0 turn on a button → press",
+      map: "panel",
+      goal: "fan on",
+      steps: [{ controlId: "fan", action: "turn_to" }],
+    },
+    {
+      name: "R0 turn on a slider → slide",
+      map: "panel",
+      goal: "speed",
+      steps: [{ controlId: "speed", action: "turn_to" }],
+    },
+    {
+      name: "R4 slide to position",
+      map: "panel",
+      goal: "set speed to 3",
+      steps: [{ controlId: "speed", action: "slide" }],
+    },
+    { name: "R4 mode shows", map: "panel", goal: "switch to cool", steps: [P("system")] },
     {
       name: "digits kept",
       map: "keypad",
@@ -407,6 +433,18 @@ const recipeSets: { name: string; map: MapName; out: unknown }[] = [
 const mismatches: { name: string; map: MapName; goal: string; steps: Step[] }[] = [
   { name: "match", map: "washer", goal: "wash cotton", steps: [P("power"), P("cotton")] },
   { name: "wrong cycle", map: "washer", goal: "wash on strong", steps: [P("power"), P("cotton")] },
+  {
+    name: "option not reached",
+    map: "dishwasher",
+    goal: "normal wash with heat dry",
+    steps: [{ controlId: "cycles", action: "press_until", until: "Normal" }],
+  },
+  {
+    name: "wrong option",
+    map: "dishwasher",
+    goal: "quick wash",
+    steps: [{ controlId: "cycles", action: "press_until", until: "Normal" }],
+  },
 ];
 const words: { name: string; map: MapName; step: Step }[] = [
   { name: "press", map: "heater", step: P("up") },
@@ -426,6 +464,12 @@ const words: { name: string; map: MapName; step: Step }[] = [
     name: "press until display",
     map: "heater",
     step: { controlId: "up", action: "press_until", until: "23", altId: "down" },
+  },
+  { name: "slide", map: "panel", step: { controlId: "speed", action: "slide", until: "2" } },
+  {
+    name: "mode shows",
+    map: "panel",
+    step: { controlId: "system", action: "press_until", until: "Heat" },
   },
   {
     name: "turn to position",
@@ -457,6 +501,15 @@ function build() {
       ...c,
       expected: recipeMismatch(MAPS[c.map], c.goal, c.steps),
     })),
+    splitGoal: [
+      "open the menu, then go back",
+      "open the menu and then go back",
+      "start a quick wash; after that add a rinse",
+      "open the menu, go back",
+      "switch to heat and set it to 68",
+      "cook for 2 minutes, at half power",
+      "press a, then press b, then press c, then press d",
+    ].map((goal) => ({ goal, expected: splitGoal(goal) })),
     stepWords: words.map((c) => ({ ...c, expected: stepWords(MAPS[c.map], c.step) })),
   };
 }

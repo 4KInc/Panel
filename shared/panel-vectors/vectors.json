@@ -768,6 +768,107 @@
         }
       ],
       "recipes": []
+    },
+    "panel": {
+      "appliance": "test appliance",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "system",
+          "label": "SYSTEM",
+          "kind": "button",
+          "group": "mode",
+          "function": "system",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Heat",
+            "Cool",
+            "Off"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "fan",
+          "label": "Fan",
+          "kind": "button",
+          "group": "mode",
+          "function": "fan",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "speed",
+          "label": "Speed",
+          "kind": "slider",
+          "group": "other",
+          "function": "speed",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "1",
+            "2",
+            "3"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "rinse",
+          "label": "Rinse options",
+          "kind": "button",
+          "group": "option",
+          "function": "rinse options",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Sani Rinse",
+            "High Temp"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        }
+      ],
+      "recipes": []
     }
   },
   "applyRules": [
@@ -1256,6 +1357,96 @@
         ],
         "fired": [
           "R7 count from the goal"
+        ]
+      }
+    },
+    {
+      "name": "R0 turn on a button → press",
+      "map": "panel",
+      "goal": "fan on",
+      "steps": [
+        {
+          "controlId": "fan",
+          "action": "turn_to"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "fan",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R0 turn only on dials"
+        ]
+      }
+    },
+    {
+      "name": "R0 turn on a slider → slide",
+      "map": "panel",
+      "goal": "speed",
+      "steps": [
+        {
+          "controlId": "speed",
+          "action": "turn_to"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "speed",
+            "action": "slide"
+          }
+        ],
+        "fired": [
+          "R0 turn only on dials"
+        ]
+      }
+    },
+    {
+      "name": "R4 slide to position",
+      "map": "panel",
+      "goal": "set speed to 3",
+      "steps": [
+        {
+          "controlId": "speed",
+          "action": "slide"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "speed",
+            "action": "slide",
+            "until": "3"
+          }
+        ],
+        "fired": [
+          "R4 slide to position"
+        ]
+      }
+    },
+    {
+      "name": "R4 mode shows",
+      "map": "panel",
+      "goal": "switch to cool",
+      "steps": [
+        {
+          "controlId": "system",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "system",
+            "action": "press_until",
+            "until": "Cool"
+          }
+        ],
+        "fired": [
+          "R4 press until mode shows"
         ]
       }
     },
@@ -1952,6 +2143,82 @@
         }
       ],
       "expected": "presses Cotton (not asked); leaves out Strong (asked)"
+    },
+    {
+      "name": "option not reached",
+      "map": "dishwasher",
+      "goal": "normal wash with heat dry",
+      "steps": [
+        {
+          "controlId": "cycles",
+          "action": "press_until",
+          "until": "Normal"
+        }
+      ],
+      "expected": "doesn't reach heat dry on Options (asked)"
+    },
+    {
+      "name": "wrong option",
+      "map": "dishwasher",
+      "goal": "quick wash",
+      "steps": [
+        {
+          "controlId": "cycles",
+          "action": "press_until",
+          "until": "Normal"
+        }
+      ],
+      "expected": "sets Cycles → normal (not asked); doesn't reach quick on Cycles (asked)"
+    }
+  ],
+  "splitGoal": [
+    {
+      "goal": "open the menu, then go back",
+      "expected": [
+        "open the menu",
+        "go back"
+      ]
+    },
+    {
+      "goal": "open the menu and then go back",
+      "expected": [
+        "open the menu",
+        "go back"
+      ]
+    },
+    {
+      "goal": "start a quick wash; after that add a rinse",
+      "expected": [
+        "start a quick wash",
+        "add a rinse"
+      ]
+    },
+    {
+      "goal": "open the menu, go back",
+      "expected": [
+        "open the menu",
+        "go back"
+      ]
+    },
+    {
+      "goal": "switch to heat and set it to 68",
+      "expected": [
+        "switch to heat and set it to 68"
+      ]
+    },
+    {
+      "goal": "cook for 2 minutes, at half power",
+      "expected": [
+        "cook for 2 minutes, at half power"
+      ]
+    },
+    {
+      "goal": "press a, then press b, then press c, then press d",
+      "expected": [
+        "press a",
+        "press b",
+        "press c, then press d"
+      ]
     }
   ],
   "stepWords": [
@@ -2014,6 +2281,26 @@
         "altId": "down"
       },
       "expected": "Press ▲ or ▼ until the display shows 23"
+    },
+    {
+      "name": "slide",
+      "map": "panel",
+      "step": {
+        "controlId": "speed",
+        "action": "slide",
+        "until": "2"
+      },
+      "expected": "Slide Speed to 2"
+    },
+    {
+      "name": "mode shows",
+      "map": "panel",
+      "step": {
+        "controlId": "system",
+        "action": "press_until",
+        "until": "Heat"
+      },
+      "expected": "Press SYSTEM until Heat shows"
     },
     {
       "name": "turn to position",

@@ -66,6 +66,9 @@ export function validateFill(map: PanelMap, f: unknown): string | null {
   return null;
 }
 
+export const COMPOSE_ACTIONS = ["press", "hold", "turn_to", "slide"] as const;
+export const MAX_STEPS = 8;
+
 export const COMPOSE_SYSTEM =
   "You help a person use an appliance. You list the exact controls to press, in order. Answer with JSON only.";
 
@@ -80,7 +83,7 @@ export function composePrompt(map: PanelMap, goal: string): string {
     ),
     "",
     `Goal: "${goal}"`,
-    "List the steps. controlId is one of the ids above. action is press, hold or turn_to. times is how many presses (default 1).",
+    "List the steps, at most 8. controlId is one of the ids above. action is press, hold, turn_to (dials only) or slide (sliders only). times is how many presses (default 1).",
     "Press a toggle once. Use hold only for a hold function or a control that must be held.",
   ].join("\n");
 }
@@ -91,11 +94,12 @@ export function composeSchema(map: PanelMap): object {
     properties: {
       steps: {
         type: "array",
+        maxItems: MAX_STEPS,
         items: {
           type: "object",
           properties: {
             controlId: { type: "string", enum: map.controls.map((c) => c.id) },
-            action: { type: "string", enum: ["press", "hold", "turn_to"] },
+            action: { type: "string", enum: [...COMPOSE_ACTIONS] },
             times: { type: "integer" },
           },
           required: ["controlId", "action"],
@@ -111,10 +115,12 @@ export function validateCompose(map: PanelMap, out: unknown): string | null {
   if (!out || typeof out !== "object" || !Array.isArray((out as { steps?: unknown }).steps))
     return "steps missing";
   const ids = new Set(map.controls.map((c) => c.id));
-  for (const s of (out as { steps: Record<string, unknown>[] }).steps) {
+  const all = (out as { steps: Record<string, unknown>[] }).steps;
+  if (all.length > MAX_STEPS) return `more than ${MAX_STEPS} steps`;
+  for (const s of all) {
     if (typeof s.controlId !== "string" || !ids.has(s.controlId))
       return `unknown controlId ${String(s.controlId)}`;
-    if (!["press", "hold", "turn_to"].includes(String(s.action)))
+    if (!(COMPOSE_ACTIONS as readonly string[]).includes(String(s.action)))
       return `bad action ${String(s.action)}`;
     if (
       s.times !== undefined &&

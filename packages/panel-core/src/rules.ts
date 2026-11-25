@@ -53,6 +53,25 @@ export function applyRules(
   let steps = input.filter((s) => byId(map, s.controlId));
   if (steps.length < input.length) fire("R0 unknown ids dropped");
 
+  // R0 kinds: "turn" only on dials; a slider slides; anything else is pressed. Never invent a dial.
+  steps = steps.map((s) => {
+    const x = c(s);
+    const isDial = x.kind === "dial" || x.kind === "dial_position";
+    if (s.action === "turn_to" && !isDial) {
+      fire("R0 turn only on dials");
+      return x.kind === "slider"
+        ? { controlId: s.controlId, action: "slide", ...(s.until ? { until: s.until } : {}) }
+        : { controlId: s.controlId, action: "press" };
+    }
+    if (s.action === "slide" && x.kind !== "slider") {
+      fire("R0 slide only on sliders");
+      return isDial
+        ? { controlId: s.controlId, action: "turn_to", ...(s.until ? { until: s.until } : {}) }
+        : { controlId: s.controlId, action: "press" };
+    }
+    return s;
+  });
+
   // R1 power first: when most multi-step recipes start with the power control.
   const power = map.controls.find((x) => x.group === "power" && x.kind !== "dial_position");
   if (on("R1") && power && steps.length > 1) {
@@ -97,12 +116,20 @@ export function applyRules(
   steps = steps.map((s) => {
     const x = c(s);
     if (!on("R4") || x.options.length === 0 || s.action === "hold") return s;
-    if (x.kind !== "button" && x.kind !== "dial") return s;
+    if (x.kind !== "button" && x.kind !== "dial" && x.kind !== "slider") return s;
     const opt = x.options.find((o) => goalNamesOption(goal, o));
     if (!opt) return s;
-    const action = x.kind === "dial" ? "turn_to" : "press_until";
+    const action = x.kind === "dial" ? "turn_to" : x.kind === "slider" ? "slide" : "press_until";
     if (s.action === action && s.until === opt) return s;
-    fire(x.kind === "dial" ? "R4 turn dial to position" : "R4 press until option is lit");
+    fire(
+      x.kind === "dial"
+        ? "R4 turn dial to position"
+        : x.kind === "slider"
+          ? "R4 slide to position"
+          : x.group === "mode"
+            ? "R4 press until mode shows"
+            : "R4 press until option is lit",
+    );
     return { controlId: s.controlId, action, until: opt };
   });
 

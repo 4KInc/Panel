@@ -78,3 +78,33 @@ export function timeDigitsOf(goal: string): string | null {
   if (sec) return String(Number(sec[1]));
   return null;
 }
+
+/** Verbs that start a new instruction after ", " ("open settings, go back"). */
+const STEP_VERBS =
+  "open close go press push turn set switch start stop cook run wash dry add select choose change lock unlock hold return pause resume heat cool raise lower increase decrease mute show".split(
+    " ",
+  );
+const SPLIT_RE = new RegExp(
+  [
+    "\\s*,?\\s*\\band then\\b\\s*",
+    "\\s*,?\\s*\\bafter that\\b,?\\s*",
+    "\\s*,?\\s*\\bthen\\b\\s*",
+    "\\s*;\\s*",
+    `\\s*,\\s*(?=(?:${STEP_VERBS.join("|")})\\b)`,
+  ].join("|"),
+  "i",
+);
+
+/**
+ * Split a goal with several instructions into ordered sub-goals, in code (no model call):
+ * "then", "and then", "after that", "; ", or ", " followed by a verb. At most 3 parts (the rest
+ * stays in the last part). Plain "and" does not split ("switch to heat and set it to 68").
+ */
+export function splitGoal(goal: string, max = 3): string[] {
+  const parts = goal
+    .split(SPLIT_RE)
+    .map((p) => p.trim().replace(/^(?:and|,)\s+/i, ""))
+    .filter((p) => contentWords(p).size > 0 || /\d/.test(p));
+  if (parts.length <= max) return parts.length ? parts : [goal.trim()];
+  return [...parts.slice(0, max - 1), parts.slice(max - 1).join(", then ")];
+}

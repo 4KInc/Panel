@@ -6,10 +6,11 @@
  * Ask: match-and-fill (validated, one re-ask) → expand in code → recipe-mismatch guard →
  *      compose fallback if needed (validated, one re-ask, labelled) → rules R0–R7 → words.
  */
-import { goalMentions } from "./goal";
+import { goalMentions, goalNamesOption, splitGoal } from "./goal";
 import { canonicalizeMap } from "./map";
 import {
   COMPOSE_SYSTEM,
+  MAX_STEPS,
   composePrompt,
   composeSchema,
   MATCH_SYSTEM,
@@ -34,6 +35,12 @@ import { SAFETY_LINE, stepWords } from "./words";
 /** One model call returning JSON text. `system` may be folded into the prompt by the caller. */
 export type AskJson = (system: string, prompt: string, schema: object) => Promise<string>;
 
+/** The model ran out of output room ("exceeded output limits", "truncated", MAX_TOKENS). */
+export function isTruncation(e: unknown): boolean {
+  const m = e instanceof Error ? e.message : String(e);
+  return /truncat|output limit|max_tokens|maximum.*tokens/i.test(m);
+}
+
 export const FALLBACK_LABEL = "Suggested steps — check the display.";
 
 const parse = (t: string): unknown => JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g, ""));
@@ -54,7 +61,17 @@ export async function askValid<T>(
         ? prompt
         : `${prompt}\n\nYour previous answer was rejected: ${last}. Answer again, following the format exactly.`;
     // A failed call (network, model unavailable) propagates: the caller degrades calmly.
-    const text = await ask(system, p, schema);
+    // A truncated answer (output limit) is re-asked once, asking for the steps only.
+    let text: string;
+    try {
+      text = await ask(system, p, schema);
+    } catch (e) {
+      if (attempt === 0 && isTruncation(e)) {
+        last = `the answer was too long. Give the steps only, at most ${MAX_STEPS}`;
+        continue;
+      }
+      throw e;
+    }
     let parsed: unknown;
     try {
       parsed = parse(text);
@@ -127,10 +144,30 @@ export function recipeMismatch(map: PanelMap, goal: string, steps: readonly Step
       goalMentions(goal, x.label) &&
       !usedLabels.some((l) => goalMentions(l, x.label)),
   );
-  if (!extra.length && !absent.length) return null;
+  // Option and stepper lights (Cycles, Options, mode buttons, dials): when the goal names one of a
+  // control's options, the answer must reach that option on it, and no other option of it.
+  const reached = (id: string) =>
+    steps.filter((s) => s.controlId === id && s.until).map((s) => (s.until ?? "").toLowerCase());
+  const wrongOpt: string[] = [];
+  const missingOpt: string[] = [];
+  for (const x of map.controls.filter((x) => x.options.length > 0)) {
+    const named = x.options.filter((o) => goalNamesOption(goal, o)).map((o) => o.toLowerCase());
+    if (!named.length) continue;
+    const got = reached(x.id).filter((u) => !/^\d+$/.test(u));
+    const wrong = got.filter((u) => !named.includes(u));
+    if (wrong.length) wrongOpt.push(`${x.label} → ${wrong.join(", ")}`);
+    // Left out: no step reaches a named option here, and no other control reaches it either.
+    for (const n of named) {
+      const anywhere = steps.some((s) => (s.until ?? "").toLowerCase() === n);
+      if (!anywhere && !got.includes(n)) missingOpt.push(`${n} on ${x.label}`);
+    }
+  }
+  if (!extra.length && !absent.length && !wrongOpt.length && !missingOpt.length) return null;
   return [
     extra.length ? `presses ${extra.map((x) => x.label).join(", ")} (not asked)` : "",
     absent.length ? `leaves out ${absent.map((x) => x.label).join(", ")} (asked)` : "",
+    wrongOpt.length ? `sets ${wrongOpt.join("; ")} (not asked)` : "",
+    missingOpt.length ? `doesn't reach ${missingOpt.join(", ")} (asked)` : "",
   ]
     .filter(Boolean)
     .join("; ");
@@ -152,7 +189,7 @@ export interface Answer {
   error?: string;
 }
 
-export async function answerGoal(
+async function answerOne(
   map: PanelMap,
   goal: string,
   ask: AskJson,
@@ -221,4 +258,54 @@ export async function answerGoal(
     SAFETY_LINE,
   ];
   return a;
+}
+
+/**
+ * Ask for one goal. A goal with several instructions ("open settings, then go back") is split in
+ * code into up to 3 ordered parts; each part is matched or composed on its own and the steps are
+ * joined in order. A part that can't be worked out is named, never guessed.
+ */
+export async function answerGoal(
+  map: PanelMap,
+  goal: string,
+  ask: AskJson,
+  toggles: RuleToggles = {},
+): Promise<Answer & { parts: string[] }> {
+  const parts = splitGoal(goal);
+  if (parts.length === 1) return { ...(await answerOne(map, goal, ask, toggles)), parts };
+  const answers: Answer[] = [];
+  for (const p of parts) answers.push(await answerOne(map, p, ask, toggles));
+  const ok = answers.filter((a) => a.mode !== "none");
+  const mode: Answer["mode"] = !ok.length
+    ? "none"
+    : answers.every((a) => a.mode === "recipe")
+      ? "recipe"
+      : "fallback";
+  const steps = answers.flatMap((a) => a.steps);
+  const failed = parts.filter((_, i) => answers[i]?.mode === "none");
+  const errors = answers.map((a) => a.error).filter(Boolean);
+  return {
+    mode,
+    parts,
+    recipeId: answers.map((a) => a.recipeId ?? "-").join(" + "),
+    fill: answers.find((a) => a.fill)?.fill ?? null,
+    missing: answers.flatMap((a) => a.missing),
+    mismatch:
+      answers
+        .map((a) => a.mismatch)
+        .filter(Boolean)
+        .join(" | ") || null,
+    rawSteps: answers.flatMap((a) => a.rawSteps),
+    steps,
+    fired: [...new Set(answers.flatMap((a) => a.fired))],
+    reasks: answers.reduce((n, a) => n + a.reasks, 0),
+    words: [
+      ...steps.map((s) => stepWords(map, s)),
+      ...failed.map((p) => `I couldn't work out "${p}".`),
+      ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
+      ...(mode === "none" ? ["I couldn't work that out. Try saying it another way."] : []),
+      SAFETY_LINE,
+    ],
+    ...(errors.length ? { error: errors.join(" | ") } : {}),
+  };
 }

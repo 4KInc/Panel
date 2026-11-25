@@ -19,8 +19,15 @@ export function stepWords(map: PanelMap, s: Step): string {
       return s.until ? `Turn ${name} to ${s.until}` : `Turn the dial to ${name}`;
     case "press_until": {
       const alt = s.altId ? byId(map, s.altId)?.label : undefined;
-      return `Press ${name}${alt ? ` or ${alt}` : ""} until ${/^\d+$/.test(s.until ?? "") ? `the display shows ${s.until}` : `${s.until} is lit`}`;
+      const until = /^\d+$/.test(s.until ?? "")
+        ? `the display shows ${s.until}`
+        : x?.group === "mode"
+          ? `${s.until} shows`
+          : `${s.until} is lit`;
+      return `Press ${name}${alt ? ` or ${alt}` : ""} until ${until}`;
     }
+    case "slide":
+      return s.until ? `Slide ${name} to ${s.until}` : `Slide ${name}`;
     default:
       return `Press ${name}${(s.times ?? 1) > 1 ? ` ${s.times} times` : ""}`;
   }

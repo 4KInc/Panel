@@ -15,7 +15,7 @@ export const MAP_PROMPT = [
   '- pressMode: hold if the control must be held to do its main job (e.g. "Hold to Start"); otherwise press.',
   '- holdSeconds: seconds printed near it ("Hold 3 sec" → 3); otherwise null.',
   "- holdFunction: what holding it does, if a label or icon shows a hold function different from pressing (e.g. control lock, fast freeze); otherwise null.",
-  "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a dial (knob), its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise [].",
+  "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise [].",
   "- isIconOnly: true if no printed word on or next to it says what it is.",
   "- confidence: 0–1, how sure you are of its label and function.",
   "- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.",
