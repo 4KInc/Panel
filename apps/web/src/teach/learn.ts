@@ -16,11 +16,17 @@ export interface TeachServices {
     photo: PreparedPhoto,
     opts: { signal: AbortSignal; timeoutMs: number },
   ): Promise<PanelMap>;
-  /** Teach 3 (ONLY_IN_CLOUD, text only): the corrected map with its recipes. */
-  writeRecipes(map: PanelMap, tasks: readonly string[]): Promise<PanelMap>;
+  /** Teach 3 (ONLY_IN_CLOUD, text only): the corrected map with its recipes. Must honour the signal. */
+  writeRecipes(
+    map: PanelMap,
+    tasks: readonly string[],
+    opts?: { signal?: AbortSignal },
+  ): Promise<PanelMap>;
 }
 
 export const MAP_TIMEOUT_MS = 45_000;
+/** Recipe writing: 60 s per attempt, one retry (a call once took 158 s with no limit). */
+export const RECIPES_TIMEOUT_MS = 60_000;
 
 export type LearnProgress = "finding" | "retrying";
 
@@ -60,15 +66,33 @@ export async function learnPanel(
   throw last instanceof TeachProblem ? last : new TeachProblem(classifyProblem(last), last);
 }
 
-/** Teach 3 in the background, behind the same kill switch. */
+/**
+ * Teach 3 in the background, behind the same kill switch: 60 s per attempt, retried once. If both
+ * fail, the caller keeps the map without recipes and tries again the next time the app opens.
+ */
 export async function learnRecipes(
   services: TeachServices,
   map: PanelMap,
   tasks: readonly string[],
+  opts: { timeoutMs?: number } = {},
 ): Promise<PanelMap> {
   if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
   if (!services.appCheckReady()) throw new TeachProblem("appcheck");
-  return services.writeRecipes(map, tasks);
+  const ms = opts.timeoutMs ?? RECIPES_TIMEOUT_MS;
+  let last: unknown;
+  for (const attempt of [1, 2]) {
+    try {
+      return await withTimeout(
+        (signal) => services.writeRecipes(map, tasks, { signal }),
+        ms,
+        new AbortController().signal,
+      );
+    } catch (e) {
+      last = e;
+      if (attempt === 2) break;
+    }
+  }
+  throw last instanceof TeachProblem ? last : new TeachProblem(classifyProblem(last), last);
 }
 
 async function withTimeout<T>(

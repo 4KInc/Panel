@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { DeviceAi, DeviceAiState } from "../ai/availability";
 import { newPanelId, type PanelStore, type SavedPanel } from "../store/panels";
 import { learnRecipes } from "../teach/learn";
 import { Ask, type AskDeps } from "./Ask";
 import { Home } from "./Home";
+import { markOnce } from "./marks";
 import { loadTextSize, saveTextSize, TEXT_SIZES, type TextSize } from "./settings";
 import { StatusChip } from "./StatusChip";
 import { Teach, type TeachDeps, type TeachResult } from "./Teach";
@@ -27,6 +28,7 @@ export function App({ deps }: { deps: AppDeps }) {
   const [screen, setScreen] = useState<"home" | "teach" | "ask" | "again">("home");
   const [open, setOpen] = useState<SavedPanel | null>(null);
   const [panels, setPanels] = useState<SavedPanel[]>([]);
+  const [listed, setListed] = useState(false);
   const [size, setSize] = useState<TextSize>(() => loadTextSize());
   const now = deps.now ?? Date.now;
 
@@ -39,14 +41,21 @@ export function App({ deps }: { deps: AppDeps }) {
     document.documentElement.dataset["textSize"] = size;
     saveTextSize(size);
   }, [size]);
-  const refresh = useCallback(async () => setPanels(await deps.store.list()), [deps.store]);
+  const refresh = useCallback(async () => {
+    setPanels(await deps.store.list());
+    setListed(true);
+  }, [deps.store]);
   useEffect(() => void refresh(), [refresh]);
   // Warm the on-device model in the background once there is a saved panel to ask about: on
   // load, and right after Teach saves the first one. Only when the model is already available.
   const hasPanels = panels.length > 0;
   useEffect(() => {
     if (state.kind === "ready" && hasPanels) void deps.deviceAi.warmUp();
-  }, [state.kind, hasPanels, deps.deviceAi]);
+    // Timing mark for "Ready on this device": the saved panels are listed and, if there are any,
+    // the model is loaded (warm-up done), not just reported available.
+    if (state.kind === "ready" && listed && (!hasPanels || deps.deviceAi.warmUpMs !== null))
+      markOnce("panel:ready");
+  }, [state.kind, hasPanels, listed, deps.deviceAi]);
 
   /**
    * Save straight away (usable for Ask at once), then write recipes in the background. A re-Teach
@@ -68,14 +77,42 @@ export function App({ deps }: { deps: AppDeps }) {
     await deps.store.put(panel);
     setScreen("home");
     await refresh();
+    await writeRecipes(panel);
+  }
+
+  /**
+   * Recipes in the background (60 s per attempt, one retry). On failure the panel stays saved
+   * without them (Ask composes from the buttons, slower) and it is tried again on the next open.
+   */
+  async function writeRecipes(panel: SavedPanel) {
     try {
-      const map = await learnRecipes(deps.teach.services, r.map, r.tasks);
-      await deps.store.put({ ...panel, map, recipes: "ready", updatedAt: now() });
+      const map = await learnRecipes(deps.teach.services, panel.map, panel.tasks);
+      // Keep anything the person changed meanwhile (a rename); take the map with recipes.
+      const latest = (await deps.store.get(panel.id)) ?? panel;
+      await deps.store.put({ ...latest, map, recipes: "ready", updatedAt: now() });
     } catch {
-      await deps.store.put({ ...panel, recipes: "failed", updatedAt: now() });
+      const latest = await deps.store.get(panel.id);
+      if (latest) await deps.store.put({ ...latest, recipes: "failed", updatedAt: now() });
     }
     await refresh();
   }
+
+  // Next time the app opens: finish setup for panels saved without recipes (failed, or the app
+  // closed while they were being written). Once per open, one panel at a time.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current) return;
+    resumed.current = true;
+    void (async () => {
+      const unfinished = (await deps.store.list()).filter((p) => p.recipes !== "ready");
+      for (const p of unfinished) {
+        if (!(await deps.store.get(p.id))) continue; // deleted meanwhile
+        await deps.store.put({ ...p, recipes: "writing" });
+        await refresh();
+        await writeRecipes(p);
+      }
+    })();
+  }, []);
 
   return (
     <main class="page">

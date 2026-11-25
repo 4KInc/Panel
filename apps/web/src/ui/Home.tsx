@@ -7,7 +7,7 @@ function PanelCard({ panel, onOpen }: { panel: SavedPanel; onOpen: () => void })
     panel.recipes === "writing"
       ? "Writing how-tos…"
       : panel.recipes === "failed"
-        ? "How-tos will be written next time you're online. You can still ask."
+        ? "Panel saved. Some answers will be slower until setup finishes."
         : `${panel.map.controls.length} buttons`;
   return (
     <li>

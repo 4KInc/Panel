@@ -43,7 +43,7 @@ export function createTeachServices(fb: FirebaseServices): TeachServices {
       );
       return fromRawMap(JSON.parse(strip(value)));
     },
-    async writeRecipes(map, tasks) {
+    async writeRecipes(map, tasks, opts = {}) {
       const r = await coreWriteRecipes(
         map,
         async (system, prompt, schema) => {
@@ -51,7 +51,10 @@ export function createTeachServices(fb: FirebaseServices): TeachServices {
           const { value } = await recordedCall(
             { step: "recipes", mode: modeFor("recipes"), modelName: DEFAULT_MODELS.recipes },
             async () => {
-              const res = await model.generateContent(`${system}\n\n${prompt}`);
+              const res = await model.generateContent(
+                `${system}\n\n${prompt}`,
+                opts.signal ? { signal: opts.signal } : undefined,
+              );
               return { value: res.response.text(), inferenceSource: res.response.inferenceSource };
             },
           );

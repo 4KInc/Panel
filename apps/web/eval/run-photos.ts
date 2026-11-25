@@ -50,6 +50,7 @@ export interface PhotoRow {
   recipesMs?: number;
   controls?: number;
   recipes?: number;
+  recipesError?: string;
   asks: AskRow[];
   error?: string;
 }
@@ -64,8 +65,14 @@ const save = () => {
   }
 };
 
+/** "[power icon]" → "power", so an icon button can match the key's "Power" (5e). */
+export function iconName(label: string): string {
+  const m = /^\[(.+?)(?:\s+icon)?\]$/i.exec(label.trim());
+  return m?.[1] ? m[1] : label;
+}
+
 function toOutput(map: PanelMap, r: AskResult) {
-  const label = (id: string) => map.controls.find((c) => c.id === id)?.label ?? id;
+  const label = (id: string) => iconName(map.controls.find((c) => c.id === id)?.label ?? id);
   return {
     controls: [],
     steps: r.answer.steps.map((s, i) => ({
@@ -118,7 +125,12 @@ async function ask(map: PanelMap, g: Goal, env: AskEnv, where: AskRow["where"], 
   }
 }
 
-export async function start(opts: { photos: string; only?: string[]; deviceRuns?: number }) {
+export async function start(opts: {
+  photos: string;
+  only?: string[];
+  sets?: ("dev" | "holdout")[];
+  deviceRuns?: number;
+}) {
   const SPIKE = opts.photos;
   state.rows = [];
   state.done = false;
@@ -145,6 +157,7 @@ export async function start(opts: { photos: string; only?: string[]; deviceRuns?
     deviceReady: () => true,
   };
   for (const { set, dir } of SETS) {
+    if (opts.sets && !opts.sets.includes(set)) continue;
     const goals = (await (await fetch(`${SPIKE}/${dir}/goals.json`)).json()) as Goal[];
     for (const g of goals) {
       if (opts.only && !opts.only.includes(g.file)) continue;
@@ -159,10 +172,16 @@ export async function start(opts: { photos: string; only?: string[]; deviceRuns?
         row.mapMs = Math.round(performance.now() - t);
         row.controls = map0.controls.length;
         t = performance.now();
-        // No usual tasks: the recipes don't know the goal (no tuning to the answer key).
-        const map = await learnRecipes(services, map0, []);
+        // No usual tasks: the recipes don't know the goal (no tuning to the answer key). If they
+        // fail (60 s per attempt, one retry), ask on the map without recipes, as the app does.
+        let map = map0;
+        try {
+          map = await learnRecipes(services, map0, []);
+          row.recipes = map.recipes.length;
+        } catch (e) {
+          row.recipesError = String((e as Error)?.message ?? e);
+        }
         row.recipesMs = Math.round(performance.now() - t);
-        row.recipes = map.recipes.length;
         for (let run = 1; run <= (opts.deviceRuns ?? 2); run++)
           row.asks.push(await ask(map, g, device, "device", run));
         row.asks.push(await ask(map, g, cloud, "cloud", 1));

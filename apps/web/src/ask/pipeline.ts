@@ -28,6 +28,9 @@ export type AskCall = (
 /** A hung generation must never leave a spinner: a limit per call and per answer attempt. */
 export const ASK_CALL_TIMEOUT_MS = 10_000;
 export const ASK_TOTAL_TIMEOUT_MS = 25_000;
+/** Online answers (the stall fallback, or no on-device AI) get longer: a cloud call can take 10–20 s. */
+export const ASK_CLOUD_CALL_TIMEOUT_MS = 20_000;
+export const ASK_CLOUD_TOTAL_TIMEOUT_MS = 45_000;
 
 class AskTimeout extends Error {
   constructor() {
@@ -91,7 +94,13 @@ export async function askPanel(
   map: PanelMap,
   goal: string,
   env: AskEnv,
-  limits: { callMs?: number; totalMs?: number; now?: () => number } = {},
+  limits: {
+    callMs?: number;
+    totalMs?: number;
+    cloudCallMs?: number;
+    cloudTotalMs?: number;
+    now?: () => number;
+  } = {},
 ): Promise<AskResult> {
   const now = limits.now ?? (() => performance.now());
   const device = env.deviceReady();
@@ -110,10 +119,18 @@ export async function askPanel(
    * answerGoal would have carried on without that call.
    */
   async function attempt(call: AskCall, ranOn: RanOn): Promise<AskResult["answer"]> {
-    const deadline = now() + (limits.totalMs ?? ASK_TOTAL_TIMEOUT_MS);
+    const online = ranOn === "cloud" || !device;
+    const callMs = online
+      ? (limits.cloudCallMs ?? ASK_CLOUD_CALL_TIMEOUT_MS)
+      : (limits.callMs ?? ASK_CALL_TIMEOUT_MS);
+    const deadline =
+      now() +
+      (online
+        ? (limits.cloudTotalMs ?? ASK_CLOUD_TOTAL_TIMEOUT_MS)
+        : (limits.totalMs ?? ASK_TOTAL_TIMEOUT_MS));
     let timedOut = false;
     const once = async (system: string, prompt: string, schema: object): Promise<string> => {
-      const left = Math.min(limits.callMs ?? ASK_CALL_TIMEOUT_MS, deadline - now());
+      const left = Math.min(callMs, deadline - now());
       if (left <= 0) {
         timedOut = true;
         throw new AskTimeout();

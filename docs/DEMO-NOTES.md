@@ -1,4 +1,4 @@
-# Demo notes (checkpoint 5d, 2026-11-25)
+# Demo notes (checkpoints 5d and 5e, 2026-11-25)
 
 Measured in Chrome 157 on a Mac (on-device Gemini Nano, `nano-v4-full`), dev server, the app's own
 pipeline (`apps/web/eval/run-photos.ts`), scored by the spike's unchanged scorer plus a hand check.
@@ -12,10 +12,14 @@ online on purpose.
 
 ### Accuracy (lowest run first)
 
-| Set (photos) | On device, 1st ask | On device, 2nd ask | Online on purpose | Spike scorer, strict (1st ask) |
-| ------------ | ------------------ | ------------------ | ----------------- | ------------------------------ |
-| Dev (9)      | 7/9                | **6/9**            | 6/9               | 7/9                            |
-| Holdout (8)  | **5/8**            | 5/8                | 5/8               | **2/8**                        |
+| Set (photos)        | On device, 1st ask | On device, 2nd ask | Online on purpose | Spike scorer, strict (1st ask) |
+| ------------------- | ------------------ | ------------------ | ----------------- | ------------------------------ |
+| Dev (9), 5d         | 7/9                | **6/9**            | 6/9               | 7/9                            |
+| Holdout (8), 5d     | **5/8**            | 5/8                | 5/8               | **2/8**                        |
+| Holdout (8), 5e run | 6/8                | 6/8                | **4/8**           | 3/8 (icon-name scorer, 5e)     |
+
+**Quote these (lowest runs): on device, dev 6/9 and holdout 5/8 by hand; spike scorer holdout 2/8
+(5d, before the icon-name rule) and 3/8 (5e, with it).**
 
 - **Hand check** = the steps reach the expected controls in order, as a person would press them. It is
   higher than the scorer on the holdout set because the new map names icon buttons by their icon
@@ -23,6 +27,19 @@ online on purpose.
   "High Temp"). Three holdout answers are right by hand and wrong by the scorer for that reason.
 - For the scorer, a dial turn is scored as the position it turns to (the spike's maps listed each
   dial position as its own control). That conversion is in the eval file; the scorer is unchanged.
+- **5e icon-name rule:** the scorer now reads an icon label "[power icon]" as "power", so it can
+  match the key's "Power" (`iconName` in the eval file; the spike's scorer is still unchanged). In
+  the 5e holdout run it **didn't flip any photo**: the washer now matches "Power" but still fails on
+  its last step ("[play pause icon]" vs the key's "Start"). The other scorer misses that are right by
+  hand: the remote ("[gear icon]" → "[left arrow icon]" vs "Settings" → "Back") and the dryer (the
+  dial turns are scored as positions "Normal"/"Medium", the key names the dials). 2/8 → 3/8 is
+  run-to-run change, not the rule.
+- 5e holdout run, by hand: wrong on the thermostat (down arrow ×2, no system switch, both asks) and the
+  angled fridge (no answer, both asks). Online on purpose: 4/8 (dryer and dishwasher "That took too
+  long" past the 20 s online limit, plus the same two). In that run, recipes **hit the new limit**
+  for 2 photos (washer, dryer: 60 s twice), so they were asked on the map with no recipes, as the app
+  now does; both were re-run (recipes 13 s, and 72 s after one retry) to get the asks above. The angled fridge's
+  recipes took 107.7 s: the first try hit 60 s, the retry worked.
 - Holdout 5/8 counts the dryer-dials photo as a fail: its recipe call got a 503 ("deadline expired")
   in run 1. Re-run, it answered right on device both times (would be 6/8).
 
@@ -49,19 +66,26 @@ What is still wrong (all runs):
 - Answers that ran entirely on device in run 1: median **3.3 s**, best 1.1 s, worst 8.9 s (17 asks).
   Re-running the 5 photos that had stalled or errored, every ask ran on device: median **1.3 s**,
   worst 6.8 s.
-- One recipe call took **158.6 s** (dryer dials, re-run). `learnRecipes` has no timeout, so the panel
-  shows "writing how-tos" until it returns. Not fixed in 5d.
+- One recipe call took **158.6 s** (dryer dials, re-run). **Fixed in 5e:** recipe writing now has a
+  60 s limit per call and one retry. If both fail, the panel is saved without recipes ("Panel saved.
+  Some answers will be slower until setup finishes"; Ask uses the compose path) and the recipes are
+  retried in the background the next time the app opens (`apps/web/test/timeouts.test.ts`,
+  `teach.test.tsx`).
 
-### Answer paths (every Ask in 5d)
+### Answer paths (every Ask in 5d and 5e)
 
-| Run                                     | Asks | On device | Online after an on-device stall | Online because on-device wasn't ready | No answer ("That took too long")                                             |
-| --------------------------------------- | ---- | --------- | ------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------- |
-| 17 photos, run 1 (device path)          | 32   | 17        | 14                              | 0                                     | 1                                                                            |
-| 5-photo re-run (device path)            | 10   | 10        | 0                               | 0                                     | 0                                                                            |
-| Demo flows, first try (before the fix)  | 15   | 11        | 3                               | 0                                     | 1                                                                            |
-| Demo flows after the fix (incl. fridge) | 34   | 34        | 0                               | 0                                     | 0                                                                            |
-| Honesty-beat checks                     | 15   | 15        | 0                               | 0                                     | 0                                                                            |
-| Online on purpose (comparison only)     | 21   | —         | —                               | —                                     | 3 (4 online calls ran past 10 s; 1 was then answered by the on-device retry) |
+| Run                                      | Asks | On device | Online after an on-device stall | Online because on-device wasn't ready | No answer ("That took too long")                                             |
+| ---------------------------------------- | ---- | --------- | ------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------- |
+| 17 photos, run 1 (device path)           | 32   | 17        | 14                              | 0                                     | 1                                                                            |
+| 5-photo re-run (device path)             | 10   | 10        | 0                               | 0                                     | 0                                                                            |
+| Demo flows, first try (before the fix)   | 15   | 11        | 3                               | 0                                     | 1                                                                            |
+| Demo flows after the fix (incl. fridge)  | 34   | 34        | 0                               | 0                                     | 0                                                                            |
+| Honesty-beat checks                      | 15   | 15        | 0                               | 0                                     | 0                                                                            |
+| 5e fridge checks (fast cool, Fahrenheit) | 10   | 10        | 0                               | 0                                     | 0                                                                            |
+| 5e soak test                             | 100  | 98        | 2                               | 0                                     | 0                                                                            |
+| 5e holdout run + re-run (device path)    | 16   | 15        | 1                               | 0                                     | 0                                                                            |
+| 5e cold starts (first Ask)               | 2    | 1         | 1                               | 0                                     | 0                                                                            |
+| Online on purpose (comparison only)      | 21   | —         | —                               | —                                     | 3 (4 online calls ran past 10 s; 1 was then answered by the on-device retry) |
 
 "Online because on-device wasn't ready" was 0 everywhere: Nano was available on this machine the
 whole time.
@@ -79,9 +103,9 @@ total). They came in clusters and stopped after a page reload. What I checked:
   while another was still generating, and 53 sessions left open didn't slow prompts down (0.4–0.9 s).
 - **Unknown cause.** Since the fix and a reload: 0 stalls in 49 on-device asks. That is not proof the
   stalls are gone; if they come back, the online fallback answers (labelled), as it did in run 1.
-- The online fallback itself has a 10 s per-call limit. 4 of 21 online asks ran past it, which is how
-  2 stalled Asks ended in "That took too long". Possible fix (not done): a longer per-call limit for
-  the online fallback only.
+- The online fallback had a 10 s per-call limit in 5d. 4 of 21 online asks ran past it, which is how
+  2 stalled Asks ended in "That took too long". **Changed in 5e:** online calls (the fallback, or when
+  on-device AI isn't ready) get **20 s per call** (45 s per attempt); on-device calls keep 10 s.
 
 ## 2. The three demo flows (saved maps only, 5 runs each, on device)
 
@@ -89,17 +113,25 @@ The dishwasher, microwave and fridge answers use the maps **already saved** on t
 fridge had no saved panel, so it was taught once (front photo, 8.9 s map + 21.5 s recipes) and saved;
 all its runs use that saved map.
 
-| Flow                                                               | First try (before fixes)                                                                        | After the fixes                                              |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Microwave: "heat for 1 minute 30 seconds"                          | 5/5, all on device, 1.0–1.5 s                                                                   | **5/5**, all on device, 1.0–1.2 s                            |
-| Dishwasher: "run a quick cycle with heat dry"                      | 4/5 right, **1/5 on device**; 3 answered online after a stall (24–28 s), 1 "That took too long" | **5/5**, all on device, 1.4–3.0 s                            |
-| Fridge: "fast cool"                                                | **0/5**: showed a raw "{temperature}"                                                           | **0/5**: says "press" the fridge button (or "can't do that") |
-| Fridge replacement: "switch the temperature display to Fahrenheit" | —                                                                                               | **5/5**, all on device, 0.8–1.2 s (hold °C/°F 3 s)           |
-| (also tried) "turn off the fridge sounds"                          | —                                                                                               | 5/5, all on device, 0.8 s (hold the speaker button 3 s)      |
+| Flow                                                               | First try (before fixes)                                                                        | After the fixes                                           |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Microwave: "heat for 1 minute 30 seconds"                          | 5/5, all on device, 1.0–1.5 s                                                                   | **5/5**, all on device, 1.0–1.2 s                         |
+| Dishwasher: "run a quick cycle with heat dry"                      | 4/5 right, **1/5 on device**; 3 answered online after a stall (24–28 s), 1 "That took too long" | **5/5**, all on device, 1.4–3.0 s                         |
+| Fridge: "fast cool"                                                | **0/5**: showed a raw "{temperature}"                                                           | 5d: **0/5**. 5e, after the hold question: **5/5** (below) |
+| Fridge replacement: "switch the temperature display to Fahrenheit" | —                                                                                               | **5/5**, all on device, 0.8–1.2 s (hold °C/°F 3 s)        |
+| (also tried) "turn off the fridge sounds"                          | —                                                                                               | 5/5, all on device, 0.8 s (hold the speaker button 3 s)   |
 
-- **Fast cool fails because of the map, not the Ask.** The fridge read has five icon buttons and the
-  "Hold 3 sec" print, but nothing says holding the fridge button means fast cool, so Panel can't know
-  it. **Proposed replacement for the video: "switch the temperature display to Fahrenheit"** (5/5).
+- **5d: fast cool failed because of the map, not the Ask.** Nothing printed says holding the fridge
+  button means fast cool, so Panel couldn't know it.
+- **5e: the confirm step now asks about hold functions.** For a control with printed hold text, or an
+  icon button on a panel that prints a hold time, it asks "What does holding <name> do?" with the
+  printed choices plus "Nothing / not sure", and saves the answer. The fridge was re-taught from the
+  front photo through the confirm step with the owner's facts (hold fridge = fast cool, hold freezer =
+  fast freeze, hold °C/°F = lock, speaker unknown). **"turn on fast cool": 5/5, all on device,
+  0.8–1.3 s** (hold the fridge button 3 s), and 9/9 more in the soak test. **Fast cool is back in the
+  demo.**
+- Fahrenheit after the re-teach: 5/5 on device, 1.0–1.1 s, now **"press °C/°F"** (5d said "hold
+  °C/°F 3 s"; the owner's facts make the hold "lock", so a press switches the units).
 - **Bug fixed:** a recipe step "press until {temperature}" with no temperature in the goal showed the
   placeholder to the user. Any unfilled slot now counts as a missing value (the recipe is skipped),
   and never reaches the screen. Unit test + 2 vectors.
@@ -126,18 +158,52 @@ a saved recipe, the strict JSON schema, numbers only from the goal, and the rule
 
 ## 4. Cold and warm first Ask
 
-| Measure                                                            | Result                                                |
-| ------------------------------------------------------------------ | ----------------------------------------------------- |
-| Warm (model loaded, repeat asks)                                   | 0.8–1.2 s                                             |
-| First Ask after a page reload (browser already running)            | 1.2 s and 0.9 s (2 reloads)                           |
-| True cold start (quit Chrome → page load → "Ready" → first answer) | **Not measured yet** (on hold at the owner's request) |
+| Measure                                                      | Result                                                                  |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Warm (model loaded, repeat asks)                             | 0.8–1.2 s                                                               |
+| First Ask after a page reload (browser already running)      | 1.2 s and 0.9 s (2 reloads)                                             |
+| True cold start: page load → "Ready on this device"          | **26.4 s** (load event 0.34 s; the rest is the model loading)           |
+| True cold start: page load → first answer (asked once Ready) | **33.4 s** (Ask clicked 5.4 s after Ready; answered on device in 1.6 s) |
+| True cold start, asked before Ready (7.5 s after load)       | **Answered online after a stall, 13.5 s** (21.0 s after load)           |
 
-## 5. Still unreliable
+Cold start = quit Chrome fully, reopen, load the page (no Panel tab restored). Three cold starts were
+run; the first two exposed a timing bug (the "ready" mark fired when the model was reported
+available, ~0.5–1 s, not when the chip says "Ready on this device"). Fixed; the third run gives the
+numbers above. In run 1 the chip turned "Ready on this device" about **29 s** after load. **Quote
+26–29 s to Ready.** For the video: open the app and wait for "Ready on this device" before the first
+Ask, or the first answer goes online.
 
-1. On-device stalls in clusters (cause unknown; see above). The fallback answers online, labelled.
-2. The online fallback's 10 s per-call limit (4 of 21 online asks ran past it).
-3. Recipes call with no timeout (one took 158.6 s).
-4. Hold-only functions (fast cool, fast freeze) aren't in the map, so Panel can't answer them.
+## 5. Soak test (5e): 100 on-device asks in a row
+
+Saved maps only, one page, no reloads: the 3 demo flows (microwave 1:30, fridge fast cool, dishwasher
+quick + heat dry) and the 8 microwave goals (cook 1:30, cook 30 s, half power 2 min, lock, display
+off, reset filter, defrost chicken, make toast), in turn, 100 asks.
+
+| Answer path                           | Count  |
+| ------------------------------------- | ------ |
+| On device                             | **98** |
+| Online after an on-device stall       | 2      |
+| Online because on-device wasn't ready | 0      |
+| No answer ("That took too long")      | 0      |
+
+- **Stalls: 2**, both the dishwasher (asks #35 and #57), answered online in **33.1 s and 39.5 s**, both
+  right.
+- **Latency, all 100: p50 2.1 s, p95 8.2 s, worst 39.5 s.** On device only (98): p50 2.0 s, p95
+  7.9 s, worst 9.1 s.
+- Slower than the 5-run demo checks (1.0–1.2 s): per goal, p50 0.8 s (lock) to 3.2 s (make toast);
+  the dishwasher's p50 was **6.1 s**.
+- **Every goal gave the same answer every time** (one answer per goal across all its runs; "make
+  toast" was "can't do that" 9/9).
+
+## 6. Still unreliable
+
+1. On-device stalls (cause unknown; see above): 2 in 100 in the soak, both the dishwasher, 33–40 s.
+   The fallback answers online, labelled.
+2. Cold start: 26–29 s before "Ready on this device"; asked sooner, the first answer goes online.
+3. Recipe writing hit the 60 s limit twice in a row on 2 of 8 holdout photos (saved without recipes,
+   retried on next open).
+4. Hold functions are only known if the person answers the hold question; a fresh read of the angled
+   fridge still can't answer "fast freeze".
 5. Thermostats: the system switch is missed on device.
 6. The dishwasher Options merge (2 of 9 fresh reads).
 7. Voice input: install works; recognition is with the owner to confirm.

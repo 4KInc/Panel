@@ -11,6 +11,7 @@ import {
   secondsFromAnswer,
   stepSeconds,
   confirmQuestions,
+  holdPatch,
   type Box,
   type Control,
   type Corrections,
@@ -110,7 +111,9 @@ export function Teach({
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [raw, setRaw] = useState<PanelMap | null>(null);
   const [corr, setCorr] = useState<Corrections>({});
-  const [questions, setQuestions] = useState<{ id: string; question: string }[]>([]);
+  const [questions, setQuestions] = useState<
+    { id: string; question: string; choices?: string[] }[]
+  >([]);
   const [dragging, setDragging] = useState(false);
   const abort = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -506,7 +509,16 @@ export function Teach({
         url={url}
         controls={controls}
         control={c}
-        kind={extra === "options" ? "options" : extra === "adds" ? "adds" : "guess"}
+        kind={
+          extra === "options"
+            ? "options"
+            : extra === "adds"
+              ? "adds"
+              : extra === "hold"
+                ? "hold"
+                : "guess"
+        }
+        choices={q.choices ?? []}
         question={q.question}
         position={`Question ${stage.i + 1} of ${questions.length}`}
         onYes={() => {
@@ -519,6 +531,11 @@ export function Teach({
         }}
         onOptions={(options) => {
           if (options.length) rename(c.id, { options });
+          nextQuestion(stage.i);
+        }}
+        onHold={(job) => {
+          // A named job becomes the hold function ("fast cool"); "Nothing / not sure" = unknown.
+          rename(c.id, holdPatch(job));
           nextQuestion(stage.i);
         }}
         onAdds={(seconds) => {
@@ -656,13 +673,16 @@ function Question(props: {
   url: string;
   controls: readonly Control[];
   control: Control;
-  kind: "guess" | "options" | "adds";
+  kind: "guess" | "options" | "adds" | "hold";
   question: string;
+  /** Hold question: printed hold names to tap. */
+  choices: readonly string[];
   position: string;
   onYes: () => void;
   onRename: (label: string, fn: string) => void;
   onOptions: (options: string[]) => void;
   onAdds: (seconds: number | null) => void;
+  onHold: (job: string | null) => void;
   onNotButton: () => void;
   onSkipAll: () => void;
 }) {
@@ -671,6 +691,7 @@ function Question(props: {
   const [label, setLabel] = useState(c.label);
   const [fn, setFn] = useState(c.function);
   const [options, setOptions] = useState("");
+  const [job, setJob] = useState("");
   const per = stepSeconds(c);
   const [amount, setAmount] = useState(
     per ? (per < 60 ? `${per} seconds` : `${per / 60} min`) : "",
@@ -680,9 +701,11 @@ function Question(props: {
       ? `What does ${c.label} step through?`
       : props.kind === "adds"
         ? `Each press of ${c.label} adds how much?`
-        : c.mergedOrUncertain
-          ? `Is "${c.label}" one button?`
-          : `What does the ${c.label} button do?`;
+        : props.kind === "hold"
+          ? `What does holding ${c.label} do?`
+          : c.mergedOrUncertain
+            ? `Is "${c.label}" one button?`
+            : `What does the ${c.label} button do?`;
   const guess =
     props.kind === "guess"
       ? guessText(c)
@@ -690,7 +713,11 @@ function Question(props: {
         ? per
           ? `My guess: ${per < 60 ? `${per} seconds` : `${per / 60} minute${per === 60 ? "" : "s"}`}.`
           : "For example: 30 seconds, or 1 minute."
-        : "For example: Heat, Cool, Off.";
+        : props.kind === "hold"
+          ? c.holdSeconds
+            ? `Printed: hold ${c.holdSeconds} seconds. Pressing it: ${c.function}.`
+            : `Pressing it: ${c.function}. Some buttons do a second job when held.`
+          : "For example: Heat, Cool, Off.";
   return (
     <section class="teach">
       <p class="muted">{props.position}</p>
@@ -703,7 +730,50 @@ function Question(props: {
         highlight={[c.id]}
       />
       <p class="guess">{guess}</p>
-      {props.kind === "adds" ? (
+      {props.kind === "hold" ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (job.trim()) props.onHold(job.trim());
+          }}
+        >
+          {props.choices.length ? (
+            <ul class="chips" aria-label="Printed on the panel">
+              {props.choices.map((choice) => (
+                <li key={choice}>
+                  <button
+                    type="button"
+                    class="button button--secondary"
+                    onClick={() => props.onHold(choice)}
+                  >
+                    {choice}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <label class="field">
+            {props.choices.length ? "Something else" : "What holding it does"}
+            <input
+              value={job}
+              placeholder="For example: fast cool, lock"
+              onInput={(e) => setJob(e.currentTarget.value)}
+            />
+          </label>
+          <div class="actions">
+            <button type="submit" class="button button--primary" disabled={!job.trim()}>
+              Save
+            </button>
+            <button
+              type="button"
+              class="button button--secondary"
+              onClick={() => props.onHold(null)}
+            >
+              Nothing / not sure
+            </button>
+          </div>
+        </form>
+      ) : props.kind === "adds" ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();

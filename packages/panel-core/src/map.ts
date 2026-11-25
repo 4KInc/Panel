@@ -176,7 +176,41 @@ export function isStepper(c: Control): boolean {
   );
 }
 
-export function confirmQuestions(map: PanelMap): { id: string; question: string }[] {
+/** Printed hold text, a printed second name, or a name that suggests a second job. */
+function hasHoldText(c: Control): boolean {
+  return (
+    (c.holdSeconds !== null && c.holdSeconds !== undefined) ||
+    Boolean(c.holdFunction) ||
+    /\b(hold|lock)\b/i.test(`${c.label} ${c.function}`)
+  );
+}
+
+/**
+ * Ask what holding does for a button or toggle with printed hold text or a second name, and for
+ * icon-only buttons on a panel that prints hold text anywhere: small "Hold 3 sec" print under an
+ * icon is easy to miss in a photo, and that is where second jobs (fast cool, lock) hide.
+ */
+export function asksHold(map: PanelMap, c: Control): boolean {
+  if (c.kind !== "button" && c.kind !== "toggle") return false;
+  // Already answered by a person (this read or a saved correction): don't ask again.
+  if (c.holdUnknown || (c.confirmed && c.holdFunction)) return false;
+  if (hasHoldText(c)) return true;
+  return (
+    c.isIconOnly && map.controls.some((o) => o.holdSeconds !== null && o.holdSeconds !== undefined)
+  );
+}
+
+/** Choices from printed words only: this control's printed hold name, then other printed ones. */
+export function holdChoices(map: PanelMap, c: Control): string[] {
+  const all = [c.holdFunction, ...map.controls.map((o) => o.holdFunction)]
+    .filter((x): x is string => Boolean(x?.trim()))
+    .map((x) => x.trim());
+  return [...new Set(all)];
+}
+
+export function confirmQuestions(
+  map: PanelMap,
+): { id: string; question: string; choices?: string[] }[] {
   const list = {
     id: "_all",
     question: `I found ${map.controls.length} controls: ${map.controls.map((c) => c.label).join(", ")}. Did I miss any, or count two buttons as one?`,
@@ -198,10 +232,19 @@ export function confirmQuestions(map: PanelMap): { id: string; question: string 
         question: `Each press of ${c.label} adds how much?${per ? ` (my guess: ${per < 60 ? `${per} seconds` : `${per / 60} minute${per === 60 ? "" : "s"}`})` : ""}`,
       };
     });
+  // Holding may do a second job: ask, with the printed words as choices (5e).
+  const holds = map.controls
+    .filter((c) => asksHold(map, c))
+    .map((c) => ({
+      id: `${c.id}:hold`,
+      question: `What does holding ${c.label} do?`,
+      choices: holdChoices(map, c),
+    }));
   return [
     list,
     ...stepsThrough,
     ...adds,
+    ...holds,
     ...map.controls
       .filter((c) => c.isIconOnly || c.mergedOrUncertain || c.confidence < 0.6)
       .map((c) => ({
@@ -517,4 +560,16 @@ function iou(a: Box, b: Box): number {
   if (w <= 0 || h <= 0) return 0;
   const i = w * h;
   return i / (a.w * a.h + b.w * b.h - i);
+}
+
+/**
+ * The confirm-step answer to "What does holding X do?" as a correction. A named job becomes the
+ * hold function (so "fast cool" matches it) and pressing stays the main job; "Nothing / not sure"
+ * (null) marks the hold unknown, so Ask never suggests holding it.
+ */
+export function holdPatch(answer: string | null): NonNullable<Corrections["rename"]>[string] {
+  const job = answer?.trim();
+  return job
+    ? { holdFunction: job, holdUnknown: false, pressMode: "press" }
+    : { holdFunction: null, holdUnknown: true };
 }

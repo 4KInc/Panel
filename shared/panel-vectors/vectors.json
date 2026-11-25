@@ -5342,6 +5342,273 @@
       ]
     }
   ],
+  "holdQuestions": {
+    "cases": [
+      {
+        "name": "fridge strip",
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "sound",
+              "label": "[speaker icon]",
+              "kind": "button",
+              "group": "other",
+              "function": "[speaker icon]",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "hold",
+              "holdSeconds": 3,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": true,
+              "confidence": 0.9,
+              "mergedOrUncertain": false
+            },
+            {
+              "id": "fridge",
+              "label": "[fridge icon]",
+              "kind": "button",
+              "group": "other",
+              "function": "[fridge icon]",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": true,
+              "confidence": 0.9,
+              "mergedOrUncertain": false
+            },
+            {
+              "id": "unit",
+              "label": "°C/°F",
+              "kind": "toggle",
+              "group": "other",
+              "function": "°c/°f",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "hold",
+              "holdSeconds": 3,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false
+            },
+            {
+              "id": "clock",
+              "label": "Set Clock",
+              "kind": "button",
+              "group": "other",
+              "function": "set clock",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": 3,
+              "holdFunction": "lock control panel",
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false
+            },
+            {
+              "id": "dial",
+              "label": "Cycle",
+              "kind": "dial",
+              "group": "other",
+              "function": "cycle",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": 3,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false
+            },
+            {
+              "id": "mute",
+              "label": "Mute",
+              "kind": "button",
+              "group": "other",
+              "function": "mute",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": 3,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "holdUnknown": true
+            },
+            {
+              "id": "done",
+              "label": "Freezer",
+              "kind": "button",
+              "group": "other",
+              "function": "freezer",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": 3,
+              "holdFunction": "fast freeze",
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "confirmed": true
+            }
+          ],
+          "recipes": []
+        },
+        "expected": [
+          {
+            "id": "sound",
+            "choices": [
+              "lock control panel",
+              "fast freeze"
+            ]
+          },
+          {
+            "id": "fridge",
+            "choices": [
+              "lock control panel",
+              "fast freeze"
+            ]
+          },
+          {
+            "id": "unit",
+            "choices": [
+              "lock control panel",
+              "fast freeze"
+            ]
+          },
+          {
+            "id": "clock",
+            "choices": [
+              "lock control panel",
+              "fast freeze"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "no printed hold text",
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "a",
+              "label": "[star icon]",
+              "kind": "button",
+              "group": "other",
+              "function": "[star icon]",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": true,
+              "confidence": 0.9,
+              "mergedOrUncertain": false
+            },
+            {
+              "id": "b",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false
+            }
+          ],
+          "recipes": []
+        },
+        "expected": []
+      }
+    ],
+    "patches": [
+      {
+        "answer": "fast cool",
+        "expected": {
+          "holdFunction": "fast cool",
+          "holdUnknown": false,
+          "pressMode": "press"
+        }
+      },
+      {
+        "answer": "  ",
+        "expected": {
+          "holdFunction": null,
+          "holdUnknown": true
+        }
+      },
+      {
+        "answer": null,
+        "expected": {
+          "holdFunction": null,
+          "holdUnknown": true
+        }
+      }
+    ]
+  },
   "labelKey": [
     {
       "label": "START Resume",

@@ -24,6 +24,7 @@ import type { SavedPanel } from "../store/panels";
 import { answeredWhere } from "./copy";
 import { loadDeviceOnly, saveDeviceOnly } from "./settings";
 import { PhotoBoxes } from "./PhotoBoxes";
+import { markOnce } from "./marks";
 import { ReadAloud } from "./ReadAloud";
 import { useObjectUrl } from "./useObjectUrl";
 
@@ -178,6 +179,7 @@ export function Ask({
       // Only the saved map (text) and the goal go to askPanel; the photo never does.
       const env = { ...deps.env, deviceOnly: () => deviceOnly };
       setResult(await askPanel(panel.map, g, env, deps.limits));
+      markOnce("panel:first-answer");
     } catch (e) {
       setProblem(e instanceof AskProblem ? e.kind : "failed");
     } finally {

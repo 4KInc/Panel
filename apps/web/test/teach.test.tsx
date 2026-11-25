@@ -1,7 +1,7 @@
 // Teach flow with a mocked map call (no live calls): highlights, confirm corrections, kill switch,
 // calm failures, invented ids, background recipes.
 import type { PanelMap } from "@panel/core";
-import { render, screen, waitFor, within } from "@testing-library/preact";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { DeviceAi } from "../src/ai/availability";
@@ -184,10 +184,20 @@ describe("Stage 2b: confirm step", () => {
     expect(
       await screen.findByRole("heading", { name: "What does Mode step through?" }),
     ).toBeTruthy();
-    expect(screen.getByText("Question 1 of 2")).toBeTruthy();
+    expect(screen.getByText("Question 1 of 3")).toBeTruthy();
     expect(screen.getByTestId("box-mode")).toBeTruthy();
     expect(screen.queryByTestId("box-start")).toBeNull(); // only the asked control is outlined
     await user.type(screen.getByLabelText(/List what it steps through/), "Defrost, Grill, Bake");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // 5e: printed hold name → "What does holding … do?" with it as a choice, plus free text.
+    expect(
+      await screen.findByRole("heading", { name: "What does holding [bulb icon] do?" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Question 2 of 3")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "lock the keypad" })).toBeTruthy(); // printed
+    expect(screen.getByRole("button", { name: "Nothing / not sure" })).toBeTruthy();
+    await user.type(screen.getByLabelText("Something else"), "night light");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     // Icon-only light: the model's guess for press and hold.
@@ -195,7 +205,7 @@ describe("Stage 2b: confirm step", () => {
       await screen.findByRole("heading", { name: "What does the [bulb icon] button do?" }),
     ).toBeTruthy();
     expect(
-      screen.getByText("My guess. Pressing it: turn the light on. Holding it: lock the keypad."),
+      screen.getByText("My guess. Pressing it: turn the light on. Holding it: night light."),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Rename" }));
     const name = screen.getByLabelText("Its name");
@@ -219,7 +229,12 @@ describe("Stage 2b: confirm step", () => {
     expect(saved?.recipes).toBe("writing");
     const byId = (id: string) => saved?.map.controls.find((c) => c.id === id);
     expect(byId("mode")).toMatchObject({ options: ["Defrost", "Grill", "Bake"], confirmed: true });
-    expect(byId("light")).toMatchObject({ label: "Light", confirmed: true });
+    expect(byId("light")).toMatchObject({
+      label: "Light",
+      holdFunction: "night light",
+      pressMode: "press",
+      confirmed: true,
+    });
     expect(teach.calls.tasks).toEqual([["reheat coffee"]]);
 
     finish(madeUpMap());
@@ -237,8 +252,35 @@ describe("Stage 2b: confirm step", () => {
       await screen.findByRole("button", { name: "Skip the rest and keep my guesses" }),
     );
     await user.click(await screen.findByRole("button", { name: "Save this appliance" }));
-    expect(await screen.findByText(/How-tos will be written next time/)).toBeTruthy();
-    expect((await store.list())[0]?.name).toBe("Microwave");
+    expect(
+      await screen.findByText("Panel saved. Some answers will be slower until setup finishes."),
+    ).toBeTruthy();
+    expect((await store.list())[0]).toMatchObject({ name: "Microwave", recipes: "failed" });
+    expect(teach.calls.recipes).toBe(2); // retried once
+  });
+
+  it("finishes setup in the background the next time the app opens", async () => {
+    let ok = false;
+    const teach = fakeTeach({
+      recipes: (m) =>
+        ok ? Promise.resolve({ ...m, recipes: [] }) : Promise.reject(new Error("offline")),
+    });
+    const store = memoryStore();
+    const { user } = setup(teach, store);
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Skip the rest and keep my guesses" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Save this appliance" }));
+    await screen.findByText(/Some answers will be slower/);
+    cleanup();
+
+    ok = true;
+    setup(teach, store); // the app opens again
+    await waitFor(async () => expect((await store.list())[0]?.recipes).toBe("ready"));
+    expect(await screen.findByText("5 buttons")).toBeTruthy();
+    expect(teach.calls.recipes).toBe(3);
   });
 
   it("every question has Read aloud", async () => {

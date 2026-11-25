@@ -11,6 +11,9 @@ import {
   applyCorrections,
   keyCorrections,
   labelKey,
+  asksHold,
+  holdChoices,
+  holdPatch,
   matchCorrections,
   chooseAnswer,
   applyRules,
@@ -921,6 +924,38 @@ function build() {
         expected: applyCorrections(m, { split: { opts: [...parts] } }).controls.map((c) => c.id),
       };
     }),
+    // 5e: which controls get "What does holding X do?", the printed choices, and the saved patch.
+    holdQuestions: (() => {
+      const icons = map([
+        ctl("sound", "[speaker icon]", { isIconOnly: true, pressMode: "hold", holdSeconds: 3 }),
+        ctl("fridge", "[fridge icon]", { isIconOnly: true }),
+        ctl("unit", "°C/°F", { kind: "toggle", pressMode: "hold", holdSeconds: 3 }),
+        ctl("clock", "Set Clock", { holdSeconds: 3, holdFunction: "lock control panel" }),
+        ctl("dial", "Cycle", { kind: "dial", holdSeconds: 3 }),
+        ctl("mute", "Mute", { holdSeconds: 3, holdUnknown: true }),
+        ctl("done", "Freezer", {
+          holdSeconds: 3,
+          holdFunction: "fast freeze",
+          confirmed: true,
+        }),
+      ]);
+      const plain = map([ctl("a", "[star icon]", { isIconOnly: true }), ctl("b", "Start")]);
+      return {
+        cases: [
+          { name: "fridge strip", map: icons },
+          { name: "no printed hold text", map: plain },
+        ].map((c) => ({
+          ...c,
+          expected: c.map.controls
+            .filter((x) => asksHold(c.map, x))
+            .map((x) => ({ id: x.id, choices: holdChoices(c.map, x) })),
+        })),
+        patches: ["fast cool", "  ", null].map((answer) => ({
+          answer,
+          expected: holdPatch(answer),
+        })),
+      };
+    })(),
     labelKey: ["START Resume", "Start/Resume", "Add 30 Sec", "°C/°F", "[bulb icon]"].map(
       (label) => ({ label, expected: labelKey(label) }),
     ),

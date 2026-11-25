@@ -347,8 +347,8 @@ describe("confirm step", () => {
     ctl("opts", "Options", { mergedOrUncertain: true, box: { x: 0, y: 0, w: 0.4, h: 0.1 } }),
     ctl("start", "Start"),
   ]);
-  it("asks about icon-only and merged controls only", () => {
-    expect(confirmQuestions(m).map((q) => q.id)).toEqual(["_all", "i1", "opts"]);
+  it("asks about icon-only and merged controls, and what holding does (5e)", () => {
+    expect(confirmQuestions(m).map((q) => q.id)).toEqual(["_all", "i1:hold", "i1", "opts"]);
     expect(confirmQuestions(m)[0]?.question).toMatch(/^I found 3 controls: .*Did I miss any/);
   });
   it("applies renames and splits a merged box evenly", () => {

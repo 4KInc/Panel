@@ -106,7 +106,10 @@ describe("axe: 0 serious or critical on every screen", () => {
     await screen.findByText(/Question 1 of/);
     await noSerious("teach: question (options)");
     await user.click(screen.getByRole("button", { name: "I don't know" }));
-    await screen.findByText(/Question 2 of/);
+    await screen.findByRole("heading", { name: /What does holding/ });
+    await noSerious("teach: question (hold)");
+    await user.click(screen.getByRole("button", { name: "Nothing / not sure" }));
+    await screen.findByText(/Question 3 of/);
     await noSerious("teach: question (guess)");
     await user.click(screen.getByRole("button", { name: "Rename" }));
     await noSerious("teach: question (rename)");
