@@ -427,3 +427,60 @@ h2:focus-visible,
   align-items: center;
   gap: 0.5rem;
 }
+
+/* ---------- Ask ---------- */
+.card {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  min-height: 48px;
+}
+.card:hover {
+  border-color: var(--primary);
+}
+.field--big input {
+  font-size: 1.2rem;
+  min-height: 56px;
+}
+.chips {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.result {
+  margin-top: 1rem;
+}
+.steps {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  padding-left: 2rem;
+}
+.steps li {
+  margin: 0.5rem 0;
+}
+.label--warn {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.safety {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+.badge {
+  display: inline-block;
+  background: var(--info-bg);
+  color: var(--info-text);
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+}
+h3[tabindex="-1"]:focus,
+h3[tabindex="-1"]:focus-visible {
+  outline: none;
+}

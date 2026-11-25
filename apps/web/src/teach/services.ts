@@ -10,7 +10,7 @@ import {
   writeRecipes as coreWriteRecipes,
   type PanelMap,
 } from "@panel/core";
-import { fetchAndActivate, getBoolean, getRemoteConfig } from "firebase/remote-config";
+import { createRemoteSettings } from "../ai/remote";
 import { createRecipesModel, DEFAULT_MODELS, createMapModel } from "../ai/hybrid";
 import { recordedCall } from "../ai/record";
 import { modeFor } from "../ai/routing";
@@ -20,19 +20,9 @@ import type { TeachServices } from "./learn";
 const strip = (t: string) => t.replace(/^```(?:json)?\s*|\s*```$/g, "");
 
 export function createTeachServices(fb: FirebaseServices): TeachServices {
-  let rc: ReturnType<typeof getRemoteConfig> | null = null;
+  const remote = createRemoteSettings(fb.app);
   return {
-    async cloudEnabled() {
-      try {
-        rc ??= getRemoteConfig(fb.app);
-        rc.defaultConfig = { cloud_checks_enabled: true };
-        rc.settings.minimumFetchIntervalMillis = 60 * 60 * 1000;
-        await fetchAndActivate(rc).catch(() => false); // offline: keep the last known value
-        return getBoolean(rc, "cloud_checks_enabled");
-      } catch {
-        return true; // Remote Config unavailable: the default (on); App Check still guards calls
-      }
-    },
+    cloudEnabled: () => remote.cloudEnabled(),
     appCheckReady() {
       return fb.appCheck !== null;
     },

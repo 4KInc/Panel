@@ -98,6 +98,43 @@ export function createRecipesModel(
   });
 }
 
+/**
+ * Ask: PREFER_ON_DEVICE with the JSON schema on both sides (responseConstraint on the device,
+ * responseJsonSchema in the cloud). The device half is attached only when the Prompt API exists.
+ */
+export function createAskModel(
+  ai: AI,
+  system: string,
+  schema: object,
+  model: string = DEFAULT_MODELS.askCloud,
+): GenerativeModel {
+  return getGenerativeModel(ai, {
+    mode: SDK_MODE[modeFor("ask")],
+    inCloudParams: {
+      model,
+      systemInstruction: system,
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseJsonSchema: schema as Record<string, unknown>,
+        temperature: 0,
+      },
+    },
+    ...(promptApiPresent()
+      ? {
+          onDeviceParams: {
+            createOptions: {
+              ...DEVICE_LANGUAGE_OPTIONS,
+              initialPrompts: [
+                { role: "system" as const, content: [{ type: "text" as const, value: system }] },
+              ],
+            },
+            promptOptions: { responseConstraint: schema as Record<string, unknown> },
+          },
+        }
+      : {}),
+  });
+}
+
 export function createModels(ai: AI, options: CreateModelsOptions = {}): HybridModels {
   const m = options.models ?? DEFAULT_MODELS;
   const askOnDevice = promptApiPresent();

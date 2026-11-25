@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import type { DeviceAi, DeviceAiState } from "../ai/availability";
 import { newPanelId, type PanelStore, type SavedPanel } from "../store/panels";
 import { learnRecipes } from "../teach/learn";
+import { Ask, type AskDeps } from "./Ask";
 import { Home } from "./Home";
 import { loadTextSize, saveTextSize, TEXT_SIZES, type TextSize } from "./settings";
 import { StatusChip } from "./StatusChip";
@@ -11,6 +12,7 @@ export interface AppDeps {
   readonly deviceAi: DeviceAi;
   readonly store: PanelStore;
   readonly teach: TeachDeps;
+  readonly ask: AskDeps;
   readonly now?: () => number;
 }
 
@@ -22,7 +24,8 @@ const SIZE_NAMES: Record<TextSize, string> = {
 
 export function App({ deps }: { deps: AppDeps }) {
   const [state, setState] = useState<DeviceAiState>(deps.deviceAi.current);
-  const [screen, setScreen] = useState<"home" | "teach">("home");
+  const [screen, setScreen] = useState<"home" | "teach" | "ask">("home");
+  const [open, setOpen] = useState<SavedPanel | null>(null);
   const [panels, setPanels] = useState<SavedPanel[]>([]);
   const [size, setSize] = useState<TextSize>(() => loadTextSize());
   const now = deps.now ?? Date.now;
@@ -85,8 +88,21 @@ export function App({ deps }: { deps: AppDeps }) {
         </div>
         <StatusChip state={state} onGetDeviceAi={() => void deps.deviceAi.download()} />
       </header>
-      {screen === "home" ? (
-        <Home panels={panels} onTeach={() => setScreen("teach")} />
+      {screen === "ask" && open ? (
+        <Ask
+          panel={panels.find((p) => p.id === open.id) ?? open}
+          deps={deps.ask}
+          onBack={() => setScreen("home")}
+        />
+      ) : screen === "home" ? (
+        <Home
+          panels={panels}
+          onTeach={() => setScreen("teach")}
+          onOpen={(p) => {
+            setOpen(p);
+            setScreen("ask");
+          }}
+        />
       ) : (
         <Teach deps={deps.teach} onDone={(r) => void saved(r)} onCancel={() => setScreen("home")} />
       )}

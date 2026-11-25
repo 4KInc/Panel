@@ -1,7 +1,7 @@
 import type { SavedPanel } from "../store/panels";
 import { useObjectUrl } from "./useObjectUrl";
 
-function PanelCard({ panel }: { panel: SavedPanel }) {
+function PanelCard({ panel, onOpen }: { panel: SavedPanel; onOpen: () => void }) {
   const url = useObjectUrl(panel.photo);
   const note =
     panel.recipes === "writing"
@@ -10,19 +10,29 @@ function PanelCard({ panel }: { panel: SavedPanel }) {
         ? "How-tos will be written next time you're online. You can still ask."
         : `${panel.map.controls.length} buttons`;
   return (
-    <li class="card">
-      {url ? <img class="card__photo" src={url} alt="" /> : null}
-      <div>
-        <h3 class="card__name">{panel.name}</h3>
-        <p class="card__note" aria-live="polite">
-          {note}
-        </p>
-      </div>
+    <li>
+      <button type="button" class="card" onClick={onOpen}>
+        {url ? <img class="card__photo" src={url} alt="" /> : null}
+        <div>
+          <h3 class="card__name">{panel.name}</h3>
+          <p class="card__note" aria-live="polite">
+            {note}
+          </p>
+        </div>
+      </button>
     </li>
   );
 }
 
-export function Home({ panels, onTeach }: { panels: readonly SavedPanel[]; onTeach: () => void }) {
+export function Home({
+  panels,
+  onTeach,
+  onOpen,
+}: {
+  panels: readonly SavedPanel[];
+  onTeach: () => void;
+  onOpen: (p: SavedPanel) => void;
+}) {
   return (
     <section aria-labelledby="your-panels">
       <h2 id="your-panels">Your panels</h2>
@@ -31,7 +41,7 @@ export function Home({ panels, onTeach }: { panels: readonly SavedPanel[]; onTea
       ) : (
         <ul class="cards">
           {panels.map((p) => (
-            <PanelCard key={p.id} panel={p} />
+            <PanelCard key={p.id} panel={p} onOpen={() => onOpen(p)} />
           ))}
         </ul>
       )}

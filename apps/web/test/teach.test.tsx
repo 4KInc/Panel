@@ -11,12 +11,16 @@ import { classifyProblem, TeachProblem } from "../src/teach/problems";
 import { App } from "../src/ui/App";
 import { PhotoBoxes } from "../src/ui/PhotoBoxes";
 import { boxAround } from "../src/ui/Teach";
-import { ctl, fakeTeach, madeUpMap, type FakeTeach } from "./fakes";
+import { ctl, fakeAsk, fakeTeach, madeUpMap, type FakeTeach } from "./fakes";
 
 const photo = () => new File([new Uint8Array([1, 2, 3])], "panel.jpg", { type: "image/jpeg" });
 
 function setup(teach: FakeTeach = fakeTeach(), store: PanelStore = memoryStore()) {
-  render(<App deps={{ deviceAi: new DeviceAi({ languageModel: undefined }), store, teach }} />);
+  render(
+    <App
+      deps={{ deviceAi: new DeviceAi({ languageModel: undefined }), store, teach, ask: fakeAsk() }}
+    />,
+  );
   return { teach, store, user: userEvent.setup() };
 }
 

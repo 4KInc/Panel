@@ -16,7 +16,7 @@ import { App } from "../src/ui/App";
 import { answeredWhere, chipText, SAFETY_LINE } from "../src/ui/copy";
 import { canSpeak, loadTextSize, saveTextSize, speak, stopSpeaking } from "../src/ui/settings";
 import { memoryStore } from "../src/store/panels";
-import { fakeLanguageModel, fakeTeach } from "./fakes";
+import { fakeAsk, fakeLanguageModel, fakeTeach } from "./fakes";
 
 afterEach(async () => {
   _resetFirebaseForTests();
@@ -209,6 +209,7 @@ describe("copy, settings and shell", () => {
           deviceAi: new DeviceAi({ languageModel: undefined }),
           store: memoryStore(),
           teach: fakeTeach(),
+          ask: fakeAsk(),
         }}
       />,
     );

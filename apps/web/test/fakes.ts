@@ -130,3 +130,45 @@ export function fakeTeach(
     calls,
   };
 }
+
+// ---------- Ask fakes (no live calls) ----------
+import type { AskEnv } from "../src/ask/pipeline";
+import type { AskDeps } from "../src/ui/Ask";
+import type { RanOn } from "../src/ai/routing";
+
+export interface FakeAsk extends AskDeps {
+  readonly prompts: string[];
+}
+
+/** Model answers are JSON objects (or raw strings), served in order. */
+export function fakeAsk(
+  opts: {
+    answers?: unknown[];
+    device?: boolean;
+    online?: boolean;
+    cloud?: boolean;
+    ranOn?: RanOn;
+    canListen?: boolean;
+  } = {},
+): FakeAsk {
+  const answers = [...(opts.answers ?? [])];
+  const prompts: string[] = [];
+  const device = opts.device ?? true;
+  const env: AskEnv = {
+    call: async (_s, prompt) => {
+      prompts.push(prompt);
+      const a = answers.shift();
+      if (a === undefined) throw new Error("no more fake answers");
+      return {
+        text: typeof a === "string" ? a : JSON.stringify(a),
+        ranOn: opts.ranOn ?? (device ? "device" : "cloud"),
+        latencyMs: 900,
+      };
+    },
+    deviceReady: () => device,
+    online: () => opts.online ?? true,
+    cloudEnabled: async () => opts.cloud ?? true,
+    ruleToggles: async () => ({}),
+  };
+  return { env, prompts, canListen: async () => opts.canListen ?? false };
+}
