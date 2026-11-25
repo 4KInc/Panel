@@ -3,27 +3,34 @@
     "cloud_checks_enabled": {
       "defaultValue": { "value": "true" },
       "valueType": "BOOLEAN",
-      "description": "Kill switch. When false, the app runs device-only and never calls the cloud indicator check."
+      "description": "Kill switch for every cloud AI call (Teach map, recipes, and Ask online fallback). When false, Teach is paused and Ask works on saved panels with on-device AI only."
     },
-    "scam_pattern_hints": {
-      "defaultValue": { "value": "[]" },
-      "valueType": "JSON",
-      "description": "JSON array of short plain-language scam-pattern hints injected into the on-device step-1 prompt."
-    },
-    "cloud_check_model": {
+    "map_model": {
       "defaultValue": { "value": "gemini-3.8-flash" },
       "valueType": "STRING",
-      "description": "Cloud model for the grounded indicator check (step 4). Verified on the Firebase AI Logic models page 2026-11-23."
+      "description": "Teach 1: photo to fast map (ONLY_IN_CLOUD)."
     },
-    "wording_model": {
-      "defaultValue": { "value": "gemini-3.5-flash-lite" },
+    "map_thinking_level": {
+      "defaultValue": { "value": "LOW" },
       "valueType": "STRING",
-      "description": "Cloud model for verdict wording (step 5, PREFER_IN_CLOUD). Hybrid default per Firebase docs 2026-11-23."
+      "description": "Teach 1 thinking level. LOW is the speed lever; gemini-3.8-flash rejects MINIMAL."
     },
-    "warning_banner": {
-      "defaultValue": { "value": "" },
+    "recipes_model": {
+      "defaultValue": { "value": "gemini-3.8-flash" },
       "valueType": "STRING",
-      "description": "Optional plain-language warning shown on the paste screen (e.g. a current scam wave). Empty = hidden."
+      "description": "Teach 3: corrected map (text, no photo) to 10-15 recipes (ONLY_IN_CLOUD)."
+    },
+    "ask_cloud_model": {
+      "defaultValue": { "value": "gemini-3.8-flash" },
+      "valueType": "STRING",
+      "description": "Ask: cloud half of PREFER_ON_DEVICE, used only when on-device AI is missing; answers are labelled \"Answered online\"."
+    },
+    "code_checks": {
+      "defaultValue": {
+        "value": "{\"R1_powerFirst\":true,\"R2_dropUnaskedTimed\":true,\"R3_dropUnaskedCycle\":true,\"R4_pressUntilLit\":true,\"R5_hold\":true,\"R6_displayCount\":true,\"R7_noRepeats\":true}"
+      },
+      "valueType": "JSON",
+      "description": "Toggles for the deterministic answer rules R1-R7 (panel-core applyRules). R0 (drop unknown ids) is always on."
     }
   }
 }

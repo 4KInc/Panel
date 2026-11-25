@@ -1,21 +1,9 @@
 rules_version = '2';
 
-// Second Look stores no user data in Firestore. The only collection is the curated,
-// human-verified official-contacts directory: public read, no client writes.
+// Panel stores nothing in Firestore: maps and photos stay on the device (IndexedDB / Room).
+// Deny everything.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /officialContacts/{key} {
-      allow get, list: if true;
-      allow write: if false;
-    }
-
-    // Optional overflow for scam-pattern hints if Remote Config size becomes a problem.
-    match /scamPatterns/{id} {
-      allow get, list: if true;
-      allow write: if false;
-    }
-
-    // Everything else is closed.
     match /{document=**} {
       allow read, write: if false;
     }
