@@ -11,7 +11,15 @@ import type { AskCall } from "./pipeline";
 export function createAskCall(fb: FirebaseServices, step: "ask" | "askFallback" = "ask"): AskCall {
   return async (system, prompt, schema, signal) => {
     // A new model (and on-device session) per call: a hung session is never reused.
-    const model = createAskModel(fb.ai, system, schema, DEFAULT_MODELS.askCloud, modeFor(step));
+    // The signal also stops a hung on-device prompt, so it doesn't hold the model for the next call.
+    const model = createAskModel(
+      fb.ai,
+      system,
+      schema,
+      DEFAULT_MODELS.askCloud,
+      modeFor(step),
+      signal,
+    );
     const { value, record } = await recordedCall(
       { step, mode: modeFor(step), modelName: DEFAULT_MODELS.askCloud },
       async () => {

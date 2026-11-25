@@ -150,8 +150,20 @@ export function expandRecipe(map: PanelMap, recipe: Recipe, fill: Fill, goal: st
             ? (c.options.find((o) => o.toLowerCase() === (fill.option ?? "").toLowerCase()) ??
               c.options.find((o) => goalMentions(goal, o)))
             : s.until;
-        if (until) steps.push({ controlId: c.id, action: "press_until", until });
-        else missing.push("option");
+        if (!until) {
+          missing.push("option");
+          break;
+        }
+        // Any other {slot} is filled from the goal's numbers; never show a raw placeholder.
+        const open: string[] = [];
+        const text = until.replace(/\{(\w+)\}/g, (_, name: string) => {
+          const v = (fill as unknown as Record<string, unknown>)[name];
+          if (typeof v === "number" || (typeof v === "string" && v.trim())) return String(v);
+          open.push(name);
+          return "";
+        });
+        if (open.length) missing.push(...open);
+        else steps.push({ controlId: c.id, action: "press_until", until: text });
         break;
       }
       case "choose": {

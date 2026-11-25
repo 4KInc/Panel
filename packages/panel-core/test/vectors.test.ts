@@ -458,6 +458,28 @@ const R = (
 const MW = (id: string): Recipe => microwave.recipes.find((r) => r.id === id) as Recipe;
 const expand: { name: string; map: MapName; recipe: Recipe; fill: Fill; goal: string }[] = [
   {
+    name: "press_until {temperature} with no temperature: missing, never a placeholder",
+    map: "fridge",
+    recipe: R(
+      "set",
+      [{ action: "press_until", controlId: "fridge", until: "{temperature}" }],
+      ["temperature"],
+    ),
+    fill: { recipeId: "set" },
+    goal: "fast cool",
+  },
+  {
+    name: "press_until {temperature} filled from the goal",
+    map: "fridge",
+    recipe: R(
+      "set",
+      [{ action: "press_until", controlId: "fridge", until: "{temperature}" }],
+      ["temperature"],
+    ),
+    fill: { recipeId: "set", temperature: 37 },
+    goal: "set the fridge to 37",
+  },
+  {
     name: "time from goal",
     map: "keypad",
     recipe: R(

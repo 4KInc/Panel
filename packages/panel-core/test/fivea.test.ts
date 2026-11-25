@@ -6,6 +6,7 @@ import {
   answerGoal,
   applyRules,
   clockText,
+  expandRecipe,
   confirmQuestions,
   fromRawMap,
   secondsFromAnswer,
@@ -422,5 +423,25 @@ describe("one question per control", () => {
       P("start"),
     ]);
     expect(r.questions).toHaveLength(1);
+  });
+});
+
+describe("5d: no raw placeholders in steps", () => {
+  const fridge = map([ctl("fridge", "Fridge", { group: "temperature" })]);
+  const recipe = {
+    id: "set",
+    goal: "set the fridge to {temperature}",
+    params: ["temperature" as const],
+    options: [],
+    steps: [{ action: "press_until" as const, controlId: "fridge", until: "{temperature}" }],
+  };
+  it("an unfilled {slot} makes the recipe miss a value instead of showing it", () => {
+    const e = expandRecipe(fridge, recipe, { recipeId: "set" }, "fast cool");
+    expect(e.steps).toEqual([]);
+    expect(e.missing).toEqual(["temperature"]);
+  });
+  it("a filled {slot} is replaced by the value", () => {
+    const e = expandRecipe(fridge, recipe, { recipeId: "set", temperature: 37 }, "set it to 37");
+    expect(e.steps).toEqual([{ controlId: "fridge", action: "press_until", until: "37" }]);
   });
 });

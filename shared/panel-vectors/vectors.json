@@ -3156,6 +3156,71 @@
   ],
   "expandRecipe": [
     {
+      "name": "press_until {temperature} with no temperature: missing, never a placeholder",
+      "map": "fridge",
+      "recipe": {
+        "id": "set",
+        "goal": "set",
+        "params": [
+          "temperature"
+        ],
+        "options": [],
+        "steps": [
+          {
+            "action": "press_until",
+            "controlId": "fridge",
+            "until": "{temperature}"
+          }
+        ]
+      },
+      "fill": {
+        "recipeId": "set"
+      },
+      "goal": "fast cool",
+      "expected": {
+        "steps": [],
+        "missing": [
+          "temperature"
+        ],
+        "toEnter": []
+      }
+    },
+    {
+      "name": "press_until {temperature} filled from the goal",
+      "map": "fridge",
+      "recipe": {
+        "id": "set",
+        "goal": "set",
+        "params": [
+          "temperature"
+        ],
+        "options": [],
+        "steps": [
+          {
+            "action": "press_until",
+            "controlId": "fridge",
+            "until": "{temperature}"
+          }
+        ]
+      },
+      "fill": {
+        "recipeId": "set",
+        "temperature": 37
+      },
+      "goal": "set the fridge to 37",
+      "expected": {
+        "steps": [
+          {
+            "controlId": "fridge",
+            "action": "press_until",
+            "until": "37"
+          }
+        ],
+        "missing": [],
+        "toEnter": []
+      }
+    },
+    {
       "name": "time from goal",
       "map": "keypad",
       "recipe": {

@@ -103,6 +103,10 @@ export function createRecipesModel(
 /**
  * Ask: PREFER_ON_DEVICE with the JSON schema on both sides (responseConstraint on the device,
  * responseJsonSchema in the cloud). The device half is attached only when the Prompt API exists.
+ *
+ * `signal` goes into the on-device create and prompt options: the SDK doesn't pass a request's
+ * signal to Chrome's session, so without this an Ask that timed out kept the on-device model busy
+ * and the next on-device calls queued behind it (the 5d stall clusters).
  */
 export function createAskModel(
   ai: AI,
@@ -110,7 +114,9 @@ export function createAskModel(
   schema: object,
   model: string = DEFAULT_MODELS.askCloud,
   mode: InferenceModeName = modeFor("ask"),
+  signal?: AbortSignal,
 ): GenerativeModel {
+  const stop = signal ? { signal } : {};
   return getGenerativeModel(ai, {
     mode: SDK_MODE[mode],
     inCloudParams: {
@@ -130,8 +136,9 @@ export function createAskModel(
               initialPrompts: [
                 { role: "system" as const, content: [{ type: "text" as const, value: system }] },
               ],
+              ...stop,
             },
-            promptOptions: { responseConstraint: schema as Record<string, unknown> },
+            promptOptions: { responseConstraint: schema as Record<string, unknown>, ...stop },
           },
         }
       : {}),

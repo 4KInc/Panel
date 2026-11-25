@@ -1,12 +1,13 @@
 // The stall fallback's cloud request carries text only (goal + saved map), never the photo; and
 // "Only answer on this device" turns the cloud off completely.
+import type * as FirebaseAi from "firebase/ai";
 import { render, screen } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const sent: { params: Record<string, unknown>; request: unknown }[] = [];
 vi.mock("firebase/ai", async (importOriginal) => {
-  const real = await importOriginal<typeof import("firebase/ai")>();
+  const real = await importOriginal<typeof FirebaseAi>();
   return {
     ...real,
     getGenerativeModel: (_ai: unknown, params: Record<string, unknown>) => ({
@@ -91,6 +92,7 @@ describe('"Only answer on this device"', () => {
       (e: unknown) => e,
     );
     expect(sent).toEqual([]);
+    expect(err).toBeInstanceOf(AskProblem);
     expect((err as InstanceType<typeof AskProblem>).kind).toBe("slow");
   });
 
@@ -101,6 +103,7 @@ describe('"Only answer on this device"', () => {
       env({ deviceReady: () => false, deviceOnly: () => true }),
       limits,
     ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AskProblem);
     expect((err as InstanceType<typeof AskProblem>).kind).toBe("device-only");
     expect(sent).toEqual([]);
   });
