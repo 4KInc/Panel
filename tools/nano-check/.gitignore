@@ -1,0 +1,9 @@
+# Build outputs and local machine files stay out of git.
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
