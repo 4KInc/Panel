@@ -413,3 +413,14 @@ describe("dryer dial question: choices, named cycle or fabric, order", () => {
     expect(chooseAnswer(buttonDryer, a, 0, "Towels")).toBe(a);
   });
 });
+
+describe("one question per control", () => {
+  it("an answer that turns the same dial twice (no position) asks once", () => {
+    const r = applyRules(buttonDryer, "dry my clothes", [
+      { controlId: "cycle_dial", action: "turn_to" },
+      { controlId: "cycle_dial", action: "turn_to", until: "Cycle" },
+      P("start"),
+    ]);
+    expect(r.questions).toHaveLength(1);
+  });
+});

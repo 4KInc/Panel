@@ -409,6 +409,10 @@ export async function answerGoal(
       ? "recipe"
       : "fallback";
   const steps = answers.flatMap((a) => a.steps);
+  // One question per control across the parts.
+  const questions = answers
+    .flatMap((a) => a.questions ?? [])
+    .filter((q, i, all) => !q.controlId || all.findIndex((x) => x.controlId === q.controlId) === i);
   const failed = parts.filter((_, i) => answers[i]?.mode === "none");
   const errors = answers.map((a) => a.error).filter(Boolean);
   const noAnswer: Answer["noAnswer"] =
@@ -429,17 +433,8 @@ export async function answerGoal(
     noAnswer,
     fired: [...new Set(answers.flatMap((a) => a.fired))],
     reasks: answers.reduce((n, a) => n + a.reasks, 0),
-    words: answerWords(
-      map,
-      steps,
-      mode,
-      noAnswer,
-      mode === "none" ? [] : failed,
-      answers.flatMap((a) => a.questions ?? []),
-    ),
-    ...(answers.some((a) => a.questions?.length)
-      ? { questions: answers.flatMap((a) => a.questions ?? []) }
-      : {}),
+    words: answerWords(map, steps, mode, noAnswer, mode === "none" ? [] : failed, questions),
+    ...(questions.length ? { questions } : {}),
     ...(errors.length ? { error: errors.join(" | ") } : {}),
   };
 }

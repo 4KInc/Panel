@@ -2432,6 +2432,49 @@
       }
     },
     {
+      "name": "R4 the same dial twice with no position: one question",
+      "map": "buttonDryer",
+      "goal": "dry my clothes",
+      "steps": [
+        {
+          "controlId": "cycle_dial",
+          "action": "turn_to"
+        },
+        {
+          "controlId": "cycle_dial",
+          "action": "turn_to",
+          "until": "Cycle"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R4 dial with no position: ask"
+        ],
+        "questions": [
+          {
+            "text": "Which cycle should the dial be on?",
+            "controlId": "cycle_dial",
+            "choices": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ]
+          }
+        ]
+      }
+    },
+    {
       "name": "R4 dial with no position: ask",
       "map": "buttonDryer",
       "goal": "timed dry for 40 minutes on low heat",

@@ -535,7 +535,7 @@ h3[tabindex="-1"]:focus-visible {
   pointer-events: none;
 }
 
-/* Destructive action: white on dark red (7.4:1), never colour alone (the words say "Delete"). */
+/* Destructive action: white on dark red (8.2:1), never colour alone (the words say "Delete"). */
 .button--danger {
   background: #9b1c1c;
   border-color: #9b1c1c;
@@ -569,7 +569,20 @@ h3[tabindex="-1"]:focus-visible {
   font-weight: 700;
 }
 .switch input {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 48px;
+  height: 48px;
+  margin: 0;
   flex: none;
+}
+
+/* Reduced motion: nothing moves (the progress bar above stops; this catches anything added later). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

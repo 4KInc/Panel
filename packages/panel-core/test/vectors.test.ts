@@ -319,6 +319,16 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
       ],
     },
     {
+      name: "R4 the same dial twice with no position: one question",
+      map: "buttonDryer",
+      goal: "dry my clothes",
+      steps: [
+        { controlId: "cycle_dial", action: "turn_to" },
+        { controlId: "cycle_dial", action: "turn_to", until: "Cycle" },
+        P("start"),
+      ],
+    },
+    {
       name: "R4 dial with no position: ask",
       map: "buttonDryer",
       goal: "timed dry for 40 minutes on low heat",

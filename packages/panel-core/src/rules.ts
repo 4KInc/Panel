@@ -261,7 +261,8 @@ export function applyRules(
         return [{ ...s, until: picked }];
       }
       fire("R4 dial with no position: ask");
-      questions.push(dialQuestion(x));
+      // One question per control, even when the answer turned the same dial twice.
+      if (!questions.some((q) => q.controlId === x.id)) questions.push(dialQuestion(x));
       return [];
     }
     return [s];
