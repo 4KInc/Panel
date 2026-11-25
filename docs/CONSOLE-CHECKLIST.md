@@ -40,19 +40,19 @@ token and site key. That starts Phase 1.
 No Play Integrity and no Play Console linking: the APK ships through GitHub Releases.
 
 1. **Android app** — Project settings → add an **Android** app with package name
-   **`com.heartlinmachado.secondlook`**. Download `google-services.json` into `apps/android/app/`
+   **`com.heartlinmachado.panel`**. Download `google-services.json` into `apps/android/app/`
    (git-ignored).
 2. **App Check (Android)** — App Check → Apps → open the Android app's entry. Debug tokens don't need
    an attestation provider; whether the console still asks for one here is unverified — if it does,
    tell me before choosing.
 3. **Personal debug token** — Manage debug tokens → add a **personal** token for debug builds →
-   `secondLookAppCheckDebugToken=…` in `~/.gradle/gradle.properties` or `apps/android/local.properties`
+   `panelAppCheckDebugToken=…` in `~/.gradle/gradle.properties` or `apps/android/local.properties`
    (git-ignored).
    The release APK's provider is **under review** (first choice reCAPTCHA Enterprise for Android,
    second a custom provider via Cloud Function) — no judging token for now. Steps for it get added once
    Phase 3 settles it.
 
-4. **API key restriction** — restrict the Android key to package `com.heartlinmachado.secondlook` +
+4. **API key restriction** — restrict the Android key to package `com.heartlinmachado.panel` +
    the signing certificate's SHA-1.
 5. **After judging (Dec 16, 2026)** — revoke whatever judging credential Phase 3 ends up using.
 

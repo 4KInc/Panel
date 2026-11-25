@@ -1,5 +1,5 @@
 {
-  "name": "second-look",
+  "name": "panel",
   "private": true,
   "type": "module",
   "description": "Second Look — a private scam checker for older adults, built on Firebase AI Logic hybrid inference.",

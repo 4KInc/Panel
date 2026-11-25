@@ -135,6 +135,6 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 
 1. **Ask fallback when Nano is missing:** keep `PREFER_ON_DEVICE` and label "Answered online" (recommended), or show an "on-device only" screen?
 2. **Manual reference:** fetch it goal-agnostically at Teach (recommended), or skip it for the deadline?
-3. **Renaming:** rename the repo and the Android package (`com.heartlinmachado.secondlook` → e.g. `com.heartlinmachado.panel`) before Android work? That needs a new Firebase Android app registration.
+3. **Firebase Android app:** the package is now `com.heartlinmachado.panel` (repo and folder renamed too). If an Android app was already registered in the console under `com.heartlinmachado.secondlook`, register a new one under the new package before Thursday (package names can't be edited), download its `google-services.json`, and move the API-key restriction and App Check debug token to it.
 4. **Firestore sync:** build it Wednesday, or cut it?
 5. **Confirm-step answers:** the speaker button's hold function and the dishwasher's stepping order weren't recorded; the answers use "press until lit". Fill them in if you want them in the demo.

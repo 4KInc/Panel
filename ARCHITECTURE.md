@@ -173,8 +173,10 @@ cancel button, never a spinner alone.
 
 ## Identifiers and repository
 
-- Repo `4KInc/second-look`, **private** until the owner says otherwise. Renaming the repo and the
-  Android package (`com.heartlinmachado.secondlook`) for Panel is an open owner decision.
+- Repo `4KInc/Panel` (renamed from `4KInc/second-look` on 2026-11-24), **private** until the owner
+  says otherwise.
+- Android package: `com.heartlinmachado.panel` (renamed from `com.heartlinmachado.secondlook` on
+  2026-11-24). Never put the git author's handle in package names, app ids or user-facing text.
 - Commits are not rewritten unless the owner asks.
 
 ## Open questions
