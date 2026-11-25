@@ -8,7 +8,7 @@ import { askPanel, AskProblem } from "../src/ask/pipeline";
 import { canListenOnDevice } from "../src/ask/speech";
 import { memoryStore, type SavedPanel } from "../src/store/panels";
 import { App } from "../src/ui/App";
-import { Ask, knownSteps, suggestions } from "../src/ui/Ask";
+import { Ask, knownSteps, stepNumbers, suggestions } from "../src/ui/Ask";
 import { ctl, fakeAsk, fakeTeach, type FakeAsk } from "./fakes";
 
 /** A made-up microwave with a keypad and two recipes. */
@@ -190,5 +190,83 @@ describe("askPanel states", () => {
   it("a failed call is a calm problem", async () => {
     const ask = fakeAsk({ answers: [] });
     await expect(askPanel(map, "make popcorn", ask.env)).rejects.toMatchObject({ kind: "failed" });
+  });
+});
+
+describe("Ask result (4b): highlights, step mode, read-aloud", () => {
+  const recipeAsk = () =>
+    fakeAsk({ answers: [{ recipeId: "cook_time", minutes: 1, seconds: 30 }] });
+
+  it("overview: numbered outlines on step controls only, numbers shared by repeated controls", async () => {
+    const user = open(recipeAsk());
+    await askFor(user, "cook for 1 minute 30 seconds");
+    await screen.findByRole("heading", { name: /5 steps/ });
+    expect(screen.getByTestId("box-cook_time").textContent).toBe("1");
+    expect(screen.getByTestId("box-start").textContent).toBe("5");
+    expect(screen.queryByTestId("box-popcorn")).toBeNull();
+    expect(
+      stepNumbers([
+        { controlId: "a", action: "press" },
+        { controlId: "b", action: "press" },
+        { controlId: "a", action: "press" },
+      ]),
+    ).toEqual({ a: "1, 3", b: "2" });
+  });
+
+  it("step mode: one step per screen with Next / Back and only that control outlined", async () => {
+    const user = open(recipeAsk());
+    await askFor(user, "cook for 1 minute 30 seconds");
+    await user.click(await screen.findByRole("button", { name: "One step at a time" }));
+    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Press Cook Time" })).toBeTruthy();
+    expect(screen.getByTestId("box-cook_time")).toBeTruthy();
+    expect(screen.queryByTestId("box-start")).toBeNull();
+    expect((screen.getByRole("button", { name: "Back" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step 2 of 5")).toBeTruthy();
+    for (let n = 0; n < 3; n++) await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { name: "Press Start" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Next" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+    expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Show all steps" }));
+    expect(screen.getByRole("heading", { name: /5 steps/ })).toBeTruthy();
+  });
+
+  it("step mode is the default on phones", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("max-width") }));
+    const user = open(recipeAsk());
+    await askFor(user, "cook for 1 minute 30 seconds");
+    expect(await screen.findByText("Step 1 of 5")).toBeTruthy();
+  });
+
+  it("read aloud uses a local voice; hidden when there is none", async () => {
+    const speakSpy = vi.fn();
+    const local = { name: "Device", lang: "en-US", localService: true, default: false };
+    let voices: object[] = [{ name: "Online", lang: "en-US", localService: false, default: true }];
+    vi.stubGlobal("speechSynthesis", { speak: speakSpy, cancel: vi.fn(), getVoices: () => voices });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        voice: unknown = null;
+        constructor(readonly text: string) {}
+      },
+    );
+    const user = open(recipeAsk());
+    await askFor(user, "cook for 1 minute 30 seconds");
+    await screen.findByRole("heading", { name: /5 steps/ });
+    expect(screen.queryByRole("button", { name: "Read all steps" })).toBeNull();
+    voices = [...voices, local];
+    render(<Ask panel={panel()} deps={recipeAsk()} onBack={() => undefined} />);
+    const all = screen.getAllByLabelText(/What do you want to do/);
+    await user.type(all[1] as HTMLElement, "cook for 1 minute 30 seconds");
+    await user.click(screen.getAllByRole("button", { name: "Ask" })[1] as HTMLElement);
+    await user.click(await screen.findByRole("button", { name: "Read all steps" }));
+    const u = speakSpy.mock.calls[0]?.[0] as { text: string; voice: unknown };
+    expect(u.voice).toBe(local);
+    expect(u.text).toMatch(
+      /^Step 1\. Press Cook Time\..*Check the display before pressing Start\.$/,
+    );
   });
 });

@@ -242,7 +242,11 @@ describe("Stage 2b: confirm step", () => {
 
   it("every question has Read aloud", async () => {
     const speakSpy = vi.fn();
-    vi.stubGlobal("speechSynthesis", { speak: speakSpy, cancel: vi.fn() });
+    vi.stubGlobal("speechSynthesis", {
+      speak: speakSpy,
+      cancel: vi.fn(),
+      getVoices: () => [{ name: "Device", lang: "en-US", localService: true, default: true }],
+    });
     vi.stubGlobal(
       "SpeechSynthesisUtterance",
       class {

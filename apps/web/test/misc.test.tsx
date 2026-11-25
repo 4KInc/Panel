@@ -188,16 +188,24 @@ describe("copy, settings and shell", () => {
     vi.stubGlobal("speechSynthesis", undefined);
     expect(canSpeak()).toBe(false);
     expect(speak("hi")).toBe(false);
-    const synth = { cancel: vi.fn(), speak: vi.fn() };
+    const remote = { name: "Online voice", lang: "en-US", localService: false, default: true };
+    const local = { name: "Device voice", lang: "en-US", localService: true, default: false };
+    let voices = [remote];
+    const synth = { cancel: vi.fn(), speak: vi.fn(), getVoices: () => voices };
     vi.stubGlobal("speechSynthesis", synth);
     vi.stubGlobal(
       "SpeechSynthesisUtterance",
       class {
+        voice: unknown = null;
         constructor(readonly text: string) {}
       },
     );
     expect(canSpeak()).toBe(true);
+    expect(speak("hi")).toBe(false); // only a remote voice: stay silent
+    expect(synth.speak).not.toHaveBeenCalled();
+    voices = [remote, local];
     expect(speak("hi")).toBe(true);
+    expect((synth.speak.mock.calls[0]?.[0] as { voice: unknown }).voice).toBe(local);
     stopSpeaking();
     expect(synth.cancel).toHaveBeenCalled();
   });

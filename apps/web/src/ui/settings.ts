@@ -31,12 +31,27 @@ function safeStorage(): Storage | undefined {
   }
 }
 
-/** Local, built-in speech (no AI, nothing sent). Returns false if the browser can't speak. */
+/** A voice that runs on this device (voice.localService). Remote voices are never used. */
+export function localVoice(): SpeechSynthesisVoice | undefined {
+  try {
+    const synth = globalThis.speechSynthesis as SpeechSynthesis | undefined;
+    const voices = synth?.getVoices?.() ?? [];
+    const local = voices.filter((v) => v.localService);
+    return local.find((v) => v.default) ?? local.find((v) => /^en/i.test(v.lang)) ?? local[0];
+  } catch {
+    return undefined;
+  }
+}
+
+/** Local, built-in speech with a local voice only (no AI, nothing sent). False if it can't. */
 export function speak(text: string): boolean {
   const synth = globalThis.speechSynthesis as SpeechSynthesis | undefined;
   if (!synth || typeof globalThis.SpeechSynthesisUtterance !== "function") return false;
+  const voice = localVoice();
+  if (!voice) return false;
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
+  utterance.voice = voice;
   utterance.rate = 0.9;
   synth.speak(utterance);
   return true;

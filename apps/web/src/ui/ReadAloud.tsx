@@ -1,15 +1,30 @@
-import { canSpeak, speak } from "./settings";
+import { useEffect, useState } from "preact/hooks";
+import { canSpeak, localVoice, speak } from "./settings";
 
-/** Reads a question aloud with the browser's local voice. Hidden where speech isn't available. */
-export function ReadAloud({ text }: { text: string }) {
-  if (!canSpeak()) return null;
+/** Whether a local voice exists; voices load late in some browsers ("voiceschanged"). */
+export function useLocalVoice(): boolean {
+  const [has, setHas] = useState(() => canSpeak() && Boolean(localVoice()));
+  useEffect(() => {
+    const synth = globalThis.speechSynthesis as SpeechSynthesis | undefined;
+    if (!synth?.addEventListener) return;
+    const update = () => setHas(canSpeak() && Boolean(localVoice()));
+    synth.addEventListener("voiceschanged", update);
+    return () => synth.removeEventListener("voiceschanged", update);
+  }, []);
+  return has;
+}
+
+/** Reads text aloud with a voice on this device. Hidden when there's no local voice. */
+export function ReadAloud({ text, label = "Read aloud" }: { text: string; label?: string }) {
+  const has = useLocalVoice();
+  if (!has) return null;
   return (
     <button
       type="button"
       class="button button--secondary button--small"
       onClick={() => speak(text)}
     >
-      Read aloud
+      {label}
     </button>
   );
 }

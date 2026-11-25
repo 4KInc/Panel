@@ -6,6 +6,8 @@ export interface PhotoBoxesProps {
   readonly controls: readonly Control[];
   /** Ids to emphasise; ids that aren't in `controls` are never drawn. Omit to number every box. */
   readonly highlight?: readonly string[];
+  /** Badge text per id (step numbers, e.g. "1, 3"); default: the control's list position. */
+  readonly numbers?: Readonly<Record<string, string>>;
   /** A spot the person picked (0–1), drawn as a marker. */
   readonly spot?: { x: number; y: number } | null;
   /** Tap (or Enter / arrow keys on the focused photo) to pick a spot. */
@@ -16,7 +18,15 @@ const pct = (n: number) => `${(Math.max(0, Math.min(1, n)) * 100).toFixed(2)}%`;
 const style = (b: Box) => ({ left: pct(b.x), top: pct(b.y), width: pct(b.w), height: pct(b.h) });
 
 /** The saved photo with numbered, thick-outlined boxes. Numbers follow the list order. */
-export function PhotoBoxes({ url, alt, controls, highlight, spot, onPick }: PhotoBoxesProps) {
+export function PhotoBoxes({
+  url,
+  alt,
+  controls,
+  highlight,
+  numbers,
+  spot,
+  onPick,
+}: PhotoBoxesProps) {
   const known = new Set(controls.map((c) => c.id));
   const shown = highlight
     ? highlight
@@ -62,7 +72,9 @@ export function PhotoBoxes({ url, alt, controls, highlight, spot, onPick }: Phot
     >
       {url ? <img src={url} alt={alt} /> : <div class="photo__placeholder">{alt}</div>}
       {shown.map((c) => {
-        const n = controls.indexOf(c) + 1;
+        const n = numbers?.[c.id] ?? String(controls.indexOf(c) + 1);
+        // The number sits outside the box (above it, or below when the box is at the top edge).
+        const below = c.box.y < 0.06;
         return (
           <div
             key={c.id}
@@ -71,7 +83,7 @@ export function PhotoBoxes({ url, alt, controls, highlight, spot, onPick }: Phot
             data-testid={`box-${c.id}`}
             aria-hidden="true"
           >
-            <span class="box__num">{n}</span>
+            <span class={`box__num${below ? " box__num--below" : ""}`}>{n}</span>
           </div>
         );
       })}
