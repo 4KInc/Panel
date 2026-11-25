@@ -27,6 +27,7 @@ if (root) {
             call: createAskCall(fb),
             cloudCall: createAskCall(fb, "askFallback"),
             deviceReady: () => deviceAi.isReady,
+            deviceLoading: () => deviceAi.isLoading,
             online: () => navigator.onLine,
             cloudEnabled: () => remote.cloudEnabled(),
             ruleToggles: () => remote.ruleToggles(),

@@ -2,7 +2,13 @@
  * Teach 1 and Teach 3 behind the kill switch. The UI only sees these two functions and calm
  * TeachProblems; the Firebase calls live in services.ts (and are faked in tests).
  */
-import type { PanelMap } from "@panel/core";
+import {
+  mergeRecipeParts,
+  RECIPE_PARTS,
+  tasksForPart,
+  type PanelMap,
+  type RecipePart,
+} from "@panel/core";
 import type { PreparedPhoto } from "./photo";
 import { classifyProblem, TeachProblem } from "./problems";
 
@@ -16,16 +22,22 @@ export interface TeachServices {
     photo: PreparedPhoto,
     opts: { signal: AbortSignal; timeoutMs: number },
   ): Promise<PanelMap>;
-  /** Teach 3 (ONLY_IN_CLOUD, text only): the corrected map with its recipes. Must honour the signal. */
+  /**
+   * Teach 3 (ONLY_IN_CLOUD, text only): the corrected map with its recipes, for one part (about 5
+   * recipes) when `part` is given. Must honour the signal.
+   */
   writeRecipes(
     map: PanelMap,
     tasks: readonly string[],
-    opts?: { signal?: AbortSignal },
+    opts?: { signal?: AbortSignal; part?: RecipePart },
   ): Promise<PanelMap>;
 }
 
 export const MAP_TIMEOUT_MS = 45_000;
-/** Recipe writing: 60 s per attempt, one retry (a call once took 158 s with no limit). */
+/**
+ * Recipe writing: 3 parallel parts (5f), each 60 s per attempt with one retry (a single call once
+ * took 158 s with no limit).
+ */
 export const RECIPES_TIMEOUT_MS = 60_000;
 
 export type LearnProgress = "finding" | "retrying";
@@ -74,25 +86,60 @@ export async function learnRecipes(
   services: TeachServices,
   map: PanelMap,
   tasks: readonly string[],
-  opts: { timeoutMs?: number } = {},
+  opts: {
+    timeoutMs?: number;
+    /** Called with the recipes so far each time a part lands, so Ask can use them at once. */
+    onPart?: (map: PanelMap) => void;
+  } = {},
 ): Promise<PanelMap> {
   if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
   if (!services.appCheckReady()) throw new TeachProblem("appcheck");
   const ms = opts.timeoutMs ?? RECIPES_TIMEOUT_MS;
-  let last: unknown;
-  for (const attempt of [1, 2]) {
-    try {
-      return await withTimeout(
-        (signal) => services.writeRecipes(map, tasks, { signal }),
-        ms,
-        new AbortController().signal,
-      );
-    } catch (e) {
-      last = e;
-      if (attempt === 2) break;
+  // One part: its own limit and its own retry, so a slow part never holds up the others.
+  async function part(p: RecipePart): Promise<PanelMap> {
+    let last: unknown;
+    for (const attempt of [1, 2]) {
+      try {
+        return await withTimeout(
+          (signal) => services.writeRecipes(map, tasksForPart(tasks, p), { signal, part: p }),
+          ms,
+          new AbortController().signal,
+        );
+      } catch (e) {
+        last = e;
+        if (attempt === 2) break;
+      }
     }
+    throw last;
   }
-  throw last instanceof TeachProblem ? last : new TeachProblem(classifyProblem(last), last);
+  const landed: (PanelMap | undefined)[] = RECIPE_PARTS.map(() => undefined);
+  const settled = await Promise.allSettled(
+    RECIPE_PARTS.map(async (p, i) => {
+      const m = await part(p);
+      landed[i] = m;
+      const so = landed.filter((x): x is PanelMap => x !== undefined);
+      if (opts.onPart && so[0])
+        opts.onPart(
+          mergeRecipeParts(
+            so[0],
+            so.map((x) => x.recipes),
+          ),
+        );
+      return m;
+    }),
+  );
+  const done = settled.flatMap((s) => (s.status === "fulfilled" ? [s.value] : []));
+  // Every part failed: the panel is saved without recipes and they are retried on the next open.
+  const first = done[0];
+  if (!first) {
+    const last = settled.map((s) => (s.status === "rejected" ? s.reason : null)).pop();
+    throw last instanceof TeachProblem ? last : new TeachProblem(classifyProblem(last), last);
+  }
+  // Some parts done: keep what they wrote (the merge drops repeats).
+  return mergeRecipeParts(
+    first,
+    done.map((m) => m.recipes),
+  );
 }
 
 async function withTimeout<T>(

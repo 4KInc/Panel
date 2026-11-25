@@ -81,7 +81,7 @@ describe("recipe writing limit", () => {
     const err = await learnRecipes(teach.services, madeUpMap(), [], { timeoutMs: 20 }).catch(
       (e: unknown) => e,
     );
-    expect(calls).toBe(2);
+    expect(calls).toBe(6); // 3 parts, each tried twice
     expect(signals.every((s) => s.aborted)).toBe(true);
     expect(err).toBeInstanceOf(TeachProblem);
     expect((err as TeachProblem).kind).toBe("timeout");
@@ -97,7 +97,55 @@ describe("recipe writing limit", () => {
     };
     const m = await learnRecipes(teach.services, madeUpMap(), [], { timeoutMs: 50 });
     expect(m.recipes).toEqual([]);
-    expect(calls).toBe(2);
+    expect(calls).toBe(4); // one part failed once and was retried
+  });
+
+  it("3 parts in parallel: one slow part doesn't block the others' recipes", async () => {
+    const teach = fakeTeach();
+    const parts: string[] = [];
+    const recipe = (id: string) => ({
+      id,
+      goal: id.replace(/_/g, " "),
+      params: [],
+      options: [],
+      steps: [{ action: "press" as const, controlId: "start" }],
+    });
+    teach.services.writeRecipes = async (m, _t, opts) => {
+      const p = opts?.part?.id ?? "none";
+      parts.push(p);
+      if (p === "extras") return new Promise<never>(() => undefined); // hangs every time
+      return { ...m, recipes: [recipe(`${p}_task`), recipe("start_it")] };
+    };
+    const t = performance.now();
+    const m = await learnRecipes(teach.services, madeUpMap(), [], { timeoutMs: 30 });
+    expect(performance.now() - t).toBeLessThan(1000);
+    expect(parts.sort()).toEqual(["extras", "extras", "programs", "settings"]);
+    expect(m.recipes.map((r) => r.id)).toEqual(["programs_task", "start_it", "settings_task"]);
+  });
+
+  it("each part is handed over as it lands, before a slow part times out", async () => {
+    const teach = fakeTeach();
+    const recipe = (id: string) => ({
+      id,
+      goal: id,
+      params: [],
+      options: [],
+      steps: [{ action: "press" as const, controlId: "start" }],
+    });
+    teach.services.writeRecipes = async (m, _t, opts) => {
+      const p = opts?.part?.id ?? "none";
+      if (p === "extras") return new Promise<never>(() => undefined);
+      if (p === "settings") await new Promise((r) => setTimeout(r, 5));
+      return { ...m, recipes: [recipe(p)] };
+    };
+    const seen: { at: number; ids: string[] }[] = [];
+    const t = performance.now();
+    await learnRecipes(teach.services, madeUpMap(), [], {
+      timeoutMs: 200,
+      onPart: (m) => seen.push({ at: performance.now() - t, ids: m.recipes.map((r) => r.id) }),
+    });
+    expect(seen.map((s) => s.ids)).toEqual([["programs"], ["programs", "settings"]]);
+    expect(seen.every((s) => s.at < 150)).toBe(true); // well before the hung part's 2 × 200 ms
   });
 
   it("a paused kill switch is not retried", async () => {

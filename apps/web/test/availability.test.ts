@@ -123,13 +123,17 @@ describe("warm-up (first Ask latency)", () => {
     const warming = ai.warmUp(() => (t += 400));
     expect(ai.current.kind).toBe("warming");
     expect(chipText(ai.current)).toBe("Getting ready…");
-    expect(ai.isReady).toBe(true); // asking while warming still runs on the device
+    // Not ready while the model loads: Ask goes online meanwhile (5f), no stall wait.
+    expect(ai.isReady).toBe(false);
+    expect(ai.isLoading).toBe(true);
     await warming;
     await ai.warmUp(); // second call: no new session
     expect(lm.createCalls).toHaveLength(1);
     expect(lm.prompts).toHaveLength(1);
     expect(ai.isWarm).toBe(true);
     expect(ai.warmUpMs).toBe(400);
+    expect(ai.isReady).toBe(true);
+    expect(ai.isLoading).toBe(false);
     expect(seen).toEqual(["checking", "ready", "warming", "ready"]);
   });
 

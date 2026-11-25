@@ -1,4 +1,6 @@
+import type { DeviceAiState } from "../ai/availability";
 import type { SavedPanel } from "../store/panels";
+import { DeviceNote } from "./DeviceHelp";
 import { useObjectUrl } from "./useObjectUrl";
 
 function PanelCard({ panel, onOpen }: { panel: SavedPanel; onOpen: () => void }) {
@@ -28,13 +30,17 @@ export function Home({
   panels,
   onTeach,
   onOpen,
+  device,
 }: {
   panels: readonly SavedPanel[];
+  /** On-device AI state: with none, a calm note says answers come from the cloud. */
+  device?: DeviceAiState;
   onTeach: () => void;
   onOpen: (p: SavedPanel) => void;
 }) {
   return (
     <section aria-labelledby="your-panels">
+      {device ? <DeviceNote state={device} /> : null}
       <h2 id="your-panels">Your panels</h2>
       {panels.length === 0 ? (
         <p class="empty">Teach Panel your first appliance.</p>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import type { PanelMap } from "@panel/core";
 import type { DeviceAi, DeviceAiState } from "../ai/availability";
 import { newPanelId, type PanelStore, type SavedPanel } from "../store/panels";
 import { learnRecipes } from "../teach/learn";
@@ -85,12 +86,23 @@ export function App({ deps }: { deps: AppDeps }) {
    * without them (Ask composes from the buttons, slower) and it is tried again on the next open.
    */
   async function writeRecipes(panel: SavedPanel) {
+    // Each recipe part is saved as it lands (Ask uses it at once); one slow part doesn't wait.
+    let saving = Promise.resolve();
+    const onPart = (map: PanelMap) => {
+      saving = saving.then(async () => {
+        const latest = await deps.store.get(panel.id);
+        if (latest) await deps.store.put({ ...latest, map, updatedAt: now() });
+        await refresh();
+      });
+    };
     try {
-      const map = await learnRecipes(deps.teach.services, panel.map, panel.tasks);
+      const map = await learnRecipes(deps.teach.services, panel.map, panel.tasks, { onPart });
+      await saving;
       // Keep anything the person changed meanwhile (a rename); take the map with recipes.
       const latest = (await deps.store.get(panel.id)) ?? panel;
       await deps.store.put({ ...latest, map, recipes: "ready", updatedAt: now() });
     } catch {
+      await saving;
       const latest = await deps.store.get(panel.id);
       if (latest) await deps.store.put({ ...latest, recipes: "failed", updatedAt: now() });
     }
@@ -171,6 +183,7 @@ export function App({ deps }: { deps: AppDeps }) {
       ) : screen === "home" ? (
         <Home
           panels={panels}
+          device={state}
           onTeach={() => setScreen("teach")}
           onOpen={(p) => {
             setOpen(p);

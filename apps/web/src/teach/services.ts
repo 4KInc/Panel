@@ -61,6 +61,7 @@ export function createTeachServices(fb: FirebaseServices): TeachServices {
           return value;
         },
         tasks,
+        opts.part,
       );
       return r.map;
     },

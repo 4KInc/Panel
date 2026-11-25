@@ -39,6 +39,7 @@ import {
   recipesPrompt,
   recipesSchema,
   validateRecipes,
+  type RecipePart,
 } from "./recipes";
 import { applyRules, dialSpot, type RuleToggles } from "./rules";
 import { byId, expandRecipe } from "./steps";
@@ -119,11 +120,12 @@ export async function writeRecipes(
   map: PanelMap,
   ask: AskJson,
   userTasks: readonly string[] = [],
+  part?: RecipePart,
 ): Promise<{ map: PanelMap; reasks: number; dropped: string[]; error?: string }> {
   const r = await askValid<{ recipes: Recipe[] }>(
     ask,
     RECIPES_SYSTEM,
-    recipesPrompt(map, userTasks),
+    recipesPrompt(map, userTasks, part),
     recipesSchema(map),
     (o) => validateRecipes(map, o),
   );

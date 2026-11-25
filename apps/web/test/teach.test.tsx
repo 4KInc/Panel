@@ -171,9 +171,11 @@ describe("Stage 2b: confirm step", () => {
   });
 
   it("one question per screen; corrections persist with confirmed: true; recipes in the background", async () => {
-    let finish: (m: PanelMap) => void = () => undefined;
+    // One resolver per recipe part (3 run in parallel); finish() resolves them all.
+    const waiting: (() => void)[] = [];
+    const finish = () => waiting.splice(0).forEach((go) => go());
     const teach = fakeTeach({
-      recipes: (m) => new Promise((r) => (finish = () => r({ ...m, recipes: [] }))),
+      recipes: (m) => new Promise((r) => waiting.push(() => r({ ...m, recipes: [] }))),
     });
     const store = memoryStore();
     const { user } = setup(teach, store);
@@ -235,9 +237,10 @@ describe("Stage 2b: confirm step", () => {
       pressMode: "press",
       confirmed: true,
     });
-    expect(teach.calls.tasks).toEqual([["reheat coffee"]]);
+    // 3 recipe parts in parallel (5f); the owner's one task goes to the first part only.
+    expect(teach.calls.tasks).toEqual([["reheat coffee"], [], []]);
 
-    finish(madeUpMap());
+    finish();
     await waitFor(async () => expect((await store.list())[0]?.recipes).toBe("ready"));
     expect(await screen.findByText("5 buttons")).toBeTruthy();
   });
@@ -256,7 +259,7 @@ describe("Stage 2b: confirm step", () => {
       await screen.findByText("Panel saved. Some answers will be slower until setup finishes."),
     ).toBeTruthy();
     expect((await store.list())[0]).toMatchObject({ name: "Microwave", recipes: "failed" });
-    expect(teach.calls.recipes).toBe(2); // retried once
+    expect(teach.calls.recipes).toBe(6); // 3 parts, each retried once
   });
 
   it("finishes setup in the background the next time the app opens", async () => {
@@ -280,7 +283,7 @@ describe("Stage 2b: confirm step", () => {
     setup(teach, store); // the app opens again
     await waitFor(async () => expect((await store.list())[0]?.recipes).toBe("ready"));
     expect(await screen.findByText("5 buttons")).toBeTruthy();
-    expect(teach.calls.recipes).toBe(3);
+    expect(teach.calls.recipes).toBe(9); // 6 at Teach, then 3 parts on the next open
   });
 
   it("every question has Read aloud", async () => {

@@ -39,7 +39,8 @@ Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-sp
 
 ## Git
 
-- Author: `karanheart96 <50643749+karanheart96@users.noreply.github.com>`.
+- Author: `Heartlin Machado <50643749+karanheart96@users.noreply.github.com>` (repo-local git config,
+  from 5f, 2026-11-25). Earlier commits are by `karanheart96`; don't rewrite them.
 - No `Co-Authored-By` lines. Never "Claude" or "Nexus Agent" in commit messages.
 - Commit only when asked. Never commit `apps/web/.env*`, photos, `tools/vision-spike/out/` or
   `tools/vision-spike/photos/holdout/`.

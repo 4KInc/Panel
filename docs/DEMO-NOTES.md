@@ -1,4 +1,4 @@
-# Demo notes (checkpoints 5d and 5e, 2026-11-25)
+# Demo notes (checkpoints 5d–5f, 2026-11-25)
 
 Measured in Chrome 157 on a Mac (on-device Gemini Nano, `nano-v4-full`), dev server, the app's own
 pipeline (`apps/web/eval/run-photos.ts`), scored by the spike's unchanged scorer plus a hand check.
@@ -195,15 +195,48 @@ off, reset filter, defrost chicken, make toast), in turn, 100 asks.
 - **Every goal gave the same answer every time** (one answer per goal across all its runs; "make
   toast" was "can't do that" 9/9).
 
-## 6. Still unreliable
+## 6. Checkpoint 5f
+
+**Before "Ready on this device", Ask goes straight online.** While on-device AI is loading,
+downloadable or missing, Ask uses the online call at once (labelled "Answered online"), with no 10 s
+stall first. With "Only answer on this device" on, it shows "Getting ready… about 30 s" instead and
+sends nothing. (5e cold start, before this change: an Ask 7.5 s after load took 13.5 s.)
+
+**No on-device AI: a calm note on Home** ("This browser can't run Panel's on-device AI, so answers come
+from the cloud. Everything else works the same.") with a short help sheet (Chrome on a computer, the
+hardware, the two flags, `chrome://on-device-internals`, "Get on-device AI"). Dismissible; remembered
+on the device. On this Mac, Chrome 157 runs on-device AI with **no flags set**; the sheet lists the
+flags only as a fallback.
+
+**Recipes in 3 parallel parts** (main programs, settings, extras/hold functions; about 5 each). Each
+part has its own 60 s limit and retry, and is **saved as it lands**, so Ask can use it at once. The
+panel counts as failed only if all 3 parts fail. Re-run of the 2 holdout photos that hit the limit
+in 5e (both had failed 60 s + 60 s):
+
+| Photo  | 5e (one call)     | 5f run 1                         | 5f run 2 (part times)                                |
+| ------ | ----------------- | -------------------------------- | ---------------------------------------------------- |
+| Washer | Failed (2 × 60 s) | 37.7 s, 10 recipes               | First 5 at **20.8 s**, 7 at 26.7 s, all 10 at 27.7 s |
+| Dryer  | Failed (2 × 60 s) | 120.0 s, 5 recipes (1 part hung) | First 5 at **6.4 s**, 6 at 19.6 s; 1 part hung 120 s |
+
+- **The dryer has one part that hangs on both tries, in both runs.** Its other parts' recipes were
+  usable from 6.4 s, but the panel stays "writing how-tos" until the hung part times out (120 s).
+  Which part hangs isn't recorded yet.
+- The answers after recipes: dryer right on device (1.5 s; its online ask hit the 20 s limit). The
+  washer answered "**hold** Extra Rinse" in run 2 (run 1 and 5e: "press"); not checked against the
+  panel, so not counted either way.
+
+## 7. Still unreliable
 
 1. On-device stalls (cause unknown; see above): 2 in 100 in the soak, both the dishwasher, 33–40 s.
    The fallback answers online, labelled.
-2. Cold start: 26–29 s before "Ready on this device"; asked sooner, the first answer goes online.
-3. Recipe writing hit the 60 s limit twice in a row on 2 of 8 holdout photos (saved without recipes,
-   retried on next open).
-4. Hold functions are only known if the person answers the hold question; a fresh read of the angled
+2. Cold start: 26–29 s before "Ready on this device"; until then answers come from the cloud
+   (labelled), or "Getting ready… about 30 s" with "Only answer on this device".
+3. In 5e, recipe writing hit the 60 s limit twice in a row on 2 of 8 holdout photos. 5f splits it
+   into 3 parts (section 6); the washer now finishes in 28–38 s.
+4. One dryer recipe part hangs on both tries (120 s before the panel says setup is done; its
+   other recipes work from 6.4 s).
+5. Hold functions are only known if the person answers the hold question; a fresh read of the angled
    fridge still can't answer "fast freeze".
-5. Thermostats: the system switch is missed on device.
-6. The dishwasher Options merge (2 of 9 fresh reads).
-7. Voice input: install works; recognition is with the owner to confirm.
+6. Thermostats: the system switch is missed on device.
+7. The dishwasher Options merge (2 of 9 fresh reads).
+8. Voice input: install works; recognition is with the owner to confirm.

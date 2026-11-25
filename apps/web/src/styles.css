@@ -586,3 +586,32 @@ h3[tabindex="-1"]:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* 5f: the calm "answers come from the cloud" note on Home and its help sheet. */
+.note {
+  border: 2px solid var(--border);
+  border-left-width: 8px;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin: 0 0 1rem;
+  background: var(--surface);
+}
+.note p {
+  margin: 0 0 0.5rem;
+}
+.note .button--link {
+  display: inline;
+  min-height: 48px;
+  padding: 0;
+  text-align: left;
+}
+.help-steps {
+  padding-left: 1.5rem;
+}
+.help-steps li {
+  margin: 0.5rem 0;
+}
+.help-steps code,
+.note code {
+  overflow-wrap: anywhere;
+}

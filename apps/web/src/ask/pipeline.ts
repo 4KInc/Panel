@@ -52,12 +52,14 @@ export interface AskEnv {
   /** The person's "Only answer on this device" setting: no cloud at all, ever. */
   deviceOnly?(): boolean;
   deviceReady(): boolean;
+  /** On-device AI is still loading (not ready yet, but on its way). */
+  deviceLoading?(): boolean;
   online(): boolean;
   cloudEnabled(): Promise<boolean>;
   ruleToggles(): Promise<RuleToggles>;
 }
 
-export type AskProblemKind = "needs-ai" | "paused" | "failed" | "slow" | "device-only";
+export type AskProblemKind = "needs-ai" | "paused" | "failed" | "slow" | "device-only" | "warming";
 
 export class AskProblem extends Error {
   constructor(
@@ -78,6 +80,8 @@ export const ASK_PROBLEM_COPY: Readonly<Record<AskProblemKind, string>> = {
   slow: "That took too long. Try again. Your saved panel is safe.",
   "device-only":
     "On-device AI isn't ready, and Panel is set to answer only on this device. Your saved panel is safe. Turn that setting off to answer online.",
+  warming:
+    "On-device AI is still loading, and Panel is set to answer only on this device. Ask again when it says Ready on this device. Your saved panel is safe.",
 };
 
 export interface AskResult {
@@ -105,7 +109,8 @@ export async function askPanel(
   const now = limits.now ?? (() => performance.now());
   const device = env.deviceReady();
   const deviceOnly = env.deviceOnly?.() ?? false;
-  if (!device && deviceOnly) throw new AskProblem("device-only");
+  if (!device && deviceOnly)
+    throw new AskProblem(env.deviceLoading?.() ? "warming" : "device-only");
   if (!device) {
     if (!env.online()) throw new AskProblem("needs-ai");
     if (!(await env.cloudEnabled())) throw new AskProblem("paused");
@@ -173,7 +178,11 @@ export async function askPanel(
   let path: AskPath = device ? "device" : "cloud";
   try {
     try {
-      answer = await attempt(env.call, device ? "device" : "unknown");
+      // Not ready (loading, downloadable or unsupported): straight to the online call, labelled,
+      // instead of waiting out a stall on a model that isn't loaded.
+      answer = device
+        ? await attempt(env.call, "device")
+        : await attempt(env.cloudCall ?? env.call, env.cloudCall ? "cloud" : "unknown");
     } catch (e) {
       if (!(e instanceof AskTimeout)) throw e;
       // The hung session is thrown away (aborted); the next attempt builds a fresh one.

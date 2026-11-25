@@ -31,7 +31,7 @@ Ask beats:** the dishwasher, fridge and microwave answers use the maps already s
 Notes:
 
 - After opening the app, wait for "Ready on this device" (26–29 s from a cold start) before the
-  first Ask; asked sooner, the first answer goes online after a stall.
+  first Ask; asked sooner, the answer comes from the cloud (labelled "Answered online").
 - Show real timings. Don't speed up the Ask beats; if the Teach wait is cut, put the real time on
   screen.
 - Every answer ends with "Check the display before pressing Start." Keep it in frame once.

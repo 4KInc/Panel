@@ -5609,6 +5609,162 @@
       }
     ]
   },
+  "recipeParts": {
+    "parts": [
+      {
+        "id": "programs",
+        "tasks": [
+          "reheat coffee",
+          "clock"
+        ]
+      },
+      {
+        "id": "settings",
+        "tasks": [
+          "defrost bread",
+          "soften butter"
+        ]
+      },
+      {
+        "id": "extras",
+        "tasks": [
+          "popcorn"
+        ]
+      }
+    ],
+    "tasks": [
+      "reheat coffee",
+      "defrost bread",
+      "popcorn",
+      "clock",
+      "soften butter"
+    ],
+    "merge": {
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "start",
+            "label": "Start",
+            "kind": "button",
+            "group": "start",
+            "function": "start",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "stop",
+            "label": "Stop",
+            "kind": "button",
+            "group": "other",
+            "function": "stop",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "parts": [
+        [
+          {
+            "id": "start_it",
+            "goal": "start it",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "start"
+              }
+            ]
+          },
+          {
+            "id": "stop_it",
+            "goal": "stop it",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "start"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "id": "start_it",
+            "goal": "start it again",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "start"
+              }
+            ]
+          },
+          {
+            "id": "go",
+            "goal": "Start  It",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "start"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "id": "pause",
+            "goal": "pause it",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "start"
+              }
+            ]
+          }
+        ]
+      ],
+      "expected": [
+        "start_it",
+        "stop_it",
+        "pause"
+      ]
+    }
+  },
   "labelKey": [
     {
       "label": "START Resume",

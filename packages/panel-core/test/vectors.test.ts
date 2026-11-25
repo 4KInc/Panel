@@ -14,6 +14,9 @@ import {
   asksHold,
   holdChoices,
   holdPatch,
+  mergeRecipeParts,
+  RECIPE_PARTS,
+  tasksForPart,
   matchCorrections,
   chooseAnswer,
   applyRules,
@@ -954,6 +957,28 @@ function build() {
           answer,
           expected: holdPatch(answer),
         })),
+      };
+    })(),
+    // 5f: recipes written in 3 parallel parts; the owner's tasks dealt across them; the merge.
+    recipeParts: (() => {
+      const tasks = ["reheat coffee", "defrost bread", "popcorn", "clock", "soften butter"];
+      const m = map([ctl("start", "Start", { group: "start" }), ctl("stop", "Stop")]);
+      const r = (id: string, goal: string) => ({
+        id,
+        goal,
+        params: [],
+        options: [],
+        steps: [{ action: "press" as const, controlId: "start" }],
+      });
+      const parts = [
+        [r("start_it", "start it"), r("stop_it", "stop it")],
+        [r("start_it", "start it again"), r("go", "Start  It")],
+        [r("pause", "pause it")],
+      ];
+      return {
+        parts: RECIPE_PARTS.map((p) => ({ id: p.id, tasks: tasksForPart(tasks, p) })),
+        tasks,
+        merge: { map: m, parts, expected: mergeRecipeParts(m, parts).recipes.map((x) => x.id) },
       };
     })(),
     labelKey: ["START Resume", "Start/Resume", "Add 30 Sec", "°C/°F", "[bulb icon]"].map(

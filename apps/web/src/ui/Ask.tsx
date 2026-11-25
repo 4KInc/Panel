@@ -329,7 +329,11 @@ export function Ask({
       {problem ? (
         <div role="alert">
           <h3 ref={heading} tabIndex={-1}>
-            {problem === "needs-ai" ? "Can't answer right now" : "Not this time"}
+            {problem === "needs-ai"
+              ? "Can't answer right now"
+              : problem === "warming"
+                ? "Getting ready… about 30 s"
+                : "Not this time"}
           </h3>
           <p>{ASK_PROBLEM_COPY[problem]}</p>
         </div>

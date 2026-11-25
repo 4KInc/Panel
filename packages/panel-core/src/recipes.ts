@@ -1,7 +1,62 @@
 /** Teach 3 (cloud, text): parameterised recipes written from the corrected map. */
 import { PARAMS, RECIPE_ACTIONS, type Control, type PanelMap, type Recipe } from "./types";
 
-export function recipesPrompt(map: PanelMap, userTasks: readonly string[] = []): string {
+/**
+ * 5f: recipes are written in 3 parallel parts of about 5 each, so one slow call doesn't hold up
+ * the rest. Each part has a focus; together they cover what one 10–15 recipe call did.
+ */
+export interface RecipePart {
+  readonly id: "programs" | "settings" | "extras";
+  readonly focus: string;
+}
+export const RECIPE_PARTS: readonly RecipePart[] = [
+  {
+    id: "programs",
+    focus:
+      "the main programs, cycles or modes, and how to start, pause and stop them (the most common everyday uses)",
+  },
+  {
+    id: "settings",
+    focus:
+      "setting a time, temperature, power level, number or printed option, and changing a setting",
+  },
+  {
+    id: "extras",
+    focus:
+      "the extra functions: hold functions, locks, display, sound, clock, reset and any printed function the other two kinds don't cover",
+  },
+];
+
+/** The owner's tasks dealt round-robin across the parts, so each one is asked for exactly once. */
+export function tasksForPart(userTasks: readonly string[], part: RecipePart): string[] {
+  const i = RECIPE_PARTS.findIndex((p) => p.id === part.id);
+  return userTasks.filter((_, n) => n % RECIPE_PARTS.length === i);
+}
+
+/**
+ * Merge the parts' recipes: first one wins on a repeated id or a repeated goal (same words), then
+ * the code-written combo recipes are added once.
+ */
+export function mergeRecipeParts(map: PanelMap, parts: readonly (readonly Recipe[])[]): PanelMap {
+  const ids = new Set<string>();
+  const goals = new Set<string>();
+  const recipes: Recipe[] = [];
+  for (const list of parts)
+    for (const r of list) {
+      const goal = r.goal.toLowerCase().replace(/\s+/g, " ").trim();
+      if (ids.has(r.id) || goals.has(goal)) continue;
+      ids.add(r.id);
+      goals.add(goal);
+      recipes.push(r);
+    }
+  return withComboRecipes({ ...map, recipes });
+}
+
+export function recipesPrompt(
+  map: PanelMap,
+  userTasks: readonly string[] = [],
+  part?: RecipePart,
+): string {
   return [
     `Appliance: ${map.appliance}`,
     `Display now shows: ${map.display.currentValue ?? "no number"}${map.display.unit ? ` ${map.display.unit}` : ""}`,
@@ -11,7 +66,9 @@ export function recipesPrompt(map: PanelMap, userTasks: readonly string[] = []):
         `${c.id} | ${c.label} | ${c.kind} | ${c.group} | ${c.function} | ${c.pressMode}${c.holdSeconds ? ` ${c.holdSeconds}s` : ""} | ${c.holdFunction ?? "-"} | ${c.options.join(", ") || "-"}`,
     ),
     "",
-    "Write 10–15 common tasks people do with this appliance as PARAMETERISED recipes, the way its owner's manual would.",
+    part
+      ? `Write about 5 common tasks people do with this appliance as PARAMETERISED recipes, the way its owner's manual would. This part covers ${part.focus}; other parts cover the rest, so stay on this kind of task (fewer is fine if the panel has fewer).`
+      : "Write 10–15 common tasks people do with this appliance as PARAMETERISED recipes, the way its owner's manual would.",
     ...(userTasks.length
       ? [
           `Include a recipe for each of these tasks the owner said they do: ${userTasks.join("; ")}.`,

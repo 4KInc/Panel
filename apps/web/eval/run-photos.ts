@@ -51,6 +51,8 @@ export interface PhotoRow {
   controls?: number;
   recipes?: number;
   recipesError?: string;
+  /** When each recipe part landed (ms after recipe writing started) and the count so far (5f). */
+  parts?: string[];
   asks: AskRow[];
   error?: string;
 }
@@ -176,7 +178,12 @@ export async function start(opts: {
         // fail (60 s per attempt, one retry), ask on the map without recipes, as the app does.
         let map = map0;
         try {
-          map = await learnRecipes(services, map0, []);
+          const t0 = t;
+          row.parts = [];
+          map = await learnRecipes(services, map0, [], {
+            onPart: (m) =>
+              row.parts?.push(`${Math.round(performance.now() - t0)}ms:${m.recipes.length}`),
+          });
           row.recipes = map.recipes.length;
         } catch (e) {
           row.recipesError = String((e as Error)?.message ?? e);

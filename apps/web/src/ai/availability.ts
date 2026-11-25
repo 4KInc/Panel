@@ -77,8 +77,15 @@ export class DeviceAi {
     return this.state;
   }
 
+  /** "Ready on this device": the model is loaded. While it is still loading, Ask goes online. */
   get isReady(): boolean {
-    return this.state.kind === "ready" || this.state.kind === "warming";
+    return this.state.kind === "ready";
+  }
+
+  /** On-device AI is on its way (checking, downloading or loading into memory). */
+  get isLoading(): boolean {
+    const k = this.state.kind;
+    return k === "checking" || k === "downloading" || k === "warming";
   }
 
   get isWarm(): boolean {
