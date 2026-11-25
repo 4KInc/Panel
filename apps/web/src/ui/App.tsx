@@ -1,27 +1,95 @@
-import { useEffect, useState } from "preact/hooks";
+import { useCallback, useEffect, useState } from "preact/hooks";
 import type { DeviceAi, DeviceAiState } from "../ai/availability";
+import { newPanelId, type PanelStore, type SavedPanel } from "../store/panels";
+import { learnRecipes } from "../teach/learn";
+import { Home } from "./Home";
+import { loadTextSize, saveTextSize, TEXT_SIZES, type TextSize } from "./settings";
 import { StatusChip } from "./StatusChip";
+import { Teach, type TeachDeps, type TeachResult } from "./Teach";
 
 export interface AppDeps {
   readonly deviceAi: DeviceAi;
+  readonly store: PanelStore;
+  readonly teach: TeachDeps;
+  readonly now?: () => number;
 }
 
-/** Panel shell. Teach and Ask screens land Wednesday (docs/PLAN-PANEL.md). */
+const SIZE_NAMES: Record<TextSize, string> = {
+  standard: "Large",
+  large: "Larger",
+  largest: "Largest",
+};
+
 export function App({ deps }: { deps: AppDeps }) {
   const [state, setState] = useState<DeviceAiState>(deps.deviceAi.current);
+  const [screen, setScreen] = useState<"home" | "teach">("home");
+  const [panels, setPanels] = useState<SavedPanel[]>([]);
+  const [size, setSize] = useState<TextSize>(() => loadTextSize());
+  const now = deps.now ?? Date.now;
+
   useEffect(() => {
     const off = deps.deviceAi.subscribe(setState);
     void deps.deviceAi.refresh();
     return off;
   }, [deps.deviceAi]);
+  useEffect(() => {
+    document.documentElement.dataset["textSize"] = size;
+    saveTextSize(size);
+  }, [size]);
+  const refresh = useCallback(async () => setPanels(await deps.store.list()), [deps.store]);
+  useEffect(() => void refresh(), [refresh]);
+
+  /** Save straight away (usable for Ask at once), then write recipes in the background. */
+  async function saved(r: TeachResult) {
+    const t = now();
+    const panel: SavedPanel = {
+      id: newPanelId(),
+      name: r.name,
+      map: r.map,
+      photo: r.photo,
+      tasks: r.tasks,
+      recipes: "writing",
+      createdAt: t,
+      updatedAt: t,
+    };
+    await deps.store.put(panel);
+    setScreen("home");
+    await refresh();
+    try {
+      const map = await learnRecipes(deps.teach.services, r.map, r.tasks);
+      await deps.store.put({ ...panel, map, recipes: "ready", updatedAt: now() });
+    } catch {
+      await deps.store.put({ ...panel, recipes: "failed", updatedAt: now() });
+    }
+    await refresh();
+  }
+
   return (
-    <main class="app">
-      <header>
-        <h1>Panel</h1>
-        <p>Point, ask, press.</p>
+    <main class="page">
+      <header class="header">
+        <div class="header__row">
+          <div>
+            <h1 class="brand">Panel</h1>
+            <p class="tagline">Point, ask, press.</p>
+          </div>
+          <label class="size">
+            Text size
+            <select value={size} onChange={(e) => setSize(e.currentTarget.value as TextSize)}>
+              {TEXT_SIZES.map((s) => (
+                <option key={s} value={s}>
+                  {SIZE_NAMES[s]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <StatusChip state={state} onGetDeviceAi={() => void deps.deviceAi.download()} />
       </header>
-      <StatusChip state={state} onGetDeviceAi={() => void deps.deviceAi.download()} />
-      <p>Work in progress: teaching an appliance and asking how to use it are coming next.</p>
+      {screen === "home" ? (
+        <Home panels={panels} onTeach={() => setScreen("teach")} />
+      ) : (
+        <Teach deps={deps.teach} onDone={(r) => void saved(r)} onCancel={() => setScreen("home")} />
+      )}
     </main>
   );
 }

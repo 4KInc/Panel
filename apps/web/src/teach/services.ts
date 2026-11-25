@@ -1,0 +1,77 @@
+/**
+ * The real Teach services: Remote Config kill switch, Teach 1 (photo → map) and Teach 3 (map →
+ * recipes), both ONLY_IN_CLOUD through Firebase AI Logic with App Check. Every call is recorded and
+ * checked against the routing table.
+ */
+import {
+  fromRawMap,
+  MAP_PROMPT,
+  MAP_SCHEMA,
+  writeRecipes as coreWriteRecipes,
+  type PanelMap,
+} from "@panel/core";
+import { fetchAndActivate, getBoolean, getRemoteConfig } from "firebase/remote-config";
+import { createRecipesModel, DEFAULT_MODELS, createMapModel } from "../ai/hybrid";
+import { recordedCall } from "../ai/record";
+import { modeFor } from "../ai/routing";
+import type { FirebaseServices } from "../firebase/app";
+import type { TeachServices } from "./learn";
+
+const strip = (t: string) => t.replace(/^```(?:json)?\s*|\s*```$/g, "");
+
+export function createTeachServices(fb: FirebaseServices): TeachServices {
+  let rc: ReturnType<typeof getRemoteConfig> | null = null;
+  return {
+    async cloudEnabled() {
+      try {
+        rc ??= getRemoteConfig(fb.app);
+        rc.defaultConfig = { cloud_checks_enabled: true };
+        rc.settings.minimumFetchIntervalMillis = 60 * 60 * 1000;
+        await fetchAndActivate(rc).catch(() => false); // offline: keep the last known value
+        return getBoolean(rc, "cloud_checks_enabled");
+      } catch {
+        return true; // Remote Config unavailable: the default (on); App Check still guards calls
+      }
+    },
+    appCheckReady() {
+      return fb.appCheck !== null;
+    },
+    async mapPhoto(photo, { signal, timeoutMs }) {
+      const model = createMapModel(fb.ai, MAP_SCHEMA);
+      const { value } = await recordedCall(
+        { step: "map", mode: modeFor("map"), modelName: DEFAULT_MODELS.map },
+        async () => {
+          const r = await model.generateContent(
+            [
+              { type: "text", text: MAP_PROMPT },
+              { type: "inlineData", inlineData: { mimeType: "image/jpeg", data: photo.base64 } },
+            ],
+            { signal, timeout: timeoutMs },
+          );
+          return { value: r.response.text(), inferenceSource: r.response.inferenceSource };
+        },
+      );
+      return fromRawMap(JSON.parse(strip(value)));
+    },
+    async writeRecipes(map, tasks) {
+      const r = await coreWriteRecipes(
+        map,
+        async (system, prompt, schema) => {
+          const model = createRecipesModel(fb.ai, schema);
+          const { value } = await recordedCall(
+            { step: "recipes", mode: modeFor("recipes"), modelName: DEFAULT_MODELS.recipes },
+            async () => {
+              const res = await model.generateContent(`${system}\n\n${prompt}`);
+              return { value: res.response.text(), inferenceSource: res.response.inferenceSource };
+            },
+          );
+          return value;
+        },
+        tasks,
+      );
+      return r.map;
+    },
+  };
+}
+
+export type { PanelMap };

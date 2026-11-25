@@ -7,7 +7,7 @@
  *                                            on-device AI is missing, labelled "Answered online"
  * TODO(stretch, Fri–Sun): manualModel — grounded manual reference (ONLY_IN_CLOUD + Google Search).
  *
- * Every cloud call must pass the `cloud_checks_enabled` kill switch first (Teach UI, Wed).
+ * Every cloud call must pass the `cloud_checks_enabled` kill switch first (teach/learn.ts).
  *
  * ⚠️ SDK behaviour (firebase 13.4.0 / @firebase/ai 3.1.0): getGenerativeModel only attaches its
  * on-device adapter if `window.LanguageModel` exists at construction time. So the device half of
@@ -57,6 +57,45 @@ export interface HybridModels {
 
 export interface CreateModelsOptions {
   readonly models?: { readonly map: string; readonly recipes: string; readonly askCloud: string };
+}
+
+/** Teach 1: photo → map, structured JSON, thinking LOW. */
+export function createMapModel(
+  ai: AI,
+  schema: object,
+  model: string = DEFAULT_MODELS.map,
+): GenerativeModel {
+  return getGenerativeModel(ai, {
+    mode: SDK_MODE[modeFor("map")],
+    inCloudParams: {
+      model,
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseJsonSchema: schema as Record<string, unknown>,
+        temperature: 0,
+        thinkingConfig: { thinkingLevel: "LOW" as ThinkingLevel },
+      },
+    },
+  });
+}
+
+/** Teach 3: corrected map (text) → recipes, structured JSON (schema depends on the map). */
+export function createRecipesModel(
+  ai: AI,
+  schema: object,
+  model: string = DEFAULT_MODELS.recipes,
+): GenerativeModel {
+  return getGenerativeModel(ai, {
+    mode: SDK_MODE[modeFor("recipes")],
+    inCloudParams: {
+      model,
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseJsonSchema: schema as Record<string, unknown>,
+        temperature: 0,
+      },
+    },
+  });
 }
 
 export function createModels(ai: AI, options: CreateModelsOptions = {}): HybridModels {

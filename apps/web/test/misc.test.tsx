@@ -15,7 +15,8 @@ import { _resetFirebaseForTests, bootstrapFirebase, isLocalhost } from "../src/f
 import { App } from "../src/ui/App";
 import { answeredWhere, chipText, SAFETY_LINE } from "../src/ui/copy";
 import { canSpeak, loadTextSize, saveTextSize, speak, stopSpeaking } from "../src/ui/settings";
-import { fakeLanguageModel } from "./fakes";
+import { memoryStore } from "../src/store/panels";
+import { fakeLanguageModel, fakeTeach } from "./fakes";
 
 afterEach(async () => {
   _resetFirebaseForTests();
@@ -202,7 +203,15 @@ describe("copy, settings and shell", () => {
   });
 
   it("renders the shell with the status chip", async () => {
-    render(<App deps={{ deviceAi: new DeviceAi({ languageModel: undefined }) }} />);
+    render(
+      <App
+        deps={{
+          deviceAi: new DeviceAi({ languageModel: undefined }),
+          store: memoryStore(),
+          teach: fakeTeach(),
+        }}
+      />,
+    );
     expect(screen.getByRole("heading", { name: "Panel" })).toBeTruthy();
     expect(await screen.findByText("This computer can't run on-device AI")).toBeTruthy();
   });

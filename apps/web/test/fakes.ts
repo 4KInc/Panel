@@ -51,3 +51,82 @@ export function fakeLanguageModel(opts: {
   };
   return lm;
 }
+
+// ---------- Teach fakes (no live calls) ----------
+import type { Control, PanelMap } from "@panel/core";
+import type { TeachServices } from "../src/teach/learn";
+import type { TeachDeps } from "../src/ui/Teach";
+
+export function ctl(id: string, label: string, extra: Partial<Control> = {}): Control {
+  return {
+    id,
+    label,
+    kind: "button",
+    group: "other",
+    function: label.toLowerCase(),
+    box: { x: 0.1, y: 0.1, w: 0.1, h: 0.1 },
+    pressMode: "press",
+    holdSeconds: null,
+    holdFunction: null,
+    options: [],
+    isIconOnly: false,
+    confidence: 0.9,
+    mergedOrUncertain: false,
+    ...extra,
+  };
+}
+
+/** A made-up microwave-like panel: one icon-only control and one mode button without options. */
+export function madeUpMap(): PanelMap {
+  return {
+    appliance: "microwave",
+    display: { currentValue: null, unit: null },
+    controls: [
+      ctl("start", "Start", { group: "start", function: "start cooking" }),
+      ctl("stop", "Stop", { group: "cancel", function: "stop or clear" }),
+      ctl("light", "[bulb icon]", {
+        isIconOnly: true,
+        function: "turn the light on",
+        holdFunction: "lock the keypad",
+      }),
+      ctl("mode", "Mode", { group: "mode", function: "select cooking mode" }),
+      ctl("clean", "Clean", { function: "shows the panel is clean" }),
+    ],
+    recipes: [],
+  };
+}
+
+export interface FakeTeach extends TeachDeps {
+  readonly calls: { map: number; recipes: number; tasks: (readonly string[])[] };
+}
+
+export function fakeTeach(
+  opts: {
+    enabled?: boolean;
+    appCheck?: boolean;
+    map?: PanelMap | (() => Promise<PanelMap>);
+    recipes?: (m: PanelMap) => Promise<PanelMap>;
+  } = {},
+): FakeTeach {
+  const calls = { map: 0, recipes: 0, tasks: [] as (readonly string[])[] };
+  const services: TeachServices = {
+    cloudEnabled: async () => opts.enabled ?? true,
+    appCheckReady: () => opts.appCheck ?? true,
+    mapPhoto: async () => {
+      calls.map++;
+      const m = opts.map ?? madeUpMap();
+      return typeof m === "function" ? m() : m;
+    },
+    writeRecipes: async (m, tasks) => {
+      calls.recipes++;
+      calls.tasks.push(tasks);
+      return opts.recipes ? opts.recipes(m) : { ...m, recipes: [] };
+    },
+  };
+  return {
+    services,
+    prepare: async (file) => ({ blob: file, base64: "", width: 100, height: 100 }),
+    timeoutMs: 50,
+    calls,
+  };
+}

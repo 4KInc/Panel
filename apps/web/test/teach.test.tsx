@@ -1,0 +1,257 @@
+// Teach flow with a mocked map call (no live calls): highlights, confirm corrections, kill switch,
+// calm failures, invented ids, background recipes.
+import type { PanelMap } from "@panel/core";
+import { render, screen, waitFor, within } from "@testing-library/preact";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { DeviceAi } from "../src/ai/availability";
+import { memoryStore, type PanelStore } from "../src/store/panels";
+import { learnPanel } from "../src/teach/learn";
+import { classifyProblem, TeachProblem } from "../src/teach/problems";
+import { App } from "../src/ui/App";
+import { PhotoBoxes } from "../src/ui/PhotoBoxes";
+import { boxAround } from "../src/ui/Teach";
+import { ctl, fakeTeach, madeUpMap, type FakeTeach } from "./fakes";
+
+const photo = () => new File([new Uint8Array([1, 2, 3])], "panel.jpg", { type: "image/jpeg" });
+
+function setup(teach: FakeTeach = fakeTeach(), store: PanelStore = memoryStore()) {
+  render(<App deps={{ deviceAi: new DeviceAi({ languageModel: undefined }), store, teach }} />);
+  return { teach, store, user: userEvent.setup() };
+}
+
+async function startTeach(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "Teach a new appliance" }));
+  await user.upload(screen.getByTestId("photo-input"), photo());
+}
+
+describe("Home", () => {
+  it("shows the empty state and the big Teach button", async () => {
+    setup();
+    expect(await screen.findByText("Teach Panel your first appliance.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Teach a new appliance" })).toBeTruthy();
+  });
+});
+
+describe("Stage 2a: photo → map → highlights", () => {
+  it("numbers every box as soon as the map arrives and lists every control", async () => {
+    const { user } = setup();
+    await startTeach(user);
+    expect(
+      await screen.findByRole("heading", {
+        name: "I found 5 buttons. Did I miss any, or count two as one?",
+      }),
+    ).toBeTruthy();
+    for (const id of ["start", "stop", "light", "mode", "clean"])
+      expect(screen.getByTestId(`box-${id}`)).toBeTruthy();
+    expect(within(screen.getByTestId("box-mode")).getByText("4")).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toContain(
+      "Start start cooking",
+    );
+  });
+
+  it("kill switch off → paused message, no map call", async () => {
+    const teach = fakeTeach({ enabled: false });
+    const { user } = setup(teach);
+    await startTeach(user);
+    expect(
+      await screen.findByRole("heading", { name: "Learning new appliances is paused right now" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/Your saved panels still work/)).toBeTruthy();
+    expect(teach.calls.map).toBe(0);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("App Check failure → calm screen with Try again, no raw error", async () => {
+    const teach = fakeTeach({
+      map: () => Promise.reject(new Error("AI: App Check token fetch failed (403)")),
+    });
+    const { user } = setup(teach);
+    await startTeach(user);
+    expect(
+      await screen.findByRole("heading", { name: "Panel couldn't connect safely just now" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/403|token/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(teach.calls.map).toBe(1); // not retried: it won't change in a second
+  });
+
+  it("a slow map is retried once, then asks for another photo with tips", async () => {
+    const teach = fakeTeach({ map: () => new Promise<PanelMap>(() => undefined) });
+    const { user } = setup(teach);
+    await startTeach(user);
+    expect(await screen.findByText("Learning your appliance… finding buttons")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Let's try another photo" })).toBeTruthy();
+    expect(teach.calls.map).toBe(2);
+    expect(screen.getByText("Hold the phone still.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Use a clearer photo" })).toBeTruthy();
+  });
+
+  it("Cancel stops learning and goes back to the photo", async () => {
+    const teach = fakeTeach({ map: () => new Promise<PanelMap>(() => undefined) });
+    const { user } = setup({ ...teach, timeoutMs: 10_000 });
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(
+      await screen.findByRole("heading", { name: "Take a photo of the buttons" }),
+    ).toBeTruthy();
+  });
+
+  it("classifies failures calmly", () => {
+    expect(classifyProblem(new TeachProblem("paused"))).toBe("paused");
+    expect(classifyProblem(new Error("Failed to fetch"))).toBe("offline");
+    expect(classifyProblem(new Error("x"), false)).toBe("offline");
+    expect(classifyProblem(new Error("503 deadline expired"))).toBe("timeout");
+    expect(classifyProblem(new Error("boom"))).toBe("other");
+  });
+
+  it("an empty map asks for another photo", async () => {
+    const services = fakeTeach({ map: { ...madeUpMap(), controls: [] } }).services;
+    await expect(
+      learnPanel(
+        services,
+        { blob: photo(), base64: "", width: 1, height: 1 },
+        { signal: new AbortController().signal },
+      ),
+    ).rejects.toMatchObject({ kind: "unclear" });
+  });
+});
+
+describe("invented ids are never rendered", () => {
+  it("draws only ids that exist in the map", () => {
+    render(
+      <PhotoBoxes
+        url=""
+        alt="photo"
+        controls={[ctl("a", "A"), ctl("b", "B")]}
+        highlight={["b", "ghost"]}
+      />,
+    );
+    expect(screen.getByTestId("box-b")).toBeTruthy();
+    expect(screen.queryByTestId("box-ghost")).toBeNull();
+    expect(screen.queryByTestId("box-a")).toBeNull();
+  });
+});
+
+describe("Stage 2b: confirm step", () => {
+  it("add a missed button: tap → name → box around the tap", async () => {
+    const { user } = setup();
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Add a missed button" }));
+    const pic = screen.getByRole("application");
+    pic.focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByTestId("spot")).toBeTruthy();
+    await user.type(screen.getByLabelText(/Its name/), "Delay Start");
+    await user.click(screen.getByRole("button", { name: "Add this button" }));
+    expect(await screen.findByRole("heading", { name: /I found 6 buttons/ })).toBeTruthy();
+    expect(screen.getByTestId("box-delay_start")).toBeTruthy();
+    expect(boxAround({ x: 0.99, y: 0.01 })).toEqual({ x: 0.9, y: 0, w: 0.1, h: 0.08 });
+  });
+
+  it("split a box into 2 and mark a status light as not a button", async () => {
+    const { user } = setup();
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "This is 2 buttons" }));
+    await user.click(screen.getByRole("button", { name: "2. Stop" }));
+    await user.type(screen.getByLabelText(/First button/), "Stop");
+    await user.type(screen.getByLabelText(/Second button/), "Clear");
+    await user.click(screen.getByRole("button", { name: "Save the 2 buttons" }));
+    await user.click(await screen.findByRole("button", { name: "Not a button" }));
+    await user.click(screen.getByRole("button", { name: "6. Clean" }));
+    expect(await screen.findByRole("heading", { name: /I found 5 buttons/ })).toBeTruthy();
+    expect(screen.getByTestId("box-stop_1")).toBeTruthy();
+    expect(screen.getByTestId("box-stop_2")).toBeTruthy();
+    expect(screen.queryByTestId("box-clean")).toBeNull();
+  });
+
+  it("one question per screen; corrections persist with confirmed: true; recipes in the background", async () => {
+    let finish: (m: PanelMap) => void = () => undefined;
+    const teach = fakeTeach({
+      recipes: (m) => new Promise((r) => (finish = () => r({ ...m, recipes: [] }))),
+    });
+    const store = memoryStore();
+    const { user } = setup(teach, store);
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+
+    // Mode has no options → "What does Mode step through?"
+    expect(
+      await screen.findByRole("heading", { name: "What does Mode step through?" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Question 1 of 2")).toBeTruthy();
+    expect(screen.getByTestId("box-mode")).toBeTruthy();
+    expect(screen.queryByTestId("box-start")).toBeNull(); // only the asked control is outlined
+    await user.type(screen.getByLabelText(/List what it steps through/), "Defrost, Grill, Bake");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    // Icon-only light: the model's guess for press and hold.
+    expect(
+      await screen.findByRole("heading", { name: "What does the [bulb icon] button do?" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("My guess. Pressing it: turn the light on. Holding it: lock the keypad."),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Rename" }));
+    const name = screen.getByLabelText("Its name");
+    await user.clear(name);
+    await user.type(name, "Light");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(
+      await screen.findByRole("heading", { name: "What should we call this appliance?" }),
+    ).toBeTruthy();
+    const field = screen.getByLabelText(/^Name/);
+    await user.clear(field);
+    await user.type(field, "Kitchen microwave");
+    await user.type(screen.getByLabelText("Usual task 1"), "reheat coffee");
+    await user.click(screen.getByRole("button", { name: "Save this appliance" }));
+
+    // Saved at once (usable before recipes finish) and shown on Home.
+    expect(await screen.findByText("Kitchen microwave")).toBeTruthy();
+    expect(screen.getByText("Writing how-tos…")).toBeTruthy();
+    const [saved] = await store.list();
+    expect(saved?.recipes).toBe("writing");
+    const byId = (id: string) => saved?.map.controls.find((c) => c.id === id);
+    expect(byId("mode")).toMatchObject({ options: ["Defrost", "Grill", "Bake"], confirmed: true });
+    expect(byId("light")).toMatchObject({ label: "Light", confirmed: true });
+    expect(teach.calls.tasks).toEqual([["reheat coffee"]]);
+
+    finish(madeUpMap());
+    await waitFor(async () => expect((await store.list())[0]?.recipes).toBe("ready"));
+    expect(await screen.findByText("5 buttons")).toBeTruthy();
+  });
+
+  it("recipes fail calmly: the panel stays saved", async () => {
+    const teach = fakeTeach({ recipes: () => Promise.reject(new Error("offline")) });
+    const store = memoryStore();
+    const { user } = setup(teach, store);
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Skip the rest and keep my guesses" }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Save this appliance" }));
+    expect(await screen.findByText(/How-tos will be written next time/)).toBeTruthy();
+    expect((await store.list())[0]?.name).toBe("Microwave");
+  });
+
+  it("every question has Read aloud", async () => {
+    const speakSpy = vi.fn();
+    vi.stubGlobal("speechSynthesis", { speak: speakSpy, cancel: vi.fn() });
+    vi.stubGlobal(
+      "SpeechSynthesisUtterance",
+      class {
+        constructor(readonly text: string) {}
+      },
+    );
+    const { user } = setup();
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Read aloud" }));
+    expect((speakSpy.mock.calls[0]?.[0] as { text: string }).text).toMatch(
+      /^I found 5 buttons.*1, Start/,
+    );
+    await user.click(screen.getByRole("button", { name: "Looks right" }));
+    expect(await screen.findByRole("button", { name: "Read aloud" })).toBeTruthy();
+  });
+});

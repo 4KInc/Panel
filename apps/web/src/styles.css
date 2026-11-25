@@ -199,3 +199,224 @@ h2:focus {
 h2:focus-visible {
   outline: 4px solid var(--focus);
 }
+
+/* ---------- Teach ---------- */
+h2 {
+  font-size: 1.4rem;
+  line-height: 1.3;
+  margin: 1.25rem 0 0.75rem;
+}
+h2:focus {
+  outline: none;
+}
+h2:focus-visible,
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.muted {
+  color: var(--muted);
+}
+.empty {
+  font-size: 1.15rem;
+}
+.button--big {
+  font-size: 1.15rem;
+  padding: 0.9rem 1.4rem;
+  min-height: 56px;
+}
+.button--wide {
+  width: 100%;
+  text-align: left;
+}
+.button--link {
+  background: none;
+  border: none;
+  color: var(--primary);
+  text-decoration: underline;
+  padding: 0.75rem 0;
+  min-height: 48px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.cards,
+.choices,
+.controls,
+.tips {
+  padding-left: 1.5rem;
+}
+.cards {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+}
+.card__photo {
+  width: 96px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.card__name {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.card__note {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+.choices {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.controls li {
+  margin: 0.3rem 0;
+}
+.drop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  margin: 1rem 0;
+  border: 3px dashed var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.drop--over {
+  border-color: var(--primary);
+  background: var(--info-bg);
+}
+.drop:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.drop__hint {
+  color: var(--muted);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.photo {
+  position: relative;
+  margin: 1rem 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #000;
+}
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.photo__placeholder {
+  color: #fff;
+  padding: 3rem 1rem;
+}
+.photo--pick {
+  cursor: crosshair;
+}
+.photo--dim img {
+  filter: brightness(0.55);
+}
+.box {
+  position: absolute;
+  border: 4px solid #ffd400;
+  box-shadow:
+    0 0 0 2px #000,
+    inset 0 0 0 2px #000;
+  border-radius: 6px;
+}
+.box__num {
+  position: absolute;
+  top: -0.9rem;
+  left: -0.9rem;
+  min-width: 1.8rem;
+  height: 1.8rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #ffd400;
+  color: #000;
+  border: 2px solid #000;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-align: center;
+}
+.spot {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 4px solid #ffd400;
+  box-shadow: 0 0 0 2px #000;
+}
+.progress {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.progress__bar {
+  display: block;
+  height: 6px;
+  margin-bottom: 0.5rem;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--primary) 30%, var(--info-bg) 30%);
+  background-size: 200% 100%;
+  animation: slide 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress__bar {
+    animation: none;
+  }
+}
+@keyframes slide {
+  to {
+    background-position: -200% 0;
+  }
+}
+.guess {
+  font-size: 1.15rem;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 1rem 0;
+  border: none;
+  padding: 0;
+}
+.field input {
+  font-size: 1rem;
+  padding: 0.7rem;
+  min-height: 48px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.field legend {
+  margin-bottom: 0.4rem;
+}
