@@ -176,7 +176,8 @@ const goals1: Goal2[] = (
 ).map((g) => ({ ...g, strict: g.expected.join(" → ") }));
 const runGoals = SET === 1 ? goals1 : goals;
 /** Panel-core runs write to new files so round 2's answers are kept. */
-const outName = (file: string) => `ho3-s${SET}-t2-${file}`;
+const ROUND = Number(new URLSearchParams(location.search).get("round") ?? "3");
+const outName = (file: string) => `ho${ROUND}-s${SET}-t2-${file}`;
 
 async function runT2(paths: readonly Path[]): Promise<void> {
   const firstDone = new Set<Path>();
@@ -243,7 +244,7 @@ byId("run-recipes").onclick = () => void runRecipes();
 byId("run-t2").onclick = () => void runT2(["A", "B", "C"]);
 byId("run-t2-device").onclick = () => void runT2(["A", "B"]);
 status(
-  `Goal set ${SET}: ${runGoals.length} goals, ${files.length} photos, corrections for ${Object.keys(corrections).length} photos.`,
+  `Round ${ROUND}, goal set ${SET}: ${runGoals.length} goals, ${files.length} photos, corrections for ${Object.keys(corrections).length} photos.`,
 );
 void renderQuestions();
 void renderAnswers();
