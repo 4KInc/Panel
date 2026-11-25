@@ -121,7 +121,7 @@ describe("R7 toggles and repeats", () => {
       ctl("mode", "MODE", { group: "mode" }),
       ctl("digit_1", "1", { kind: "keypad_digit" }),
     ]);
-    const r = applyRules(m, "do it", [
+    const r = applyRules(m, "change the mode", [
       { controlId: "mode", action: "press", times: 10 },
       { controlId: "digit_1", action: "press" },
       { controlId: "digit_1", action: "press" },

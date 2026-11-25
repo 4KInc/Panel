@@ -1,13 +1,20 @@
 /** Deterministic answer rules R0–R8 over every answer. General: no appliance-specific logic. */
 import {
+  addsTime,
+  clockText,
+  contentWords,
   countFromGoal,
+  goalSeconds,
+  stepSeconds,
   goalMentions,
   goalNamesOption,
   goalWantsHold,
   holdOnly,
   numberTarget,
+  optionNamed,
   printedName,
 } from "./goal";
+import { isStepper } from "./map";
 import { byId, setNumber } from "./steps";
 import type { Control, PanelMap, Step } from "./types";
 
@@ -34,6 +41,50 @@ export function parseRuleToggles(json: string): RuleToggles {
 export interface RulesResult {
   steps: Step[];
   fired: string[];
+  /** One short question per step the rules dropped instead of guessing (a dial with no position). */
+  questions?: string[];
+}
+
+/** A setting button: steps through printed choices (Level, Temp) or picks a mode. Not a cycle. */
+const isSetting = (x: Control) =>
+  !["cycle", "start", "cancel", "power", "keypad"].includes(x.group) &&
+  ((x.kind === "button" && x.options.length > 0) ||
+    isStepper(x) ||
+    x.group === "mode" ||
+    // An on/off extra described as toggling something (Signal, Ext Tumble, eDry): a setting the
+    // goal has to ask for. (Toggle-kind controls like °C/°F keep R7's press-once handling.)
+    (x.kind === "button" && /^toggles?\b/i.test(x.function)));
+
+/** "add 30 seconds" in a goal: the add-time button's own name, not part of the time wanted. */
+const ADD_PHRASE = /\b(?:add|plus|\+)\s*\d+\s*(?:s|sec|secs|seconds?|m|min|mins|minutes?)\b/i;
+
+/**
+ * One dial position picked out by its first word, when no other position starts with it
+ * ("normal" → "Normal Mixed Load"). Only the first word: "low heat" must not pick "Air Fluff No
+ * Heat". The appliance's own verb ("dry" on a dryer) never picks a position.
+ */
+function partialOption(map: PanelMap, x: Control, text: string): string | undefined {
+  const t = contentWords(text);
+  const verb = [...contentWords(map.appliance)];
+  const head = (o: string) => [...contentWords(o)][0];
+  const hits = x.options.filter((o) => {
+    const h = head(o);
+    return (
+      h !== undefined &&
+      t.has(h) &&
+      x.options.filter((p) => head(p) === h).length === 1 &&
+      !verb.some((v) => v !== h && v.startsWith(h))
+    );
+  });
+  return hits.length === 1 ? hits[0] : undefined;
+}
+
+/** The appliance's own verb in the goal: "dry …" on a dryer, "wash …" on a washer. */
+function usesApplianceVerb(map: PanelMap, goal: string): boolean {
+  const verb = [...contentWords(map.appliance)];
+  return [...contentWords(goal)].some(
+    (w) => w.length >= 3 && verb.some((v) => v !== w && v.startsWith(w)),
+  );
 }
 
 const TIME_WORDS =
@@ -47,7 +98,8 @@ const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
  * R0 drop unknown ids and status lights; R1 power first; R2 no unasked timed/cancel controls (or
  * buttons whose hold is unknown); R3 cycle choices
  * the goal didn't name are dropped; R4 options buttons → "press until <option>"; R5 hold vs press (a printed hold wins);
- * R6 numeric targets from the display; R7 toggles once, no needless repeats, counts from the goal;
+ * R6 numeric targets from the display; R7 toggles once, no needless repeats, counts from the goal
+ * (and presses of an add-time button from the goal's time);
  * R8 Start goes last (and is added when a "run …" goal picks a cycle but never presses it).
  */
 export function applyRules(
@@ -63,6 +115,7 @@ export function applyRules(
   };
   const c = (s: Step) => byId(map, s.controlId) as Control;
   let steps = input.filter((s) => byId(map, s.controlId));
+  const usedIds = () => new Set(steps.map((s) => s.controlId));
   if (steps.length < input.length) fire("R0 unknown ids dropped");
   // R0 status lights ("Clean", "Sanitized") are never pressed.
   const lit = steps.length;
@@ -120,9 +173,18 @@ export function applyRules(
     )
       return false;
     if (x.group === "cancel" && !CANCEL_WORDS.test(goal)) return false;
+    // A setting button (Level, Temp, a mode button) the goal doesn't ask about, unless the
+    // recipe marks the step as required.
+    if (
+      isSetting(x) &&
+      !s.required &&
+      !goalMentions(goal, printedName(x.label)) &&
+      !x.options.some((o) => optionNamed(map, goal, x, o, usedIds()))
+    )
+      return false;
     return true;
   });
-  if (steps.length < before2) fire("R2 unasked timed/cancel/unknown dropped");
+  if (steps.length < before2) fire("R2 unasked timed/cancel/setting/unknown dropped");
 
   // R3 cycle choices the goal didn't name (keep the named ones; if none named, keep the first).
   const isCycle = (x: Control) =>
@@ -140,11 +202,42 @@ export function applyRules(
 
   // R4 a button that steps through printed options → "press until <option> is lit";
   //    a dial with printed positions → "turn to <position>".
+  const questions: string[] = [];
+  steps = steps.flatMap((s): Step[] => {
+    const x = c(s);
+    // A dial turn needs a real position: the one the step names, else the one the goal names,
+    // else drop the step and ask (never "Turn the dial to Cycle").
+    if (on("R4") && x.kind === "dial" && s.action === "turn_to") {
+      const valid =
+        x.options.find((o) => o.toLowerCase() === (s.until ?? "").toLowerCase()) ??
+        (s.until ? partialOption(map, x, s.until) : undefined);
+      if (valid) return [{ ...s, until: valid }];
+      // The most specific named option wins ("More Dry" over "Dry").
+      const named = x.options
+        .filter((o) => optionNamed(map, goal, x, o, usedIds()))
+        .sort((a, b) => b.length - a.length)[0];
+      const picked = named ?? partialOption(map, x, goal);
+      if (picked) {
+        fire("R4 dial position from the goal");
+        return [{ ...s, until: picked }];
+      }
+      fire("R4 dial with no position: ask");
+      questions.push(
+        x.options.length
+          ? `Which ${printedName(x.label)} setting do you want? (${x.options.join(", ")})`
+          : `Which setting should ${printedName(x.label)} be turned to?`,
+      );
+      return [];
+    }
+    return [s];
+  });
   steps = steps.map((s) => {
     const x = c(s);
     if (!on("R4") || x.options.length === 0 || s.action === "hold") return s;
     if (x.kind !== "button" && x.kind !== "dial" && x.kind !== "slider") return s;
-    const opt = x.options.find((o) => goalNamesOption(goal, o));
+    const opt = x.options
+      .filter((o) => optionNamed(map, goal, x, o, usedIds()))
+      .sort((a, b) => b.length - a.length)[0];
     if (!opt) {
       // Never a press count on a button whose options have their own lights: the starting
       // light varies. With no option named, press until the wanted one is lit.
@@ -211,7 +304,7 @@ export function applyRules(
   // R7 toggles once; merge repeats of the same control; counts from the goal for arrows.
   if (on("R7")) steps = r7(steps);
   if (on("R8")) steps = r8(steps);
-  return { steps, fired };
+  return { steps, fired, ...(questions.length ? { questions } : {}) };
 
   function r7(input7: Step[]): Step[] {
     let steps = input7;
@@ -257,6 +350,41 @@ export function applyRules(
         }
       }
     }
+    // A button that adds a fixed time per press ("Add 30 Sec"): the number of presses comes from
+    // the goal's time and the step size (1:30 → 3 presses); unknown step or a time it can't reach
+    // in whole presses → "press until the display shows 1:30".
+    // "cook for 2 minutes using add 30 seconds": the button's name isn't part of the time, and
+    // the named add-time button is how the time gets set (other time entry is dropped).
+    const namesAdd = ADD_PHRASE.test(goal);
+    const want = goalSeconds(goal.replace(ADD_PHRASE, " "));
+    const n = countFromGoal(goal);
+    const isAdd = (s: Step) => s.action === "press" && addsTime(c(s));
+    if (steps.some(isAdd)) {
+      steps = steps.map((s) => {
+        const x = c(s);
+        if (!isAdd(s)) return s;
+        if (n !== null) {
+          if ((s.times ?? 1) !== n) fire("R7 count from the goal");
+          return n > 1 ? { ...s, times: n } : { controlId: s.controlId, action: "press" };
+        }
+        if (want === null || want <= 0) return s;
+        const per = stepSeconds(x);
+        if (per && want % per === 0) {
+          const times = want / per;
+          if ((s.times ?? 1) !== times) fire("R7 presses from the time per press");
+          return times > 1 ? { ...s, times } : { controlId: s.controlId, action: "press" };
+        }
+        fire("R7 press until the time shows");
+        return { controlId: s.controlId, action: "press_until", until: clockText(want) };
+      });
+      if (namesAdd) {
+        const before = steps.length;
+        steps = steps.filter(
+          (s) => addsTime(c(s)) || (c(s).group !== "time" && c(s).kind !== "keypad_digit"),
+        );
+        if (steps.length < before) fire("R7 other time entry dropped (add-time button named)");
+      }
+    }
     const count = countFromGoal(goal);
     if (count !== null && target === null) {
       const arrows = steps.filter(
@@ -281,8 +409,11 @@ export function applyRules(
       // A goal that says to run something ("run a heavy wash") and an answer that picks a cycle
       // but never presses Start: add the panel's one Start button at the end.
       const start = map.controls.filter((x) => isStart(x) && !x.statusLight);
-      const picksCycle = input8.some((s) => c(s).group === "cycle");
-      if (start.length === 1 && picksCycle && RUN_WORDS.test(goal)) {
+      // Something set up to run (a cycle, a time, a temperature, an option), not just power.
+      const setsUp = input8.some((s) =>
+        ["cycle", "time", "temperature", "option"].includes(c(s).group),
+      );
+      if (start.length === 1 && setsUp && (RUN_WORDS.test(goal) || usesApplianceVerb(map, goal))) {
         fire("R8 Start added for a run goal");
         const st = start[0] as Control;
         return [

@@ -9,6 +9,7 @@ import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   applyRules,
+  comboRecipes,
   expandRecipe,
   fixComposedNumbers,
   fromRawMap,
@@ -25,7 +26,7 @@ import {
   type RuleToggles,
   type Step,
 } from "../src";
-import { ctl, map, microwave } from "./helpers";
+import { buttonDryer, ctl, map, microwave } from "./helpers";
 
 const OUT = resolve(__dirname, "../../../shared/panel-vectors/vectors.json");
 
@@ -154,6 +155,7 @@ const MAPS = {
   panel,
   microwave,
   fridge,
+  buttonDryer,
 } as const;
 type MapName = keyof typeof MAPS;
 
@@ -238,6 +240,77 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
       map: "fridge",
       goal: "turn on fast cool",
       steps: [P("fridge")],
+    },
+    {
+      name: "R7 presses from the time per press (1:30 with +30 Sec)",
+      map: "microwave",
+      goal: "cook for 1 minute 30 seconds",
+      steps: [P("add_30")],
+    },
+    {
+      name: "R7 press until the time shows (45 s with +30 Sec)",
+      map: "microwave",
+      goal: "cook for 45 seconds",
+      steps: [P("add_30")],
+    },
+    {
+      name: "R7 add-time button named: its presses set the time",
+      map: "microwave",
+      goal: "cook for 2 minutes using add 30 seconds",
+      steps: [P("cook_time"), P("digit_2"), P("add_30"), P("start_pause")],
+    },
+    {
+      name: "R7 count wins for an add-time button",
+      map: "microwave",
+      goal: "add 30 seconds three times",
+      steps: [P("add_30")],
+    },
+    {
+      name: "R4 dial position from a word only one position has",
+      map: "buttonDryer",
+      goal: "dry delicates on low",
+      steps: [{ controlId: "cycle_dial", action: "turn_to", until: "Delicate" }],
+    },
+    {
+      name: "R8 Start added for the appliance's verb",
+      map: "buttonDryer",
+      goal: "timed dry for 40 minutes on low heat",
+      steps: [
+        P("power"),
+        { controlId: "temp", action: "press_until", until: "Low" },
+        P("time_dry"),
+      ],
+    },
+    {
+      name: "R4 dial with no position: ask",
+      map: "buttonDryer",
+      goal: "timed dry for 40 minutes on low heat",
+      steps: [{ controlId: "cycle_dial", action: "turn_to", until: "Cycle" }],
+    },
+    {
+      name: "R2 unasked setting button dropped",
+      map: "buttonDryer",
+      goal: "dry on low heat",
+      steps: [P("level"), P("temp"), P("start")],
+    },
+    {
+      name: "R2 required setting kept",
+      map: "buttonDryer",
+      goal: "dry on low heat",
+      steps: [P("level", { required: true }), P("temp")],
+    },
+    {
+      name: "live dryer: timed dry for 40 minutes on low heat",
+      map: "buttonDryer",
+      goal: "timed dry for 40 minutes on low heat",
+      steps: [
+        P("power"),
+        { controlId: "cycle_dial", action: "turn_to", until: "Cycle" },
+        { controlId: "level", action: "press_until", until: "Dry" },
+        { controlId: "temp", action: "press_until", until: "Low" },
+        P("time_dry"),
+        P("start"),
+      ],
     },
     {
       name: "R4 dial position",
@@ -502,6 +575,24 @@ const fills: { name: string; map: MapName; fill: unknown; goal?: string }[] = [
     goal: "heat at half power for 2 minutes",
   },
   {
+    name: "number for a parameter the recipe never reads",
+    map: "microwave",
+    fill: { recipeId: "quick_30", temperature: 1 },
+    goal: "cook for 30 seconds",
+  },
+  {
+    name: "stray text field dropped",
+    map: "dishwasher",
+    fill: { recipeId: "none", option: "Quick", option_heat_dry: "Heat Dry" },
+    goal: "run a quick wash with heat dry",
+  },
+  {
+    name: "stray number field rejected",
+    map: "dishwasher",
+    fill: { recipeId: "none", "temperature умеренная": 45 },
+    goal: "run hot",
+  },
+  {
     name: "zeros are blanks",
     map: "microwave",
     fill: { recipeId: "quick_30", minutes: 0, seconds: 0, power: 0, temperature: 0, count: 0 },
@@ -695,6 +786,25 @@ function build() {
       ...c,
       expected: fixComposedNumbers(MAPS[c.map], c.goal, c.steps),
     })),
+    comboRecipes: (Object.keys(MAPS) as MapName[]).map((m) => ({
+      map: m,
+      expected: comboRecipes(MAPS[m]),
+    })),
+    comboExpand: (
+      [
+        ["run a quick wash with heat dry", "Quick"],
+        ["run a heavy wash with high temp", "High Temp"],
+        ["run a normal wash with heat dry", "Heat Dry"],
+      ] as const
+    ).flatMap(([goal, option]) =>
+      comboRecipes(dishwasher).map((recipe) => ({
+        map: "dishwasher",
+        recipe,
+        fill: { recipeId: recipe.id, option },
+        goal,
+        expected: expandRecipe(dishwasher, recipe, { recipeId: recipe.id, option }, goal),
+      })),
+    ),
     powerFromGoal: [
       "heat at half power for 2 minutes",
       "cook at power 7",

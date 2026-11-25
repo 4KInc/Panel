@@ -263,3 +263,46 @@ describe("Stage 2b: confirm step", () => {
     expect(await screen.findByRole("button", { name: "Read aloud" })).toBeTruthy();
   });
 });
+
+describe("5a.1 confirm step: time added per press", () => {
+  const withAdd = (): PanelMap => ({
+    appliance: "microwave",
+    display: { currentValue: null, unit: null },
+    controls: [
+      ctl("add", "Add Time", { group: "time", function: "add more cooking time" }),
+      ctl("start", "Start", { group: "start" }),
+    ],
+    recipes: [],
+  });
+
+  it('asks "Each press adds how much?" and stores the answer in seconds', async () => {
+    const store = memoryStore();
+    const { user } = setup(fakeTeach({ map: withAdd() }), store);
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    expect(
+      await screen.findByRole("heading", { name: "Each press of Add Time adds how much?" }),
+    ).toBeTruthy();
+    await user.type(screen.getByLabelText("Time added by one press"), "1 minute");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(await screen.findByRole("button", { name: "Save this appliance" }));
+    await waitFor(async () => expect((await store.list()).length).toBe(1));
+    const [saved] = await store.list();
+    expect(saved?.map.controls.find((c) => c.id === "add")).toMatchObject({
+      addsSeconds: 60,
+      confirmed: true,
+    });
+  });
+
+  it('"I don\'t know" stores null (Ask then says "press until the display shows …")', async () => {
+    const store = memoryStore();
+    const { user } = setup(fakeTeach({ map: withAdd() }), store);
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(await screen.findByRole("button", { name: "I don't know" }));
+    await user.click(await screen.findByRole("button", { name: "Save this appliance" }));
+    await waitFor(async () => expect((await store.list()).length).toBe(1));
+    const [saved] = await store.list();
+    expect(saved?.map.controls.find((c) => c.id === "add")?.addsSeconds).toBeNull();
+  });
+});

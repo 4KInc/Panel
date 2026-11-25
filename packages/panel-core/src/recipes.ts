@@ -1,5 +1,5 @@
 /** Teach 3 (cloud, text): parameterised recipes written from the corrected map. */
-import { PARAMS, RECIPE_ACTIONS, type PanelMap, type Recipe } from "./types";
+import { PARAMS, RECIPE_ACTIONS, type Control, type PanelMap, type Recipe } from "./types";
 
 export function recipesPrompt(map: PanelMap, userTasks: readonly string[] = []): string {
   return [
@@ -28,7 +28,9 @@ export function recipesPrompt(map: PanelMap, userTasks: readonly string[] = []):
     '  - press_until with controlId and until: for a button that steps through printed options (it has options), press it until that option\'s light is lit (until = the option, or "{option}"). Never a fixed number of presses for such a button: the starting light varies.',
     "- Include Power first only if the appliance needs it to wake up. End with start if needed.",
     "- A task that switches a toggle presses it ONCE. Never press a cycle button for a cycle the task doesn't name.",
+    "- required: true on a step the appliance needs even when the person doesn't mention that control (e.g. a Level step the cycle can't run without); otherwise leave it out. Steps for settings the task doesn't name are dropped.",
     "- Use only control ids from the list.",
+    "- Combinations of a cycle button and an option button (cycle + option) are added by the app: don't write them.",
   ].join("\n");
 }
 
@@ -65,6 +67,7 @@ export function recipesSchema(map: PanelMap): object {
                   param: { type: "string", enum: [...PARAMS] },
                   seconds: { type: "integer" },
                   until: { type: "string" },
+                  required: { type: "boolean" },
                 },
                 required: ["action"],
               },
@@ -145,4 +148,62 @@ export function dropInvalidRecipes(
     else dropped.push(r.id);
   }
   return { kept, dropped };
+}
+
+/** A button that lights one of its printed choices: press it until the wanted one is lit. */
+const isSelector = (c: Control) =>
+  c.kind === "button" && c.options.length > 1 && !c.statusLight && !c.holdUnknown;
+
+const slugOf = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+/**
+ * Parameterised combo recipes for panels with selector buttons, written by code (not the model)
+ * so every panel gets them: one per cycle selector × option selector, "run {option} with
+ * <option>". Each press_until step reads its own button's choice from the goal, so one recipe
+ * covers every cycle + option pair on that pair of buttons.
+ */
+export function comboRecipes(map: PanelMap): Recipe[] {
+  const cycles = map.controls.filter((c) => isSelector(c) && c.group === "cycle");
+  const extras = map.controls.filter((c) => isSelector(c) && c.group === "option");
+  const starts = map.controls.filter((c) => c.group === "start" && !c.statusLight);
+  const start = starts.length === 1 ? starts[0] : undefined;
+  const out: Recipe[] = [];
+  for (const cy of cycles)
+    for (const ex of extras)
+      out.push({
+        id: `run_${slugOf(cy.id)}_with_${slugOf(ex.id)}`,
+        goal: `run a {option} cycle with ${ex.options.join(" or ")}`,
+        params: ["option"],
+        options: [
+          ...cy.options.map((label) => ({ label, controlId: cy.id })),
+          ...ex.options.map((label) => ({ label, controlId: ex.id })),
+        ],
+        steps: [
+          { action: "press_until", controlId: cy.id, until: "{option}" },
+          { action: "press_until", controlId: ex.id, until: "{option}" },
+          ...(start
+            ? [
+                start.pressMode === "hold"
+                  ? {
+                      action: "hold" as const,
+                      controlId: start.id,
+                      seconds: start.holdSeconds ?? 3,
+                    }
+                  : { action: "press" as const, controlId: start.id },
+              ]
+            : []),
+        ],
+      });
+  return out;
+}
+
+/** The map's recipes plus any combo recipes it lacks (by id). Safe to run on a saved map. */
+export function withComboRecipes(map: PanelMap): PanelMap {
+  const have = new Set(map.recipes.map((r) => r.id));
+  const add = comboRecipes(map).filter((r) => !have.has(r.id));
+  return add.length ? { ...map, recipes: [...map.recipes, ...add] } : map;
 }

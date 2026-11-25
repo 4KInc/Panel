@@ -4,6 +4,8 @@
  */
 import {
   applyCorrections,
+  secondsFromAnswer,
+  stepSeconds,
   confirmQuestions,
   type Box,
   type Control,
@@ -384,7 +386,7 @@ export function Teach({
         url={url}
         controls={controls}
         control={c}
-        kind={extra === "options" ? "options" : "guess"}
+        kind={extra === "options" ? "options" : extra === "adds" ? "adds" : "guess"}
         question={q.question}
         position={`Question ${stage.i + 1} of ${questions.length}`}
         onYes={() => {
@@ -397,6 +399,11 @@ export function Teach({
         }}
         onOptions={(options) => {
           if (options.length) rename(c.id, { options });
+          nextQuestion(stage.i);
+        }}
+        onAdds={(seconds) => {
+          // "I don't know" stores null: Ask then says "press until the display shows …".
+          rename(c.id, { addsSeconds: seconds });
           nextQuestion(stage.i);
         }}
         onNotButton={() => {
@@ -518,12 +525,13 @@ function Question(props: {
   url: string;
   controls: readonly Control[];
   control: Control;
-  kind: "guess" | "options";
+  kind: "guess" | "options" | "adds";
   question: string;
   position: string;
   onYes: () => void;
   onRename: (label: string, fn: string) => void;
   onOptions: (options: string[]) => void;
+  onAdds: (seconds: number | null) => void;
   onNotButton: () => void;
   onSkipAll: () => void;
 }) {
@@ -532,13 +540,26 @@ function Question(props: {
   const [label, setLabel] = useState(c.label);
   const [fn, setFn] = useState(c.function);
   const [options, setOptions] = useState("");
+  const per = stepSeconds(c);
+  const [amount, setAmount] = useState(
+    per ? (per < 60 ? `${per} seconds` : `${per / 60} min`) : "",
+  );
   const q =
     props.kind === "options"
       ? `What does ${c.label} step through?`
-      : c.mergedOrUncertain
-        ? `Is "${c.label}" one button?`
-        : `What does the ${c.label} button do?`;
-  const guess = props.kind === "guess" ? guessText(c) : "For example: Heat, Cool, Off.";
+      : props.kind === "adds"
+        ? `Each press of ${c.label} adds how much?`
+        : c.mergedOrUncertain
+          ? `Is "${c.label}" one button?`
+          : `What does the ${c.label} button do?`;
+  const guess =
+    props.kind === "guess"
+      ? guessText(c)
+      : props.kind === "adds"
+        ? per
+          ? `My guess: ${per < 60 ? `${per} seconds` : `${per / 60} minute${per === 60 ? "" : "s"}`}.`
+          : "For example: 30 seconds, or 1 minute."
+        : "For example: Heat, Cool, Off.";
   return (
     <section class="teach">
       <p class="muted">{props.position}</p>
@@ -551,7 +572,35 @@ function Question(props: {
         highlight={[c.id]}
       />
       <p class="guess">{guess}</p>
-      {props.kind === "options" ? (
+      {props.kind === "adds" ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            props.onAdds(secondsFromAnswer(amount));
+          }}
+        >
+          <label class="field">
+            Time added by one press
+            <input value={amount} onInput={(e) => setAmount(e.currentTarget.value)} />
+          </label>
+          <div class="actions">
+            <button
+              type="submit"
+              class="button button--primary"
+              disabled={secondsFromAnswer(amount) === null}
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              class="button button--secondary"
+              onClick={() => props.onAdds(null)}
+            >
+              I don't know
+            </button>
+          </div>
+        </form>
+      ) : props.kind === "options" ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();

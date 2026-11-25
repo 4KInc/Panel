@@ -168,16 +168,17 @@ describe("c. 'turn' only on dials", () => {
     ctl("lever", "Speed", { kind: "slider", group: "other", options: ["1", "2", "3"] }),
   ]);
   it("rewrites turn on a button to press and on a slider to slide", () => {
-    const r = applyRules(m, "do it", [
+    const r = applyRules(m, "fan on, speed 2", [
       { controlId: "fan", action: "turn_to" },
       { controlId: "lever", action: "turn_to", until: "2" },
       { controlId: "knob", action: "turn_to" },
     ]);
+    // The dial with no position is dropped with a question (5a.2), never a bare "turn".
     expect(r.steps).toEqual([
       { controlId: "fan", action: "press" },
       { controlId: "lever", action: "slide", until: "2" },
-      { controlId: "knob", action: "turn_to" },
     ]);
+    expect(r.questions).toEqual(["Which Heat setting do you want? (Low, High)"]);
     expect(r.fired).toContain("R0 turn only on dials");
     expect(stepWords(m, { controlId: "lever", action: "slide", until: "2" })).toBe(
       "Slide Speed to 2",
@@ -185,7 +186,7 @@ describe("c. 'turn' only on dials", () => {
   });
 
   it("never invents a dial: slide on a button becomes press", () => {
-    expect(applyRules(m, "x", [{ controlId: "fan", action: "slide" }]).steps).toEqual([
+    expect(applyRules(m, "fan", [{ controlId: "fan", action: "slide" }]).steps).toEqual([
       { controlId: "fan", action: "press" },
     ]);
   });

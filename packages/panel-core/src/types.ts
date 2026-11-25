@@ -62,6 +62,8 @@ export interface Control {
   holdUnknown?: boolean;
   /** A status light, not a button ("Clean", "Sanitized"): never pressed. */
   statusLight?: boolean;
+  /** A button that adds time ("Add 30 Sec"): seconds added per press; null when unknown. */
+  addsSeconds?: number | null;
 }
 
 export type RecipeAction =
@@ -88,6 +90,8 @@ export interface RecipeStep {
   seconds?: number;
   /** press_until: the light or word to reach; "{option}" means the filled option. */
   until?: string;
+  /** The appliance needs this step even when the person doesn't mention it (kept by R2). */
+  required?: boolean;
 }
 export interface Recipe {
   id: string;
@@ -118,6 +122,8 @@ export interface Step {
   until?: string;
   /** press_until with unknown direction: the other arrow. */
   altId?: string;
+  /** From a recipe step marked required: R2 never drops it. */
+  required?: boolean;
 }
 
 export interface Corrections {
@@ -138,6 +144,7 @@ export interface Corrections {
         | "pressMode"
         | "holdUnknown"
         | "statusLight"
+        | "addsSeconds"
       >
     >
   >;

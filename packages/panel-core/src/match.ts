@@ -9,7 +9,7 @@ import {
   timeDigitsOf,
 } from "./goal";
 import { ENTER_WHAT, byId, keypadId } from "./steps";
-import { PARAMS, type Control, type PanelMap, type Step } from "./types";
+import { PARAMS, type Control, type PanelMap, type Recipe, type Step } from "./types";
 
 export const MATCH_SYSTEM =
   "You help a person use an appliance. You pick the saved task that does exactly what they asked and fill in its numbers. Answer with JSON only.";
@@ -65,8 +65,34 @@ export interface Fill {
 export function validateFill(map: PanelMap, f: unknown, goal?: string): string | null {
   const shape = validateFillShape(map, f);
   if (shape || goal === undefined) return shape;
-  const bad = inventedNumbers(dropZeros(f as Fill, goal), goal);
+  const bad = inventedNumbers(usedFill(map, dropZeros(knownFill(f as Fill), goal)), goal);
   return bad.length ? `${bad.join(", ")} not in the goal; leave them out` : null;
+}
+
+/** The parameters a recipe's steps read (a "temperature" filled for a cycle recipe reads nothing). */
+export function paramsUsed(r: Recipe): Set<string> {
+  const used = new Set<string>(["option"]);
+  for (const s of r.steps) {
+    if (s.action === "enter_time") {
+      used.add("minutes");
+      used.add("seconds");
+    }
+    if (s.param) used.add(s.param);
+  }
+  return used;
+}
+
+/**
+ * Drop numbers for parameters the chosen recipe never reads: they can't change the answer, so
+ * they're no reason to re-ask (on-device models add "temperature": 1 to a cycle recipe).
+ */
+export function usedFill(map: PanelMap, f: Fill): Fill {
+  const r = map.recipes.find((x) => x.id === f.recipeId);
+  if (!r) return f;
+  const used = paramsUsed(r);
+  return Object.fromEntries(
+    Object.entries(f).filter(([k]) => k === "recipeId" || used.has(k)),
+  ) as unknown as Fill;
 }
 
 /** The filled numbers the goal doesn't give ("minutes 1", "power 5"). */
@@ -110,17 +136,33 @@ export function dropZeros(f: Fill, goal: string): Fill {
 
 /** Drop the filled numbers the goal doesn't give: zeros quietly, and made-up ones after a re-ask. */
 export function sanitizeFill(f: Fill, goal: string): Fill {
-  const g = dropZeros(f, goal);
+  const g = dropZeros(knownFill(f), goal);
   const bad = new Set(inventedNumbers(g, goal).map((b) => b.split(" ")[0]));
   return Object.fromEntries(Object.entries(g).filter(([k]) => !bad.has(k))) as unknown as Fill;
 }
 
+const FILL_FIELDS = new Set<string>(["recipeId", ...PARAMS]);
+
+/**
+ * Stray text fields are dropped, not rejected: on-device models sometimes add an option label
+ * under their own key ("option_heat_dry": "Heat Dry" next to option), and each press-until step
+ * reads its own button's choice from the goal anyway. A stray NUMBER is still rejected (it may be
+ * a misplaced parameter, e.g. "temperature умеренная": 45).
+ */
+export function knownFill<T>(f: T): T {
+  if (!f || typeof f !== "object" || Array.isArray(f)) return f;
+  return Object.fromEntries(
+    Object.entries(f as Record<string, unknown>).filter(
+      ([k, v]) => FILL_FIELDS.has(k) || typeof v !== "string",
+    ),
+  ) as T;
+}
+
 function validateFillShape(map: PanelMap, f: unknown): string | null {
   if (!f || typeof f !== "object") return "not an object";
-  const o = f as Record<string, unknown>;
+  const o = knownFill(f) as Record<string, unknown>;
   if (typeof o.recipeId !== "string") return "recipeId missing";
-  const allowed = new Set<string>(["recipeId", ...PARAMS]);
-  const unknown = Object.keys(o).filter((k) => !allowed.has(k));
+  const unknown = Object.keys(o).filter((k) => !FILL_FIELDS.has(k));
   if (unknown.length) return `unknown field ${unknown.join(", ")}`;
   if (o.recipeId !== "none" && !map.recipes.some((r) => r.id === o.recipeId))
     return `unknown recipeId ${String(o.recipeId)}`;

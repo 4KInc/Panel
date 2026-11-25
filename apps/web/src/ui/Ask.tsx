@@ -282,6 +282,8 @@ function Result(props: {
   useEffect(() => setI(0), [result]);
   const words = steps.map((s) => stepWords(panel.map, s));
   const notes = failed;
+  // A step the rules dropped instead of guessing comes back as one short question.
+  const questions = result.answer.questions ?? [];
   // Never a blank list shown as an answer: no steps → say why, plainly, as the heading.
   const noAnswer =
     steps.length === 0 ? (result.answer.noAnswer === "cant" ? CANT_LINE : UNCLEAR_LINE) : null;
@@ -292,6 +294,11 @@ function Result(props: {
   const target = photo.steps[i];
   const footer = (
     <>
+      {questions.map((q) => (
+        <p key={q} class="question" data-testid="question">
+          {q}
+        </p>
+      ))}
       {notes.map((f) => (
         <p key={f}>{f}</p>
       ))}
@@ -364,7 +371,9 @@ function Result(props: {
       {steps.length ? (
         <>
           <ReadAloud
-            text={[...words.map((w, n) => `Step ${n + 1}. ${w}.`), SAFETY_LINE].join(" ")}
+            text={[...words.map((w, n) => `Step ${n + 1}. ${w}.`), ...questions, SAFETY_LINE].join(
+              " ",
+            )}
             label="Read all steps"
           />
           <PhotoBoxes

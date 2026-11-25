@@ -20,7 +20,7 @@ export function stepWords(map: PanelMap, s: Step): string {
       return s.until ? `Turn ${name} to ${s.until}` : `Turn the dial to ${name}`;
     case "press_until": {
       const alt = s.altId ? byId(map, s.altId)?.label : undefined;
-      const until = /^\d+$/.test(s.until ?? "")
+      const until = /^\d/.test(s.until ?? "")
         ? `the display shows ${s.until}`
         : x?.group === "mode"
           ? `${s.until} shows`

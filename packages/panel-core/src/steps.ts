@@ -83,6 +83,14 @@ export function expandRecipe(map: PanelMap, recipe: Recipe, fill: Fill, goal: st
   const pw = powerFromGoal(goal);
   for (const s of recipe.steps) {
     const c = byId(map, s.controlId);
+    const from = steps.length;
+    expandStep(s, c);
+    // A step the recipe marks required stays even when the goal doesn't mention its control.
+    if (s.required) for (const x of steps.slice(from)) x.required = true;
+  }
+  return { steps, missing, toEnter };
+
+  function expandStep(s: Recipe["steps"][number], c: ReturnType<typeof byId>): void {
     switch (s.action) {
       case "press":
         if (c)
@@ -152,8 +160,12 @@ export function expandRecipe(map: PanelMap, recipe: Recipe, fill: Fill, goal: st
           const pos =
             c.options.find((o) => o.toLowerCase() === (fill.option ?? "").toLowerCase().trim()) ??
             c.options.find((o) => goalNamesOption(goal, o));
-          if (pos) steps.push({ controlId: c.id, action: "turn_to", until: pos });
-          else missing.push("option");
+          // No position: the rules ask which one (never a guess, never a fallback to compose).
+          steps.push(
+            pos
+              ? { controlId: c.id, action: "turn_to", until: pos }
+              : { controlId: c.id, action: "turn_to" },
+          );
           break;
         }
         const want = (fill.option ?? "").toLowerCase().trim();
@@ -171,5 +183,4 @@ export function expandRecipe(map: PanelMap, recipe: Recipe, fill: Fill, goal: st
       }
     }
   }
-  return { steps, missing, toEnter };
 }

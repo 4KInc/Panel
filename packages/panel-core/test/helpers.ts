@@ -122,3 +122,32 @@ export const microwave: PanelMap = map(
     ],
   },
 );
+
+/** A button-panel dryer shaped like the live one: a cycle dial, Level/Temp steppers, Time Dry. */
+export const buttonDryer: PanelMap = map(
+  [
+    ctl("power", "Power", { group: "power", function: "turn the dryer on or off" }),
+    ctl("cycle_dial", "Cycle", {
+      kind: "dial",
+      group: "cycle",
+      function: "select the drying cycle",
+      options: ["Normal", "Cottons", "Delicates", "Speed Dry"],
+    }),
+    ctl("time_dry", "Time Dry Press To Add More Time", {
+      group: "time",
+      function: "adds drying time",
+    }),
+    ctl("level", "Level", {
+      group: "option",
+      function: "selects dryness level",
+      options: ["Damp", "Less Dry", "Dry", "More Dry"],
+    }),
+    ctl("temp", "Temp", {
+      group: "temperature",
+      function: "selects drying temperature",
+      options: ["Extra Low", "Low", "Medium", "High"],
+    }),
+    ctl("start", "Start Pause", { group: "start" }),
+  ],
+  { appliance: "clothes dryer" },
+);

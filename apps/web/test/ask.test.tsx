@@ -294,3 +294,81 @@ describe("Ask result (4b): highlights, step mode, read-aloud", () => {
     );
   });
 });
+
+describe("5a.2 a dropped dial step comes back as one short question", () => {
+  it("shows and reads the question; the dial is not outlined", async () => {
+    const dryer: PanelMap = {
+      appliance: "clothes dryer",
+      display: { currentValue: null, unit: null },
+      controls: [
+        ctl("dial", "Cycle", {
+          kind: "dial",
+          group: "cycle",
+          options: ["Normal", "Delicates"],
+        }),
+        ctl("start", "Start", { group: "start" }),
+      ],
+      recipes: [],
+    };
+    const ask = fakeAsk({
+      answers: [
+        { recipeId: "none" },
+        {
+          possible: true,
+          steps: [
+            { controlId: "dial", action: "turn_to", until: "Cycle" },
+            { controlId: "start", action: "press" },
+          ],
+        },
+      ],
+    });
+    const user = open(ask, panel({ map: dryer, name: "Dryer" }));
+    await askFor(user, "dry my clothes");
+    expect(
+      await screen.findByText("Which Cycle setting do you want? (Normal, Delicates)"),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("box-dial")).toBeNull();
+  });
+});
+
+describe("5a: a hung on-device call never leaves a spinner", () => {
+  const env = (call: AskEnvCall) => ({
+    call,
+    deviceReady: () => true,
+    online: () => true,
+    cloudEnabled: async () => false,
+    ruleToggles: async () => ({}),
+  });
+  type AskEnvCall = Parameters<typeof askPanel>[2]["call"];
+
+  it('a call that never returns → AskProblem "slow", and the call is aborted', async () => {
+    const signals: AbortSignal[] = [];
+    const hang: AskEnvCall = (_s, _p, _sc, signal) => {
+      if (signal) signals.push(signal);
+      return new Promise(() => undefined);
+    };
+    const err = await askPanel(microwave(), "cook for 1 minute", env(hang), {
+      callMs: 30,
+      totalMs: 100,
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AskProblem);
+    expect((err as AskProblem).kind).toBe("slow");
+    expect(signals.length).toBeGreaterThan(0);
+    expect(signals.every((s) => s.aborted)).toBe(true);
+  });
+
+  it("a slow first call is re-asked and the answer still comes back", async () => {
+    let n = 0;
+    const call: AskEnvCall = () => {
+      n++;
+      if (n === 1) return new Promise(() => undefined);
+      return Promise.resolve({
+        text: JSON.stringify({ recipeId: "popcorn" }),
+        ranOn: "device",
+        latencyMs: 5,
+      });
+    };
+    const r = await askPanel(microwave(), "make popcorn", env(call), { callMs: 30, totalMs: 1000 });
+    expect(r.answer.steps.map((s) => s.controlId)).toEqual(["popcorn"]);
+  });
+});

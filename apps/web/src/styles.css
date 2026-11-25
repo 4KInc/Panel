@@ -508,3 +508,10 @@ h3[tabindex="-1"]:focus-visible {
 .step-nav .button {
   flex: 1;
 }
+
+.question {
+  font-weight: 700;
+  border-left: 6px solid var(--primary);
+  padding: 0.5rem 0.75rem;
+  margin: 1rem 0;
+}

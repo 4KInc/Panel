@@ -1,5 +1,5 @@
 /** Reading the goal: content words, numbers, counts and times. No appliance-specific logic. */
-import type { Control } from "./types";
+import type { Control, PanelMap } from "./types";
 
 const STOP = new Set(
   "a an the to and or on at in of for with my it its this that set make turn switch please up down then is be".split(
@@ -198,4 +198,89 @@ export function goalWantsHold(goal: string, c: Control): boolean {
   const own = contentWords(c.function);
   const g = contentWords(goal);
   return [...contentWords(c.holdFunction)].some((w) => !own.has(w) && g.has(w));
+}
+
+/** A button whose name says it adds time ("Add 30 Sec", "+30s", "Extra minute"). */
+export function addsTime(c: Control): boolean {
+  if (c.addsSeconds !== undefined && c.addsSeconds !== null) return true;
+  if (c.kind !== "button") return false;
+  const t = `${c.label} ${c.function}`.toLowerCase();
+  return (
+    /\+\s*\d+\s*(s|sec|secs|seconds?|m|min|mins|minutes?)\b/.test(t) ||
+    (/\b(add|adds|plus|extra|more)\b/.test(t) &&
+      /\b(sec|secs|seconds?|min|mins|minutes?|time)\b/.test(t))
+  );
+}
+
+/** Seconds one press adds, from the confirm step or the printed label ("Add 30 Sec" → 30). */
+export function stepSeconds(c: Control): number | null {
+  if (c.addsSeconds !== undefined && c.addsSeconds !== null) return c.addsSeconds;
+  const m = /(\d+)\s*(s|sec|secs|seconds?|m|min|mins|minutes?)\b/i.exec(printedName(c.label));
+  if (!m) return /\bminute\b/i.test(c.label) ? 60 : null;
+  const n = Number(m[1]);
+  return /^m/i.test(m[2] ?? "") ? n * 60 : n;
+}
+
+/** "1:30" for 90 seconds, "45 seconds" under a minute, "40 minutes" for whole minutes. */
+export function clockText(seconds: number): string {
+  if (seconds < 60) return `${seconds} seconds`;
+  if (seconds % 60 === 0) return seconds === 60 ? "1 minute" : `${seconds / 60} minutes`;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** Content words with a looser stem, so "timed" and "time" meet ("timed dry" ~ "Time Dry"). */
+function looseWords(s: string): Set<string> {
+  return new Set([...contentWords(s)].map((w) => w.replace(/e$/, "")));
+}
+
+/**
+ * Does the goal name this option of control x? Not when the words belong to another control the
+ * goal names (and the answer uses): in "timed dry for 40 minutes", "dry" is part of Time Dry,
+ * not Level's "Dry".
+ */
+export function optionNamed(
+  map: PanelMap,
+  goal: string,
+  x: Control,
+  option: string,
+  /** Ids the answer uses: only those controls can take the option's words. */
+  used?: ReadonlySet<string>,
+): boolean {
+  if (!goalNamesOption(goal, option)) return false;
+  const ow = [...looseWords(option)];
+  if (ow.length === 0) return true;
+  const tokens = looseTokens(goal);
+  const inGoal = Math.min(...ow.map((w) => tokens.filter((t) => t === w).length));
+  const g = new Set(tokens);
+  // Uses of those words taken by other controls the answer uses: the control's label has the
+  // words and the goal shares another word of that label ("timed dry" → Time Dry).
+  const byControls = map.controls
+    .filter((y) => y.id !== x.id && (!used || used.has(y.id)))
+    .filter((y) => {
+      const yw = looseTokens(printedName(y.label));
+      return ow.every((w) => yw.includes(w)) && yw.some((w) => !ow.includes(w) && g.has(w));
+    }).length;
+  // The appliance's own verb takes one use: "dry" on a dryer, "wash" on a washer.
+  const one = ow.length === 1 ? (ow[0] as string) : null;
+  const byVerb =
+    one && looseTokens(map.appliance).some((w) => w !== one && w.startsWith(one)) ? 1 : 0;
+  return inGoal > byControls + byVerb;
+}
+
+function looseTokens(s: string): string[] {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((w) => w.length >= 3 && !STOP.has(w))
+    .map((w) => stem(w).replace(/e$/, ""));
+}
+
+/** An answer in plain words: "1 hour" isn't parsed here; minutes and seconds are. */
+export function secondsFromAnswer(text: string): number | null {
+  const t = text.toLowerCase();
+  const n = /(\d+(?:\.\d+)?)/.exec(t);
+  const v = n ? Number(n[1]) : /\b(a|one)\s+minute\b/.test(t) ? 1 : null;
+  if (v === null) return null;
+  return Math.round(/\bmin/.test(t) ? v * 60 : v);
 }

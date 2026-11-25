@@ -11,7 +11,7 @@
 import {
   contentWords,
   goalMentions,
-  goalNamesOption,
+  optionNamed,
   goalOverlaps,
   printedName,
   splitGoal,
@@ -27,6 +27,7 @@ import {
   matchSchema,
   fixComposedNumbers,
   sanitizeFill,
+  usedFill,
   validateCompose,
   validateFill,
   type Fill,
@@ -34,6 +35,7 @@ import {
 import {
   cleanRecipes,
   dropInvalidRecipes,
+  withComboRecipes,
   recipesPrompt,
   recipesSchema,
   validateRecipes,
@@ -129,7 +131,7 @@ export async function writeRecipes(
   const raw: Recipe[] = r.value?.recipes ?? r.last?.recipes ?? [];
   const { kept, dropped } = dropInvalidRecipes(map, cleanRecipes(map, raw));
   return {
-    map: canonicalizeMap({ ...map, recipes: kept }),
+    map: withComboRecipes(canonicalizeMap({ ...map, recipes: kept })),
     reasks: r.reasks,
     dropped,
     ...(r.error ? { error: r.error } : {}),
@@ -183,7 +185,12 @@ export function recipeMismatch(map: PanelMap, goal: string, steps: readonly Step
   const wrongOpt: string[] = [];
   const missingOpt: string[] = [];
   for (const x of map.controls.filter((x) => x.options.length > 0)) {
-    const named = x.options.filter((o) => goalNamesOption(goal, o)).map((o) => o.toLowerCase());
+    const used = new Set(steps.map((s) => s.controlId));
+    const all = x.options
+      .filter((o) => optionNamed(map, goal, x, o, used))
+      .map((o) => o.toLowerCase());
+    // "More Dry" named also names "Dry": keep only the most specific.
+    const named = all.filter((o) => !all.some((p) => p !== o && p.includes(o)));
     if (!named.length) continue;
     const got = reached(x.id).filter((u) => !/^\d+$/.test(u));
     const wrong = got.filter((u) => !named.includes(u));
@@ -233,6 +240,8 @@ export interface Answer {
   steps: Step[];
   /** Why there are no steps: the panel can't do it, or it couldn't be worked out. Null with steps. */
   noAnswer?: "cant" | "unclear" | null;
+  /** One short question when a step was dropped instead of guessed (a dial with no position). */
+  questions?: string[];
   /** Plain-word steps, then the fallback label (if any), then the safety line. */
   words: string[];
   fired: string[];
@@ -272,7 +281,7 @@ async function answerOne(
     // After a failed re-ask over made-up numbers only, keep the pick and drop those numbers.
     const fill =
       m.value ?? (m.last && validateFill(map, m.last) === null ? sanitizeFill(m.last, goal) : null);
-    a.fill = fill ? sanitizeFill(fill, goal) : null;
+    a.fill = fill ? sanitizeFill(usedFill(map, fill), goal) : null;
     const recipe =
       a.fill && a.fill.recipeId !== "none"
         ? map.recipes.find((r) => r.id === a.fill?.recipeId)
@@ -317,6 +326,7 @@ async function answerOne(
   const r = applyRules(map, goal, a.rawSteps, toggles);
   a.steps = r.steps.filter((s) => byId(map, s.controlId)); // never show a made-up control
   a.fired.push(...r.fired);
+  if (r.questions?.length) a.questions = r.questions;
   // An answer (matched or composed) that only types an unknown amount and presses Start or Cancel,
   // for a goal that shares no word with this panel ("make toast"), is not an answer: the panel
   // can't do it.
@@ -331,7 +341,7 @@ async function answerOne(
     a.mode = "none";
     a.noAnswer = composedNothing ? "cant" : "unclear";
   }
-  a.words = answerWords(map, a.steps, a.mode, a.noAnswer);
+  a.words = answerWords(map, a.steps, a.mode, a.noAnswer, [], a.questions);
   return a;
 }
 
@@ -365,9 +375,11 @@ function answerWords(
   mode: Answer["mode"],
   noAnswer: Answer["noAnswer"],
   failed: readonly string[] = [],
+  questions: readonly string[] = [],
 ): string[] {
   return [
     ...steps.map((s) => stepWords(map, s)),
+    ...questions,
     ...failed.map((p) => `I couldn't work out "${p}".`),
     ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
     ...(noAnswer === "cant" ? [CANT_LINE] : noAnswer === "unclear" ? [UNCLEAR_LINE] : []),
@@ -417,7 +429,17 @@ export async function answerGoal(
     noAnswer,
     fired: [...new Set(answers.flatMap((a) => a.fired))],
     reasks: answers.reduce((n, a) => n + a.reasks, 0),
-    words: answerWords(map, steps, mode, noAnswer, mode === "none" ? [] : failed),
+    words: answerWords(
+      map,
+      steps,
+      mode,
+      noAnswer,
+      mode === "none" ? [] : failed,
+      answers.flatMap((a) => a.questions ?? []),
+    ),
+    ...(answers.some((a) => a.questions?.length)
+      ? { questions: answers.flatMap((a) => a.questions ?? []) }
+      : {}),
     ...(errors.length ? { error: errors.join(" | ") } : {}),
   };
 }

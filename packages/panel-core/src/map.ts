@@ -1,5 +1,5 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
-import { holdOnly } from "./goal";
+import { addsTime, holdOnly, stepSeconds } from "./goal";
 import type { Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
 
@@ -104,8 +104,12 @@ export function fromRawMap(raw: {
     // Printed hold text with no second name for the hold: holding is how it does its main job.
     const printedHoldOnly =
       holdSeconds !== null && holdOnly({ ...c, holdSeconds, pressMode: c.pressMode } as Control);
+    const adds = addsTime({ ...c, holdSeconds } as Control)
+      ? { addsSeconds: stepSeconds({ ...c } as Control) }
+      : {};
     return {
       ...c,
+      ...adds,
       id,
       options: c.options ?? [],
       holdSeconds,
@@ -184,9 +188,20 @@ export function confirmQuestions(map: PanelMap): { id: string; question: string 
       id: `${c.id}:options`,
       question: `What does ${c.label} step through? (for example: Heat, Cool, Off)`,
     }));
+  // A button that adds time: ask how much each press adds (the guess comes from its label).
+  const adds = map.controls
+    .filter((c) => addsTime(c))
+    .map((c) => {
+      const per = stepSeconds(c);
+      return {
+        id: `${c.id}:adds`,
+        question: `Each press of ${c.label} adds how much?${per ? ` (my guess: ${per < 60 ? `${per} seconds` : `${per / 60} minute${per === 60 ? "" : "s"}`})` : ""}`,
+      };
+    });
   return [
     list,
     ...stepsThrough,
+    ...adds,
     ...map.controls
       .filter((c) => c.isIconOnly || c.mergedOrUncertain || c.confidence < 0.6)
       .map((c) => ({

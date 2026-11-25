@@ -103,7 +103,10 @@ describe("fix 1: dial positions become options and 'turn to <position>' steps", 
       { controlId: "start", action: "press" },
     ]);
     expect(stepWords(m, firstStep(e.steps))).toBe("Turn Program to 40");
-    expect(expandRecipe(m, r, { recipeId: "dry" }, "dry it").missing).toContain("option");
+    // No position named: the step stays position-less for the rules to ask about (5a.2).
+    const none = expandRecipe(m, r, { recipeId: "dry" }, "dry it");
+    expect(none.missing).toEqual([]);
+    expect(none.steps[0]).toEqual({ controlId: "program", action: "turn_to" });
   });
 
   it("R4 sets the position when a composed answer turns a dial without one", () => {
@@ -117,7 +120,7 @@ describe("fix 1: dial positions become options and 'turn to <position>' steps", 
       { controlId: "program", action: "turn_to", until: "40" },
       { controlId: "heat", action: "turn_to", until: "High" },
     ]);
-    expect(r.fired).toContain("R4 turn dial to position");
+    expect(r.fired).toContain("R4 dial position from the goal");
   });
 });
 
@@ -351,10 +354,11 @@ describe("R2 keeps time controls when the goal states a time", () => {
       ctl("start", "Start", { group: "start" }),
     ]);
     for (const goal of ["cook for 2 minutes", "heat 30 seconds", "run 2 hours", "cook 5 mins"]) {
+      // The time step is kept (a "run …" goal also gets Start added at the end by R8).
       expect(
-        applyRules(m, goal, [{ controlId: "time", action: "press" }]).steps,
+        applyRules(m, goal, [{ controlId: "time", action: "press" }]).steps[0]?.controlId,
         goal,
-      ).toHaveLength(1);
+      ).toBe("time");
     }
     expect(
       applyRules(m, "make popcorn", [{ controlId: "time", action: "press" }]).steps,
