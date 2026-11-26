@@ -225,6 +225,26 @@ in 5e (both had failed 60 s + 60 s):
   washer answered "**hold** Extra Rinse" in run 2 (run 1 and 5e: "press"); not checked against the
   panel, so not counted either way.
 
+### Live site (deployed 2026-11-25): https://second-look-3ed8c.web.app
+
+| Check                              | Main Chrome (on-device AI)        | Fresh Chrome profile, no flags, no model                                  |
+| ---------------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| Status chip / note                 | "Ready on this device"; no note   | "On-device AI is not set up yet"; the "isn't set up yet" note; help opens |
+| App Check (reCAPTCHA Enterprise)   | Token exchange 200; map call 200  | Teach and Ask worked (cloud calls need the token)                         |
+| CSP errors                         | None from Panel                   | None                                                                      |
+| Teach: photo → highlights          | 17.5 s (map call 20.1 s)          | 30.3 s                                                                    |
+| Recipes after saving (3 parts)     | 37.6 s                            | 21.1 s                                                                    |
+| Ask "cook for 1 minute 30 seconds" | **On device**, 3.5 s then 1.2 s   | **Answered online**, 2.5 s then 4.7 s, right (5 steps)                    |
+| Ask "make toast"                   | "can't do that", on device, 1.9 s | "can't do that", online, 5.5 s                                            |
+
+- The fresh profile is on this Mac, whose Chrome can run on-device AI, so it shows the "isn't set up
+  yet" note, not "This browser can't run…" (that one is for unsupported browsers; covered by tests).
+- **Answer quality, main Chrome:** the live microwave was taught fresh with the confirm questions
+  skipped, and its "cook for 1:30" answer added "Power Level → enter the power level" (7 steps). The
+  fresh profile's read of the same photo gave the right 5 steps. The demo uses the saved,
+  confirmed map (5 steps, section 2).
+- Chrome updated to 158 after the restarts (5d/5e measurements were on 157).
+
 ## 7. Still unreliable
 
 1. On-device stalls (cause unknown; see above): 2 in 100 in the soak, both the dishwasher, 33–40 s.

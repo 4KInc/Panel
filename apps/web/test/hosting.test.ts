@@ -24,7 +24,8 @@ const directive = (name: string) =>
 
 describe("Hosting config", () => {
   it("serves the web build as a single-page app", () => {
-    expect(cfg.hosting.public).toBe("../apps/web/dist");
+    // Firebase only deploys a folder inside firebase/: the built app is copied to firebase/public.
+    expect(cfg.hosting.public).toBe("public");
     expect(cfg.hosting.rewrites).toEqual([{ source: "**", destination: "/index.html" }]);
   });
 

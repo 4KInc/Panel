@@ -16,3 +16,6 @@ shared/panel-vectors
 # Android build output (git-ignored)
 tools/nano-check/build
 tools/nano-check/app/build
+
+# Hosting deploy copy of apps/web/dist
+firebase/public

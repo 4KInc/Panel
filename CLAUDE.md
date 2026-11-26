@@ -67,6 +67,14 @@ pnpm --filter @panel/core test   # core rules; WRITE_VECTORS=1 rewrites shared/p
 cd tools/vision-spike && pnpm dev   # spike, http://localhost:5174 (holdout: /holdout.html)
 ```
 
+Hosting deploy (only with the owner's OK; Firebase deploys only folders inside `firebase/`, so the
+build is copied to the git-ignored `firebase/public`):
+
+```sh
+pnpm --filter web build && rm -rf firebase/public && cp -R apps/web/dist firebase/public
+cd firebase && npx firebase-tools deploy --only hosting --project second-look-3ed8c
+```
+
 ## Working notes
 
 - Editing spike source while a spike run is going reloads the page and kills the run.

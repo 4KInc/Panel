@@ -48,3 +48,6 @@ tools/vision-spike/photos/sink/expected.json
 # Panel holdout: photos, goals and checklists stay local (labels can carry brand names).
 tools/vision-spike/photos/holdout/
 tools/vision-spike/out/
+
+# Hosting deploy copy of apps/web/dist (made by the deploy command)
+firebase/public/

@@ -43,7 +43,13 @@ export const BANNED_TELEMETRY_IMPORTS = {
 
 export default tseslint.config(
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/coverage/**", "apps/android/**"],
+    ignores: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/coverage/**",
+      "apps/android/**",
+      "firebase/public/**",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strict,
