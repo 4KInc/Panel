@@ -20,6 +20,17 @@ relative's kitchen, a machine labelled in a language they can't read.
   [docs/DEMO-NOTES.md](docs/DEMO-NOTES.md), [docs/ANDROID.md](docs/ANDROID.md),
   [tools/vision-spike/RESULTS.md](tools/vision-spike/RESULTS.md)
 
+## Screenshots
+
+| Ask on the device                                                                                               | One step at a time (phone)                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Five numbered amber rings on a microwave photo, with the steps listed beside it](docs/screenshots/answer.jpg) | ![Step 1 of 5, "Press 加热 时间 (cook time)", the photo zoomed to that button with an amber ring](docs/screenshots/guided-phone.jpg) |
+| **Scan once: "Found 29 buttons"**                                                                               | **Your panels, with Ask again**                                                                                                      |
+| ![The scanned photo with every button outlined and numbered](docs/screenshots/scan-found.jpg)                   | ![Home with three panel cards](docs/screenshots/home.jpg)                                                                            |
+
+The Chinese-labelled microwave is a **Simulated foreign-language panel (labels added digitally)**.
+The two "Test" panels on Home are rendered test panels. No logos appear in any screenshot.
+
 ## How it works
 
 **One cloud look, then instant private help on the device.**

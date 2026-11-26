@@ -41,7 +41,8 @@ Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-sp
 - **No deploys** (Hosting, Functions, Remote Config, rules) without the owner's explicit OK.
 - **Contest rule: no third-party logos or trademarks** in committed files, screenshots or the video.
   Crop brand badges; use generic names ("microwave", "washer") in code, tests, docs and fixtures.
-  Photos and anything transcribed from them stay git-ignored.
+  Raw photos, answer keys and anything transcribed from them stay git-ignored. **App screenshots**
+  that show a logo-free photo are allowed (checked by eye; `docs/screenshots/`, JPEG under 300 KB).
 - The repo stays **private**; don't change visibility. Don't rewrite git history unless asked.
 
 ## Git
@@ -49,7 +50,7 @@ Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-sp
 - Author: `Heartlin Machado <50643749+karanheart96@users.noreply.github.com>` (repo-local git config,
   from 5f, 2026-11-25). Earlier commits are by `karanheart96`; don't rewrite them.
 - No `Co-Authored-By` lines. Never "Claude" or "Nexus Agent" in commit messages.
-- Commit only when asked. Never commit `apps/web/.env*`, photos, `tools/vision-spike/out/` or
+- Commit only when asked. Never commit `apps/web/.env*`, raw photos, `tools/vision-spike/out/` or
   `tools/vision-spike/photos/holdout/`.
 
 ## Layout
