@@ -341,8 +341,11 @@ export function Guided({
             ) : null}
           </button>
           <div class="keyrow__text">
-            <p class="keycap__label" {...(v.lang ? { lang: v.lang } : {})}>
-              {v.icon ? v.icon : v.keycap}
+            <p
+              class={`keycap__label${v.icon ? " keycap__label--icon" : ""}`}
+              {...(v.lang ? { lang: v.lang } : {})}
+            >
+              {v.icon ? v.icon.replace(/^\[|\]$/g, "") : v.keycap}
             </p>
             {v.meaning ? <p class="keycap__meaning">{v.meaning}</p> : null}
             {v.hint ? (

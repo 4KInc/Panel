@@ -1601,3 +1601,7 @@ h3 {
 .question .chips .button {
   min-height: 56px;
 }
+.keycap__label--icon {
+  font-family: var(--font-ui);
+  font-size: var(--t-meaning-size);
+}
