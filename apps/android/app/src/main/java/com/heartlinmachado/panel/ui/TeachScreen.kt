@@ -5,6 +5,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.heartlinmachado.panel.R
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -164,46 +165,47 @@ fun TeachScreen(
     }
 
     Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text("← Your panels") }
+        TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.teach_back)) }
         when (val s = stage) {
             Stage.Camera -> CameraStage(onPhoto = ::start, onFile = { uri -> scope.launch { readUri(ctx, uri)?.let(::start) } })
             is Stage.Learning -> {
-                Heading(if (checking) "Looking again for buttons I missed…" else if (s.retry) "Trying once more…" else "Scanning your appliance…")
-                Text("This takes about 10–30 seconds. Only this photo is sent; nothing else.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Heading(str(if (checking) R.string.teach_lookAgain else if (s.retry) R.string.teach_retry else R.string.teach_scanning))
+                Text(str(R.string.teach_time), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 photo?.let {
                     Box {
-                        PhotoBoxes(it, emptyList(), "Your photo", modifier = Modifier.drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.5f)) })
+                        PhotoBoxes(it, emptyList(), str(R.string.teach_photo), modifier = Modifier.drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.5f)) })
                         Row(
                             Modifier.align(Alignment.BottomStart).padding(12.dp).background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(Tokens.Radius.control)).padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, tint = Color.White)
-                            Text("Reading your panel online · this happens once", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                            Text(str(R.string.teach_reading), color = Color.White, style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
             }
             is Stage.Problem -> {
                 val (title, body) = PROBLEM_COPY.getValue(s.kind)
-                Heading(title)
-                Text(body, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
-                if (s.kind == ProblemKind.TIMEOUT || s.kind == ProblemKind.UNCLEAR) PHOTO_TIPS.forEach { Text("• $it") }
+                Heading(str(title))
+                Text(str(body), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                if (s.kind == ProblemKind.TIMEOUT || s.kind == ProblemKind.UNCLEAR) PHOTO_TIPS.forEach { Text(str(R.string.tip_bullet, "tip" to str(it))) }
                 val j = jpeg
                 if (j != null && s.kind != ProblemKind.PAUSED)
-                    Button(onClick = { start(j) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Try this photo again") }
-                OutlinedButton(onClick = { stage = Stage.Camera }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Take another photo") }
+                    Button(onClick = { start(j) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_tryAgain)) }
+                OutlinedButton(onClick = { stage = Stage.Camera }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_another)) }
             }
             Stage.Overview -> {
                 val m = map ?: return@Column
-                Heading("Quick check (optional)")
-                Text("Found ${m.controls.size} buttons", style = MaterialTheme.typography.displaySmall)
-                // A second look added controls: say so, and ask the person to check for more.
+                // "Got it: 12 buttons and dials." then "Look right? Tap anything we missed." (also after a second look).
                 Text(
-                    if (added > 0) "I found ${m.controls.size} controls; did I miss any?"
-                    else "I found ${m.controls.size} buttons. Skip this, or check them: answers work either way.",
+                    if (m.controls.size == 1) str(R.string.teach_found_one) else str(R.string.teach_found, "n" to m.controls.size),
+                    style = MaterialTheme.typography.displaySmall,
+                    modifier = Modifier.semantics { heading() }.testTag("found"),
                 )
+                Heading(str(R.string.check_title))
                 // Up to 8 translations, so a foreign panel reads at a glance.
+                val means = stringResource(R.string.teach_means)
                 val tags = m.controls.filter { printedDiffers(it) != null }.take(8)
                 if (tags.isNotEmpty())
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -216,28 +218,27 @@ fun TeachScreen(
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp)
-                                    .semantics { contentDescription = "${printedDiffers(c)} means ${c.meaning ?: c.label}" },
+                                    .semantics { contentDescription = means.fill("printed" to printedDiffers(c), "meaning" to (c.meaning ?: c.label)) },
                             )
                     }
-                if (added == 0) Text("Did Panel miss any buttons?", style = MaterialTheme.typography.titleLarge)
-                FoundFlow()
+                Text(str(R.string.teach_offlineReady), style = MaterialTheme.typography.bodyLarge, color = panelColors.muted)
                 Button(
                     onClick = { stage = Stage.Name },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("skip"),
-                ) { Text("Skip", style = MaterialTheme.typography.titleLarge) }
+                ) { Text(str(R.string.check_ok), style = MaterialTheme.typography.titleLarge) }
                 Text(m.controls.mapIndexed { i, c -> "${i + 1}. ${shownName(c, c.label)}" }.joinToString("\n"))
-                photo?.let { p -> PhotoBoxes(p, tidyMarks(m.controls), "Your photo with ${m.controls.size} buttons numbered", found = true) }
-                OutlinedButton(onClick = ::toQuestions, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Check the buttons") }
-                OutlinedButton(onClick = { stage = Stage.Add(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Add a missed button") }
+                photo?.let { p -> PhotoBoxes(p, tidyMarks(m.controls), str(R.string.teach_photoNumbered, "n" to m.controls.size), found = true) }
+                OutlinedButton(onClick = { stage = Stage.Add(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_addMissed)) }
+                OutlinedButton(onClick = ::toQuestions, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_checkButtons)) }
             }
             is Stage.Add -> {
-                Heading(if (s.spot == null) "Tap the spot of the missed button" else "What is this button called?")
+                Heading(str(if (s.spot == null) R.string.add_tap else R.string.add_name))
                 val p = photo
                 if (p != null)
                     TappablePhoto(p, s.spot) { x, y -> stage = Stage.Add(x to y) }
                 if (s.spot != null) {
                     var label by remember { mutableStateOf("") }
-                    OutlinedTextField(label, { label = it }, label = { Text("Name printed on it") }, modifier = Modifier.fillMaxWidth().testTag("addLabel"))
+                    OutlinedTextField(label, { label = it }, label = { Text(str(R.string.add_label)) }, modifier = Modifier.fillMaxWidth().testTag("addLabel"))
                     Button(
                         onClick = {
                             val b = boxAround(s.spot.first, s.spot.second)
@@ -247,9 +248,9 @@ fun TeachScreen(
                         },
                         enabled = label.isNotBlank(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) { Text("Add this button") }
+                    ) { Text(str(R.string.add_button)) }
                 }
-                OutlinedButton(onClick = { stage = Stage.Overview }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Back") }
+                OutlinedButton(onClick = { stage = Stage.Overview }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(R.string.common_back)) }
             }
             is Stage.Question -> {
                 val m = map ?: return@Column
@@ -260,53 +261,53 @@ fun TeachScreen(
                     LaunchedEffect(s.i) { next(s.i) }
                     return@Column
                 }
-                Text("Question ${s.i + 1} of ${questions.size}")
+                Text(str(R.string.q_of, "i" to s.i + 1, "n" to questions.size))
                 Heading(q.question)
-                photo?.let { p -> PhotoBoxes(p, listOf(BoxMark(c.box.x.toFloat(), c.box.y.toFloat(), c.box.w.toFloat(), c.box.h.toFloat(), "?")), "Your photo with ${c.label} outlined") }
+                photo?.let { p -> PhotoBoxes(p, listOf(BoxMark(c.box.x.toFloat(), c.box.y.toFloat(), c.box.w.toFloat(), c.box.h.toFloat(), "?")), str(R.string.q_photo, "name" to c.label)) }
                 when (extra) {
                     "hold" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (choice in q.choices.orEmpty())
                             OutlinedButton(onClick = { corr = renamed(corr, c.id, holdPatch(choice)); next(s.i) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(choice) }
-                        OutlinedButton(onClick = { corr = renamed(corr, c.id, holdPatch(null)); next(s.i) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Nothing / not sure") }
+                        OutlinedButton(onClick = { corr = renamed(corr, c.id, holdPatch(null)); next(s.i) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.q_nothing)) }
                     }
                     "adds" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for ((label, sec) in listOf("10 seconds" to 10, "30 seconds" to 30, "1 minute" to 60, "10 minutes" to 600))
-                            OutlinedButton(onClick = { corr = renamed(corr, c.id, jo("addsSeconds" to sec)); next(s.i) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
-                        OutlinedButton(onClick = { corr = renamed(corr, c.id, jo("addsSeconds" to null)); next(s.i) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("I don't know") }
+                        for ((label, sec) in listOf(R.string.q_s10 to 10, R.string.q_s30 to 30, R.string.q_m1 to 60, R.string.q_m10 to 600))
+                            OutlinedButton(onClick = { corr = renamed(corr, c.id, jo("addsSeconds" to sec)); next(s.i) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(label)) }
+                        OutlinedButton(onClick = { corr = renamed(corr, c.id, jo("addsSeconds" to null)); next(s.i) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.q_dunno)) }
                     }
                     "options" -> {
                         var text by remember(q.id) { mutableStateOf("") }
-                        OutlinedTextField(text, { text = it }, label = { Text("Separate them with commas") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(text, { text = it }, label = { Text(str(R.string.q_commas)) }, modifier = Modifier.fillMaxWidth())
                         Button(onClick = {
                             val opts = text.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }
                             if (opts.isNotEmpty()) corr = renamed(corr, c.id, JsonObject(mapOf("options" to JsonArray(opts.map(::JsonPrimitive)))))
                             next(s.i)
-                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Next") }
+                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.common_next)) }
                     }
                     else -> {
                         var renaming by remember(q.id) { mutableStateOf(false) }
                         var label by remember(q.id) { mutableStateOf(c.label) }
                         if (!renaming) {
-                            Button(onClick = { corr = renamed(corr, c.id, JsonObject(emptyMap())); next(s.i) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Yes, that's right") }
-                            OutlinedButton(onClick = { renaming = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("No, it's something else") }
-                            OutlinedButton(onClick = { corr = corr.copy(remove = (corr.remove ?: emptyList()) + c.id); next(s.i) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("It's not a button") }
+                            Button(onClick = { corr = renamed(corr, c.id, JsonObject(emptyMap())); next(s.i) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.q_yes)) }
+                            OutlinedButton(onClick = { renaming = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.q_no)) }
+                            OutlinedButton(onClick = { corr = corr.copy(remove = (corr.remove ?: emptyList()) + c.id); next(s.i) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.q_notButton)) }
                         } else {
-                            OutlinedTextField(label, { label = it }, label = { Text("What is it called?") }, modifier = Modifier.fillMaxWidth())
-                            Button(onClick = { corr = renamed(corr, c.id, jo("label" to label.trim(), "function" to label.trim())); next(s.i) }, enabled = label.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Save") }
+                            OutlinedTextField(label, { label = it }, label = { Text(str(R.string.q_called)) }, modifier = Modifier.fillMaxWidth())
+                            Button(onClick = { corr = renamed(corr, c.id, jo("label" to label.trim(), "function" to label.trim())); next(s.i) }, enabled = label.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.common_save)) }
                         }
                     }
                 }
-                TextButton(onClick = { stage = Stage.Name }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Skip the rest and keep my guesses") }
+                TextButton(onClick = { stage = Stage.Name }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.q_skipRest)) }
             }
             Stage.Name -> {
                 val m = map ?: return@Column
                 var name by remember { mutableStateOf(m.appliance.replaceFirstChar { it.uppercase() }) }
                 var tasks by remember { mutableStateOf("") }
                 var note by remember { mutableStateOf("") }
-                Heading("What should we call it?")
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth().testTag("name"))
-                OutlinedTextField(note, { note = it }, label = { Text("Note shown under the name (optional)") }, modifier = Modifier.fillMaxWidth().testTag("note"))
-                OutlinedTextField(tasks, { tasks = it }, label = { Text("Things you usually do with it (optional, separate with commas)") }, modifier = Modifier.fillMaxWidth())
+                Heading(str(R.string.name_title))
+                OutlinedTextField(name, { name = it }, label = { Text(str(R.string.name_label)) }, modifier = Modifier.fillMaxWidth().testTag("name"))
+                OutlinedTextField(note, { note = it }, label = { Text(str(R.string.name_note)) }, modifier = Modifier.fillMaxWidth().testTag("note"))
+                OutlinedTextField(tasks, { tasks = it }, label = { Text(str(R.string.name_tasks)) }, modifier = Modifier.fillMaxWidth())
                 Button(
                     onClick = {
                         val r = raw ?: return@Button
@@ -315,7 +316,7 @@ fun TeachScreen(
                     },
                     enabled = name.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                ) { Text("Save this appliance") }
+                ) { Text(str(R.string.name_save)) }
             }
         }
     }
@@ -332,7 +333,7 @@ private fun TappablePhoto(photo: ImageBitmap, spot: Pair<Float, Float>?, onTap: 
         Modifier.fillMaxWidth().aspectRatio(photo.width.toFloat() / photo.height.coerceAtLeast(1)).pointerInput(Unit) {
             detectTapGestures { o -> onTap(o.x / size.width, o.y / size.height) }
         },
-    ) { PhotoBoxes(photo, marks, "Your photo. Tap where the missed button is.") }
+    ) { PhotoBoxes(photo, marks, str(R.string.add_photo)) }
 }
 
 @Composable
@@ -345,16 +346,17 @@ private fun CameraStage(onPhoto: (ByteArray) -> Unit, onFile: (Uri) -> Unit) {
     // The system photo picker: no storage permission, only the chosen photo is shared with Panel.
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) onFile(uri) }
     val choose: () -> Unit = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-    Heading("Take a photo of the buttons")
-    PHOTO_TIPS.forEach { Text("• $it") }
+    val cameraView = str(R.string.camera_view)
+    Heading(str(R.string.camera_title))
+    PHOTO_TIPS.forEach { Text(str(R.string.tip_bullet, "tip" to str(it))) }
     if (!allowed) {
-        Text("Panel needs the camera to take the photo. The photo stays on this phone, except the one copy sent to read the buttons.")
-        Button(onClick = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow the camera") }
+        Text(str(R.string.camera_why))
+        Button(onClick = { ask.launch(Manifest.permission.CAMERA) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.camera_allow)) }
     } else {
         val controller = remember { LifecycleCameraController(ctx).apply { setEnabledUseCases(LifecycleCameraController.IMAGE_CAPTURE) } }
         LaunchedEffect(owner) { controller.bindToLifecycle(owner) }
         AndroidView(
-            factory = { c -> PreviewView(c).apply { this.controller = controller; contentDescription = "Camera view" } },
+            factory = { c -> PreviewView(c).apply { this.controller = controller; contentDescription = cameraView } },
             modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
@@ -378,31 +380,12 @@ private fun CameraStage(onPhoto: (ByteArray) -> Unit, onFile: (Uri) -> Unit) {
             },
             enabled = !busy,
             modifier = Modifier.weight(1f).heightIn(min = 64.dp).testTag("shutter"),
-        ) { Text(if (busy) "Taking the photo…" else "Take photo") }
-        OutlinedButton(onClick = choose, modifier = Modifier.weight(1f).heightIn(min = 64.dp).testTag("choose")) { Text("Choose photo") }
+        ) { Text(str(if (busy) R.string.camera_taking else R.string.camera_take)) }
+        OutlinedButton(onClick = choose, modifier = Modifier.weight(1f).heightIn(min = 64.dp).testTag("choose")) { Text(str(R.string.camera_choose)) }
         }
     }
-    if (!allowed) OutlinedButton(onClick = choose, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("choose")) { Text("Choose photo") }
+    if (!allowed) OutlinedButton(onClick = choose, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("choose")) { Text(str(R.string.camera_choose)) }
 }
 
 private suspend fun readUri(ctx: android.content.Context, uri: Uri): ByteArray? =
     withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() }
-
-/** Cloud once → this device from now on. */
-@Composable
-private fun FoundFlow() {
-    val c = panelColors
-    Column(
-        Modifier.fillMaxWidth().background(c.sunken, androidx.compose.foundation.shape.RoundedCornerShape(Tokens.Radius.control)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.heartlinmachado.panel.R.drawable.ic_cloud), contentDescription = null)
-            Text("Read once in the cloud", style = MaterialTheme.typography.labelMedium)
-        }
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.heartlinmachado.panel.R.drawable.ic_phone), contentDescription = null)
-            Text("Answers now run on this device, even offline", style = MaterialTheme.typography.labelMedium)
-        }
-    }
-}

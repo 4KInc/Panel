@@ -50,7 +50,7 @@ class AskRoutingTest {
         val r = askPanel(e, fast) { ask -> ask("s", "p", schema) }
         assertEquals(AskPath.DEVICE, r.path)
         assertEquals(RanOn.CLOUD, r.ranOn)
-        assertEquals("Answered online", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_online, answeredWhere(r.ranOn))
     }
 
     @Test
@@ -60,7 +60,7 @@ class AskRoutingTest {
             ask("s", "p2", schema)
         }
         assertEquals(RanOn.DEVICE, r.ranOn)
-        assertEquals("On this device", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_device, answeredWhere(r.ranOn))
         assertEquals(60L, r.latencyMs)
     }
 
@@ -72,14 +72,14 @@ class AskRoutingTest {
             ask("s", "a", schema)
             ask("s", "b", schema)
         }
-        assertEquals("Answered online", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_online, answeredWhere(r.ranOn))
     }
 
     @Test
     fun noModelCallIsOnThisDevice() = runBlocking {
         val r = askPanel(env(AskCall { _, _, _ -> fail(); throw Error() }), fast) { "rules only" }
         assertNull(r.ranOn)
-        assertEquals("On this device", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_device, answeredWhere(r.ranOn))
     }
 
     @Test
@@ -87,7 +87,7 @@ class AskRoutingTest {
         val r = askPanel(env(AskCall { _, _, _ -> awaitCancellation() }), fast) { ask -> ask("s", "p", schema) }
         assertEquals(AskPath.CLOUD_AFTER_TIMEOUT, r.path)
         assertEquals("cloud", r.answer)
-        assertEquals("Answered online", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_online, answeredWhere(r.ranOn))
     }
 
     @Test
@@ -116,7 +116,7 @@ class AskRoutingTest {
         assertEquals(listOf(true, false), waits)
         assertEquals(0, device)
         assertEquals(AskPath.CLOUD, r.path)
-        assertEquals("Answered online", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_online, answeredWhere(r.ranOn))
     }
 
     @Test
@@ -134,7 +134,7 @@ class AskRoutingTest {
         }
         val r = askPanel(e, fast) { ask -> ask("s", "p", schema) }
         assertEquals(AskPath.DEVICE, r.path)
-        assertEquals("On this device", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_device, answeredWhere(r.ranOn))
     }
 
     @Test
@@ -180,7 +180,7 @@ class AskRoutingTest {
         val call = AskCall { _, _, _ -> if (n++ == 0) awaitCancellation() else CallReply("ok", RanOn.DEVICE, 3) }
         val r = askPanel(env(call, cloudEnabled = false), fast) { ask -> ask("s", "p", schema) }
         assertEquals(AskPath.DEVICE_RETRY, r.path)
-        assertEquals("On this device", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_device, answeredWhere(r.ranOn))
     }
 
     @Test
@@ -198,6 +198,6 @@ class AskRoutingTest {
     fun onDeviceStillAnswersWhenTheCloudWouldRefuse() = runBlocking {
         val refused = AskCall { _, _, _ -> throw RuntimeException("PERMISSION_DENIED") }
         val r = askPanel(env(AskCall { _, _, _ -> CallReply("{}", RanOn.DEVICE, 20) }, cloud = refused), fast) { ask -> ask("s", "p", schema) }
-        assertEquals("On this device", answeredWhere(r.ranOn))
+        assertEquals(R.string.where_device, answeredWhere(r.ranOn))
     }
 }

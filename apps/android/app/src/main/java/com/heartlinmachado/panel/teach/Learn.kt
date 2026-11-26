@@ -1,5 +1,6 @@
 package com.heartlinmachado.panel.teach
 
+import com.heartlinmachado.panel.R
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -45,22 +46,18 @@ enum class ProblemKind { PAUSED, OFFLINE, TIMEOUT, UNCLEAR, APPCHECK, OTHER }
 
 class TeachProblem(val kind: ProblemKind, cause: Throwable? = null) : Exception(kind.name, cause)
 
-val PROBLEM_COPY: Map<ProblemKind, Pair<String, String>> =
+/** Heading and words for each problem (string ids; the words are in docs/COPY.md). */
+val PROBLEM_COPY: Map<ProblemKind, Pair<Int, Int>> =
     mapOf(
-        ProblemKind.PAUSED to ("Scanning new appliances is paused right now" to "Your saved panels still work. Please try again later."),
-        ProblemKind.APPCHECK to ("Cloud features unavailable right now" to "Scanning a new appliance needs the cloud, which isn't available right now. Your saved panels still work, and questions are answered on this phone. Your photo is kept, so you can try again later."),
-        ProblemKind.OFFLINE to ("You seem to be offline" to "Scanning a new appliance needs the internet. Your photo is kept, so you can try again when you're back online. Your saved panels still work."),
-        ProblemKind.TIMEOUT to ("Let's try another photo" to "That took too long. A clearer photo usually helps."),
-        ProblemKind.UNCLEAR to ("Let's try another photo" to "I couldn't find the buttons in this photo."),
-        ProblemKind.OTHER to ("Something went wrong while scanning this appliance" to "Your photo is kept, so you can try again. Your saved panels still work."),
+        ProblemKind.PAUSED to (R.string.teach_paused to R.string.teach_paused_body),
+        ProblemKind.APPCHECK to (R.string.teach_offline to R.string.teach_keptPhoto),
+        ProblemKind.OFFLINE to (R.string.teach_offline_title to R.string.teach_offline_body),
+        ProblemKind.TIMEOUT to (R.string.teach_another_title to R.string.teach_slow_body),
+        ProblemKind.UNCLEAR to (R.string.teach_another_title to R.string.teach_blurry),
+        ProblemKind.OTHER to (R.string.teach_other to R.string.teach_other_body),
     )
 
-val PHOTO_TIPS = listOf(
-    "Stand straight in front of the buttons.",
-    "Fill the photo with the panel.",
-    "Turn on a light and avoid glare.",
-    "Hold the phone still.",
-)
+val PHOTO_TIPS = listOf(R.string.tip_straight, R.string.tip_fill, R.string.tip_light, R.string.tip_still)
 
 /** Sort an error into a calm kind (as on web). */
 fun classifyProblem(e: Throwable?, online: Boolean): ProblemKind {

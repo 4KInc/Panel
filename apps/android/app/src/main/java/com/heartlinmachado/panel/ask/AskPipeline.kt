@@ -1,5 +1,6 @@
 package com.heartlinmachado.panel.ask
 
+import com.heartlinmachado.panel.R
 import com.heartlinmachado.panel.ai.AskCall
 import com.heartlinmachado.panel.ai.RanOn
 import kotlinx.coroutines.TimeoutCancellationException
@@ -46,21 +47,16 @@ fun cloudRefused(e: Throwable?): Boolean {
 
 class AskProblem(val kind: AskProblemKind, cause: Throwable? = null) : Exception(kind.name, cause)
 
-val ASK_PROBLEM_COPY: Map<AskProblemKind, String> =
+/** The calm words for each problem (string ids; the words are in docs/COPY.md). */
+val ASK_PROBLEM_COPY: Map<AskProblemKind, Int> =
     mapOf(
-        AskProblemKind.NEEDS_AI to
-            "Panel needs on-device AI or an internet connection to answer. Your saved panel is safe.",
-        AskProblemKind.PAUSED to
-            "Answering online is paused right now. Your saved panel is safe. Set up on-device AI to keep asking.",
-        AskProblemKind.FAILED to
-            "I couldn't work that out just now. Your saved panel is safe. Please try again.",
-        AskProblemKind.SLOW to "That took too long. Try again. Your saved panel is safe.",
-        AskProblemKind.CLOUD_REFUSED to
-            "Cloud features unavailable right now. Your saved panel is safe, and questions are answered on this phone once on-device AI is ready. Try again in a moment.",
-        AskProblemKind.DEVICE_ONLY to
-            "On-device AI isn't ready, and Panel is set to answer only on this device. Your saved panel is safe. Turn that setting off to answer online.",
-        AskProblemKind.WARMING to
-            "On-device AI is still loading, and Panel is set to answer only on this device. Ask again when it says Ready on this device. Your saved panel is safe.",
+        AskProblemKind.NEEDS_AI to R.string.problem_needsAi_body,
+        AskProblemKind.PAUSED to R.string.problem_paused_body,
+        AskProblemKind.FAILED to R.string.problem_failed_body,
+        AskProblemKind.SLOW to R.string.problem_slow_body,
+        AskProblemKind.CLOUD_REFUSED to R.string.problem_refused_body,
+        AskProblemKind.DEVICE_ONLY to R.string.problem_deviceOnly_body,
+        AskProblemKind.WARMING to R.string.problem_warming_body,
     )
 
 interface AskEnv {

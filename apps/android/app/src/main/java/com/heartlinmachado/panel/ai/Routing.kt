@@ -1,5 +1,6 @@
 package com.heartlinmachado.panel.ai
 
+import com.heartlinmachado.panel.R
 import kotlinx.serialization.json.JsonObject
 
 /** Where one model call actually ran: always taken from the response's inferenceSource. */
@@ -13,6 +14,6 @@ fun interface AskCall {
     suspend fun call(system: String, prompt: String, schema: JsonObject): CallReply
 }
 
-/** The label under every answer. Only a call that really ran in the cloud makes it "online". */
-fun answeredWhere(ranOn: RanOn?): String =
-    if (ranOn == RanOn.CLOUD) "Answered online" else "On this device"
+/** The label under every answer (a string id). Only a call that really ran in the cloud makes it "online". */
+fun answeredWhere(ranOn: RanOn?): Int =
+    if (ranOn == RanOn.CLOUD) R.string.where_online else R.string.where_device

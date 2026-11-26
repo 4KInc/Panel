@@ -68,6 +68,6 @@ class AnsweredWhereUiTest {
     @Test
     fun onDeviceShowsOnThisDevice() {
         show(RanOn.DEVICE)
-        compose.onNodeWithTag("where").assertTextContains("On this device", substring = true)
+        compose.onNodeWithTag("where").assertTextContains("Instant · offline-ready", substring = true)
     }
 }

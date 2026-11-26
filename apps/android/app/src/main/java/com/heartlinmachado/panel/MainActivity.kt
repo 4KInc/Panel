@@ -45,6 +45,7 @@ import com.heartlinmachado.panel.core.toJsonString
 import kotlinx.serialization.json.JsonPrimitive
 import com.heartlinmachado.panel.ui.PanelTheme
 import com.heartlinmachado.panel.ui.deviceChip
+import com.heartlinmachado.panel.ui.fill
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -113,14 +114,14 @@ class MainActivity : ComponentActivity() {
     private suspend fun importUri(uri: Uri): String =
         withContext(Dispatchers.IO) {
             try {
-                val text = contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: return@withContext "That file couldn't be opened."
+                val text = contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: return@withContext getString(R.string.import_cantOpen)
                 val p = importPanel(app.db.panels(), File(filesDir, "photos"), parsePanelExport(text), System.currentTimeMillis())
                 Log.i(TAG, "IMPORT name=\"${p.name}\" picker")
-                "Imported ${p.name}."
+                getString(R.string.import_done).fill("name" to p.name)
             } catch (e: NotAPanelFile) {
-                "That isn't a Panel file. On the Panel website, open a panel and choose Export panel."
+                getString(R.string.import_notOurs)
             } catch (e: Exception) {
-                "That file couldn't be imported."
+                getString(R.string.import_failed)
             }
         }
 

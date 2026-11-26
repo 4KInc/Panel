@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -235,6 +236,11 @@ fun GuidedSteps(
     val watch = v.watchId?.let { id -> map.controls.find { it.id == id } }
     val title = stepTitle(v)
     val detail = stepDetail(map, v)
+    val stepOf = str(R.string.guided_stepOf, "i" to i + 1, "n" to n)
+    val photoLabel = str(R.string.guided_photo, "what" to detail.substringBefore(" · ").ifEmpty { title })
+    val nextLabel = str(R.string.guided_nextStep)
+    val prevLabel = str(R.string.guided_prevStep)
+    val replayLabel = str(R.string.guided_replay)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // The photo takes the space the card doesn't (about 55% on a phone); the card never takes
@@ -245,15 +251,19 @@ fun GuidedSteps(
             Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                        Text("To $goal", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("Step ${i + 1} of $n", style = MaterialTheme.typography.bodyLarge, color = c.muted)
+                        Text(str(R.string.guided_to, "goal" to goal), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stepOf, style = MaterialTheme.typography.bodyLarge, color = c.muted)
                     }
-                    if (reader.ready)
+                    if (reader.ready) {
+                        val readLabel = str(R.string.guided_read)
+                        val readState = str(if (reading) R.string.guided_on else R.string.guided_off)
                         IconButton(
                             onClick = { reading = !reading; if (!reading) reader.stop() },
-                            modifier = Modifier.size(48.dp).semantics { contentDescription = "Read aloud"; stateDescription = if (reading) "On" else "Off" }.testTag("readStep"),
+                            modifier = Modifier.size(48.dp).semantics { contentDescription = readLabel; stateDescription = readState }.testTag("readStep"),
                         ) { Icon(painterResource(R.drawable.ic_speaker), contentDescription = null, tint = if (reading) c.press else MaterialTheme.colorScheme.onBackground) }
-                    IconButton(onClick = onShowAll, modifier = Modifier.size(48.dp).semantics { contentDescription = "Show all steps" }.testTag("showAll")) {
+                    }
+                    val showAllLabel = str(R.string.guided_showAll)
+                    IconButton(onClick = onShowAll, modifier = Modifier.size(48.dp).semantics { contentDescription = showAllLabel }.testTag("showAll")) {
                         Icon(painterResource(R.drawable.ic_list), contentDescription = null)
                     }
                 }
@@ -266,7 +276,7 @@ fun GuidedSteps(
             if (photo != null)
                 BoxWithConstraints(
                     Modifier.fillMaxWidth().weight(1f).background(Color.Black)
-                        .semantics { contentDescription = "Photo of your panel, ${detail.substringBefore(" · ").ifEmpty { title }} highlighted" }
+                        .semantics { contentDescription = photoLabel }
                         .pointerInput(i, n) {
                             var dx = 0f
                             detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
@@ -367,12 +377,12 @@ fun GuidedSteps(
                     Modifier.semantics(mergeDescendants = true) {
                         heading()
                         contentDescription = stepUtterance(v, i, n)
-                        stateDescription = "Step ${i + 1} of $n"
+                        stateDescription = stepOf
                         liveRegion = LiveRegionMode.Polite
                         customActions = listOf(
-                            CustomAccessibilityAction("Next step") { go(i + 1); true },
-                            CustomAccessibilityAction("Previous step") { go(i - 1); true },
-                            CustomAccessibilityAction("Show it on the photo again") { replay++; true },
+                            CustomAccessibilityAction(nextLabel) { go(i + 1); true },
+                            CustomAccessibilityAction(prevLabel) { go(i - 1); true },
+                            CustomAccessibilityAction(replayLabel) { replay++; true },
                         )
                     },
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -410,12 +420,12 @@ fun GuidedSteps(
                 FilledTonalButton(
                     onClick = { go(i - 1) }, enabled = i > 0, shape = RoundedCornerShape(Tokens.Radius.control),
                     modifier = Modifier.weight(1f).heightIn(min = Tokens.Size.targetMain),
-                ) { Text("Back") }
+                ) { Text(str(R.string.common_back)) }
                 Button(
                     onClick = { if (i == n - 1) { PanelHaptics.confirm(view); onShowAll() } else go(i + 1) },
                     shape = RoundedCornerShape(Tokens.Radius.control),
                     modifier = Modifier.weight(2f).heightIn(min = Tokens.Size.targetHero).testTag(if (i == n - 1) "done" else "next"),
-                ) { Text(if (i == n - 1) "Done" else "Next", style = MaterialTheme.typography.titleLarge) }
+                ) { Text(str(if (i == n - 1) R.string.guided_done else R.string.common_next), style = MaterialTheme.typography.titleLarge) }
             }
         }
     }
@@ -428,13 +438,16 @@ private fun StepControl(v: StepView, view: View) {
     when {
         v.verb == "pressN" && v.times != null -> {
             var count by remember(v) { mutableIntStateOf(0) }
+            val pressOf = stringResource(R.string.guided_pressOf)
+            val counted = str(R.string.guided_counted)
+            val notYet = str(R.string.guided_notYet)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Count:", style = MaterialTheme.typography.bodyLarge)
+                Text(str(R.string.guided_count), style = MaterialTheme.typography.bodyLarge)
                 for (k in 0 until v.times!!)
                     Box(
                         Modifier.size(48.dp).clip(CircleShape)
                             .pointerInput(v, k) { detectTapGestures { count = if (k < count) k else k + 1; PanelHaptics.key(view) } }
-                            .semantics { contentDescription = "Press ${k + 1} of ${v.times}"; stateDescription = if (k < count) "Counted" else "Not yet"; role = Role.Button },
+                            .semantics { contentDescription = pressOf.fill("k" to k + 1, "n" to v.times); stateDescription = if (k < count) counted else notYet; role = Role.Button },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(28.dp).background(if (k < count) c.press else Color.Transparent, CircleShape).border(3.dp, if (k < count) c.press else c.line, CircleShape))
@@ -445,7 +458,7 @@ private fun StepControl(v: StepView, view: View) {
         v.verb == "untilLit" && !v.until.isNullOrEmpty() && !v.until!![0].isDigit() ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(20.dp).background(c.press, CircleShape).border(3.dp, c.halo, CircleShape))
-                Text("Watch for the ${v.until} light.", style = MaterialTheme.typography.bodyLarge)
+                Text(str(R.string.guided_watch, "light" to v.until), style = MaterialTheme.typography.bodyLarge)
             }
     }
 }
@@ -467,7 +480,10 @@ private fun HoldToTry(v: StepView, view: View) {
             PanelHaptics.confirm(view)
         } else if (!done) fill.animateTo(0f, tween(200))
     }
-    val label = "Hold to try ($secs s)"
+    val label = str(R.string.guided_hold, "s" to secs)
+    val heldFor = str(R.string.guided_heldFor, "s" to secs)
+    val notHeld = str(R.string.guided_notHeld)
+    val practise = str(R.string.guided_practise)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(
             Modifier.size(64.dp).clip(CircleShape).background(c.sunken)
@@ -475,8 +491,8 @@ private fun HoldToTry(v: StepView, view: View) {
                 .semantics {
                     contentDescription = label
                     role = Role.Button
-                    stateDescription = if (done) "Held for $secs seconds" else "Not held"
-                    onClick(label = "Practise the hold") { holding = !holding; true }
+                    stateDescription = if (done) heldFor else notHeld
+                    onClick(label = practise) { holding = !holding; true }
                 }
                 .testTag("holdToTry"),
             contentAlignment = Alignment.Center,
@@ -490,6 +506,6 @@ private fun HoldToTry(v: StepView, view: View) {
             if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = c.accentText, modifier = Modifier.size(28.dp))
             else Icon(painterResource(R.drawable.ic_hold), contentDescription = null, modifier = Modifier.size(28.dp))
         }
-        Text(if (done) "Held for $secs s" else label, style = MaterialTheme.typography.titleMedium)
+        Text(if (done) str(R.string.guided_held, "s" to secs) else label, style = MaterialTheme.typography.titleMedium)
     }
 }

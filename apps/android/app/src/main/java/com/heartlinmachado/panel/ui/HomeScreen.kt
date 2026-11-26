@@ -2,6 +2,14 @@ package com.heartlinmachado.panel.ui
 
 import com.heartlinmachado.panel.core.Frame
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -64,14 +72,15 @@ import com.heartlinmachado.panel.data.PanelEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-fun deviceChip(s: DeviceState): String =
+/** The status words (a string id) for the phone's offline answering. */
+fun deviceChip(s: DeviceState): Int =
     when (s) {
-        DeviceState.CHECKING -> "Checking on-device AI…"
-        DeviceState.WARMING -> "Getting ready on this device…"
-        DeviceState.READY -> "Ready on this device"
-        DeviceState.DOWNLOADABLE -> "On-device AI isn't downloaded; answers come from the cloud"
-        DeviceState.DOWNLOADING -> "Downloading on-device AI…"
-        DeviceState.UNAVAILABLE -> "This phone can't run on-device AI; answers come from the cloud"
+        DeviceState.CHECKING -> R.string.status_checking
+        DeviceState.WARMING -> R.string.status_warming
+        DeviceState.READY -> R.string.status_ready
+        DeviceState.DOWNLOADABLE -> R.string.status_downloadable
+        DeviceState.DOWNLOADING -> R.string.status_downloading
+        DeviceState.UNAVAILABLE -> R.string.status_unavailable
     }
 
 /** Where a card's crop centres and how far it zooms: on the panel's own buttons (display only). */
@@ -105,6 +114,8 @@ fun HomeScreen(
     onAskAgain: (PanelEntity, String) -> Unit = { p, _ -> onOpen(p) },
 ) {
     val c = panelColors
+    var how by rememberSaveable { mutableStateOf(false) }
+    if (how) HowItWorks(onClose = { how = false })
     Column(
         Modifier.padding(horizontal = 16.dp, vertical = 12.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -113,45 +124,64 @@ fun HomeScreen(
             Box(Modifier.size(30.dp).background(MaterialTheme.colorScheme.onBackground, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(15.dp).border(3.dp, c.press, RoundedCornerShape(4.dp)))
             }
-            Text("Panel", style = PanelType.wordmark, modifier = Modifier.semantics { heading(); contentDescription = "Panel" })
-        }
-        Text("Point, ask, press.", style = MaterialTheme.typography.bodyLarge, color = c.muted)
-        // The hybrid story, once: read once online → answers on this device.
-        FlowRow(
-            Modifier.semantics(mergeDescendants = true) { contentDescription = "Each panel is read once online, then answers come from this device." },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, tint = c.cloud)
-                Text("Read once online", style = MaterialTheme.typography.bodyMedium)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(painterResource(R.drawable.ic_phone), contentDescription = null, tint = c.device)
-                Text("Answers on this device", style = MaterialTheme.typography.bodyMedium)
+            val appName = str(R.string.app_name)
+            Text(appName, style = PanelType.wordmark, modifier = Modifier.weight(1f).semantics { heading(); contentDescription = appName })
+            // ⓘ How it works: the one place that says how (Gemini, Gemini Nano).
+            val howLabel = str(R.string.how_open)
+            IconButton(onClick = { how = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = howLabel }.testTag("howItWorks")) {
+                Icon(painterResource(R.drawable.ic_info), contentDescription = null)
             }
         }
-        // On-device AI state: plain text; a small spinner while it's getting ready.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (device == DeviceState.CHECKING || device == DeviceState.WARMING || device == DeviceState.DOWNLOADING)
-                CircularProgressIndicator(Modifier.size(16.dp), color = c.muted, strokeWidth = 2.dp)
-            else Icon(painterResource(R.drawable.ic_phone), contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
-            Text(deviceChip(device), style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        }
-        Text("Your panels", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        if (panels.isEmpty()) {
-            Text("Scan your first appliance.", style = MaterialTheme.typography.titleLarge)
-            Text("Take one photo of its buttons. Panel reads them once online, then answers your questions on this phone.")
-        }
+        Text(str(R.string.app_tagline), style = MaterialTheme.typography.bodyLarge, color = c.muted)
+        // Offline answering: a small "Works offline" badge when ready; else plain words, a spinner while it gets ready.
+        if (device == DeviceState.READY) Pill(R.drawable.ic_phone, str(R.string.status_ready), Modifier.testTag("status"))
+        else
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("status")) {
+                if (device == DeviceState.CHECKING || device == DeviceState.WARMING || device == DeviceState.DOWNLOADING)
+                    CircularProgressIndicator(Modifier.size(16.dp), color = c.muted, strokeWidth = 2.dp)
+                else Icon(painterResource(R.drawable.ic_phone), contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+                Text(str(deviceChip(device)), style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            }
+        Text(str(R.string.home_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        if (panels.isEmpty()) Text(str(R.string.empty_lead), style = MaterialTheme.typography.titleLarge)
         for (p in panels) PanelCard(p, onOpen = { onOpen(p) }, onAskAgain = { g -> onAskAgain(p, g) })
         Button(onClick = onTeach, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(Tokens.Radius.control)) {
-            Text("Scan a new appliance")
+            Text(str(R.string.home_add))
         }
         OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = RoundedCornerShape(Tokens.Radius.control)) {
-            Text("Import a panel file")
+            Text(str(R.string.home_import))
         }
         if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge)
     }
+}
+
+/** "How it works": the only screen that names Gemini and Gemini Nano. */
+@Composable
+fun HowItWorks(onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(str(R.string.how_title), modifier = Modifier.semantics { heading() }) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for ((lead, body) in listOf(
+                    R.string.how_snap_lead to R.string.how_snap,
+                    R.string.how_ask_lead to R.string.how_ask,
+                    R.string.how_never_lead to R.string.how_never,
+                ))
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(str(lead)) }
+                            append(" ")
+                            append(str(body))
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp).testTag("howClose")) { Text(str(R.string.how_close)) }
+        },
+    )
 }
 
 /** "Chinese → English" when the panel's buttons are printed in another language, else null. */
@@ -181,17 +211,18 @@ private fun PanelCard(p: PanelEntity, onOpen: () -> Unit, onAskAgain: (String) -
     val map = remember(p.mapJson) { runCatching { parsePanelMap(p.mapJson) }.getOrNull() }
     val status =
         when {
-            p.lastGoal != null && p.recipes == "ready" -> "Last: “${p.lastGoal}”"
-            p.recipes == "ready" -> "Ready to ask"
-            p.recipes == "writing" -> "Still learning its how-tos; you can ask now"
-            else -> "How-tos not saved; answers are slower"
+            p.lastGoal != null && p.recipes == "ready" -> str(R.string.home_last, "goal" to p.lastGoal)
+            p.recipes == "ready" -> str(R.string.home_ready)
+            p.recipes == "writing" -> str(R.string.home_writing)
+            else -> str(R.string.home_failed)
         }
+    val openLabel = str(R.string.home_openLabel, "name" to p.name)
     Column(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(Tokens.Radius.card))
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, c.outline, RoundedCornerShape(Tokens.Radius.card))
-            .clickable(role = Role.Button, onClickLabel = "Open ${p.name}", onClick = onOpen)
+            .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
             .testTag("card"),
     ) {
         Box(Modifier.fillMaxWidth().height(120.dp).background(Color(0xFF0D1013))) {
@@ -207,11 +238,13 @@ private fun PanelCard(p: PanelEntity, onOpen: () -> Unit, onAskAgain: (String) -
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 val last = p.lastGoal
-                if (last != null)
+                if (last != null) {
+                    val againLabel = str(R.string.home_againLabel, "goal" to last)
                     TextButton(
                         onClick = { onAskAgain(last) },
-                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Ask again: $last" }.testTag("askAgain"),
-                    ) { Text("Ask again") }
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = againLabel }.testTag("askAgain"),
+                    ) { Text(str(R.string.home_again)) }
+                }
             }
         }
     }
