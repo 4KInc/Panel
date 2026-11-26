@@ -53,6 +53,7 @@ import com.heartlinmachado.panel.core.CANT_LINE
 import com.heartlinmachado.panel.core.FALLBACK_LABEL
 import com.heartlinmachado.panel.core.PanelMap
 import com.heartlinmachado.panel.core.safetyLine
+import com.heartlinmachado.panel.core.withIconNames
 import com.heartlinmachado.panel.core.Step
 import com.heartlinmachado.panel.core.UNCLEAR_LINE
 import com.heartlinmachado.panel.core.stepWords
@@ -261,10 +262,11 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
                 }
             }
         }
-        val words = steps.map { stepWords(map, it) }
+        // Icons in plain words, never "[hourglass icon]" (as on the step card).
+        val words = steps.map { withIconNames(stepWords(map, it)) }
         val reader = rememberReadAloud()
         // Read-aloud says the English and where to look ("the button marked with Chinese characters").
-        val spoken = steps.map { stepWords(map, it, voice = "speech") }
+        val spoken = steps.map { withIconNames(stepWords(map, it, voice = "speech")) }
         val footer: @Composable () -> Unit = {
             if (a.mode == "fallback")
                 Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))

@@ -36,6 +36,10 @@ import kotlinx.serialization.json.jsonPrimitive
  * Integrity can't verify it: it uses the App Check debug provider, whose token is registered in the
  * console (docs/ANDROID.md). Panel never logs or stores that token itself.
  */
+private val FIRST_FOUR = setOf(
+    "1-microwave-simulated.panel.json", "2-microwave.panel.json", "3-fridge.panel.json", "4-dishwasher.panel.json",
+)
+
 class PanelApp : Application() {
     lateinit var ai: PanelAi
         private set
@@ -110,28 +114,34 @@ class PanelApp : Application() {
             .edit().putString("com.google.firebase.appcheck.debug.DEBUG_SECRET", token).commit()
     }
 
-    /** Judge build: the demo panels (assets/panels) on first run, so Ask works with no import. Once only. */
+    /**
+     * Judge build: the demo panels (assets/panels), so Ask works with no import. Each bundled file is
+     * imported once; a newer APK adds only the files it hasn't seeded before (newest on top).
+     */
     private suspend fun seedDemoPanels() {
         val prefs = getSharedPreferences("panel", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("seeded", false)) {
-            // Round 3: the bundled panel's shorter name, on phones seeded before it (once; order kept).
-            if (!prefs.getBoolean("renamed3", false)) {
-                db.panels().allOnce().filter { it.name == "Microwave (simulated Chinese labels)" }
-                    .forEach { db.panels().put(it.copy(name = "Microwave (Chinese labels)")) }
-                prefs.edit().putBoolean("renamed3", true).apply()
-            }
-            return
-        }
         val files = assets.list("panels").orEmpty().filter { it.endsWith(".panel.json") }.sortedDescending()
+        val first = !prefs.getBoolean("seeded", false)
+        // Phones seeded before files were tracked had the first four.
+        val done = prefs.getStringSet("seededFiles", null)?.toSet()
+            ?: if (first) emptySet() else FIRST_FOUR
+        if (!first && !prefs.getBoolean("renamed3", false)) {
+            // Round 3: the bundled panel's shorter name, on phones seeded before it (once; order kept).
+            db.panels().allOnce().filter { it.name == "Microwave (simulated Chinese labels)" }
+                .forEach { db.panels().put(it.copy(name = "Microwave (Chinese labels)")) }
+            prefs.edit().putBoolean("renamed3", true).apply()
+        }
+        val todo = files.filter { it !in done }
         val now = System.currentTimeMillis()
         // Newest first on Home: import in reverse so the first file ends up on top.
-        files.forEachIndexed { i, f ->
+        todo.forEachIndexed { i, f ->
             runCatching {
                 val e = parsePanelExport(assets.open("panels/$f").use { it.readBytes().decodeToString() })
                 importPanel(db.panels(), java.io.File(filesDir, "photos"), e, now + i)
             }.onFailure { Log.w(TAG, "SEED $f failed: ${it.javaClass.simpleName}") }
         }
-        prefs.edit().putBoolean("seeded", true).apply()
+        prefs.edit().putBoolean("seeded", true).putBoolean("renamed3", true)
+            .putStringSet("seededFiles", done + todo).apply()
     }
 
     fun online(): Boolean {
