@@ -1,10 +1,13 @@
 package com.heartlinmachado.panel
 
+import com.heartlinmachado.panel.data.importPanel
+import com.heartlinmachado.panel.data.parsePanelExport
 import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.google.firebase.Firebase
+import com.google.firebase.app
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.initialize
@@ -83,13 +86,44 @@ class PanelApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Firebase.initialize(this)
+        // Judge build: use the one debug token registered for the judging window (not a new random
+        // one per install), so every judge's phone passes App Check. Never logged by Panel.
+        if (BuildConfig.JUDGE_APPCHECK_TOKEN.isNotEmpty()) useDebugToken(BuildConfig.JUDGE_APPCHECK_TOKEN)
         Firebase.appCheck.installAppCheckProviderFactory(DebugAppCheckProviderFactory.getInstance())
         ai = PanelAi()
         // Panels saved without recipes (failed, or the app closed while writing): finish them now.
         scope.launch {
+            if (BuildConfig.SEED_PANELS) seedDemoPanels()
             val unfinished = db.panels().allOnce().filter { it.recipes != "ready" }
             for (p in unfinished) writeRecipesFor(p.id)
         }
+    }
+
+    /**
+     * The App Check debug provider reads its secret from this SharedPreferences entry (firebase-
+     * appcheck-debug 20.1.0, StorageHelper); written before the provider is installed. Unlike the
+     * string-resource route, this also works in a non-debuggable (release) build.
+     */
+    private fun useDebugToken(token: String) {
+        val key = Firebase.app.persistenceKey
+        getSharedPreferences("com.google.firebase.appcheck.debug.store.$key", Context.MODE_PRIVATE)
+            .edit().putString("com.google.firebase.appcheck.debug.DEBUG_SECRET", token).commit()
+    }
+
+    /** Judge build: the demo panels (assets/panels) on first run, so Ask works with no import. Once only. */
+    private suspend fun seedDemoPanels() {
+        val prefs = getSharedPreferences("panel", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("seeded", false)) return
+        val files = assets.list("panels").orEmpty().filter { it.endsWith(".panel.json") }.sortedDescending()
+        val now = System.currentTimeMillis()
+        // Newest first on Home: import in reverse so the first file ends up on top.
+        files.forEachIndexed { i, f ->
+            runCatching {
+                val e = parsePanelExport(assets.open("panels/$f").use { it.readBytes().decodeToString() })
+                importPanel(db.panels(), java.io.File(filesDir, "photos"), e, now + i)
+            }.onFailure { Log.w(TAG, "SEED $f failed: ${it.javaClass.simpleName}") }
+        }
+        prefs.edit().putBoolean("seeded", true).apply()
     }
 
     fun online(): Boolean {

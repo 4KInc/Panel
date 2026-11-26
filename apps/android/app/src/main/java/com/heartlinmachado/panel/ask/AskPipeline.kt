@@ -31,7 +31,18 @@ data class CallRecord(val ranOn: RanOn, val ms: Long, val timedOut: Boolean = fa
 
 enum class AskPath { DEVICE, CLOUD, CLOUD_AFTER_TIMEOUT, DEVICE_RETRY }
 
-enum class AskProblemKind { NEEDS_AI, PAUSED, FAILED, SLOW, DEVICE_ONLY, WARMING }
+enum class AskProblemKind { NEEDS_AI, PAUSED, FAILED, SLOW, DEVICE_ONLY, WARMING, CLOUD_REFUSED }
+
+/** The cloud said no (App Check, permission): not the person's question, and not on-device AI. */
+fun cloudRefused(e: Throwable?): Boolean {
+    var t = e
+    while (t != null) {
+        val m = "${t.javaClass.simpleName} ${t.message}"
+        if (Regex("app.?check|\\b401\\b|\\b403\\b|unauthenticated|permission.?denied|forbidden", RegexOption.IGNORE_CASE).containsMatchIn(m)) return true
+        t = t.cause
+    }
+    return false
+}
 
 class AskProblem(val kind: AskProblemKind, cause: Throwable? = null) : Exception(kind.name, cause)
 
@@ -44,6 +55,8 @@ val ASK_PROBLEM_COPY: Map<AskProblemKind, String> =
         AskProblemKind.FAILED to
             "I couldn't work that out just now. Your saved panel is safe. Please try again.",
         AskProblemKind.SLOW to "That took too long. Try again. Your saved panel is safe.",
+        AskProblemKind.CLOUD_REFUSED to
+            "Cloud features unavailable right now. Your saved panel is safe, and questions are answered on this phone once on-device AI is ready. Try again in a moment.",
         AskProblemKind.DEVICE_ONLY to
             "On-device AI isn't ready, and Panel is set to answer only on this device. Your saved panel is safe. Turn that setting off to answer online.",
         AskProblemKind.WARMING to
@@ -179,7 +192,14 @@ suspend fun <A> askPanel(
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
-            throw AskProblem(if (!device && !env.online()) AskProblemKind.NEEDS_AI else AskProblemKind.FAILED, e)
+            throw AskProblem(
+                when {
+                    !device && !env.online() -> AskProblemKind.NEEDS_AI
+                    cloudRefused(e) -> AskProblemKind.CLOUD_REFUSED
+                    else -> AskProblemKind.FAILED
+                },
+                e,
+            )
         }
     return AskResult(a, records.toList(), ranOnOf(records), path, records.sumOf { it.ms })
 }

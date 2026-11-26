@@ -196,6 +196,103 @@ asked back instead of guessed (R-rule: a dial step the model left out is asked, 
 behind `BuildConfig.DEV_HOOKS`, true only in a plain debug build. Release builds and the judge build
 (built with `-Pjudge`, even as debug) have no hooks.
 
+## Judge build (6e, 2026-11-26)
+
+A separate build type, **`judge`**: release code (not debuggable), signed with a project key, no adb
+hooks (`DEV_HOOKS` false), the demo panels bundled, and **one App Check debug token** registered
+for the judging window, so every judge's install passes App Check.
+
+```sh
+cd apps/android
+env -u GOOGLE_APPLICATION_CREDENTIALS ./gradlew :app:assembleJudge
+# → app/build/outputs/apk/judge/app-judge.apk (18.8 MB, APK Signature Scheme v2)
+```
+
+It needs three **git-ignored** files in `apps/android/` (never committed, never printed):
+
+| File                       | What                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `appcheck-debug-token.txt` | The judge App Check debug token (one UUID). Built into the judge APK only; debug builds don't get it.             |
+| `judge.jks`                | The signing key. **Back it up**: an update that installs over the judges' copy must be signed with this same key. |
+| `keystore.properties`      | The key's alias and passwords (random, made with `keytool`).                                                      |
+
+**How the token gets in:** at start-up the judge build writes the token into the SharedPreferences
+entry the App Check debug provider reads (`com.google.firebase.appcheck.debug.store.<key>`,
+`firebase-appcheck-debug` 20.1.0), before installing the provider. The provider's other route (a
+`firebase_app_check_debug_token` string resource) is ignored in non-debuggable builds. Panel never
+logs the token; note the SDK itself prints it to logcat once.
+
+**Bundled panels** (first launch only, so Ask works with no import; deleting one keeps it deleted):
+"Microwave (simulated Chinese labels)" (with its note), "Microwave", "Fridge", "Dishwasher". They're
+made from a local backup of the Pixel's panels by `tools/judge-panels/bundle.py`, which **blurs the
+brand badge and branded magnets** out of the fridge and dishwasher photos (away from every button,
+so the boxes still line up). Output: `app/src/judge/assets/panels/` (git-ignored; the files embed
+photos).
+
+```sh
+python3 -I tools/judge-panels/bundle.py .local-backup/pixel-20261126-0156 apps/android/app/src/judge/assets/panels
+```
+
+### Register the judge token (owner, once)
+
+**Console:** [Firebase console](https://console.firebase.google.com/) → project **second-look-3ed8c**
+→ **Build → App Check** → **Apps** tab → the Android app **Panel Android**
+(`com.heartlinmachado.panel`) → its **⋮** (overflow) menu → **Manage debug tokens** → **Add debug
+token** → name it `judge-2026` → paste the token → **Save**.
+
+To copy the token without showing it on screen: `tr -d '\n' < apps/android/appcheck-debug-token.txt | pbcopy`
+
+**Or the CLI** (the token is read from the file, never typed; `--no-save-local` keeps it out of the
+CLI's local config):
+
+```sh
+cd firebase && env -u GOOGLE_APPLICATION_CREDENTIALS npx firebase-tools appcheck:debugtokens:create \
+  "$(tr -d '\n' < ../apps/android/appcheck-debug-token.txt)" --display-name judge-2026 --no-save-local \
+  --project second-look-3ed8c --app 1:470074965309:android:4b18acce8a25cf4c181954 > /dev/null
+```
+
+**Revoke it after judging (Dec 16, 2026):** same menu → Manage debug tokens → delete `judge-2026`.
+The README says plainly that the judge APK carries a debug token for the judging window.
+
+### If the cloud refuses (token not registered, revoked, or App Check down)
+
+- **Ask still works on device** on every saved panel (on-device AI doesn't use App Check).
+- **Scan** shows "**Cloud features unavailable right now**": "Scanning a new appliance needs the
+  cloud, which isn't available right now. Your saved panels still work, and questions are answered
+  on this phone. Your photo is kept, so you can try again later."
+- An Ask that had to go online (on-device AI not ready yet, or after a stall) and was refused shows
+  the same heading instead of "I couldn't work that out" (unit tests: refused → calm; on device →
+  still answers).
+
+### Also in this step (all builds)
+
+- **Delete panel** on the Ask screen, with a confirm ("Delete <name>? This removes its photo and
+  saved answers from this phone. It can't be undone." · Delete / Keep it).
+- **Read-aloud** with Android TextToSpeech, preferring a voice that needs no network: "Read all
+  steps" (or "Read this step" in step mode, "Stop reading" while speaking). It says the English and
+  where to look ("the button marked with Chinese characters"), then the safety line. Hidden if the
+  phone has no English voice. Took well under the 1-hour budget.
+- **Accessibility:** text is 18 sp or larger everywhere (the theme's smallest style is 18 sp); every
+  button is at least 48 dp tall (56–64 dp for the main ones); dark and light themes follow the
+  system, high contrast both ways; TalkBack: headings marked, answers in a polite live region,
+  problems assertive, the photo has a description, "← Your panels" reads "Back to your panels".
+
+### Not yet verified on the phone (morning, with the fresh install)
+
+The judge APK hasn't been installed yet: that needs the debug build uninstalled (it's signed with a
+different key), which wipes the Pixel's debug panels. They're backed up (database + photos) in
+`.local-backup/pixel-20261126-0156/` (git-ignored). Read-aloud and the delete confirm weren't
+checked on the phone either: the Pixel locked (PIN) overnight. Morning run, after registering the
+token:
+
+1. `adb uninstall com.heartlinmachado.panel` then `adb install apps/android/app/build/outputs/apk/judge/app-judge.apk`.
+2. Open: Home lists the 4 bundled panels, the simulated one with its note.
+3. Wait for "Ready on this device"; 2 runs each: Microwave (simulated Chinese labels) "heat for
+   1:30"; Microwave "cook for 1 minute 30 seconds"; Fridge "turn on fast cool"; Dishwasher "run a
+   quick cycle with heat dry".
+4. Scan one photo (Choose photo) to confirm App Check passes with the registered token.
+5. Read all steps; Delete panel → Keep it.
+
 ## Open
 
 - **Judges' installs:** every install makes its own debug token, so a judge's sideloaded APK fails

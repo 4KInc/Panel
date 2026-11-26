@@ -182,4 +182,22 @@ class AskRoutingTest {
         assertEquals(AskPath.DEVICE_RETRY, r.path)
         assertEquals("On this device", answeredWhere(r.ranOn))
     }
+
+    @Test
+    fun cloudRefusedBeforeTheDeviceIsReadyIsCalm() = runBlocking {
+        val refused = AskCall { _, _, _ -> throw RuntimeException("Firebase App Check token is invalid (403)") }
+        try {
+            askPanel(env(AskCall { _, _, _ -> throw Error("not used") }, cloud = refused, ready = false), fast) { ask -> ask("s", "p", schema) }
+            fail()
+        } catch (e: AskProblem) {
+            assertEquals(AskProblemKind.CLOUD_REFUSED, e.kind)
+        }
+    }
+
+    @Test
+    fun onDeviceStillAnswersWhenTheCloudWouldRefuse() = runBlocking {
+        val refused = AskCall { _, _, _ -> throw RuntimeException("PERMISSION_DENIED") }
+        val r = askPanel(env(AskCall { _, _, _ -> CallReply("{}", RanOn.DEVICE, 20) }, cloud = refused), fast) { ask -> ask("s", "p", schema) }
+        assertEquals("On this device", answeredWhere(r.ranOn))
+    }
 }

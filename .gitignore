@@ -64,3 +64,9 @@ apps/android/keystore.properties
 # Panel export files embed the photo: never commit them.
 *.panel.json
 tools/foreign-panels/out/
+
+# Local backups of on-device data (photos): never commit
+.local-backup/
+# Judge build: bundled demo panels embed photos
+apps/android/app/src/judge/assets/panels/
+apps/android/app/src/judge/assets/preview/

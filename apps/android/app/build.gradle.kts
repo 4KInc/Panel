@@ -1,10 +1,19 @@
 // Panel for Android. No Firebase Analytics (never add firebase-analytics). Sideloaded APK.
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.gms.google-services")
     id("com.google.devtools.ksp")
 }
+
+// Judge build: signing and the App Check debug token come from git-ignored files next to this
+// project (keystore.properties + judge.jks, appcheck-debug-token.txt). Never committed or printed.
+val signing = Properties().apply {
+    rootProject.file("keystore.properties").takeIf { it.exists() }?.reader()?.use { load(it) }
+}
+val judgeToken = rootProject.file("appcheck-debug-token.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty()
 
 android {
     namespace = "com.heartlinmachado.panel"
@@ -21,12 +30,37 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // adb test hooks (import, open, ask, cloud, spike): off unless a plain debug build.
         buildConfigField("boolean", "DEV_HOOKS", "false")
+        // Judge build only: the pre-registered App Check debug token, and demo panels on first run.
+        buildConfigField("String", "JUDGE_APPCHECK_TOKEN", "\"\"")
+        buildConfigField("boolean", "SEED_PANELS", "false")
+    }
+    signingConfigs {
+        if (signing.getProperty("storeFile") != null) {
+            create("judge") {
+                storeFile = rootProject.file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
     }
     buildTypes {
         debug {
             isMinifyEnabled = false
             // A judge build (-Pjudge) is never given the hooks, even when built as debug.
             buildConfigField("boolean", "DEV_HOOKS", (!project.hasProperty("judge")).toString())
+        }
+        // The APK for the judges: release code (not debuggable), signed, no adb hooks, the demo
+        // panels bundled (src/judge/assets/panels, git-ignored) and one App Check debug token
+        // registered for the judging window (revoked after it).
+        create("judge") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfigs.findByName("judge")?.let { signingConfig = it }
+            matchingFallbacks += listOf("release")
+            buildConfigField("String", "JUDGE_APPCHECK_TOKEN", "\"$judgeToken\"")
+            buildConfigField("boolean", "SEED_PANELS", "true")
         }
     }
     buildFeatures {

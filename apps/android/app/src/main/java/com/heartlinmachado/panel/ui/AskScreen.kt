@@ -1,5 +1,7 @@
 package com.heartlinmachado.panel.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.text.font.FontWeight
 import android.app.Activity
 import android.view.WindowManager
@@ -88,6 +90,7 @@ fun problemHeading(k: AskProblemKind) =
     when (k) {
         AskProblemKind.NEEDS_AI -> "Can't answer right now"
         AskProblemKind.WARMING -> "Getting ready… about 30 s"
+        AskProblemKind.CLOUD_REFUSED -> "Cloud features unavailable right now"
         else -> "Not this time"
     }
 
@@ -115,19 +118,36 @@ fun AskScreen(
     onAsk: (String) -> Unit,
     onChoose: (Int, String) -> Unit,
     onBack: () -> Unit,
+    onDelete: () -> Unit = {},
 ) {
     KeepScreenOn()
+    var confirmDelete by remember { mutableStateOf(false) }
+    if (confirmDelete)
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete $name?") },
+            text = { Text("This removes its photo and saved answers from this phone. It can't be undone.") },
+            confirmButton = {
+                Button(onClick = { confirmDelete = false; onDelete() }, modifier = Modifier.heightIn(min = 48.dp).testTag("confirmDelete")) { Text("Delete") }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { confirmDelete = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Keep it") }
+            },
+        )
     var goal by rememberSaveable { mutableStateOf("") }
     var settings by remember { mutableStateOf(false) }
     Column(
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("← Your panels") }
+        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Back to your panels" }) { Text("← Your panels") }
         Text(name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         Text(deviceChipText, style = MaterialTheme.typography.labelLarge)
-        TextButton(onClick = { settings = !settings }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Answer settings") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { settings = !settings }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Answer settings") }
+            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("delete")) { Text("Delete panel") }
+        }
         if (settings) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Only answer on this device", modifier = Modifier.weight(1f))
@@ -196,6 +216,9 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
             }
         }
         val words = steps.map { stepWords(map, it) }
+        val reader = rememberReadAloud()
+        // Read-aloud says the English and where to look ("the button marked with Chinese characters").
+        val spoken = steps.map { stepWords(map, it, voice = "speech") }
         if (stepMode && steps.size > 1) {
             Text("Step ${i + 1} of ${steps.size}")
             Text(words[i], style = MaterialTheme.typography.headlineMedium)
@@ -212,6 +235,18 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
             TextButton(onClick = { stepMode = !stepMode; i = 0 }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(if (stepMode) "Show all steps" else "One step at a time")
             }
+        if (reader.ready && (steps.isNotEmpty() || a.noAnswer != null))
+            OutlinedButton(
+                onClick = {
+                    if (reader.speaking) reader.stop()
+                    else reader.say(
+                        (if (steps.isEmpty()) listOf(if (a.noAnswer == "cant") CANT_LINE else UNCLEAR_LINE)
+                        else if (stepMode && steps.size > 1) listOf("Step ${i + 1}. ${spoken[i]}")
+                        else spoken.mapIndexed { n, w -> "Step ${n + 1}. $w" }) + SAFETY_LINE,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("readAloud"),
+            ) { Text(if (reader.speaking) "Stop reading" else if (stepMode && steps.size > 1) "Read this step" else "Read all steps") }
         if (a.mode == "fallback") Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge)
         Text(SAFETY_LINE, style = MaterialTheme.typography.bodyLarge)
         Text(where, style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("where"))

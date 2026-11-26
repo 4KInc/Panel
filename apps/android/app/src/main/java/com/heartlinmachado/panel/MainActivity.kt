@@ -198,6 +198,15 @@ class MainActivity : ComponentActivity() {
             onAsk = { g -> scope.launch { asker.ask(map, g) } },
             onChoose = { n, c -> asker.choose(map, n, c) },
             onBack = { open = null; asker.clear() },
+            onDelete = {
+                val gone = p
+                open = null
+                asker.clear()
+                scope.launch {
+                    app.db.panels().delete(gone.id)
+                    withContext(Dispatchers.IO) { File(gone.photoPath).delete() }
+                }
+            },
         )
     }
 }
