@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -124,20 +125,18 @@ fun HomeScreen(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, tint = c.cloud)
                 Text("Read once online", style = MaterialTheme.typography.bodyMedium)
-                Icon(painterResource(R.drawable.ic_next), contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(painterResource(R.drawable.ic_phone), contentDescription = null, tint = c.device)
                 Text("Answers on this device", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Row(
-            Modifier.border(2.dp, c.line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_phone), contentDescription = null)
-            Text(deviceChip(device), style = MaterialTheme.typography.labelMedium)
+        // On-device AI state: plain text; a small spinner while it's getting ready.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (device == DeviceState.CHECKING || device == DeviceState.WARMING || device == DeviceState.DOWNLOADING)
+                CircularProgressIndicator(Modifier.size(16.dp), color = c.muted, strokeWidth = 2.dp)
+            else Icon(painterResource(R.drawable.ic_phone), contentDescription = null, tint = c.muted, modifier = Modifier.size(18.dp))
+            Text(deviceChip(device), style = MaterialTheme.typography.bodyMedium, color = c.muted)
         }
         Text("Your panels", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         if (panels.isEmpty()) {
@@ -172,7 +171,7 @@ private fun coverStrip(map: PanelMap, iw: Double, ih: Double, w: Double, h: Doub
 }
 
 /**
- * Card: the control area of the photo on top (120 dp), the name and note on one line each, the
+ * Card: the control area of the photo on top (120 dp), the name on one line, the note in full, the
  * last question in small type, and a quiet "Ask again". The whole card opens the panel.
  */
 @Composable
@@ -204,7 +203,7 @@ private fun PanelCard(p: PanelEntity, onOpen: () -> Unit, onAskAgain: (String) -
         }
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 6.dp)) {
             Text(p.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            p.note?.let { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            p.note?.let { Text(it, style = MaterialTheme.typography.labelMedium) } // wraps; never cut
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 val last = p.lastGoal

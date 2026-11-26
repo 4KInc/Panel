@@ -23,6 +23,8 @@ PANELS = {
     "Fridge": ("3-fridge", None),
     "Dishwasher": ("4-dishwasher", None),
 }
+# The name shown in the app, where it differs from the backup's.
+SHOWN = {"Microwave (simulated Chinese labels)": "Microwave (Chinese labels)"}
 # Areas to blur, as fractions of the photo (x0, y0, x1, y1). Checked by eye on each photo.
 BLUR = {
     "Fridge": [(0.78, 0.06, 0.93, 0.12), (0.0, 0.0, 0.16, 0.06), (0.78, 0.13, 0.91, 0.25), (0.75, 0.25, 0.87, 0.34)],
@@ -55,7 +57,7 @@ def main(backup: str, out_dir: str) -> None:
         body = {
             "format": "panel.export",
             "version": 1,
-            "name": name,
+            "name": SHOWN.get(name, name),
             "map": json.loads(map_json),
             "tasks": json.loads(tasks),
             "recipes": "ready",

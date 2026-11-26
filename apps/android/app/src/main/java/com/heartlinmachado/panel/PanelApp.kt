@@ -113,7 +113,15 @@ class PanelApp : Application() {
     /** Judge build: the demo panels (assets/panels) on first run, so Ask works with no import. Once only. */
     private suspend fun seedDemoPanels() {
         val prefs = getSharedPreferences("panel", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("seeded", false)) return
+        if (prefs.getBoolean("seeded", false)) {
+            // Round 3: the bundled panel's shorter name, on phones seeded before it (once; order kept).
+            if (!prefs.getBoolean("renamed3", false)) {
+                db.panels().allOnce().filter { it.name == "Microwave (simulated Chinese labels)" }
+                    .forEach { db.panels().put(it.copy(name = "Microwave (Chinese labels)")) }
+                prefs.edit().putBoolean("renamed3", true).apply()
+            }
+            return
+        }
         val files = assets.list("panels").orEmpty().filter { it.endsWith(".panel.json") }.sortedDescending()
         val now = System.currentTimeMillis()
         // Newest first on Home: import in reverse so the first file ends up on top.
