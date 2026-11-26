@@ -1,5 +1,16 @@
 package com.heartlinmachado.panel.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.remember
+import com.heartlinmachado.panel.core.PanelMap
+import com.heartlinmachado.panel.core.Stage
+import com.heartlinmachado.panel.core.languageName
+import com.heartlinmachado.panel.core.printedDiffers
+import com.heartlinmachado.panel.core.regionFrame
+import com.heartlinmachado.panel.core.stripBox
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -99,8 +110,9 @@ fun HomeScreen(
             Box(Modifier.size(30.dp).background(MaterialTheme.colorScheme.onBackground, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(15.dp).border(3.dp, c.press, RoundedCornerShape(4.dp)))
             }
-            Text("Panel", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.semantics { heading() })
+            Text("Panel", style = PanelType.wordmark, modifier = Modifier.semantics { heading(); contentDescription = "Panel" })
         }
+        Text("Point, ask, press.", style = MaterialTheme.typography.bodyLarge, color = c.muted)
         Row(
             Modifier.border(2.dp, c.line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -125,12 +137,23 @@ fun HomeScreen(
     }
 }
 
-/** Compact card: a close crop of the panel, one-line name and note, the last goal, Ask again. The whole card opens it. */
+/** "Chinese → English" when the panel's buttons are printed in another language, else null. */
+fun languageTag(map: PanelMap?): String? {
+    val c = map?.controls?.find { printedDiffers(it) != null && !it.language.isNullOrEmpty() } ?: return null
+    return "${languageName(c.language)} → English"
+}
+
+/**
+ * Shelf card (120 dp): a crop of the panel's own buttons beside its name, language and the hybrid
+ * ledger (read online once, answers on this device). The whole card opens it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PanelCard(p: PanelEntity, onOpen: () -> Unit, onAskAgain: (String) -> Unit) {
     val c = panelColors
     val thumb by produceState<ImageBitmap?>(null, p.photoPath) { value = withContext(Dispatchers.IO) { loadThumb(p.photoPath) } }
-    val crop = cropOf(p.mapJson)
+    val map = remember(p.mapJson) { runCatching { parsePanelMap(p.mapJson) }.getOrNull() }
+    val lang = languageTag(map)
     val status =
         when {
             p.lastGoal != null && p.recipes == "ready" -> "Last: “${p.lastGoal}”"
@@ -138,37 +161,41 @@ private fun PanelCard(p: PanelEntity, onOpen: () -> Unit, onAskAgain: (String) -
             p.recipes == "writing" -> "Still learning its how-tos; you can ask now"
             else -> "How-tos not saved; answers are slower"
         }
-    Column(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(Tokens.Radius.photo))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 120.dp)
+            .clip(RoundedCornerShape(Tokens.Radius.card))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, c.line.copy(alpha = 0.45f), RoundedCornerShape(Tokens.Radius.photo))
+            .border(1.dp, c.outline, RoundedCornerShape(Tokens.Radius.card))
             .clickable(role = Role.Button, onClickLabel = "Open ${p.name}", onClick = onOpen)
+            .padding(8.dp)
             .testTag("card"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(0.dp)).background(Color(0xFF0D1013))) {
-            thumb?.let {
-                Image(
-                    it, contentDescription = null, contentScale = ContentScale.Crop,
-                    alignment = androidx.compose.ui.BiasAlignment(crop.cx * 2 - 1, crop.cy * 2 - 1),
-                    modifier = Modifier.fillMaxWidth().height(140.dp).graphicsLayer {
-                        transformOrigin = TransformOrigin(crop.cx, crop.cy)
-                        scaleX = crop.zoom; scaleY = crop.zoom
-                    },
-                )
-            }
+        Box(Modifier.size(96.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF0D1013))) {
+            val t = thumb
+            if (t != null && map != null)
+                Canvas(Modifier.matchParentSize()) {
+                    val f = regionFrame(stripBox(map), Stage(t.width.toDouble(), t.height.toDouble(), size.width.toDouble(), size.height.toDouble()), fill = 1.0)
+                    photoWindow(t, f)
+                }
         }
-        Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(p.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                p.note?.let { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                Text(status, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(p.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            p.note?.let { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            lang?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.Center) {
+                Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, tint = c.cloud, modifier = Modifier.size(20.dp).align(Alignment.CenterVertically))
+                Text("Read online once", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                Box(Modifier.padding(start = 6.dp).size(10.dp).background(c.device, CircleShape).align(Alignment.CenterVertically))
+                Text("Answers on this device", style = MaterialTheme.typography.bodyMedium, color = c.muted)
             }
+            Text(status, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val last = p.lastGoal
             if (last != null)
                 Button(
                     onClick = { onAskAgain(last) },
-                    modifier = Modifier.heightIn(min = 52.dp).semantics { contentDescription = "Ask again: $last" }.testTag("askAgain"),
+                    modifier = Modifier.padding(top = 6.dp).heightIn(min = 52.dp).semantics { contentDescription = "Ask again: $last" }.testTag("askAgain"),
                     shape = RoundedCornerShape(Tokens.Radius.control),
                 ) { Text("Ask again") }
         }

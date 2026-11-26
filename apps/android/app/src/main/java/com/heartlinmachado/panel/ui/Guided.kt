@@ -113,7 +113,7 @@ object PanelHaptics {
 }
 
 /** Draws one region of the photo (0–1 fractions), letterboxed where it leaves the photo. */
-private fun DrawScope.photoWindow(photo: ImageBitmap, f: Frame) {
+internal fun DrawScope.photoWindow(photo: ImageBitmap, f: Frame) {
     val iw = photo.width.toDouble(); val ih = photo.height.toDouble()
     val sx0 = maxOf(0.0, f.x); val sy0 = maxOf(0.0, f.y)
     val sx1 = minOf(1.0, f.x + f.w); val sy1 = minOf(1.0, f.y + f.h)
