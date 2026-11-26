@@ -24,7 +24,9 @@ import { installVoiceInput, listenOnce, voiceStatus, type VoiceStatus } from "..
 import type { SavedPanel } from "../store/panels";
 import { answeredWhere } from "./copy";
 import { Icon } from "./icons";
-import { loadDeviceOnly, saveDeviceOnly } from "./settings";
+import { Crop, useImageSize, WithKeys } from "./crop";
+import { Guided } from "./Guided";
+import { loadDeviceOnly, loadOneKeyPerStep, saveDeviceOnly, saveOneKeyPerStep } from "./settings";
 import { PhotoBoxes } from "./PhotoBoxes";
 import { markOnce } from "./marks";
 import { ReadAloud } from "./ReadAloud";
@@ -153,7 +155,9 @@ export function Ask({
   const mic = voice === "available";
   const [listening, setListening] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [stepMode, setStepMode] = useState(isPhone);
+  // Guided steps are the default answer screen everywhere; "Show all steps" opens the list.
+  const [stepMode, setStepMode] = useState(true);
+  const [oneKey, setOneKey] = useState(loadOneKeyPerStep);
   const [, setNet] = useState(0);
   useEffect(() => {
     const bump = () => setNet((n) => n + 1);
@@ -276,6 +280,23 @@ export function Ask({
               ? "On: questions are answered only on this device. If on-device AI stalls, Panel says so and you can try again."
               : "Off: questions are answered on your device. If on-device AI stalls and you're online, the question text (never the photo) is answered online and labelled."}
           </p>
+          <label class="switch">
+            <input
+              type="checkbox"
+              checked={oneKey}
+              onChange={(e) => {
+                const on = e.currentTarget.checked;
+                setOneKey(on);
+                saveOneKeyPerStep(on);
+              }}
+            />
+            One key per step
+          </label>
+          <p class="muted">
+            {oneKey
+              ? "On: a number like 1:30 is three steps, one key each."
+              : "Off: a number is one step, “Type 1 3 0”, lighting each key in turn."}
+          </p>
         </section>
       ) : null}
       {url && !result ? (
@@ -375,6 +396,7 @@ export function Ask({
           heading={heading}
           stepMode={stepMode}
           setStepMode={setStepMode}
+          groupDigits={!oneKey}
           onChoose={(index, choice) =>
             setResult({ ...result, answer: chooseAnswer(panel.map, result.answer, index, choice) })
           }
@@ -394,11 +416,15 @@ function Result(props: {
   heading: { current: HTMLHeadingElement | null };
   stepMode: boolean;
   setStepMode: (on: boolean) => void;
+  groupDigits?: boolean;
   onChoose: (index: number, choice: string) => void;
 }) {
   const { panel, result, steps, failed, url } = props;
-  const [i, setI] = useState(0);
-  useEffect(() => setI(0), [result]);
+  // A new answer (or a chosen dial position) starts the guided steps again from step 1.
+  // (Counted during render, not in an effect, so a late effect never resets a step already taken.)
+  const seen = useRef<{ result: AskResult | null; gen: number }>({ result: null, gen: 0 });
+  if (seen.current.result !== result) seen.current = { result, gen: seen.current.gen + 1 };
+  const gen = seen.current.gen;
   const words = steps.map((s) => stepWords(panel.map, s));
   // Read aloud: the English name and, for printed text in another script, where to look.
   const said = steps.map((s) => stepWords(panel.map, s, "speech"));
@@ -409,10 +435,11 @@ function Result(props: {
   const noAnswer =
     steps.length === 0 ? (result.answer.noAnswer === "cant" ? CANT_LINE : UNCLEAR_LINE) : null;
   const where = `${answeredWhere(result.ranOn)} · ${(result.latencyMs / 1000).toFixed(1)} s`;
-  const stepMode = props.stepMode && steps.length > 1;
-  const current = steps[i];
+  const stepMode = props.stepMode && steps.length > 0;
   const photo = photoTargets(panel.map, steps);
-  const target = photo.steps[i];
+  const img = useImageSize(url);
+  const ratio = img.w / img.h;
+  const boxOf = (id: string) => panel.map.controls.find((c) => c.id === id)?.box;
   // Asked above the steps: the answer (a dial position) goes near the start.
   const asks = questions.map((q, n) => (
     <div key={q.text} class="question" role="group" aria-labelledby={`q${n}`}>
@@ -449,23 +476,12 @@ function Result(props: {
         <Icon name="check" />
         {SAFETY_LINE}
       </p>
-      {/* The hybrid chip: where this answer was worked out, with a one-line why on tap. */}
-      <details class="hybrid">
-        <summary>
-          <Icon name={result.ranOn === "cloud" ? "cloud" : "laptop"} />
-          <span data-testid="where">{where}</span>
-          <Icon name="info" />
-        </summary>
-        <p>
-          {result.ranOn === "cloud"
-            ? "On-device AI wasn't ready, so this was answered online. Only the words were sent, never the photo."
-            : "Answered by the AI on this device. Your question didn't leave it."}
-        </p>
-      </details>
+      {/* The hybrid chip: where this answer was worked out; open it for where it came from. */}
+      <WhereSheet panel={panel} result={result} where={where} />
     </>
   );
   const toggle =
-    steps.length > 1 ? (
+    steps.length > 0 ? (
       <button
         type="button"
         class="button button--link"
@@ -475,52 +491,20 @@ function Result(props: {
       </button>
     ) : null;
 
-  if (stepMode && current) {
+  if (stepMode) {
     return (
-      <div class="result">
-        <p class="stepcount" ref={props.heading as never} tabIndex={-1}>
-          Step {i + 1} of {steps.length}
-        </p>
-        <span class="steps-bar" aria-hidden="true">
-          {steps.map((_, n) => (
-            <i key={n} class={n < i ? "done" : n === i ? "now" : ""} />
-          ))}
-        </span>
-        {asks}
-        <h3 class="step-card" aria-live="polite">
-          {words[i]}
-        </h3>
-        <ReadAloud text={`Step ${i + 1}. ${said[i]}`} label="Read this step" />
-        <PhotoBoxes
+      <div class="result result--guided">
+        <Guided
+          key={`${gen}-${props.groupDigits ? "g" : "k"}`}
+          map={panel.map}
           url={url}
-          alt={`Photo with ${words[i]} outlined`}
-          controls={photo.controls}
-          highlight={target ? [target.controlId] : []}
-          numbers={target ? { [target.controlId]: String(i + 1) } : {}}
-          focus={target?.controlId}
+          steps={steps}
+          groupDigits={Boolean(props.groupDigits)}
+          heading={props.heading}
+          asks={asks}
+          footer={footer}
+          onShowAll={() => props.setStepMode(false)}
         />
-        <div class="step-nav">
-          <button
-            type="button"
-            class="button button--secondary button--big"
-            disabled={i === 0}
-            onClick={() => setI(i - 1)}
-          >
-            <Icon name="back" />
-            Back
-          </button>
-          <button
-            type="button"
-            class="button button--primary button--big"
-            disabled={i === steps.length - 1}
-            onClick={() => setI(i + 1)}
-          >
-            Next
-            <Icon name="next" />
-          </button>
-        </div>
-        {toggle}
-        {footer}
       </div>
     );
   }
@@ -547,15 +531,83 @@ function Result(props: {
             numbers={stepNumbers(photo.steps)}
           />
           <ol class="steps">
-            {words.map((w, n) => (
-              <li key={n}>{w}</li>
-            ))}
+            {words.map((w, n) => {
+              const b = boxOf(steps[n]?.controlId ?? "");
+              return (
+                <li key={n}>
+                  {b && url ? <Crop url={url} box={b} ratio={ratio} class="crop--row" /> : null}
+                  <span>
+                    <WithKeys text={w} url={url} box={b} ratio={ratio} />
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         </>
       ) : null}
       {toggle}
       {footer}
     </div>
+  );
+}
+
+/**
+ * The hybrid chip, and what it opens: where this answer came from, as three steps (read online
+ * once → saved on this device → answered here), and one honest sentence.
+ */
+function WhereSheet({
+  panel,
+  result,
+  where,
+}: {
+  panel: SavedPanel;
+  result: AskResult;
+  where: string;
+}) {
+  const online = result.ranOn === "cloud";
+  const read = new Date(panel.createdAt).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+  const n = panel.map.controls.length;
+  const r = panel.map.recipes.length;
+  return (
+    <details class={`hybrid${online ? " hybrid--cloud" : " hybrid--device"}`}>
+      <summary>
+        {online ? <Icon name="cloud" /> : <span class="led" aria-hidden="true" />}
+        <span data-testid="where">{where}</span>
+        <Icon name="info" />
+      </summary>
+      <div class="where">
+        <h4>Where this answer came from</h4>
+        <ol class="where__flow">
+          <li>
+            <Icon name="cloud" />
+            <span>
+              <strong>Read online once</strong> {read} · {n} {n === 1 ? "button" : "buttons"}
+            </span>
+          </li>
+          <li>
+            <Icon name="laptop" />
+            <span>
+              <strong>Saved on this device</strong> {r} {r === 1 ? "how-to" : "how-tos"}
+            </span>
+          </li>
+          <li>
+            {online ? <Icon name="cloud" /> : <span class="led" aria-hidden="true" />}
+            <span>
+              <strong>{online ? "Answered online" : "Answered on this device"}</strong>{" "}
+              {(result.latencyMs / 1000).toFixed(1)} s{online ? "" : ", works offline"}
+            </span>
+          </li>
+        </ol>
+        <p>
+          {online
+            ? "On-device AI wasn't ready, so this was answered online. Only the words were sent, never the photo."
+            : "Answered by the AI on this device. Your question didn't leave it."}
+        </p>
+      </div>
+    </details>
   );
 }
 

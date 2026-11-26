@@ -42,6 +42,34 @@ export function saveDeviceOnly(on: boolean, storage: Storage | undefined = safeS
   }
 }
 
+const ONE_KEY = "panel.oneKeyPerStep";
+
+/** "One key per step": on unless turned off (a longer set of simple steps; typed numbers split). */
+export function loadOneKeyPerStep(storage: Storage | undefined = safeStorage()): boolean {
+  try {
+    return storage?.getItem(ONE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function saveOneKeyPerStep(on: boolean, storage: Storage | undefined = safeStorage()): void {
+  try {
+    storage?.setItem(ONE_KEY, on ? "on" : "off");
+  } catch {
+    // Blocked storage: the setting holds for this visit only.
+  }
+}
+
+/** True when the person asked for less motion: zooms become cuts, the ring stops pulsing. */
+export function reducedMotion(): boolean {
+  try {
+    return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
 function safeStorage(): Storage | undefined {
   try {
     return globalThis.localStorage;

@@ -85,6 +85,7 @@ describe("printed text in another language", () => {
     await user.type(screen.getByLabelText(/What do you want to do/), "heat for 1:30");
     await user.click(screen.getByRole("button", { name: "Ask" }));
     expect(await screen.findByText("Press 加热 (Heat)")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Show all steps" }));
     expect(screen.getByText("Press 开始 (Start)")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Read all steps" }));
     const said = (speak.mock.calls[0]?.[0] as { text: string }).text;

@@ -145,6 +145,10 @@ describe("axe: 0 serious or critical on every screen", () => {
     await user.click(screen.getByRole("button", { name: "Answer settings" }));
     await noSerious("ask: settings sheet");
     await user.click(screen.getByRole("button", { name: "change the mode and start" }));
+    // Guided steps are the default answer screen; then the list.
+    await screen.findByText("Step 1 of 2");
+    await noSerious("ask: guided step");
+    await user.click(screen.getByRole("button", { name: "Show all steps" }));
     await screen.findByText(/2 steps for/);
     await noSerious("ask: result");
     await user.click(screen.getByRole("button", { name: "One step at a time" }));

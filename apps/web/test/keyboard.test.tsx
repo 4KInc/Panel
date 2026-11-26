@@ -75,8 +75,7 @@ describe("keyboard only", () => {
     await user.keyboard("{Enter}");
     await tabTo(user, await screen.findByLabelText(/What do you want to do/));
     await user.keyboard("change the mode and start{Enter}");
-    await tabTo(user, await screen.findByRole("button", { name: "One step at a time" }));
-    await user.keyboard("{Enter}");
+    // Guided steps open by default.
     expect(await screen.findByText("Step 1 of 2")).toBeTruthy();
     await tabTo(user, screen.getByRole("button", { name: "Next" }));
     await user.keyboard("{Enter}");

@@ -996,3 +996,454 @@ h3 {
 .teach .button--skip {
   max-width: 36rem;
 }
+
+/* ======================================================================================
+   Pilot Light: the guided step is the answer. The photo, zoomed to one control, everything
+   else dimmed, one amber ring; a big step card with a crop of the real key.
+   ====================================================================================== */
+.guided {
+  margin: var(--s-4) 0 0;
+}
+.guided__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-3);
+}
+.segments {
+  display: flex;
+  gap: 4px;
+  flex: 1 1 100%;
+}
+.segments i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c-outline);
+}
+.segments i.done,
+.segments i.now {
+  background: var(--c-press);
+}
+.segments i.now {
+  box-shadow: 0 0 0 2px var(--c-press-halo);
+}
+.guided__count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.111rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+}
+.guided__read {
+  margin-left: auto;
+}
+
+/* The stage: full-bleed on a phone; the photo moves inside it, the ring stays crisp. */
+.stage {
+  position: relative;
+  overflow: hidden;
+  height: clamp(16rem, 52vh, 36rem);
+  margin: 0 calc(-1 * var(--s-4));
+  background: #000;
+  touch-action: pan-y;
+}
+.stage__plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  transform-origin: 0 0;
+  transition: transform var(--m-glide) var(--ease-spatial);
+  will-change: transform;
+}
+.stage--establish .stage__plate {
+  transition-duration: var(--m-establish);
+  transition-timing-function: var(--ease-glide);
+}
+.stage__plate img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.spotlight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.spotlight__scrim {
+  fill: var(--c-spotlight);
+  transition: opacity var(--m-quick) var(--ease-standard);
+}
+.spotlight__halo,
+.spotlight__ring,
+.spotlight__pulse {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.spotlight__halo {
+  stroke: var(--c-press-halo);
+  stroke-width: var(--size-halo-stroke);
+}
+.spotlight__ring {
+  stroke: var(--c-press);
+  stroke-width: var(--size-ring-stroke);
+}
+.spotlight__ring--group {
+  stroke-dasharray: 10 6;
+}
+/* Press until lit: the light to watch, dashed amber. */
+.spotlight__ring--watch {
+  stroke-dasharray: 6 6;
+  stroke-width: 3px;
+}
+.spotlight__pulse {
+  stroke: var(--c-press);
+  stroke-width: 6px;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring-pulse var(--m-pulse) var(--ease-standard) var(--m-pulse-cycles);
+  opacity: 0;
+}
+@keyframes ring-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(var(--spot-pulse-scale));
+    opacity: 0;
+  }
+}
+
+/* The step card: overlaps the photo, the one place to read. */
+.guided__card {
+  position: relative;
+  z-index: 2;
+  margin: calc(-1 * var(--s-5)) calc(-1 * var(--s-4)) 0;
+  padding: var(--s-5) var(--s-4) var(--s-4);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--c-surface);
+  box-shadow: 0 -12px 24px rgba(0, 0, 0, 0.4);
+  container-type: inline-size;
+}
+.guided__say {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+.guided__card .step-card {
+  margin: 0 0 var(--s-4);
+  font-size: var(--t-verb-size);
+  font-weight: var(--t-verb-weight);
+  line-height: var(--t-verb-line);
+  letter-spacing: -0.02em;
+}
+.verb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin-top: 0.15em;
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.verb .verb__accent,
+.verb .verb__lamp {
+  stroke: var(--c-accent-text);
+}
+.verb .verb__lamp {
+  fill: var(--c-press);
+}
+.verb .verb__hold {
+  stroke: var(--c-hold);
+}
+.verb--press .verb__key,
+.verb--pressN .verb__key {
+  animation: key-press 600ms var(--ease-standard) 2;
+}
+@keyframes key-press {
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+/* The keycap: the real button, cropped, with a lip so it reads as a key. */
+.keyrow {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin: 0 0 var(--s-3);
+}
+.keycap {
+  flex: none;
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  min-width: 96px;
+  min-height: 96px;
+  max-width: 50%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-key);
+  background: var(--c-surface-sunken);
+  box-shadow: var(--e-keycap);
+  cursor: pointer;
+}
+.keycap:active .crop {
+  transform: translateY(2px);
+}
+.crop {
+  display: inline-block;
+  background-repeat: no-repeat;
+  border-radius: calc(var(--r-key) - 4px);
+  background-color: #000;
+  flex: none;
+}
+.keycap .crop {
+  height: 80px;
+  max-width: 100%;
+}
+.keycap .crop--now {
+  outline: 4px solid var(--c-press);
+  outline-offset: 2px;
+}
+.crop--inline {
+  height: 1.25em;
+  vertical-align: -0.2em;
+  margin: 0 0.15em;
+  border-radius: 6px;
+  outline: 2px solid var(--c-press);
+}
+.crop--row {
+  height: 40px;
+  margin-right: var(--s-3);
+  vertical-align: middle;
+}
+.keyrow__text {
+  min-width: 0;
+}
+.keycap__label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--t-keycap-label-size);
+  font-weight: var(--t-keycap-label-weight);
+  line-height: var(--t-keycap-label-line);
+  overflow-wrap: anywhere;
+}
+.keycap__meaning {
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-meaning-size);
+  line-height: var(--t-meaning-line);
+}
+.keycap__hint {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: var(--s-2) 0 0;
+  color: var(--c-ink-muted);
+  font-size: var(--t-caption-size);
+}
+@container (max-width: 380px) {
+  .keyrow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .keycap {
+    max-width: 100%;
+  }
+}
+
+/* Press N×, hold, until lit. */
+.modifier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-3);
+}
+.modifier p {
+  margin: 0;
+}
+.counter {
+  font-family: var(--font-mono);
+  font-size: var(--t-counter-size);
+  font-weight: var(--t-counter-weight);
+  line-height: var(--t-counter-line);
+  font-variant-numeric: tabular-nums;
+}
+.modifier--hold .counter {
+  color: var(--c-hold);
+}
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.pip {
+  width: var(--size-target-min);
+  height: var(--size-target-min);
+  padding: 0;
+  border: 3px solid var(--c-line);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.pip--on {
+  background: var(--c-press);
+  border-color: var(--c-press);
+}
+.lamp {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c-press);
+  box-shadow: 0 0 0 3px var(--c-press-halo);
+}
+
+/* Back (tonal, a third) and Next (amber, two thirds, 72 px). */
+.guided .step-nav {
+  margin-top: var(--s-2);
+  background: var(--c-surface);
+}
+.guided .step-nav__back {
+  flex: 1;
+  min-height: var(--size-target-main);
+}
+.guided .step-nav__next {
+  flex: 2;
+  min-height: var(--size-target-hero);
+  font-size: var(--t-title-size);
+}
+.guided__quiet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--size-target-min);
+}
+
+/* The hybrid chip: a green standby LED on device, an ice-blue cloud online. */
+.led {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-device);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-device) 30%, transparent);
+  flex: none;
+}
+.hybrid summary {
+  border: 0;
+  background: var(--c-surface-sunken);
+  font-size: var(--t-label-size);
+}
+.hybrid--cloud summary .icon:first-child {
+  color: var(--c-cloud);
+}
+.where {
+  margin-top: var(--s-2);
+  padding: var(--s-4);
+  border-radius: var(--r-card);
+  background: var(--c-surface-sunken);
+  max-width: 36rem;
+}
+.where h4 {
+  margin: 0 0 var(--s-3);
+  font-size: var(--t-title-size);
+}
+.where__flow {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0 0 var(--s-3);
+  padding: 0;
+  list-style: none;
+}
+.where__flow li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.where__flow li .icon:first-child {
+  color: var(--c-cloud);
+}
+.where__flow li + li {
+  position: relative;
+}
+.where__flow strong {
+  display: block;
+}
+.where p {
+  margin: 0;
+  padding: 0;
+  background: none;
+  font-size: var(--t-caption-size);
+}
+
+/* A laptop: the stage on the left (7 parts), the card on the right (5 parts). */
+@media (min-width: 64rem) {
+  .ask.ask--answered {
+    display: block;
+    max-width: none;
+  }
+  .ask--answered > .goal,
+  .ask--answered > .chips {
+    max-width: 44rem;
+  }
+  .guided {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(26rem, 5fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--s-4) var(--s-6);
+    align-items: start;
+  }
+  .guided__top {
+    grid-column: 1 / -1;
+  }
+  .stage {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+    height: clamp(26rem, 72vh, 48rem);
+    margin: 0;
+    border-radius: var(--r-photo);
+  }
+  .guided > .question {
+    grid-column: 2;
+    margin-top: 0;
+  }
+  .guided__card {
+    grid-column: 2;
+    margin: 0;
+    padding: var(--s-5);
+    border-radius: var(--r-sheet);
+    box-shadow: none;
+    border: 1px solid var(--c-outline);
+  }
+  .guided__card .step-card {
+    font-size: var(--t-display-large-size);
+    line-height: var(--t-display-large-line);
+  }
+  .guided .step-nav {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage__plate {
+    transition: none;
+  }
+  .spotlight__pulse {
+    animation: none;
+    display: none;
+  }
+  .verb .verb__key {
+    animation: none;
+  }
+}
