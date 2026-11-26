@@ -1509,3 +1509,80 @@ h3 {
 .home__scan {
   min-height: 64px;
 }
+
+/* ---------- Pilot Light: Scan reveal ---------- */
+/* While the photo is read online: dimmed to half, one plain line. */
+.scanning {
+  position: relative;
+}
+.scanning .photo img {
+  filter: brightness(0.5);
+}
+.scanning__note {
+  position: absolute;
+  left: var(--s-3);
+  right: var(--s-3);
+  bottom: var(--s-3);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-weight: 700;
+}
+/* Each control lights amber in turn, then settles to its outline; the whole reveal ≤ 1.4 s. */
+.photo--found .box {
+  animation-name: light-up;
+  animation-delay: min(
+    calc(var(--i, 0) * var(--m-reveal-stagger)),
+    calc(var(--m-reveal-max) - var(--m-reveal-each))
+  );
+}
+@keyframes light-up {
+  0% {
+    opacity: 0;
+    transform: scale(1.25);
+    border-color: var(--c-press);
+    background: color-mix(in srgb, var(--c-press) 45%, transparent);
+  }
+  45% {
+    opacity: 1;
+    transform: none;
+    border-color: var(--c-press);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tag {
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-sunken);
+  font-size: var(--t-caption-size);
+  font-weight: 700;
+}
+.missq {
+  margin: var(--s-3) 0 0;
+  font-size: var(--t-title-size);
+  font-weight: 700;
+}
+.button--skip {
+  min-height: 72px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo--found .box {
+    animation: none;
+  }
+}

@@ -14,6 +14,8 @@ import {
   holdPatch,
   shownName,
   spokenName,
+  langTag,
+  printedDiffers,
   type Box,
   type Control,
   type Corrections,
@@ -255,7 +257,15 @@ export function Teach({
         <button type="button" class="button button--secondary" onClick={cancel}>
           Cancel
         </button>
-        {url ? <PhotoBoxes url={url} alt="Your photo" controls={[]} /> : null}
+        {url ? (
+          <div class="scanning">
+            <PhotoBoxes url={url} alt="Your photo" controls={[]} />
+            <p class="scanning__note">
+              <Icon name="cloud" />
+              Reading your panel online · this happens once
+            </p>
+          </div>
+        ) : null}
       </section>
     );
   }
@@ -358,6 +368,8 @@ export function Teach({
   // ---------- confirm, screen 1 ----------
   if (stage.k === "overview") {
     const q = `I found ${controls.length} buttons. Skip this, or check them: answers work either way.`;
+    // Up to 8 translations, so a foreign panel reads at a glance.
+    const tags = controls.filter((c) => printedDiffers(c)).slice(0, 8);
     return (
       <section class="teach">
         {h("Quick check (optional)")}
@@ -365,6 +377,19 @@ export function Teach({
           Found {controls.length} {controls.length === 1 ? "button" : "buttons"}
         </p>
         <p>{q}</p>
+        {tags.length ? (
+          <ul class="tags" aria-label="What the buttons say">
+            {tags.map((c) => (
+              <li key={c.id} class="tag">
+                <span lang={langTag(c) ?? undefined}>{printedDiffers(c)}</span>
+                <span aria-hidden="true"> → </span>
+                <span class="visually-hidden"> means </span>
+                {c.meaning ?? c.label}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p class="missq">Did Panel miss any buttons?</p>
         <ol class="flow" aria-label="What happens now">
           <li>
             <Icon name="cloud" />
