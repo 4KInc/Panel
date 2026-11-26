@@ -76,3 +76,7 @@ design/mockups/local/
 design/mockups/shots/
 design/mockups/*.zip
 design/before-after/
+
+# UI overhaul before/after screenshots: they show the saved photos (some with logos); local only
+docs/ui-overhaul/before/
+docs/ui-overhaul/after/
