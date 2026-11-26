@@ -70,3 +70,7 @@ tools/foreign-panels/out/
 # Judge build: bundled demo panels embed photos
 apps/android/app/src/judge/assets/panels/
 apps/android/app/src/judge/assets/preview/
+
+# Design mockups: local photos, maps and screenshots (they show the photos)
+design/mockups/local/
+design/mockups/shots/
