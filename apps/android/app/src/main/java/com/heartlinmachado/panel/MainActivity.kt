@@ -35,6 +35,14 @@ import com.heartlinmachado.panel.data.importPanel
 import com.heartlinmachado.panel.data.parsePanelExport
 import com.heartlinmachado.panel.ui.AskScreen
 import com.heartlinmachado.panel.ui.HomeScreen
+import com.heartlinmachado.panel.ui.TeachResult
+import com.heartlinmachado.panel.ui.TeachScreen
+import com.heartlinmachado.panel.teach.learnPanel
+import com.heartlinmachado.panel.core.applyCorrections
+import com.heartlinmachado.panel.core.keyCorrections
+import com.heartlinmachado.panel.core.toJson
+import com.heartlinmachado.panel.core.toJsonString
+import kotlinx.serialization.json.JsonPrimitive
 import com.heartlinmachado.panel.ui.PanelTheme
 import com.heartlinmachado.panel.ui.deviceChip
 import java.io.File
@@ -123,6 +131,7 @@ class MainActivity : ComponentActivity() {
         val ui by asker.ui.collectAsState()
         val hooked by hook.collectAsState()
         var open by remember { mutableStateOf<PanelEntity?>(null) }
+        var teaching by remember { mutableStateOf(false) }
         var note by remember { mutableStateOf<String?>(null) }
         var deviceOnly by remember { mutableStateOf(app.deviceOnly) }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -141,6 +150,20 @@ class MainActivity : ComponentActivity() {
             } else if (name != null && open != null && goal == null) hook.value = null to null
         }
 
+        if (teaching) {
+            BackHandler { teaching = false }
+            TeachScreen(
+                learn = { jpeg, onRetry ->
+                    val t = System.nanoTime()
+                    learnPanel(app.teach, jpeg, onRetry = onRetry).also {
+                        Log.i(TAG, "TEACH map controls=${it.controls.size} ms=${(System.nanoTime() - t) / 1_000_000}")
+                    }
+                },
+                onSave = { r -> scope.launch { open = saveTaught(r); teaching = false } },
+                onCancel = { teaching = false },
+            )
+            return
+        }
         val p = open
         if (p == null) {
             HomeScreen(
@@ -149,6 +172,7 @@ class MainActivity : ComponentActivity() {
                 note = note,
                 onOpen = { open = it; asker.clear() },
                 onImport = { picker.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
+                onTeach = { teaching = true },
             )
             return
         }
@@ -172,6 +196,32 @@ class MainActivity : ComponentActivity() {
             onBack = { open = null; asker.clear() },
         )
     }
+}
+
+/** Save a taught panel at once (Ask works straight away), then write its recipes in the background. */
+private suspend fun MainActivity.saveTaught(r: TeachResult): PanelEntity {
+    val app = application as PanelApp
+    val id = java.util.UUID.randomUUID().toString()
+    val dir = File(filesDir, "photos").apply { mkdirs() }
+    val file = File(dir, "$id.jpg")
+    withContext(Dispatchers.IO) { file.writeBytes(r.jpeg) }
+    val now = System.currentTimeMillis()
+    val p = PanelEntity(
+        id = id,
+        name = r.name,
+        mapJson = applyCorrections(r.raw, r.corr).toJsonString(),
+        photoPath = file.absolutePath,
+        photoType = "image/jpeg",
+        tasksJson = JsonArray(r.tasks.map { JsonPrimitive(it) }).toString(),
+        recipes = "writing",
+        correctionsJson = keyCorrections(r.raw, r.corr).toJson().toString(),
+        createdAt = now,
+        updatedAt = now,
+    )
+    app.db.panels().put(p)
+    Log.i(TAG, "TEACH saved name=\"${r.name}\" controls=${parsePanelMap(p.mapJson).controls.size}")
+    app.writeRecipesFor(id)
+    return p
 }
 
 /** The saved JPEG, scaled down to at most ~1600 px for the screen. */

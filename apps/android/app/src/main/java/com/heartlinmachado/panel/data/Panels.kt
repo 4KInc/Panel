@@ -37,6 +37,8 @@ interface PanelDao {
 
     @Query("SELECT * FROM panels WHERE id = :id") suspend fun get(id: String): PanelEntity?
 
+    @Query("SELECT * FROM panels") suspend fun allOnce(): List<PanelEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(p: PanelEntity)
 
     @Query("DELETE FROM panels WHERE id = :id") suspend fun delete(id: String)

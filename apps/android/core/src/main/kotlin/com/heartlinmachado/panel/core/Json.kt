@@ -33,7 +33,7 @@ fun toJsonValue(v: Any?): JsonElement = when (v) {
 }
 
 /** A JSON object from pairs; pairs whose value is [Omit] are left out (TS `undefined`). */
-internal fun jo(vararg pairs: Pair<String, Any?>): JsonObject {
+fun jo(vararg pairs: Pair<String, Any?>): JsonObject {
     val m = LinkedHashMap<String, JsonElement>()
     for ((k, v) in pairs) if (v !== Omit) m[k] = toJsonValue(v)
     return JsonObject(m)

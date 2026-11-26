@@ -1,0 +1,123 @@
+package com.heartlinmachado.panel
+
+import com.heartlinmachado.panel.ai.toJsonSchema
+import com.heartlinmachado.panel.core.AskJson
+import com.heartlinmachado.panel.core.MAP_SCHEMA
+import com.heartlinmachado.panel.core.PanelMap
+import com.heartlinmachado.panel.core.composeSchema
+import com.heartlinmachado.panel.core.matchSchema
+import com.heartlinmachado.panel.core.recipesSchema
+import com.heartlinmachado.panel.teach.ProblemKind
+import com.heartlinmachado.panel.teach.TeachProblem
+import com.heartlinmachado.panel.teach.TeachServices
+import com.heartlinmachado.panel.teach.learnPanel
+import com.heartlinmachado.panel.teach.learnRecipes
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class TeachTest {
+    private val raw =
+        """{"appliance":"microwave","display":{"currentValue":null,"unit":null},"controls":[
+        {"id":"start","label":"Start","kind":"button","group":"start","function":"start","pressMode":"press",
+         "holdSeconds":null,"holdFunction":null,"options":[],"isIconOnly":false,"confidence":0.9,
+         "mergedOrUncertain":false,"box_2d":[100,100,200,300]}]}"""
+
+    private fun services(
+        map: suspend () -> String = { raw },
+        recipes: AskJson = { _, _, _ -> """{"recipes":[]}""" },
+        cloud: Boolean = true,
+    ) = object : TeachServices {
+        override suspend fun cloudEnabled() = cloud
+        override fun online() = true
+        override suspend fun mapPhoto(jpeg: ByteArray, prompt: String, schema: JsonObject) = map()
+        override val recipesCall = recipes
+    }
+
+    private fun problem(f: suspend () -> Unit): ProblemKind =
+        try {
+            runBlocking { f() }
+            fail("no problem thrown")
+            throw Error()
+        } catch (p: TeachProblem) {
+            p.kind
+        }
+
+    @Test
+    fun everyCoreSchemaConvertsIncludingNullableUnions() {
+        val m = runBlocking { learnPanel(services(), ByteArray(1)) }
+        for (s in listOf(MAP_SCHEMA, matchSchema(m), composeSchema(m), recipesSchema(m))) toJsonSchema(s as JsonObject)
+    }
+
+    @Test
+    fun mapReadsTheRawMap() {
+        val m = runBlocking { learnPanel(services(), ByteArray(1)) }
+        assertEquals(listOf("start"), m.controls.map { it.id })
+        assertEquals(0.1, m.controls[0].box.y, 1e-9) // box_2d [ymin, xmin, ymax, xmax] → fractions
+    }
+
+    @Test
+    fun killSwitchOffPausesWithoutACall() {
+        assertEquals(ProblemKind.PAUSED, problem { learnPanel(services(map = { fail(); "" }, cloud = false), ByteArray(1)) })
+    }
+
+    @Test
+    fun aSlowMapIsRetriedOnceThenSaysTimeout() {
+        val calls = AtomicInteger()
+        var retried = false
+        val kind = problem { learnPanel(services(map = { calls.incrementAndGet(); delay(5_000); raw }), ByteArray(1), timeoutMs = 100, onRetry = { retried = true }) }
+        assertEquals(ProblemKind.TIMEOUT, kind)
+        assertEquals(2, calls.get())
+        assertTrue(retried)
+    }
+
+    @Test
+    fun noButtonsIsUnclear() {
+        val empty = """{"appliance":"x","display":{"currentValue":null,"unit":null},"controls":[]}"""
+        assertEquals(ProblemKind.UNCLEAR, problem { learnPanel(services(map = { empty }), ByteArray(1)) })
+    }
+
+    private val map: PanelMap by lazy { runBlocking { learnPanel(services(), ByteArray(1)) } }
+
+    private fun recipe(id: String) =
+        """{"recipes":[{"id":"$id","goal":"start $id","params":[],"options":[],"steps":[{"action":"press","controlId":"start"}]}]}"""
+
+    @Test
+    fun recipesRunInThreePartsInParallelAndEachPartIsSaved() = runBlocking {
+        val inFlight = AtomicInteger()
+        var most = 0
+        val parts = mutableListOf<Int>()
+        val n = AtomicInteger()
+        val r = learnRecipes(services(recipes = { _, _, _ ->
+            val now = inFlight.incrementAndGet()
+            synchronized(this@TeachTest) { most = maxOf(most, now) }
+            delay(200)
+            inFlight.decrementAndGet()
+            recipe("r${n.incrementAndGet()}")
+        }), map, emptyList()) { m -> parts.add(m.recipes.size) }
+        assertEquals(3, most)
+        assertEquals(3, parts.size)
+        assertEquals(3, r.recipes.count { it.id.startsWith("r") })
+    }
+
+    @Test
+    fun oneFailingPartKeepsTheOthers() = runBlocking {
+        val n = AtomicInteger()
+        val r = learnRecipes(services(recipes = { _, prompt, _ ->
+            if (prompt.contains("programs", ignoreCase = true) && prompt.contains("This part covers")) throw RuntimeException("503")
+            recipe("r${n.incrementAndGet()}")
+        }), map, emptyList(), timeoutMs = 500)
+        assertTrue(r.recipes.isNotEmpty())
+    }
+
+    @Test
+    fun everyPartFailingIsAProblem() {
+        val kind = problem { learnRecipes(services(recipes = { _, _, _ -> throw RuntimeException("503 deadline") }), map, emptyList(), timeoutMs = 200) }
+        assertEquals(ProblemKind.TIMEOUT, kind)
+    }
+}

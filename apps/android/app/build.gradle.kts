@@ -55,6 +55,11 @@ dependencies {
     implementation(project(":core"))
     // Remote Config, read only: the cloud_checks_enabled kill switch and code_checks rule toggles.
     implementation("com.google.firebase:firebase-config:24.0.1")
+    // Teach: the photo (CameraX) and its orientation (EXIF).
+    implementation("androidx.camera:camera-camera2:1.7.0")
+    implementation("androidx.camera:camera-lifecycle:1.7.0")
+    implementation("androidx.camera:camera-view:1.7.0")
+    implementation("androidx.exifinterface:exifinterface:1.4.2")
     // Saved panels (map, photo path, tasks, recipes, corrections) on this device only.
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")

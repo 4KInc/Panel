@@ -133,6 +133,22 @@ this device"; every online one "Answered online". `AnsweredWhereUiTest` (instrum
   recipe (7.4–22.8 s), Android 3/3 recipe (7.3–9.0 s, one call instead of two). The cloud model
   still says "none"; the code pick supplies the recipe.
 
+## Teach with the camera (6d)
+
+- **Photo:** CameraX (`LifecycleCameraController`, image capture only), or "Choose a photo instead".
+  The JPEG is turned upright from its EXIF orientation, scaled to at most 1536 px and saved at
+  quality 85, as on web.
+- **Map:** one cloud call (ONLY_IN_CLOUD) with panel-core's `MAP_PROMPT` and `MAP_SCHEMA`, thinking
+  LOW, temperature 0, kill switch first, 45 s limit, one retry; failures show the web's calm messages
+  and photo tips (`teach/Learn.kt`). The schema converter handles nullable fields
+  (`["number", "null"]`); a unit test converts every core schema.
+- **Confirm step:** numbered boxes on the photo, "Add a missed button" (tap the spot, type its name),
+  then one question per screen (`confirmQuestions`: what a button steps through, time per press,
+  what holding does, low-confidence guesses), with "Skip the rest and keep my guesses", then the name.
+- **Save:** the panel is saved at once (Room + the JPEG), so Ask works straight away; recipes are
+  written in the background in 3 parallel parts (60 s each, one retry each), each part saved as it
+  lands. Panels left without recipes are retried when the app next opens.
+
 ## Open
 
 - **Judges' installs:** every install makes its own debug token, so a judge's sideloaded APK fails

@@ -13,6 +13,8 @@ import com.google.firebase.ai.ondevice.FirebaseAIOnDevice
 import com.google.firebase.ai.ondevice.OnDeviceModelStatus
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.thinkingConfig
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,6 +71,33 @@ class PanelAi {
         val t = System.nanoTime()
         val r = model(InferenceMode.ONLY_IN_CLOUD, system, schema).generateContent(prompt)
         CallReply(r.text.orEmpty(), ranOnOf(r.inferenceSource), (System.nanoTime() - t) / 1_000_000)
+    }
+
+    /**
+     * Teach 1: photo (JPEG) → raw map JSON text. ONLY_IN_CLOUD, panel-core's MAP_PROMPT and
+     * MAP_SCHEMA, thinking LOW, no sampling: the same call as the web app.
+     */
+    suspend fun mapPhoto(jpeg: ByteArray, prompt: String, schema: JsonObject): String {
+        val model =
+            ai.generativeModel(
+                modelName = CLOUD_MODEL,
+                generationConfig =
+                    generationConfig {
+                        temperature = 0f
+                        topK = 1
+                        responseMimeType = "application/json"
+                        responseJsonSchema = toJsonSchema(schema)
+                        thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
+                    },
+                onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_IN_CLOUD),
+            )
+        val r = model.generateContent(content { text(prompt); inlineData(jpeg, "image/jpeg") })
+        return r.text.orEmpty()
+    }
+
+    /** Teach 3: the corrected map (text) → recipes, ONLY_IN_CLOUD, schema enforced (as on web). */
+    val recipesCall: suspend (String, String, JsonObject) -> String = { system, prompt, schema ->
+        model(InferenceMode.ONLY_IN_CLOUD, null, schema).generateContent("$system\n\n$prompt").text.orEmpty()
     }
 
     /** Check the model; load it into memory when available (a panel is open). */
