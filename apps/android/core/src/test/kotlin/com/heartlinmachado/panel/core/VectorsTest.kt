@@ -179,6 +179,15 @@ class VectorsTest {
             val c = e.jsonObject
             add("printed.latin", c.s("text"), c["expected"]) { JsonPrimitive(isLatinScript(c.s("text"))) }
         }
+        for (c in list("secondPass")) {
+            val m = mapOf(c["map"])
+            add("secondPass", "${m.appliance} needs", c["needs"]) { JsonPrimitive(needsSecondPass(m)) }
+            add("secondPass", "${m.appliance} prompt", c["prompt"]) { JsonPrimitive(missingPrompt(m)) }
+        }
+        for (c in list("secondPassMerge")) add("secondPassMerge", "merge", c["expected"]) {
+            val (m, added) = mergeMissing(mapOf(c["map"]), fromRawMap(c["extra"]!!.jsonObject))
+            JsonObject(kotlin.collections.mapOf("added" to JsonPrimitive(added), "ids" to JsonArray(m.controls.map { JsonPrimitive(it.id) })))
+        }
         for (c in list("comboPick")) add("comboPick", c.s("goal"), c["expected"]) {
             comboPick(mapOf(c["map"]), c.s("goal"))?.toJson() ?: JsonNull
         }

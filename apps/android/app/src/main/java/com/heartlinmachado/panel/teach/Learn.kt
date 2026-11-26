@@ -11,7 +11,10 @@ import com.heartlinmachado.panel.core.PanelMap
 import com.heartlinmachado.panel.core.RECIPE_PARTS
 import com.heartlinmachado.panel.core.RecipePart
 import com.heartlinmachado.panel.core.fromRawMap
+import com.heartlinmachado.panel.core.mergeMissing
 import com.heartlinmachado.panel.core.mergeRecipeParts
+import com.heartlinmachado.panel.core.missingPrompt
+import com.heartlinmachado.panel.core.needsSecondPass
 import com.heartlinmachado.panel.core.parseJson
 import com.heartlinmachado.panel.core.tasksForPart
 import com.heartlinmachado.panel.core.writeRecipes
@@ -35,6 +38,8 @@ import kotlinx.serialization.json.JsonObject
 const val MAP_TIMEOUT_MS = 45_000L
 const val RECIPES_TIMEOUT_MS = 60_000L
 const val PHOTO_MAX = 1536
+/** The second look's own limit: it only adds, so a slow one is dropped, never retried. */
+const val MISSING_TIMEOUT_MS = 30_000L
 
 enum class ProblemKind { PAUSED, OFFLINE, TIMEOUT, UNCLEAR, APPCHECK, OTHER }
 
@@ -83,7 +88,14 @@ interface TeachServices {
 private val strip = Regex("^```(?:json)?\\s*|\\s*```$")
 
 /** Kill switch → map call with a 45 s limit and one retry (only slow or unclear answers). */
-suspend fun learnPanel(s: TeachServices, jpeg: ByteArray, timeoutMs: Long = MAP_TIMEOUT_MS, onRetry: () -> Unit = {}): PanelMap {
+suspend fun learnPanel(
+    s: TeachServices,
+    jpeg: ByteArray,
+    timeoutMs: Long = MAP_TIMEOUT_MS,
+    onRetry: () -> Unit = {},
+    onChecking: () -> Unit = {},
+    onAdded: (Int) -> Unit = {},
+): PanelMap {
     if (!s.cloudEnabled()) throw TeachProblem(ProblemKind.PAUSED)
     var last: Throwable? = null
     for (attempt in 1..2) {
@@ -92,7 +104,7 @@ suspend fun learnPanel(s: TeachServices, jpeg: ByteArray, timeoutMs: Long = MAP_
             val text = withTimeout(timeoutMs) { s.mapPhoto(jpeg, MAP_PROMPT, MAP_SCHEMA) }
             val map = fromRawMap(parseJson(text.replace(strip, "")) as JsonObject)
             if (map.controls.isEmpty()) throw TeachProblem(ProblemKind.UNCLEAR)
-            return map
+            return secondLook(s, jpeg, map, onChecking, onAdded)
         } catch (e: TimeoutCancellationException) {
             last = e
         } catch (e: CancellationException) {
@@ -104,6 +116,36 @@ suspend fun learnPanel(s: TeachServices, jpeg: ByteArray, timeoutMs: Long = MAP_
         }
     }
     throw last as? TeachProblem ?: TeachProblem(classifyProblem(last, s.online()), last)
+}
+
+/**
+ * A dense or icon-heavy panel gets a second look for missed controls, behind the same kill switch
+ * (as on web). It only adds: on any failure the first map is kept as it is.
+ */
+suspend fun secondLook(
+    s: TeachServices,
+    jpeg: ByteArray,
+    map: PanelMap,
+    onChecking: () -> Unit = {},
+    onAdded: (Int) -> Unit = {},
+): PanelMap {
+    if (!needsSecondPass(map)) return map
+    onChecking()
+    return try {
+        if (!s.cloudEnabled()) return map
+        val text = withTimeout(MISSING_TIMEOUT_MS) { s.mapPhoto(jpeg, missingPrompt(map), MAP_SCHEMA) }
+        val (merged, added) = mergeMissing(map, fromRawMap(parseJson(text.replace(strip, "")) as JsonObject))
+        onAdded(added)
+        merged
+    } catch (e: TimeoutCancellationException) {
+        onAdded(0)
+        map
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        onAdded(0)
+        map
+    }
 }
 
 /**

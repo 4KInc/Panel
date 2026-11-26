@@ -3,7 +3,9 @@
  * TeachProblems; the Firebase calls live in services.ts (and are faked in tests).
  */
 import {
+  mergeMissing,
   mergeRecipeParts,
+  needsSecondPass,
   RECIPE_PARTS,
   tasksForPart,
   type PanelMap,
@@ -20,6 +22,15 @@ export interface TeachServices {
   /** One fast-map call (ONLY_IN_CLOUD). Must honour the signal and the timeout. */
   mapPhoto(
     photo: PreparedPhoto,
+    opts: { signal: AbortSignal; timeoutMs: number },
+  ): Promise<PanelMap>;
+  /**
+   * Scan completeness (same photo, ONLY_IN_CLOUD): the controls a first look missed, as a map of only
+   * those. Optional; a fake may leave it out.
+   */
+  findMissing?(
+    photo: PreparedPhoto,
+    map: PanelMap,
     opts: { signal: AbortSignal; timeoutMs: number },
   ): Promise<PanelMap>;
   /**
@@ -40,7 +51,9 @@ export const MAP_TIMEOUT_MS = 45_000;
  */
 export const RECIPES_TIMEOUT_MS = 60_000;
 
-export type LearnProgress = "finding" | "retrying";
+export type LearnProgress = "finding" | "retrying" | "checking";
+/** The second look's own limit: it only adds, so a slow one is dropped, never retried. */
+export const MISSING_TIMEOUT_MS = 30_000;
 
 /** Kill switch → App Check → map call with a 45 s timeout and one retry. */
 export async function learnPanel(
@@ -50,6 +63,8 @@ export async function learnPanel(
     signal: AbortSignal;
     onProgress?: (p: LearnProgress) => void;
     timeoutMs?: number;
+    /** How many controls the second look added (0 when it found none, failed or didn't run). */
+    onAdded?: (n: number) => void;
   },
 ): Promise<PanelMap> {
   if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
@@ -66,7 +81,7 @@ export async function learnPanel(
         opts.signal,
       );
       if (map.controls.length === 0) throw new TeachProblem("unclear");
-      return map;
+      return await secondLook(services, photo, map, opts);
     } catch (e) {
       if (opts.signal.aborted) throw new DOMException("Cancelled", "AbortError");
       last = e;
@@ -76,6 +91,40 @@ export async function learnPanel(
     }
   }
   throw last instanceof TeachProblem ? last : new TeachProblem(classifyProblem(last), last);
+}
+
+/**
+ * A dense or icon-heavy panel gets a second look for missed controls, behind the same kill switch.
+ * It only adds: on any failure the first map is kept as it is.
+ */
+async function secondLook(
+  services: TeachServices,
+  photo: PreparedPhoto,
+  map: PanelMap,
+  opts: {
+    signal: AbortSignal;
+    onProgress?: (p: LearnProgress) => void;
+    onAdded?: (n: number) => void;
+  },
+): Promise<PanelMap> {
+  if (!services.findMissing || !needsSecondPass(map)) return map;
+  opts.onProgress?.("checking");
+  try {
+    if (!(await services.cloudEnabled())) return map;
+    const find = services.findMissing.bind(services);
+    const extra = await withTimeout(
+      (signal) => find(photo, map, { signal, timeoutMs: MISSING_TIMEOUT_MS }),
+      MISSING_TIMEOUT_MS,
+      opts.signal,
+    );
+    const r = mergeMissing(map, extra);
+    opts.onAdded?.(r.added);
+    return r.map;
+  } catch {
+    if (opts.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+    opts.onAdded?.(0);
+    return map;
+  }
 }
 
 /**

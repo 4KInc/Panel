@@ -21,6 +21,9 @@ import {
   chooseAnswer,
   applyRules,
   comboPick,
+  mergeMissing,
+  missingPrompt,
+  needsSecondPass,
   comboRecipes,
   expandRecipe,
   fixComposedNumbers,
@@ -1199,6 +1202,48 @@ function build() {
         tasks,
         merge: { map: m, parts, expected: mergeRecipeParts(m, parts).recipes.map((x) => x.id) },
       };
+    })(),
+    // Scan completeness: which maps get a second look, its prompt, and what a second look adds.
+    secondPass: [nlDryer, nlWasher, thermostat, iconOven, arrowFryer].map((m) => ({
+      map: m,
+      needs: needsSecondPass(m),
+      prompt: missingPrompt(m),
+    })),
+    secondPassMerge: (() => {
+      const extra = {
+        appliance: "air fryer",
+        display: null,
+        controls: [
+          // On top of a known arrow: dropped.
+          { ...RAW_ARROW_FRYER.controls[0], id: "dup", box_2d: [100, 100, 200, 200] },
+          // New presets, one with an id already used.
+          {
+            ...RAW_ARROW_FRYER.controls[4],
+            id: "keep_warm",
+            meaning: "keep warm",
+            group: "cycle",
+            box_2d: [500, 100, 600, 200],
+          },
+          {
+            ...RAW_ARROW_FRYER.controls[4],
+            id: "go",
+            meaning: "fries",
+            group: "cycle",
+            box_2d: [500, 300, 600, 400],
+          },
+        ],
+      };
+      const spread = fromRawMap({
+        ...RAW_ARROW_FRYER,
+        controls: RAW_ARROW_FRYER.controls.map((c, i) => ({
+          ...c,
+          box_2d: [100, 100 + i * 150, 200, 200 + i * 150],
+        })),
+      });
+      const r = mergeMissing(spread, fromRawMap(extra as typeof RAW_ARROW_FRYER));
+      return [
+        { map: spread, extra, expected: { added: r.added, ids: r.map.controls.map((c) => c.id) } },
+      ];
     })(),
     labelKey: ["START Resume", "Start/Resume", "Add 30 Sec", "°C/°F", "[bulb icon]"].map(
       (label) => ({ label, expected: labelKey(label) }),

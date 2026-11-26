@@ -656,3 +656,77 @@ export function holdPatch(answer: string | null): NonNullable<Corrections["renam
     ? { holdFunction: job, holdUnknown: false, pressMode: "press" }
     : { holdFunction: null, holdUnknown: true };
 }
+
+/** Iconish: nothing printed that says what it is (an icon, or a bracketed icon name). */
+const iconOnly = (c: Control) =>
+  c.isIconOnly || (!(c.printedText ?? "").trim() && !!c.icon) || /^\[.*\]$/.test(c.label);
+
+/**
+ * Scan completeness: a dense panel (10 or more controls) or an icon-heavy one (at least half its
+ * controls icons only, 3 or more) gets a second cloud look for controls the first one missed.
+ */
+export function needsSecondPass(map: PanelMap): boolean {
+  const n = map.controls.length;
+  if (n >= 10) return true;
+  return n >= 3 && map.controls.filter(iconOnly).length * 2 >= n;
+}
+
+const box2d = (b: Box) =>
+  [b.y, b.x, b.y + b.h, b.x + b.w].map((v) => Math.round(Math.min(1, Math.max(0, v)) * 1000));
+
+/** The second look: the same photo, the map so far, and "list only what's missing". */
+export function missingPrompt(map: PanelMap): string {
+  const known = map.controls
+    .map((c) => {
+      const what = (c.printedText ?? "").trim() || c.icon || c.label;
+      return `- ${c.id}: ${what} (${c.kind}) box_2d ${JSON.stringify(box2d(c.box))}`;
+    })
+    .join("\n");
+  return [
+    MAP_PROMPT,
+    "",
+    "A first look already found these controls:",
+    known,
+    "",
+    "List only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list.",
+  ].join("\n");
+}
+
+const overlap = (a: Box, b: Box) => {
+  const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+  const iy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const inter = ix * iy;
+  const union = a.w * a.h + b.w * b.h - inter;
+  return union > 0 ? inter / union : 0;
+};
+const centreIn = (a: Box, b: Box) => {
+  const cx = a.x + a.w / 2;
+  const cy = a.y + a.h / 2;
+  return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h;
+};
+
+/**
+ * Add the second look's controls that are really new: none on top of a known control (centre inside
+ * it, or boxes overlapping 30% or more), ids kept unique. The first map's display and appliance stay.
+ */
+export function mergeMissing(map: PanelMap, extra: PanelMap): { map: PanelMap; added: number } {
+  const ids = new Set(map.controls.map((c) => c.id));
+  const kept: Control[] = [];
+  for (const c of extra.controls) {
+    if (c.statusLight) continue;
+    const all = [...map.controls, ...kept];
+    if (
+      all.some(
+        (k) => centreIn(c.box, k.box) || centreIn(k.box, c.box) || overlap(c.box, k.box) >= 0.3,
+      )
+    )
+      continue;
+    let id = c.id;
+    for (let n = 2; ids.has(id); n++) id = `${c.id}_${n}`;
+    ids.add(id);
+    kept.push({ ...c, id });
+  }
+  return kept.length
+    ? { map: { ...map, controls: [...map.controls, ...kept] }, added: kept.length }
+    : { map, added: 0 };
+}

@@ -115,7 +115,7 @@ fun renamed(c: Corrections, id: String, patch: JsonObject): Corrections {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeachScreen(
-    learn: suspend (jpeg: ByteArray, onRetry: () -> Unit) -> PanelMap,
+    learn: suspend (jpeg: ByteArray, onRetry: () -> Unit, onChecking: () -> Unit, onAdded: (Int) -> Unit) -> PanelMap,
     onSave: (TeachResult) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -128,6 +128,9 @@ fun TeachScreen(
     var raw by remember { mutableStateOf<PanelMap?>(null) }
     var corr by remember { mutableStateOf(Corrections()) }
     var questions by remember { mutableStateOf<List<ConfirmQuestion>>(emptyList()) }
+    /** Looking again for missed controls; how many that added (shown in the quick check). */
+    var checking by remember { mutableStateOf(false) }
+    var added by remember { mutableStateOf(0) }
     val map = raw?.let { applyCorrections(it, corr) }
 
     fun start(bytes: ByteArray) {
@@ -137,7 +140,9 @@ fun TeachScreen(
                 val prepared = withContext(Dispatchers.Default) { prepareJpeg(bytes) }
                 jpeg = prepared
                 photo = BitmapFactory.decodeByteArray(prepared, 0, prepared.size)?.asImageBitmap()
-                raw = learn(prepared) { stage = Stage.Learning(true) }
+                checking = false
+                added = 0
+                raw = learn(prepared, { stage = Stage.Learning(true) }, { checking = true }, { added = it })
                 corr = Corrections()
                 stage = Stage.Overview
             } catch (p: TeachProblem) {
@@ -163,7 +168,7 @@ fun TeachScreen(
         when (val s = stage) {
             Stage.Camera -> CameraStage(onPhoto = ::start, onFile = { uri -> scope.launch { readUri(ctx, uri)?.let(::start) } })
             is Stage.Learning -> {
-                Heading(if (s.retry) "Trying once more…" else "Scanning your appliance…")
+                Heading(if (checking) "Looking again for buttons I missed…" else if (s.retry) "Trying once more…" else "Scanning your appliance…")
                 Text("This takes about 10–30 seconds. Only this photo is sent; nothing else.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 photo?.let {
                     Box {
@@ -193,7 +198,11 @@ fun TeachScreen(
                 val m = map ?: return@Column
                 Heading("Quick check (optional)")
                 Text("Found ${m.controls.size} buttons", style = MaterialTheme.typography.displaySmall)
-                Text("I found ${m.controls.size} buttons. Skip this, or check them: answers work either way.")
+                // A second look added controls: say so, and ask the person to check for more.
+                Text(
+                    if (added > 0) "I found ${m.controls.size} controls; did I miss any?"
+                    else "I found ${m.controls.size} buttons. Skip this, or check them: answers work either way.",
+                )
                 // Up to 8 translations, so a foreign panel reads at a glance.
                 val tags = m.controls.filter { printedDiffers(it) != null }.take(8)
                 if (tags.isNotEmpty())
@@ -210,7 +219,7 @@ fun TeachScreen(
                                     .semantics { contentDescription = "${printedDiffers(c)} means ${c.meaning ?: c.label}" },
                             )
                     }
-                Text("Did Panel miss any buttons?", style = MaterialTheme.typography.titleLarge)
+                if (added == 0) Text("Did Panel miss any buttons?", style = MaterialTheme.typography.titleLarge)
                 FoundFlow()
                 Button(
                     onClick = { stage = Stage.Name },

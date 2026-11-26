@@ -82,6 +82,7 @@ type Stage =
 const PROGRESS: Record<LearnProgress, string> = {
   finding: "Scanning your appliance… finding buttons",
   retrying: "This is taking longer than usual. Trying once more…",
+  checking: "Looking again for buttons I missed…",
 };
 
 /** A box around a tapped spot, kept inside the photo. */
@@ -125,6 +126,8 @@ export function Teach({
     { id: string; question: string; choices?: string[] }[]
   >([]);
   const [dragging, setDragging] = useState(false);
+  /** Controls the second look added (shown in the quick check). */
+  const [added, setAdded] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const url = useObjectUrl(photo?.blob);
@@ -143,6 +146,7 @@ export function Teach({
       const m = await learnPanel(deps.services, p, {
         signal: ctl.signal,
         onProgress: (progress) => setStage({ k: "mapping", progress }),
+        onAdded: setAdded,
         ...(deps.timeoutMs ? { timeoutMs: deps.timeoutMs } : {}),
       });
       if (ctl.signal.aborted) return;
@@ -367,7 +371,10 @@ export function Teach({
 
   // ---------- confirm, screen 1 ----------
   if (stage.k === "overview") {
-    const q = `I found ${controls.length} buttons. Skip this, or check them: answers work either way.`;
+    // A second look added controls: say so, and ask the person to check for more.
+    const q = added
+      ? `I found ${controls.length} controls; did I miss any?`
+      : `I found ${controls.length} buttons. Skip this, or check them: answers work either way.`;
     // Up to 8 translations, so a foreign panel reads at a glance.
     const tags = controls.filter((c) => printedDiffers(c)).slice(0, 8);
     return (
@@ -389,7 +396,7 @@ export function Teach({
             ))}
           </ul>
         ) : null}
-        <p class="missq">Did Panel miss any buttons?</p>
+        {added ? null : <p class="missq">Did Panel miss any buttons?</p>}
         <ol class="flow" aria-label="What happens now">
           <li>
             <Icon name="cloud" />

@@ -7,6 +7,7 @@ import {
   fromRawMap,
   MAP_PROMPT,
   MAP_SCHEMA,
+  missingPrompt,
   writeRecipes as coreWriteRecipes,
   type PanelMap,
 } from "@panel/core";
@@ -34,6 +35,23 @@ export function createTeachServices(fb: FirebaseServices): TeachServices {
           const r = await model.generateContent(
             [
               { type: "text", text: MAP_PROMPT },
+              { type: "inlineData", inlineData: { mimeType: "image/jpeg", data: photo.base64 } },
+            ],
+            { signal, timeout: timeoutMs },
+          );
+          return { value: r.response.text(), inferenceSource: r.response.inferenceSource };
+        },
+      );
+      return fromRawMap(JSON.parse(strip(value)));
+    },
+    async findMissing(photo, map, { signal, timeoutMs }) {
+      const model = createMapModel(fb.ai, MAP_SCHEMA);
+      const { value } = await recordedCall(
+        { step: "map", mode: modeFor("map"), modelName: DEFAULT_MODELS.map },
+        async () => {
+          const r = await model.generateContent(
+            [
+              { type: "text", text: missingPrompt(map) },
               { type: "inlineData", inlineData: { mimeType: "image/jpeg", data: photo.base64 } },
             ],
             { signal, timeout: timeoutMs },

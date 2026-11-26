@@ -582,3 +582,73 @@ fun holdPatch(answer: String?): ControlPatch {
     return if (!job.isNullOrEmpty()) jo("holdFunction" to job, "holdUnknown" to false, "pressMode" to "press")
     else jo("holdFunction" to null, "holdUnknown" to true)
 }
+
+/** Iconish: nothing printed that says what it is (an icon, or a bracketed icon name). */
+private fun iconOnly(c: Control): Boolean =
+    c.isIconOnly || (Js.trim(c.printedText ?: "").isEmpty() && !c.icon.isNullOrEmpty()) ||
+        (c.label.startsWith("[") && c.label.endsWith("]"))
+
+/**
+ * Scan completeness: a dense panel (10 or more controls) or an icon-heavy one (at least half its
+ * controls icons only, 3 or more) gets a second cloud look for controls the first one missed.
+ */
+fun needsSecondPass(map: PanelMap): Boolean {
+    val n = map.controls.size
+    if (n >= 10) return true
+    return n >= 3 && map.controls.count(::iconOnly) * 2 >= n
+}
+
+private fun box2d(b: Box): String =
+    listOf(b.y, b.x, b.y + b.h, b.x + b.w)
+        .map { Math.round(Math.min(1.0, Math.max(0.0, it)) * 1000).toInt() }
+        .joinToString(",", "[", "]")
+
+/** The second look: the same photo, the map so far, and "list only what's missing". */
+fun missingPrompt(map: PanelMap): String {
+    val known = map.controls.joinToString("\n") { c ->
+        val what = Js.trim(c.printedText ?: "").ifEmpty { null } ?: c.icon?.ifEmpty { null } ?: c.label
+        "- ${c.id}: $what (${c.kind}) box_2d ${box2d(c.box)}"
+    }
+    return listOf(
+        MAP_PROMPT,
+        "",
+        "A first look already found these controls:",
+        known,
+        "",
+        "List only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list.",
+    ).joinToString("\n")
+}
+
+private fun overlap(a: Box, b: Box): Double {
+    val ix = Math.max(0.0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x))
+    val iy = Math.max(0.0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
+    val inter = ix * iy
+    val union = a.w * a.h + b.w * b.h - inter
+    return if (union > 0) inter / union else 0.0
+}
+
+private fun centreIn(a: Box, b: Box): Boolean {
+    val cx = a.x + a.w / 2
+    val cy = a.y + a.h / 2
+    return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h
+}
+
+/**
+ * Add the second look's controls that are really new: none on top of a known control (centre inside
+ * it, or boxes overlapping 30% or more), ids kept unique. The first map's display and appliance stay.
+ */
+fun mergeMissing(map: PanelMap, extra: PanelMap): Pair<PanelMap, Int> {
+    val ids = map.controls.map { it.id }.toMutableSet()
+    val kept = ArrayList<Control>()
+    for (c in extra.controls) {
+        if (c.statusLight == true) continue
+        val all = map.controls + kept
+        if (all.any { k -> centreIn(c.box, k.box) || centreIn(k.box, c.box) || overlap(c.box, k.box) >= 0.3 }) continue
+        var id = c.id
+        var n = 2
+        while (id in ids) id = "${c.id}_${n++}"
+        ids.add(id)
+        kept.add(c.copy(id = id))
+    }
+    return if (kept.isEmpty()) map to 0 else map.copy(controls = map.controls + kept) to kept.size
+}

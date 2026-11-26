@@ -54,6 +54,42 @@ class TeachTest {
         for (s in listOf(MAP_SCHEMA, matchSchema(m), composeSchema(m), recipesSchema(m))) toJsonSchema(s as JsonObject)
     }
 
+    private fun iconCtl(id: String, x: Int, kind: String = "button") =
+        """{"id":"$id","printedText":"","language":"","meaning":"$id","icon":"$id icon","kind":"$kind","group":"time",
+        "function":"$id","pressMode":"press","holdSeconds":null,"holdFunction":null,"options":[],"printedOptions":[],
+        "isIconOnly":true,"confidence":0.9,"mergedOrUncertain":false,"box_2d":[100,$x,200,${x + 100}]}"""
+    private val iconRaw = """{"appliance":"air fryer","display":null,"controls":[${iconCtl("up", 100, "arrow_up")},${iconCtl("down", 300, "arrow_down")},${iconCtl("go", 500)}]}"""
+
+    @Test
+    fun aSecondLookAddsMissedControlsOnIconPanels() {
+        val extra = """{"appliance":"air fryer","display":null,"controls":[${iconCtl("again", 100)},${iconCtl("keep_warm", 700)}]}"""
+        val prompts = ArrayList<String>()
+        var added = -1
+        val s = object : TeachServices {
+            override suspend fun cloudEnabled() = true
+            override fun online() = true
+            override suspend fun mapPhoto(jpeg: ByteArray, prompt: String, schema: JsonObject): String {
+                prompts.add(prompt)
+                return if (prompts.size == 1) iconRaw else extra
+            }
+            override val recipesCall: AskJson = { _, _, _ -> """{"recipes":[]}""" }
+        }
+        val m = runBlocking { learnPanel(s, ByteArray(1), onAdded = { added = it }) }
+        assertEquals(listOf("up", "down", "go", "keep_warm"), m.controls.map { it.id })
+        assertEquals(1, added)
+        assertTrue(prompts[1].contains("NOT in that list"))
+        // A failing second look keeps the first map.
+        var n = 0
+        val failing = object : TeachServices {
+            override suspend fun cloudEnabled() = true
+            override fun online() = true
+            override suspend fun mapPhoto(jpeg: ByteArray, prompt: String, schema: JsonObject): String =
+                if (n++ == 0) iconRaw else throw IllegalStateException("503")
+            override val recipesCall: AskJson = { _, _, _ -> """{"recipes":[]}""" }
+        }
+        assertEquals(3, runBlocking { learnPanel(failing, ByteArray(1)) }.controls.size)
+    }
+
     @Test
     fun mapReadsTheRawMap() {
         val m = runBlocking { learnPanel(services(), ByteArray(1)) }
