@@ -29,6 +29,10 @@ import {
   fixComposedNumbers,
   fromRawMap,
   powerFromGoal,
+  missingFunction,
+  noSubstitute,
+  spotCrop,
+  addSpotControl,
   recipeMismatch,
   splitGoal,
   stepWords,
@@ -1324,6 +1328,83 @@ function build() {
       "full power",
       "cook for 2 minutes",
     ].map((goal) => ({ goal, expected: powerFromGoal(goal) })),
+    // A tapped spot: the crop sent, and the looked-at button placed back in the whole photo.
+    spotControl: (() => {
+      const look = {
+        ...arrowFryer,
+        controls: [{ ...ctl("keep_warm", "Keep Warm"), box: { x: 0.3, y: 0.3, w: 0.4, h: 0.4 } }],
+      };
+      // The look calls it something else; the person pointed at it as "keep warm".
+      const other = {
+        ...arrowFryer,
+        controls: [
+          {
+            ...ctl("fan", "", {
+              meaning: "airflow",
+              icon: "circle with waves",
+              function: "fan mode",
+            }),
+            box: { x: 0.3, y: 0.3, w: 0.4, h: 0.4 },
+          },
+        ],
+      };
+      return [
+        { spot: { x: 0.5, y: 0.5 }, width: 1000, height: 500, look, fn: null },
+        { spot: { x: 0.99, y: 0.01 }, width: 1000, height: 1000, look, fn: "keep warm" },
+        { spot: { x: 0.1, y: 0.9 }, width: 900, height: 1600, look, fn: null },
+        { spot: { x: 0.5, y: 0.7 }, width: 2048, height: 1152, look: other, fn: "keep warm" },
+      ].map((c, i) => {
+        const crop = spotCrop(c.spot, c.width, c.height);
+        // Case 4 taps a spot already on the map (a button added before): it is updated, not doubled.
+        const map =
+          i === 3
+            ? {
+                ...arrowFryer,
+                controls: [
+                  ...arrowFryer.controls,
+                  {
+                    ...ctl("seen", "", { icon: "circle" }),
+                    box: { x: 0.49, y: 0.69, w: 0.02, h: 0.02 },
+                  },
+                ],
+              }
+            : arrowFryer;
+        return {
+          ...c,
+          map,
+          expected: { crop, added: addSpotControl(map, c.look, crop, c.fn ?? undefined) },
+        };
+      });
+    })(),
+    // No matching control → no substitute (never Power or Start as a stand-in).
+    noSubstitute: (() => {
+      const warm = { ...arrowFryer, controls: [...arrowFryer.controls, ctl("warm", "Keep Warm")] };
+      const go = [{ controlId: "go", action: "press" as const }];
+      return [
+        { name: "fryer: keep warm, no such button", map: arrowFryer, goal: "keep warm", steps: go },
+        { name: "fryer: keep it warm", map: arrowFryer, goal: "keep it warm", steps: go },
+        { name: "fryer: child lock", map: arrowFryer, goal: "child lock", steps: [] },
+        {
+          name: "fryer: not a named function",
+          map: arrowFryer,
+          goal: "cook for 15 minutes",
+          steps: go,
+        },
+        { name: "keep warm present, Start pressed", map: warm, goal: "keep warm", steps: go },
+        {
+          name: "keep warm present and pressed",
+          map: warm,
+          goal: "keep warm",
+          steps: [{ controlId: "warm", action: "press" as const }, ...go],
+        },
+      ].map((c) => ({
+        ...c,
+        expected: {
+          missingFunction: missingFunction(c.map, c.goal),
+          ...noSubstitute(c.map, c.goal, c.steps),
+        },
+      }));
+    })(),
   };
 }
 

@@ -61,6 +61,23 @@ export function createTeachServices(fb: FirebaseServices): TeachServices {
       );
       return fromRawMap(JSON.parse(strip(value)));
     },
+    async lookAtSpot(crop, prompt, { signal, timeoutMs }) {
+      const model = createMapModel(fb.ai, MAP_SCHEMA);
+      const { value } = await recordedCall(
+        { step: "map", mode: modeFor("map"), modelName: DEFAULT_MODELS.map },
+        async () => {
+          const r = await model.generateContent(
+            [
+              { type: "text", text: prompt },
+              { type: "inlineData", inlineData: { mimeType: "image/jpeg", data: crop.base64 } },
+            ],
+            { signal, timeout: timeoutMs },
+          );
+          return { value: r.response.text(), inferenceSource: r.response.inferenceSource };
+        },
+      );
+      return fromRawMap(JSON.parse(strip(value)));
+    },
     async writeRecipes(map, tasks, opts = {}) {
       const r = await coreWriteRecipes(
         map,

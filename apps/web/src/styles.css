@@ -1961,3 +1961,13 @@ h3 {
   margin: var(--s-3) 0 var(--s-2);
   font-weight: 700;
 }
+
+/* Couldn't find the named button: mark it on the photo, then check that spot. */
+.spot-pick {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+.spot-pick p {
+  margin: 0;
+}

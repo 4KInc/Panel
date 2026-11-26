@@ -51,3 +51,38 @@ export async function reusePhoto(saved: Blob, max = PHOTO_MAX): Promise<Prepared
   if (Math.max(width, height) > max) return preparePhoto(saved, max);
   return { blob: saved, base64: await toBase64(saved), width, height };
 }
+
+/** The part of a saved photo inside `box` (0–1), as a JPEG to send on its own. */
+export async function cropPhoto(
+  saved: Blob,
+  box: { x: number; y: number; w: number; h: number },
+): Promise<PreparedPhoto> {
+  const bitmap = await createImageBitmap(saved);
+  const sx = Math.round(box.x * bitmap.width);
+  const sy = Math.round(box.y * bitmap.height);
+  const width = Math.max(1, Math.round(box.w * bitmap.width));
+  const height = Math.max(1, Math.round(box.h * bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("This browser can't prepare photos.");
+  ctx.drawImage(bitmap, sx, sy, width, height, 0, 0, width, height);
+  bitmap.close();
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Couldn't read the photo."))),
+      "image/jpeg",
+      0.9,
+    ),
+  );
+  return { blob, base64: await toBase64(blob), width, height };
+}
+
+/** A saved photo's size in pixels. */
+export async function photoSize(saved: Blob): Promise<{ width: number; height: number }> {
+  const bitmap = await createImageBitmap(saved);
+  const size = { width: bitmap.width, height: bitmap.height };
+  bitmap.close();
+  return size;
+}

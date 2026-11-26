@@ -16,6 +16,8 @@ export interface PhotoBoxesProps {
   readonly spot?: { x: number; y: number } | null;
   /** Tap (or Enter / arrow keys on the focused photo) to pick a spot. */
   readonly onPick?: (spot: { x: number; y: number }) => void;
+  /** What a screen reader hears for the pickable photo (default: the Quick check wording). */
+  readonly pickLabel?: string;
   /** Guided step: zoom and pan the photo to this control (an instant cut with reduced motion). */
   readonly focus?: string | undefined;
 }
@@ -42,6 +44,7 @@ export function PhotoBoxes({
   numbers,
   spot,
   onPick,
+  pickLabel,
   focus,
 }: PhotoBoxesProps) {
   const known = new Set(controls.map((c) => c.id));
@@ -123,7 +126,7 @@ export function PhotoBoxes({
         ? {
             tabIndex: 0,
             role: "application",
-            "aria-label": t("add.photo"),
+            "aria-label": pickLabel ?? t("add.photo"),
           }
         : {})}
     >

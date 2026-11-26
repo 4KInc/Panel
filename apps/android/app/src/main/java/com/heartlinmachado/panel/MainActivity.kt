@@ -190,6 +190,8 @@ class MainActivity : ComponentActivity() {
         }
         BackHandler { open = null; asker.clear() }
         val map: PanelMap = remember(p.id, p.updatedAt) { parsePanelMap(p.mapJson) }
+        var spotState by remember(p.id) { mutableStateOf(com.heartlinmachado.panel.ui.SpotState.IDLE) }
+        LaunchedEffect(ui) { if (ui !is com.heartlinmachado.panel.ask.AskUi.Done) spotState = com.heartlinmachado.panel.ui.SpotState.IDLE }
         val tasks = remember(p.id) { runCatching { (Json.parseToJsonElement(p.tasksJson) as JsonArray).map { it.jsonPrimitive.content } }.getOrDefault(emptyList()) }
         val photo by produceState<ImageBitmap?>(null, p.photoPath) { value = withContext(Dispatchers.IO) { loadPhoto(p.photoPath) } }
         // Remember the last goal answered, on this phone only, for "Ask again" on Home.
@@ -214,6 +216,31 @@ class MainActivity : ComponentActivity() {
             onAsk = { g -> scope.launch { asker.ask(map, g) } },
             onChoose = { n, c -> asker.choose(map, n, c) },
             onBack = { open = null; asker.clear() },
+            spotState = spotState,
+            onCheckSpot = { x, y, fn ->
+                val goal = (ui as? com.heartlinmachado.panel.ask.AskUi.Done)?.goal
+                spotState = com.heartlinmachado.panel.ui.SpotState.LOOKING
+                scope.launch {
+                    val next = runCatching {
+                        val bytes = withContext(Dispatchers.IO) { File(p.photoPath).readBytes() }
+                        com.heartlinmachado.panel.teach.learnSpot(app.teach, map, bytes, x, y, fn)
+                    }
+                    val added = next.getOrNull()
+                    spotState = when {
+                        next.isFailure -> com.heartlinmachado.panel.ui.SpotState.OFFLINE
+                        added == null -> com.heartlinmachado.panel.ui.SpotState.NONE
+                        else -> com.heartlinmachado.panel.ui.SpotState.IDLE
+                    }
+                    if (added != null) {
+                        // A button the person pointed at, saved on this phone; then answered again.
+                        val c = added.controls.firstOrNull { n -> map.controls.none { it == n } } ?: added.controls.last()
+                        Log.i(TAG, "SPOT added=${added.controls.size - map.controls.size} fn=$fn id=${c.id} label=\"${c.label}\" meaning=\"${c.meaning}\" icon=\"${c.icon}\" job=\"${c.function}\"")
+                        val latest = app.db.panels().get(p.id)
+                        if (latest != null) app.db.panels().put(latest.copy(mapJson = added.toJsonString(), updatedAt = System.currentTimeMillis()))
+                        if (goal != null) asker.ask(added, goal)
+                    }
+                }
+            },
             onDelete = {
                 val gone = p
                 open = null

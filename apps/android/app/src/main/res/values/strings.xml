@@ -40,6 +40,13 @@
     <string name="cant_try">Try:</string>
     <string name="cant_appliance">appliance</string>
     <string name="unclear">I couldn\'t work that out. Try saying it another way, or tap a suggestion.</string>
+    <string name="missing_line">I couldn\'t find a {fn} button on this {appliance}. If you can see it, tap it on the photo.</string>
+    <string name="spot_photo">Photo. Tap where the button is, or use the arrow keys to move the marker.</string>
+    <string name="spot_check">Check this spot</string>
+    <string name="spot_privacy">Only this small part of the photo is sent, once.</string>
+    <string name="spot_looking">Taking a closer look…</string>
+    <string name="spot_none">We couldn\'t see a button there. Try tapping right on it.</string>
+    <string name="spot_offline">Can\'t take a closer look right now. Please try again later.</string>
     <string name="status_checking">Getting ready…</string>
     <string name="status_downloadable">Offline answers aren\'t set up on this phone yet, so answers come online.</string>
     <string name="status_downloading">Setting up offline answers…</string>

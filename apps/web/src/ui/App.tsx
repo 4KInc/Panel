@@ -177,6 +177,15 @@ export function App({ deps }: { deps: AppDeps }) {
             setScreen("home");
           }}
           onTeachAgain={() => setScreen("again")}
+          onMapChange={async (map) => {
+            // A button the person pointed at on the photo, saved on this device.
+            const latest = await deps.store.get(open.id);
+            if (!latest) return;
+            const next = { ...latest, map, updatedAt: now() };
+            await deps.store.put(next);
+            setOpen(next);
+            await refresh();
+          }}
           onRename={async (name) => {
             const p = panels.find((x) => x.id === open.id) ?? open;
             const next = { ...p, name, updatedAt: now() };

@@ -19,7 +19,7 @@ import {
 } from "../ask/pipeline";
 import { installVoiceInput, listenOnce, voiceStatus, type VoiceStatus } from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
-import { answeredDetail, answeredWhere, cantLine } from "./copy";
+import { answeredDetail, answeredWhere, cantLine, missingLine } from "./copy";
 import { t } from "./strings";
 import { Icon } from "./icons";
 import { Crop, useImageSize, WithKeys } from "./crop";
@@ -30,6 +30,9 @@ import { markOnce } from "./marks";
 import { ReadAloud } from "./ReadAloud";
 import { useObjectUrl } from "./useObjectUrl";
 
+/** Checking a spot the person tapped: idle, looking, nothing there, or couldn't look. */
+type SpotState = "idle" | "looking" | "none" | "offline";
+
 export interface AskDeps {
   readonly env: AskEnv;
   /** For tests: whether on-device listening is available (default: ask the browser). */
@@ -38,6 +41,17 @@ export interface AskDeps {
   readonly voice?: { status(): Promise<VoiceStatus>; install(): Promise<boolean> };
   /** For tests: shorter Ask time limits. */
   readonly limits?: Parameters<typeof askPanel>[3];
+  /**
+   * "Tap it on the photo": one cloud look at a small square around the spot; the map with the
+   * button found there added (confirmed), or null when none was seen. Throws when it can't look.
+   */
+  readonly spot?: (
+    map: PanelMap,
+    photo: Blob,
+    at: { x: number; y: number },
+    fn: string,
+    signal: AbortSignal,
+  ) => Promise<PanelMap | null>;
 }
 
 /** Up to 6 suggestions: the person's own tasks first, then recipe goals without blanks. */
@@ -129,6 +143,7 @@ export function Ask({
   onDelete,
   initialGoal,
   onAsked,
+  onMapChange,
 }: {
   panel: SavedPanel;
   /** Ask this as soon as the screen opens ("Ask again" on Home). */
@@ -142,6 +157,8 @@ export function Ask({
   onRename?: (name: string) => void | Promise<void>;
   /** Called only after the person confirms. */
   onDelete?: () => void | Promise<void>;
+  /** Save a changed map (a button the person pointed at on the photo). */
+  onMapChange?: (map: PanelMap) => void | Promise<void>;
 }) {
   const url = useObjectUrl(panel.photo);
   const [goal, setGoal] = useState("");
@@ -179,9 +196,17 @@ export function Ask({
     void status.then(setVoice);
   }, [deps]);
 
-  async function ask(text: string) {
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
+  const [spotState, setSpotState] = useState<SpotState>("idle");
+  // The map in use: the saved one, plus any button the person pointed at since.
+  const [map, setMap] = useState(panel.map);
+  useEffect(() => setMap(panel.map), [panel.map]);
+
+  async function ask(text: string, using: PanelMap = map) {
     const g = text.trim();
     if (!g || busy) return;
+    setSpot(null);
+    setSpotState("idle");
     setGoal(g);
     setBusy(true);
     setProblem(null);
@@ -190,7 +215,7 @@ export function Ask({
       // Only the saved map (text) and the goal go to askPanel; the photo never does.
       const env = { ...deps.env, deviceOnly: () => deviceOnly };
       setResult(
-        await askPanel(panel.map, g, env, {
+        await askPanel(using, g, env, {
           ...deps.limits,
           onWaiting: setWaiting,
         }),
@@ -227,7 +252,26 @@ export function Ask({
     }
   }
 
-  const steps = result ? knownSteps(panel, result.answer.steps) : [];
+  async function checkSpot(fn: string) {
+    if (!spot || !deps.spot || spotState === "looking") return;
+    setSpotState("looking");
+    try {
+      const next = await deps.spot(map, panel.photo, spot, fn, new AbortController().signal);
+      if (!next) {
+        setSpotState("none");
+        return;
+      }
+      setMap(next);
+      await onMapChange?.(next);
+      setSpotState("idle");
+      await ask(goal, next);
+    } catch {
+      setSpotState("offline");
+    }
+  }
+
+  const shown = { ...panel, map };
+  const steps = result ? knownSteps(shown, result.answer.steps) : [];
   // Parts of a several-part goal that couldn't be worked out ('I couldn't work out "…".').
   const failed = result
     ? result.answer.words.filter((w) => w.startsWith("I couldn't work out"))
@@ -379,8 +423,12 @@ export function Ask({
       ) : null}
       {result ? (
         <Result
-          panel={panel}
+          panel={shown}
           goal={goal}
+          spot={spot}
+          spotState={spotState}
+          {...(deps.spot ? { onPick: setSpot } : {})}
+          onCheck={(fn) => void checkSpot(fn)}
           result={result}
           steps={steps}
           failed={failed}
@@ -394,7 +442,7 @@ export function Ask({
             void ask(g);
           }}
           onChoose={(index, choice) =>
-            setResult({ ...result, answer: chooseAnswer(panel.map, result.answer, index, choice) })
+            setResult({ ...result, answer: chooseAnswer(map, result.answer, index, choice) })
           }
         />
       ) : null}
@@ -416,6 +464,11 @@ function Result(props: {
   onChoose: (index: number, choice: string) => void;
   /** A can't-do chip: ask that instead. */
   onAsk: (goal: string) => void;
+  /** Couldn't find the named button: the spot the person marked on the photo, and checking it. */
+  spot: { x: number; y: number } | null;
+  spotState: SpotState;
+  onPick?: (at: { x: number; y: number }) => void;
+  onCheck: (fn: string) => void;
 }) {
   const { panel, result, steps, failed, url } = props;
   // A new answer (or a chosen dial position) starts the guided steps again from step 1.
@@ -431,8 +484,19 @@ function Result(props: {
   const questions = result.answer.questions ?? [];
   // Never a blank list shown as an answer: no steps → say why, plainly, as the heading.
   const cant = steps.length === 0 && result.answer.noAnswer === "cant";
+  // No button for the function the goal names: never a stand-in; ask for a tap on the photo.
+  const absent =
+    steps.length === 0 && result.answer.noAnswer === "missing"
+      ? (result.answer.missingFunction ?? null)
+      : null;
   const noAnswer =
-    steps.length === 0 ? (cant ? cantLine(panel.name, props.goal) : t("unclear")) : null;
+    steps.length === 0
+      ? absent
+        ? missingLine(panel.name, absent)
+        : cant
+          ? cantLine(panel.name, props.goal)
+          : t("unclear")
+      : null;
   // Can't do that: up to 3 things it can do, one tap each.
   const tries = cant ? suggestions(panel).slice(0, 3) : [];
   const where = answeredWhere(result.ranOn);
@@ -546,6 +610,35 @@ function Result(props: {
             ))}
           </ul>
         </div>
+      ) : absent && url && props.onPick ? (
+        <div class="spot-pick">
+          <PhotoBoxes
+            url={url}
+            alt={t("ask.photoAlt", { name: panel.name })}
+            controls={[]}
+            spot={props.spot}
+            onPick={props.onPick}
+            pickLabel={t("spot.photo")}
+          />
+          <button
+            type="button"
+            class="button button--primary"
+            disabled={!props.spot || props.spotState === "looking"}
+            onClick={() => props.onCheck(absent)}
+          >
+            {t("spot.check")}
+          </button>
+          <p class="muted">{t("spot.privacy")}</p>
+          <p role="status">
+            {props.spotState === "looking"
+              ? t("spot.looking")
+              : props.spotState === "none"
+                ? t("spot.none")
+                : props.spotState === "offline"
+                  ? t("spot.offline")
+                  : ""}
+          </p>
+        </div>
       ) : noAnswer ? (
         <p class="muted">{t("result.asked", { goal: props.goal })}</p>
       ) : null}
@@ -592,13 +685,7 @@ function Result(props: {
  * The hybrid chip, and what it opens: where this answer came from, as three steps (read online
  * once → saved on this device → answered here), and one honest sentence.
  */
-function WhereSheet({
-  result,
-  where,
-}: {
-  result: AskResult;
-  where: string;
-}) {
+function WhereSheet({ result, where }: { result: AskResult; where: string }) {
   const online = result.ranOn === "cloud";
   return (
     <details class={`hybrid${online ? " hybrid--cloud" : " hybrid--device"}`}>

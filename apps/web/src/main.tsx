@@ -7,6 +7,7 @@ import { idbStore } from "./store/panels";
 import { loadSamples } from "./store/samples";
 import { preparePhoto, reusePhoto } from "./teach/photo";
 import { createTeachServices } from "./teach/services";
+import { learnSpot } from "./teach/learn";
 import "@fontsource/atkinson-hyperlegible-next/400.css";
 import "@fontsource/atkinson-hyperlegible-next/700.css";
 import "@fontsource/atkinson-hyperlegible-next/800.css";
@@ -45,6 +46,8 @@ if (root) {
             cloudEnabled: () => remote.cloudEnabled(),
             ruleToggles: () => remote.ruleToggles(),
           },
+          // "Tap it on the photo": one look at a small square around the spot, never the photo.
+          spot: (map, photo, at, fn, signal) => learnSpot(services, map, photo, at, fn, { signal }),
         },
       }}
     />,

@@ -44,6 +44,24 @@ private fun map(controls: List<Control>, appliance: String = "test appliance", r
 private fun labels(m: PanelMap, a: Answer) = a.steps.map { s -> "${s.action} ${m.controls.find { it.id == s.controlId }?.label}" }
 
 class AnswerGoalTest {
+    /** missing.test.ts: no matching control → no substitute, never Start/Pause, no model call. */
+    @Test
+    fun noMatchingControlNoSubstitute() {
+        val fryer = map(listOf(ctl("t_up", "Up", kind = "arrow_up", group = "temperature"), ctl("go", "Start Pause", group = "start")), appliance = "air fryer")
+        var calls = 0
+        val ask: AskJson = { _, _, _ -> calls++; """{"possible":true,"steps":[{"controlId":"go","action":"press"}]}""" }
+        val a = block { answerGoal(fryer, "keep warm", ask) }
+        assertEquals(emptyList(), a.steps)
+        assertEquals("missing", a.noAnswer)
+        assertEquals("keep warm", a.missingFunction)
+        assertEquals("I couldn't find a keep warm button.", a.words.first())
+        assertEquals(0, calls)
+        // Once the person pointed at it, the named button is the answer, not Start/Pause.
+        val warm = fryer.copy(controls = fryer.controls + ctl("keep_warm", "Keep Warm", group = "mode"))
+        val b = block { answerGoal(warm, "keep warm", ask) }
+        assertEquals(listOf("press Keep Warm"), labels(warm, b))
+    }
+
     private val digits = "1234567890".map { ctl("digit_$it", "$it", kind = "keypad_digit", group = "keypad") }
 
     /** fiveg.test.ts: a fresh read, nothing confirmed. */

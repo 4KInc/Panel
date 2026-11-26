@@ -38,3 +38,13 @@ fun cantText(name: String, goal: String): String {
     val c = cantLine(name, goal)
     return str(c.id, "appliance" to (c.appliance ?: stringResource(R.string.cant_appliance)), "goal" to c.goal)
 }
+
+/** The couldn't-find line: no button for the function the goal names; ask for a tap on the photo. */
+@Composable
+fun missingText(name: String, fn: String): String {
+    val appliance = cantLine(name, "x").appliance ?: stringResource(R.string.cant_appliance)
+    return str(R.string.missing_line, "fn" to fn, "appliance" to appliance)
+}
+
+/** Checking a spot the person tapped: idle, looking, nothing there, or couldn't look. */
+enum class SpotState { IDLE, LOOKING, NONE, OFFLINE }

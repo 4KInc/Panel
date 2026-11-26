@@ -1,5 +1,11 @@
 package com.heartlinmachado.panel.ui
 
+import androidx.compose.foundation.layout.aspectRatio
+
+import androidx.compose.ui.input.pointer.pointerInput
+
+import androidx.compose.foundation.gestures.detectTapGestures
+
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.text.font.FontWeight
@@ -139,6 +145,9 @@ fun AskScreen(
     onDelete: () -> Unit = {},
     /** When the panel was read online (for "Where this answer came from"). */
     createdAt: Long = 0L,
+    /** Couldn't find the named button: checking the spot the person tapped (x, y 0–1, function). */
+    spotState: SpotState = SpotState.IDLE,
+    onCheckSpot: ((Double, Double, String) -> Unit)? = null,
 ) {
     KeepScreenOn()
     var confirmDelete by remember { mutableStateOf(false) }
@@ -226,7 +235,7 @@ fun AskScreen(
                     if (ui.kind == AskProblemKind.WARMING) R.drawable.ic_clock else if (ui.kind == AskProblemKind.CLOUD_REFUSED) R.drawable.ic_cloud_off else R.drawable.ic_minus,
                     str(problemHeading(ui.kind)), str(ASK_PROBLEM_COPY.getValue(ui.kind)),
                 )
-            is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, onGuided = { guided = true }, tasks = tasks, onAsk = { g -> goal = g; onAsk(g) })
+            is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, onGuided = { guided = true }, tasks = tasks, onAsk = { g -> goal = g; onAsk(g) }, spotState = spotState, onCheckSpot = onCheckSpot)
         }
     }
 }
@@ -243,13 +252,19 @@ fun AnswerView(
     /** The person's own tasks: the can't-do state offers up to 3 of the suggestions to tap. */
     tasks: List<String> = emptyList(),
     onAsk: (String) -> Unit = {},
+    spotState: SpotState = SpotState.IDLE,
+    onCheckSpot: ((Double, Double, String) -> Unit)? = null,
 ) {
     val a = done.result.answer
     val ids = map.controls.map { it.id }.toSet()
     val steps = a.steps.filter { it.controlId in ids }
     val where = str(answeredWhere(done.result.ranOn))
     // Never core's "This panel can't do that.": the appliance's own words, then what it can do.
-    val noAnswerLine = if (a.noAnswer == "cant") cantText(name, done.goal) else str(R.string.unclear)
+    // No button for the function the goal names: never a stand-in; ask for a tap on the photo.
+    val absent = if (steps.isEmpty() && a.noAnswer == "missing") a.missingFunction else null
+    val noAnswerLine =
+        if (absent != null) missingText(name, absent)
+        else if (a.noAnswer == "cant") cantText(name, done.goal) else str(R.string.unclear)
     val tryThese = if (steps.isEmpty() && a.noAnswer == "cant") suggestions(map, tasks).take(3) else emptyList()
     // A new answer scrolls into view (the guided step starts at the top of the screen).
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
@@ -259,7 +274,8 @@ fun AnswerView(
             // Can't do it: one gentle "no" buzz, then the calm card.
             val v = androidx.compose.ui.platform.LocalView.current
             LaunchedEffect(done) { if (a.noAnswer == "cant") PanelHaptics.reject(v) }
-            Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant") null else str(R.string.ask_youAsked, "goal" to done.goal))
+            Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant" || absent != null) null else str(R.string.ask_youAsked, "goal" to done.goal))
+            if (absent != null && photo != null && onCheckSpot != null) SpotPick(photo, absent, spotState, onCheckSpot)
             if (tryThese.isNotEmpty()) {
                 Text(str(R.string.cant_try), style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("tryThese")) {
@@ -424,4 +440,32 @@ fun StepBar(n: Int, now: Int) {
                 ),
             )
     }
+}
+
+/** Couldn't find the named button: tap the photo to mark it, then check that spot (only a crop is sent). */
+@Composable
+private fun SpotPick(photo: ImageBitmap, fn: String, state: SpotState, onCheck: (Double, Double, String) -> Unit) {
+    var spot by remember(fn) { mutableStateOf<Pair<Float, Float>?>(null) }
+    val marks = spot?.let { (x, y) ->
+        val b = boxAround(x, y)
+        listOf(BoxMark(b.x.toFloat(), b.y.toFloat(), b.w.toFloat(), b.h.toFloat(), "+"))
+    } ?: emptyList()
+    Box(
+        Modifier.fillMaxWidth().aspectRatio(photo.width.toFloat() / photo.height.coerceAtLeast(1)).testTag("spotPhoto")
+            .pointerInput(Unit) { detectTapGestures { o -> spot = o.x / size.width to o.y / size.height } },
+    ) { PhotoBoxes(photo, marks, str(R.string.spot_photo)) }
+    Button(
+        onClick = { spot?.let { (x, y) -> onCheck(x.toDouble(), y.toDouble(), fn) } },
+        enabled = spot != null && state != SpotState.LOOKING,
+        shape = RoundedCornerShape(Tokens.Radius.control),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("checkSpot"),
+    ) { Text(str(R.string.spot_check)) }
+    Text(str(R.string.spot_privacy), color = panelColors.muted)
+    val status = when (state) {
+        SpotState.LOOKING -> str(R.string.spot_looking)
+        SpotState.NONE -> str(R.string.spot_none)
+        SpotState.OFFLINE -> str(R.string.spot_offline)
+        SpotState.IDLE -> ""
+    }
+    if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }

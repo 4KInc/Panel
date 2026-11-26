@@ -17,6 +17,7 @@ import {
   splitGoal,
 } from "./goal";
 import { canonicalizeMap } from "./map";
+import { missingFunction, noSubstitute } from "./missing";
 import {
   COMPOSE_SYSTEM,
   MAX_STEPS,
@@ -60,6 +61,8 @@ export const FALLBACK_LABEL = "Suggested steps — check the display.";
 /** The goal is something this panel doesn't do ("make toast" on a microwave). */
 export const CANT_LINE = "This panel can't do that.";
 /** No steps survived (or the model gave no valid answer): never a blank list shown as success. */
+/** The goal names a function no control is: say so, never press something else. */
+export const missingLine = (fn: string) => `I couldn't find a ${fn} button.`;
 export const UNCLEAR_LINE =
   "I couldn't work that out for this panel. Try saying it another way, or pick one of the suggestions.";
 
@@ -242,7 +245,9 @@ export interface Answer {
   rawSteps: Step[];
   steps: Step[];
   /** Why there are no steps: the panel can't do it, or it couldn't be worked out. Null with steps. */
-  noAnswer?: "cant" | "unclear" | null;
+  noAnswer?: "cant" | "unclear" | "missing" | null;
+  /** noAnswer "missing": the function the goal names that no control is ("keep warm"). */
+  missingFunction?: string;
   /** One short question when a step was dropped instead of guessed (a dial with no position). */
   questions?: AskQuestion[];
   /** Plain-word steps, then the fallback label (if any), then the safety line. */
@@ -296,6 +301,16 @@ async function answerOne(
     reasks: 0,
   };
   let composedNothing = false;
+  // The goal names a function no control is (keep warm on an air fryer whose presets weren't read):
+  // no answer, never Power or Start as a stand-in. Decided in code, before any model call.
+  const absent = missingFunction(map, goal);
+  if (absent) {
+    a.noAnswer = "missing";
+    a.missingFunction = absent;
+    a.fired.push("no control for the named function");
+    a.words = answerWords(map, [], "none", "missing", [], [], absent);
+    return a;
+  }
   if (map.recipes.length) {
     const m = await askValid<Fill>(
       ask,
@@ -369,6 +384,10 @@ async function answerOne(
   const r = applyRules(map, goal, a.rawSteps, toggles);
   a.steps = r.steps.filter((s) => byId(map, s.controlId)); // never show a made-up control
   a.fired.push(...r.fired);
+  // A named function is pressed with its own button, never a stand-in.
+  const own = noSubstitute(map, goal, a.steps);
+  a.steps = own.steps;
+  a.fired.push(...own.fired);
   if (r.questions?.length) a.questions = r.questions;
   // An answer (matched or composed) that only types an unknown amount and presses Start or Cancel,
   // for a goal that shares no word with this panel ("make toast"), is not an answer: the panel
@@ -431,13 +450,20 @@ function answerWords(
   noAnswer: Answer["noAnswer"],
   failed: readonly string[] = [],
   questions: readonly AskQuestion[] = [],
+  missing?: string,
 ): string[] {
   return [
     ...steps.map((s) => stepWords(map, s)),
     ...questions.map((q) => q.text),
     ...failed.map((p) => `I couldn't work out "${p}".`),
     ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
-    ...(noAnswer === "cant" ? [CANT_LINE] : noAnswer === "unclear" ? [UNCLEAR_LINE] : []),
+    ...(noAnswer === "cant"
+      ? [CANT_LINE]
+      : noAnswer === "unclear"
+        ? [UNCLEAR_LINE]
+        : noAnswer === "missing"
+          ? [missingLine(missing ?? "")]
+          : []),
     safetyLine(map, steps),
   ];
 }
@@ -470,8 +496,15 @@ export async function answerGoal(
     .filter((q, i, all) => !q.controlId || all.findIndex((x) => x.controlId === q.controlId) === i);
   const failed = parts.filter((_, i) => answers[i]?.mode === "none");
   const errors = answers.map((a) => a.error).filter(Boolean);
+  const absent = answers.find((a) => a.noAnswer === "missing")?.missingFunction;
   const noAnswer: Answer["noAnswer"] =
-    mode !== "none" ? null : answers.every((a) => a.noAnswer === "cant") ? "cant" : "unclear";
+    mode !== "none"
+      ? null
+      : absent
+        ? "missing"
+        : answers.every((a) => a.noAnswer === "cant")
+          ? "cant"
+          : "unclear";
   return {
     mode,
     parts,
@@ -488,7 +521,16 @@ export async function answerGoal(
     noAnswer,
     fired: [...new Set(answers.flatMap((a) => a.fired))],
     reasks: answers.reduce((n, a) => n + a.reasks, 0),
-    words: answerWords(map, steps, mode, noAnswer, mode === "none" ? [] : failed, questions),
+    words: answerWords(
+      map,
+      steps,
+      mode,
+      noAnswer,
+      mode === "none" ? [] : failed,
+      questions,
+      absent,
+    ),
+    ...(noAnswer === "missing" && absent ? { missingFunction: absent } : {}),
     ...(questions.length ? { questions } : {}),
     ...(errors.length ? { error: errors.join(" | ") } : {}),
   };

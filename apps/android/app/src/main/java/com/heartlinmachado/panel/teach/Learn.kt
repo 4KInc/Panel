@@ -11,7 +11,10 @@ import com.heartlinmachado.panel.core.MAP_SCHEMA
 import com.heartlinmachado.panel.core.PanelMap
 import com.heartlinmachado.panel.core.RECIPE_PARTS
 import com.heartlinmachado.panel.core.RecipePart
+import com.heartlinmachado.panel.core.addSpotControl
 import com.heartlinmachado.panel.core.fromRawMap
+import com.heartlinmachado.panel.core.spotCrop
+import com.heartlinmachado.panel.core.spotPrompt
 import com.heartlinmachado.panel.core.mergeMissing
 import com.heartlinmachado.panel.core.mergeRecipeParts
 import com.heartlinmachado.panel.core.missingPrompt
@@ -195,6 +198,35 @@ suspend fun learnRecipes(
         throw last as? TeachProblem ?: TeachProblem(classifyProblem(last, s.online()), last)
     }
     return mergeRecipeParts(done[0], done.map { it.recipes })
+}
+
+/**
+ * "Tap it on the photo" (as web learnSpot): behind the kill switch, send only a small square around
+ * the tapped spot (x, y: 0–1 of the saved photo), once, and add the button found there to the map as
+ * a confirmed control. Null when no button was seen there. Throws a TeachProblem when it can't look.
+ */
+suspend fun learnSpot(s: TeachServices, map: PanelMap, photo: ByteArray, x: Double, y: Double, fn: String): PanelMap? {
+    if (!s.cloudEnabled()) throw TeachProblem(ProblemKind.PAUSED)
+    val bmp = BitmapFactory.decodeByteArray(photo, 0, photo.size) ?: throw TeachProblem(ProblemKind.OTHER)
+    val crop = spotCrop(x, y, bmp.width.toDouble(), bmp.height.toDouble())
+    val left = (crop.x * bmp.width).toInt().coerceIn(0, bmp.width - 1)
+    val top = (crop.y * bmp.height).toInt().coerceIn(0, bmp.height - 1)
+    val w = (crop.w * bmp.width).toInt().coerceIn(1, bmp.width - left)
+    val h = (crop.h * bmp.height).toInt().coerceIn(1, bmp.height - top)
+    val piece = ByteArrayOutputStream().use { out ->
+        Bitmap.createBitmap(bmp, left, top, w, h).compress(Bitmap.CompressFormat.JPEG, 90, out)
+        out.toByteArray()
+    }
+    return try {
+        val text = withTimeout(MISSING_TIMEOUT_MS) { s.mapPhoto(piece, spotPrompt(fn, map.appliance), MAP_SCHEMA) }
+        addSpotControl(map, fromRawMap(parseJson(text.replace(strip, "")) as JsonObject), crop, fn)?.first
+    } catch (e: TimeoutCancellationException) {
+        throw TeachProblem(ProblemKind.TIMEOUT, e)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        throw e as? TeachProblem ?: TeachProblem(classifyProblem(e, s.online()), e)
+    }
 }
 
 /** The captured photo, upright (EXIF applied), longest side at most 1536 px, JPEG 85 (as on web). */

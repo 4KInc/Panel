@@ -212,6 +212,26 @@ class VectorsTest {
         for (c in list("powerFromGoal")) add("powerFromGoal", c.s("goal"), c["expected"]) {
             powerFromGoal(c.s("goal"))?.let { JsonPrimitive(it) } ?: JsonNull
         }
+        for ((i, c) in list("spotControl").withIndex()) add("spotControl", "case ${i + 1}", c["expected"]) {
+            val s = c["spot"]!!.jsonObject
+            val crop = spotCrop(Js.number(s["x"])!!, Js.number(s["y"])!!, Js.number(c["width"])!!, Js.number(c["height"])!!)
+            val fn = (c["fn"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val added = addSpotControl(mapOf(c["map"]), mapOf(c["look"]), crop, fn)
+            jo(
+                "crop" to crop.toJson(),
+                "added" to (added?.let { (m, ctl) -> jo("map" to m.toJson(), "control" to ctl.toJson()) } ?: JsonNull),
+            )
+        }
+        for (c in list("noSubstitute")) add("noSubstitute", c.s("name"), c["expected"]) {
+            val m = mapOf(c["map"])
+            val r = noSubstitute(m, c.s("goal"), steps(c["steps"]))
+            jo(
+                "missingFunction" to missingFunction(m, c.s("goal")),
+                "steps" to r.steps.map { it.toJson() },
+                "missing" to r.missing,
+                "fired" to r.fired,
+            )
+        }
         return out
     }
 

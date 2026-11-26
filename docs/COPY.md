@@ -64,6 +64,13 @@ Text in backticks (a `chrome://` address) is typed by the person, not read, and 
 | Ask          | cant.try            | both    | Try:                                                                                                      |
 | Ask          | cant.appliance      | both    | appliance                                                                                                 |
 | Ask          | unclear             | both    | I couldn't work that out. Try saying it another way, or tap a suggestion.                                 |
+| Ask          | missing.line        | both    | I couldn't find a {fn} button on this {appliance}. If you can see it, tap it on the photo.                |
+| Ask          | spot.photo          | both    | Photo. Tap where the button is, or use the arrow keys to move the marker.                                 |
+| Ask          | spot.check          | both    | Check this spot                                                                                           |
+| Ask          | spot.privacy        | both    | Only this small part of the photo is sent, once.                                                          |
+| Ask          | spot.looking        | both    | Taking a closer look…                                                                                     |
+| Ask          | spot.none           | both    | We couldn't see a button there. Try tapping right on it.                                                  |
+| Ask          | spot.offline        | both    | Can't take a closer look right now. Please try again later.                                               |
 
 The can't-do line: `{appliance}` is the appliance's name without anything in brackets, lower case
 ("Dryer (Dutch labels)" → "dryer"); `cant.appliance` when that is empty or longer than three words.
@@ -71,6 +78,13 @@ The can't-do line: `{appliance}` is the appliance's name without anything in bra
 when the goal starts with a verb ("make toast"); `cant.do` is used when it starts with a, an, the,
 some, my or a number ("the 15 minute wash"). "Try:" and up to 3 tap chips follow, from the
 appliance's own suggestions; with none, no "Try:".
+
+The couldn't-find line (`missing.line`) is shown when the goal names a function that has its own
+button on most appliances (keep warm, defrost, child lock, popcorn, reheat, steam, grill,
+dehydrate, turbo) and nothing on this appliance is it: the answer never presses a different button
+instead. `{fn}` is that function, `{appliance}` as above. Tapping the photo marks the spot; "Check
+this spot" sends only a small square around it, once, and the button found there is added and the
+question answered again.
 
 ## Web only
 

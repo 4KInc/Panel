@@ -2,6 +2,7 @@ export * from "./answer";
 export * from "./goal";
 export * from "./map";
 export * from "./match";
+export * from "./missing";
 export * from "./printed";
 export * from "./recipes";
 export * from "./rules";

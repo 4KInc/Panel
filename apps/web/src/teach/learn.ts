@@ -3,7 +3,10 @@
  * TeachProblems; the Firebase calls live in services.ts (and are faked in tests).
  */
 import {
+  addSpotControl,
   mergeMissing,
+  spotCrop,
+  spotPrompt,
   mergeRecipeParts,
   needsSecondPass,
   RECIPE_PARTS,
@@ -11,7 +14,7 @@ import {
   type PanelMap,
   type RecipePart,
 } from "@panel/core";
-import type { PreparedPhoto } from "./photo";
+import { cropPhoto, photoSize, type PreparedPhoto } from "./photo";
 import { classifyProblem, TeachProblem } from "./problems";
 
 export interface TeachServices {
@@ -37,6 +40,15 @@ export interface TeachServices {
    * Teach 3 (ONLY_IN_CLOUD, text only): the corrected map with its recipes, for one part (about 5
    * recipes) when `part` is given. Must honour the signal.
    */
+  /**
+   * The one-time look at a tapped spot (ONLY_IN_CLOUD): `crop` is only that small part of the
+   * photo. Returns what is there, boxes relative to the crop. Optional; a fake may leave it out.
+   */
+  lookAtSpot?(
+    crop: PreparedPhoto,
+    prompt: string,
+    opts: { signal: AbortSignal; timeoutMs: number },
+  ): Promise<PanelMap>;
   writeRecipes(
     map: PanelMap,
     tasks: readonly string[],
@@ -124,6 +136,40 @@ async function secondLook(
     if (opts.signal.aborted) throw new DOMException("Cancelled", "AbortError");
     opts.onAdded?.(0);
     return map;
+  }
+}
+
+/**
+ * "Tap it on the photo": behind the kill switch, send only a small square around the tapped spot,
+ * once, and add the button found there to the map as a confirmed control. Null when no button was
+ * seen there. Throws a TeachProblem ("paused", "appcheck", …) when it can't look.
+ */
+export async function learnSpot(
+  services: TeachServices,
+  map: PanelMap,
+  photo: Blob,
+  spot: { x: number; y: number },
+  fn: string,
+  opts: { signal: AbortSignal; timeoutMs?: number },
+): Promise<PanelMap | null> {
+  if (!services.lookAtSpot) throw new TeachProblem("other");
+  if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
+  if (!services.appCheckReady()) throw new TeachProblem("appcheck");
+  const size = await photoSize(photo);
+  const crop = spotCrop(spot, size.width, size.height);
+  const piece = await cropPhoto(photo, crop);
+  const look = services.lookAtSpot.bind(services);
+  const timeoutMs = opts.timeoutMs ?? MISSING_TIMEOUT_MS;
+  try {
+    const seen = await withTimeout(
+      (signal) => look(piece, spotPrompt(fn, map.appliance), { signal, timeoutMs }),
+      timeoutMs,
+      opts.signal,
+    );
+    return addSpotControl(map, seen, crop, fn)?.map ?? null;
+  } catch (e) {
+    if (opts.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+    throw e instanceof TeachProblem ? e : new TeachProblem(classifyProblem(e), e);
   }
 }
 

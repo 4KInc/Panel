@@ -41,15 +41,25 @@ export function answeredDetail(ranOn: RanOn, latencyMs: number): string {
  * brackets ("Dryer (Dutch labels)" → "dryer"); a goal that doesn't start with a verb is quoted.
  */
 export function cantLine(name: string, goal: string): string {
-  const bare = name
-    .replace(/\([^)]*\)/g, "")
-    .trim()
-    .toLowerCase();
-  const appliance = bare && bare.split(/\s+/).length <= 3 ? bare : t("cant.appliance");
+  const appliance = applianceWord(name);
   const g = goal.trim().replace(/[.!?,;:]+$/, "");
   const first = g.split(/\s+/)[0]?.toLowerCase() ?? "";
   const noVerb = !g || /^\d/.test(first) || ["a", "an", "the", "some", "my"].includes(first);
   return noVerb
     ? t("cant.do", { appliance, goal: g })
     : t("cant.verb", { appliance, goal: g.charAt(0).toLowerCase() + g.slice(1) });
+}
+
+/** The appliance's name for a sentence: no brackets, lower case; "appliance" if long or empty. */
+export function applianceWord(name: string): string {
+  const bare = name
+    .replace(/\([^)]*\)/g, "")
+    .trim()
+    .toLowerCase();
+  return bare && bare.split(/\s+/).length <= 3 ? bare : t("cant.appliance");
+}
+
+/** No button for the function the goal names: say so and ask for a tap on the photo. */
+export function missingLine(name: string, fn: string): string {
+  return t("missing.line", { fn, appliance: applianceWord(name) });
 }

@@ -27,6 +27,9 @@ fun isTruncation(e: Throwable): Boolean = TRUNCATION.containsMatchIn(e.message ?
 const val FALLBACK_LABEL = "Suggested steps — check the display."
 /** The goal is something this panel doesn't do. */
 const val CANT_LINE = "This panel can't do that."
+
+/** The goal names a function no control is: say so, never press something else. */
+fun missingLine(fn: String): String = "I couldn't find a $fn button."
 /** No steps survived (or the model gave no valid answer). */
 const val UNCLEAR_LINE =
     "I couldn't work that out for this panel. Try saying it another way, or pick one of the suggestions."
@@ -176,8 +179,10 @@ data class Answer(
     val mismatch: String?,
     val rawSteps: List<Step>,
     val steps: List<Step>,
-    /** Why there are no steps: "cant" | "unclear"; null with steps. */
+    /** Why there are no steps: "cant" | "unclear" | "missing"; null with steps. */
     val noAnswer: String? = null,
+    /** noAnswer "missing": the function the goal names that no control is ("keep warm"). */
+    val missingFunction: String? = null,
     /** One short question when a step was dropped instead of guessed. Null when none. */
     val questions: List<AskQuestion>? = null,
     /** Plain-word steps, then the fallback label (if any), then the safety line. */
@@ -199,6 +204,7 @@ fun Answer.toJson(): JsonObject = jo(
     "rawSteps" to rawSteps.map { it.toJson() },
     "steps" to steps.map { it.toJson() },
     "noAnswer" to noAnswer,
+    "missingFunction" to opt(missingFunction),
     "questions" to opt(questions?.map { it.toJson() }),
     "words" to words,
     "fired" to fired,
@@ -246,6 +252,16 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
     var reasks = 0
     var error: String? = null
     var composedNothing = false
+    // The goal names a function no control is: no answer, never Power or Start as a stand-in.
+    val absent = missingFunction(map, goal)
+    if (absent != null) {
+        return Answer(
+            mode = "none", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
+            rawSteps = emptyList(), steps = emptyList(), noAnswer = "missing", missingFunction = absent,
+            words = answerWords(map, emptyList(), "none", "missing", missingFn = absent),
+            fired = listOf("no control for the named function"), reasks = 0,
+        )
+    }
     if (map.recipes.isNotEmpty()) {
         val m = askValid(ask, MATCH_SYSTEM, matchPrompt(map, goal), matchSchema(map)) { validateFill(map, it, goal) }
         reasks += m.reasks
@@ -316,6 +332,10 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
     val r = applyRules(map, goal, rawSteps, toggles)
     var steps = r.steps.filter { byId(map, it.controlId) != null } // never show a made-up control
     fired.addAll(r.fired)
+    // A named function is pressed with its own button, never a stand-in.
+    val own = noSubstitute(map, goal, steps)
+    steps = own.steps
+    fired.addAll(own.fired)
     val questions = r.questions?.takeIf { it.isNotEmpty() }
     // An answer that only types an unknown amount and presses Start or Cancel, for a goal that
     // shares no word with this panel, is not an answer: the panel can't do it.
@@ -382,12 +402,18 @@ private fun answerWords(
     noAnswer: String?,
     failed: List<String> = emptyList(),
     questions: List<AskQuestion> = emptyList(),
+    missingFn: String? = null,
 ): List<String> =
     steps.map { stepWords(map, it) } +
         questions.map { it.text } +
         failed.map { "I couldn't work out \"$it\"." } +
         (if (mode == "fallback") listOf(FALLBACK_LABEL) else emptyList()) +
-        (if (noAnswer == "cant") listOf(CANT_LINE) else if (noAnswer == "unclear") listOf(UNCLEAR_LINE) else emptyList()) +
+        when (noAnswer) {
+            "cant" -> listOf(CANT_LINE)
+            "unclear" -> listOf(UNCLEAR_LINE)
+            "missing" -> listOf(missingLine(missingFn ?: ""))
+            else -> emptyList()
+        } +
         safetyLine(map, steps)
 
 /**
@@ -407,7 +433,13 @@ suspend fun answerGoal(map: PanelMap, goal: String, ask: AskJson, toggles: RuleT
     val questions = all.filterIndexed { i, q -> q.controlId.isNullOrEmpty() || all.indexOfFirst { it.controlId == q.controlId } == i }
     val failed = parts.filterIndexed { i, _ -> answers.getOrNull(i)?.mode == "none" }
     val errors = answers.mapNotNull { it.error }.filter { it.isNotEmpty() }
-    val noAnswer = if (mode != "none") null else if (answers.all { it.noAnswer == "cant" }) "cant" else "unclear"
+    val absent = answers.firstOrNull { it.noAnswer == "missing" }?.missingFunction
+    val noAnswer = when {
+        mode != "none" -> null
+        absent != null -> "missing"
+        answers.all { it.noAnswer == "cant" } -> "cant"
+        else -> "unclear"
+    }
     return Answer(
         mode = mode,
         parts = parts,
@@ -420,7 +452,8 @@ suspend fun answerGoal(map: PanelMap, goal: String, ask: AskJson, toggles: RuleT
         noAnswer = noAnswer,
         fired = LinkedHashSet(answers.flatMap { it.fired }).toList(),
         reasks = answers.sumOf { it.reasks },
-        words = answerWords(map, steps, mode, noAnswer, if (mode == "none") emptyList() else failed, questions),
+        words = answerWords(map, steps, mode, noAnswer, if (mode == "none") emptyList() else failed, questions, absent),
+        missingFunction = if (noAnswer == "missing") absent else null,
         questions = questions.ifEmpty { null },
         error = errors.ifEmpty { null }?.joinToString(" | "),
     )
