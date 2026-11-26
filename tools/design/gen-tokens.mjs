@@ -24,6 +24,7 @@ export function webCss(t) {
     shared.push(`  --t-${kebab(k)}-size: ${rem(s.size)};`);
     shared.push(`  --t-${kebab(k)}-line: ${+(s.lineHeight / s.size).toFixed(3)};`);
     shared.push(`  --t-${kebab(k)}-weight: ${s.weight};`);
+    if (s.family) shared.push(`  --t-${kebab(k)}-family: var(--font-${s.family});`);
   }
   for (const [k, v] of Object.entries(t.space)) shared.push(`  --s-${k}: ${v}px;`);
   for (const [k, v] of Object.entries(t.radius))
@@ -31,12 +32,18 @@ export function webCss(t) {
   for (const [k, v] of Object.entries(t.elevation))
     if (k !== "note") shared.push(`  --e-${k}: ${v};`);
   for (const [k, v] of Object.entries(t.motion))
-    if (typeof v === "number") shared.push(`  --m-${kebab(k)}: ${v}ms;`);
+    if (typeof v === "number")
+      shared.push(`  --m-${kebab(k)}: ${v}${/Cycles$/.test(k) ? "" : "ms"};`);
   for (const [k, v] of Object.entries(t.motion.easing)) shared.push(`  --ease-${k}: ${v};`);
   for (const [k, v] of Object.entries(t.size)) shared.push(`  --size-${kebab(k)}: ${v}px;`);
+  for (const [k, v] of Object.entries(t.spotlight))
+    if (typeof v === "number") shared.push(`  --spot-${kebab(k)}: ${v > 4 ? v + "px" : v};`);
   const f = t.type.family;
   shared.push(
     `  --font: "${f.ui}", "${f.cjkFallback}", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;`,
+    `  --font-ui: var(--font);`,
+    `  --font-mono: "${f.mono}", "${f.cjkFallback}", "PingFang SC", ui-monospace, monospace;`,
+    `  --font-display: "${f.display}", var(--font);`,
   );
   return [
     `/* ${HEADER} */`,
@@ -85,6 +92,17 @@ export function composeKt(t) {
       .filter(([, v]) => typeof v === "number")
       .map(([k, v]) => `    val ${/^\d/.test(k) ? "s" + k : k} = ${v}${unit}`)
       .join("\n");
+  // [dampingRatio, stiffness] → a Pair for Compose spring().
+  const spring = Object.entries(t.motion.spring)
+    .filter(([, v]) => Array.isArray(v))
+    .map(([k, [d, st]]) => `    val ${k} = ${d}f to ${st}f`)
+    .join("\n");
+  const spot = Object.entries(t.spotlight)
+    .filter(([, v]) => typeof v === "number")
+    .map(([k, v]) =>
+      Number.isInteger(v) && v > 4 ? `    val ${k} = ${v}.dp` : `    val ${k} = ${v}f`,
+    )
+    .join("\n");
   return `// ${HEADER}
 package com.heartlinmachado.panel.ui
 
@@ -119,8 +137,16 @@ ${num(t.radius, ".dp").replace(/^/gm, "    ")}
 ${num(t.motion, "").replace(/^/gm, "    ")}
     }
 
+    object Spring {
+${spring.replace(/^/gm, "    ")}
+    }
+
     object Size {
 ${num(t.size, ".dp").replace(/^/gm, "    ")}
+    }
+
+    object Spotlight {
+${spot.replace(/^/gm, "    ")}
     }
 }
 `;

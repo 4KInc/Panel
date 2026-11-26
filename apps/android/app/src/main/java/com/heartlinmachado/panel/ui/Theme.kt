@@ -1,7 +1,10 @@
 package com.heartlinmachado.panel.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -23,6 +26,15 @@ val Atkinson = FontFamily(
     Font(R.font.atkinson_extrabold, FontWeight.ExtraBold),
 )
 
+/** Atkinson Hyperlegible Mono: numbers, keycaps, counters (tabular). CJK falls back to the system. */
+val AtkinsonMono = FontFamily(
+    Font(R.font.atkinson_mono_medium, FontWeight.Medium),
+    Font(R.font.atkinson_mono_bold, FontWeight.Bold),
+)
+
+/** Doto (dot matrix): the wordmark only, always with a text alternative. */
+val Doto = FontFamily(Font(R.font.doto_extrabold, FontWeight.ExtraBold))
+
 /** Colours the Material scheme has no slot for. Amber (press) means one thing: press here. */
 @Immutable
 data class PanelColors(
@@ -34,10 +46,27 @@ data class PanelColors(
     val halo: Color,
     val found: Color,
     val scrim: Color,
+    /** Dividers only. */
+    val outline: Color,
+    /** Amber used as text (darker on light). */
+    val accentText: Color,
+    /** Standby LED: answered on this device. */
+    val device: Color,
+    /** Answered or read online. */
+    val cloud: Color,
+    /** Warning lamp: hold verbs, can't-do glyph. */
+    val hold: Color,
+    val keycapLip: Color,
+    /** The mask over the photo around the lit control. */
+    val spotlight: Color,
 )
 
-private val LightExtra = with(Tokens.Light) { PanelColors(surfaceSunken, inkMuted, line, press, onPress, pressHalo, found, scrim) }
-private val DarkExtra = with(Tokens.Dark) { PanelColors(surfaceSunken, inkMuted, line, press, onPress, pressHalo, found, scrim) }
+private val LightExtra = with(Tokens.Light) {
+    PanelColors(surfaceSunken, inkMuted, line, press, onPress, pressHalo, found, scrim, outline, accentText, device, cloud, hold, keycapLip, spotlight)
+}
+private val DarkExtra = with(Tokens.Dark) {
+    PanelColors(surfaceSunken, inkMuted, line, press, onPress, pressHalo, found, scrim, outline, accentText, device, cloud, hold, keycapLip, spotlight)
+}
 val LocalPanelColors = staticCompositionLocalOf { LightExtra }
 
 /** Graphite buttons on enamel (glass in dark). From design/tokens.json via Tokens.kt. */
@@ -48,8 +77,10 @@ private val Light = with(Tokens.Light) {
         background = bg, onBackground = ink,
         surface = surface, onSurface = ink,
         surfaceVariant = surfaceSunken, onSurfaceVariant = ink,
-        outline = line,
-        error = Color(0xFF9B1C1C), onError = Color.White,
+        surfaceContainer = surfaceSunken, surfaceContainerHigh = surfaceSunken,
+        secondaryContainer = surfaceSunken, onSecondaryContainer = ink,
+        outline = line, outlineVariant = outline,
+        error = hold, onError = Color.White,
     )
 }
 private val Dark = with(Tokens.Dark) {
@@ -59,8 +90,10 @@ private val Dark = with(Tokens.Dark) {
         background = bg, onBackground = ink,
         surface = surface, onSurface = ink,
         surfaceVariant = surfaceSunken, onSurfaceVariant = ink,
-        outline = line,
-        error = Color(0xFFFF8A80), onError = Color.Black,
+        surfaceContainer = surfaceSunken, surfaceContainerHigh = surfaceSunken,
+        secondaryContainer = surfaceSunken, onSecondaryContainer = ink,
+        outline = line, outlineVariant = outline,
+        error = hold, onError = Color.Black,
     )
 }
 
@@ -83,11 +116,27 @@ private val Type = with(Tokens.Type) {
     )
 }
 
+/** Pilot Light roles the Material scale has no slot for. */
+object PanelType {
+    val verb @Composable get() = Tokens.Type.verb.atk()
+    val meaning @Composable get() = Tokens.Type.meaning.copy(fontWeight = FontWeight.Normal).atk()
+    val keycapLabel @Composable get() = Tokens.Type.keycapLabel.copy(fontFamily = AtkinsonMono, fontFeatureSettings = "tnum")
+    val counter @Composable get() = Tokens.Type.counter.copy(fontFamily = AtkinsonMono, fontFeatureSettings = "tnum")
+    val wordmark @Composable get() = Tokens.Type.wordmark.copy(fontFamily = Doto)
+}
+
+/** Material 3 Expressive: spring motion for the photo and keycaps (text subtrees use standard). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PanelTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
     CompositionLocalProvider(LocalPanelColors provides if (dark) DarkExtra else LightExtra) {
-        MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, content = content)
+        MaterialExpressiveTheme(
+            colorScheme = if (dark) Dark else Light,
+            motionScheme = MotionScheme.expressive(),
+            typography = Type,
+            content = content,
+        )
     }
 }
 
