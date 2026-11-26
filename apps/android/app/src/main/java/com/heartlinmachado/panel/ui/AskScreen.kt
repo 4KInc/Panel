@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.FontWeight
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,19 @@ import com.heartlinmachado.panel.core.Step
 import com.heartlinmachado.panel.core.UNCLEAR_LINE
 import com.heartlinmachado.panel.core.stepWords
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import com.heartlinmachado.panel.R
+import com.heartlinmachado.panel.ai.RanOn
 
 /** Up to 6 suggestions: the person's own tasks first, then recipe goals without blanks (as on web). */
 fun suggestions(map: PanelMap, tasks: List<String>): List<String> {
@@ -97,7 +111,7 @@ fun problemHeading(k: AskProblemKind) =
 /** Keeps the screen on while this composable is shown (so on-device AI never sees a dozing phone). */
 @Composable
 fun KeepScreenOn() {
-    val activity = LocalContext.current as? Activity
+    val activity = androidx.activity.compose.LocalActivity.current
     DisposableEffect(activity) {
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
@@ -140,10 +154,10 @@ fun AskScreen(
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Back to your panels" }) { Text("← Your panels") }
-        Text(name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
-        if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-        Text(deviceChipText, style = MaterialTheme.typography.labelLarge)
+        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Back to your panels" }) { Text("‹ Your panels") }
+        Text(name, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        if (note != null) Text(note, style = MaterialTheme.typography.labelMedium)
+        Pill(R.drawable.ic_phone, deviceChipText)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { settings = !settings }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Answer settings") }
             TextButton(onClick = { confirmDelete = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("delete")) { Text("Delete panel") }
@@ -162,21 +176,23 @@ fun AskScreen(
             value = goal,
             onValueChange = { goal = it },
             label = { Text("What do you want to do?") },
-            placeholder = { Text("For example, cook for 1 minute") },
+            placeholder = { Text("e.g. heat for 1:30") },
             textStyle = MaterialTheme.typography.bodyLarge,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { onAsk(goal) }),
+            shape = RoundedCornerShape(Tokens.Radius.control),
             modifier = Modifier.fillMaxWidth().testTag("goal"),
         )
         Button(
             onClick = { onAsk(goal) },
             enabled = goal.isNotBlank() && ui !is AskUi.Working && ui !is AskUi.Waiting,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            shape = RoundedCornerShape(Tokens.Radius.control),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
         ) { Text("Ask") }
         val sugg = suggestions(map, tasks)
         if (sugg.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (s in sugg) OutlinedButton(onClick = { goal = s; onAsk(s) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(s) }
+                for (s in sugg) Chip(s) { goal = s; onAsk(s) }
             }
         }
         when (ui) {
@@ -184,10 +200,10 @@ fun AskScreen(
             AskUi.Working -> Text("Working it out…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             AskUi.Waiting -> Text("Getting ready…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             is AskUi.Problem ->
-                Column(Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) {
-                    Text(problemHeading(ui.kind), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                    Text(ASK_PROBLEM_COPY.getValue(ui.kind))
-                }
+                Calm(
+                    if (ui.kind == AskProblemKind.WARMING) R.drawable.ic_clock else if (ui.kind == AskProblemKind.CLOUD_REFUSED) R.drawable.ic_cloud_off else R.drawable.ic_minus,
+                    problemHeading(ui.kind), ASK_PROBLEM_COPY.getValue(ui.kind),
+                )
             is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose)
         }
     }
@@ -203,15 +219,20 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
     var i by remember(done) { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         if (steps.isEmpty()) {
-            Text(if (a.noAnswer == "cant") CANT_LINE else UNCLEAR_LINE, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Calm(R.drawable.ic_minus, if (a.noAnswer == "cant") CANT_LINE else UNCLEAR_LINE, "You asked: “${done.goal}”")
         } else {
             Text("To ${done.goal}:", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         }
         a.questions.orEmpty().forEachIndexed { n, q ->
-            Text(q.text, style = MaterialTheme.typography.bodyLarge)
-            q.choices?.let { cs ->
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (c in cs) OutlinedButton(onClick = { onChoose(n, c) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(c) }
+            Column(
+                Modifier.fillMaxWidth().background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.photo)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(q.text, style = MaterialTheme.typography.titleLarge)
+                q.choices?.let { cs ->
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (c in cs) Chip(c, big = true, onSunken = true) { onChoose(n, c) }
+                    }
                 }
             }
         }
@@ -220,12 +241,16 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
         // Read-aloud says the English and where to look ("the button marked with Chinese characters").
         val spoken = steps.map { stepWords(map, it, voice = "speech") }
         if (stepMode && steps.size > 1) {
-            Text("Step ${i + 1} of ${steps.size}")
-            Text(words[i], style = MaterialTheme.typography.headlineMedium)
-            if (photo != null) PhotoBoxes(photo, photoMarks(map, listOf(steps[i])).map { it.copy(badge = "${i + 1}") }, "Photo with ${words[i]} outlined")
+            Text("Step ${i + 1} of ${steps.size}", style = MaterialTheme.typography.titleMedium, color = panelColors.muted)
+            StepBar(steps.size, i)
+            Text(words[i], style = MaterialTheme.typography.displaySmall)
+            if (photo != null) {
+                val mark = photoMarks(map, listOf(steps[i])).map { it.copy(badge = "${i + 1}") }
+                PhotoBoxes(photo, mark, "Photo with ${words[i]} outlined", focus = mark.firstOrNull())
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = { i-- }, enabled = i > 0, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Back") }
-                Button(onClick = { i++ }, enabled = i < steps.size - 1, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Next") }
+                OutlinedButton(onClick = { i-- }, enabled = i > 0, shape = RoundedCornerShape(Tokens.Radius.control), modifier = Modifier.weight(1f).heightIn(min = 64.dp)) { Text("‹ Back") }
+                Button(onClick = { i++ }, enabled = i < steps.size - 1, shape = RoundedCornerShape(Tokens.Radius.control), modifier = Modifier.weight(1f).heightIn(min = 64.dp)) { Text("Next ›") }
             }
         } else {
             words.forEachIndexed { n, w -> Text("${n + 1}. $w", style = MaterialTheme.typography.bodyLarge) }
@@ -247,8 +272,103 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("readAloud"),
             ) { Text(if (reader.speaking) "Stop reading" else if (stepMode && steps.size > 1) "Read this step" else "Read all steps") }
-        if (a.mode == "fallback") Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge)
-        Text(SAFETY_LINE, style = MaterialTheme.typography.bodyLarge)
-        Text(where, style = MaterialTheme.typography.labelLarge, modifier = Modifier.testTag("where"))
+        if (a.mode == "fallback")
+            Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+            Text(SAFETY_LINE, style = MaterialTheme.typography.titleMedium)
+        }
+        HybridChip(done.result.ranOn, where)
+    }
+}
+
+/** A quiet outlined pill: an icon and words (the words carry the meaning). */
+@Composable
+fun Pill(icon: Int, text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.border(2.dp, panelColors.line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null)
+        Text(text, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** The hybrid chip on every answer: where it was worked out; tap for a one-line why. Same look either way. */
+@Composable
+fun HybridChip(ranOn: RanOn?, where: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val online = ranOn == RanOn.CLOUD
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.border(2.dp, panelColors.line, RoundedCornerShape(50))
+                .clickable(role = Role.Button, onClickLabel = if (open) "Hide why" else "Why") { open = !open }
+                .heightIn(min = 48.dp).padding(start = 14.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(painterResource(if (online) R.drawable.ic_cloud else R.drawable.ic_phone), contentDescription = null)
+            Text(where, style = MaterialTheme.typography.labelMedium, modifier = Modifier.testTag("where"))
+            Icon(painterResource(R.drawable.ic_info), contentDescription = null)
+        }
+        if (open)
+            Text(
+                if (online) "On-device AI wasn't ready, so this was answered online. Only the words were sent, never the photo."
+                else "Answered by the AI on this phone. Your question didn't leave it.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = panelColors.muted,
+                modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(14.dp),
+            )
+    }
+}
+
+/** A suggestion or choice: a pill on the bezel colour. */
+@Composable
+fun Chip(text: String, big: Boolean = false, onSunken: Boolean = false, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (onSunken) MaterialTheme.colorScheme.surface else panelColors.sunken,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = Modifier.heightIn(min = if (big) 56.dp else 48.dp),
+    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
+
+/** Calm state: a soft panel with an outline glyph. Never error-red. */
+@Composable
+fun Calm(icon: Int, title: String, body: String) {
+    Row(
+        Modifier.fillMaxWidth().background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.photo)).padding(20.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Assertive },
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(Modifier.size(52.dp).border(2.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            Text(body)
+        }
+    }
+}
+
+/** Progress through the steps: done, now (amber), still to come. Decorative; "Step i of n" says it. */
+@Composable
+fun StepBar(n: Int, now: Int) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (k in 0 until n)
+            Box(
+                Modifier.weight(1f).height(6.dp).background(
+                    when {
+                        k < now -> panelColors.muted
+                        k == now -> panelColors.press
+                        else -> panelColors.sunken
+                    },
+                    RoundedCornerShape(3.dp),
+                ),
+            )
     }
 }

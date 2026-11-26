@@ -176,6 +176,11 @@ class MainActivity : ComponentActivity() {
                 onOpen = { open = it; asker.clear() },
                 onImport = { picker.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                 onTeach = { teaching = true },
+                onAskAgain = { panel, goal ->
+                    open = panel
+                    asker.clear()
+                    scope.launch { asker.ask(parsePanelMap(panel.mapJson), goal) }
+                },
             )
             return
         }
@@ -183,6 +188,12 @@ class MainActivity : ComponentActivity() {
         val map: PanelMap = remember(p.id, p.updatedAt) { parsePanelMap(p.mapJson) }
         val tasks = remember(p.id) { runCatching { (Json.parseToJsonElement(p.tasksJson) as JsonArray).map { it.jsonPrimitive.content } }.getOrDefault(emptyList()) }
         val photo by produceState<ImageBitmap?>(null, p.photoPath) { value = withContext(Dispatchers.IO) { loadPhoto(p.photoPath) } }
+        // Remember the last goal answered, on this phone only, for "Ask again" on Home.
+        LaunchedEffect(ui) {
+            val done = ui as? com.heartlinmachado.panel.ask.AskUi.Done ?: return@LaunchedEffect
+            val latest = app.db.panels().get(p.id) ?: return@LaunchedEffect
+            if (latest.lastGoal != done.goal) app.db.panels().put(latest.copy(lastGoal = done.goal))
+        }
         // Pre-warm: load nano when a panel opens, so the first Ask doesn't pay for it.
         LaunchedEffect(p.id) { app.ai.refresh(warm = true) }
         AskScreen(

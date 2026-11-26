@@ -11,6 +11,7 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -162,13 +163,15 @@ fun TeachScreen(
             Stage.Overview -> {
                 val m = map ?: return@Column
                 Heading("Quick check (optional)")
+                Text("Found ${m.controls.size} buttons", style = MaterialTheme.typography.displaySmall)
                 Text("I found ${m.controls.size} buttons. Skip this, or check them: answers work either way.")
+                FoundFlow()
                 Button(
                     onClick = { stage = Stage.Name },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("skip"),
-                ) { Text("Skip", style = MaterialTheme.typography.headlineSmall) }
+                ) { Text("Skip", style = MaterialTheme.typography.titleLarge) }
                 Text(m.controls.mapIndexed { i, c -> "${i + 1}. ${shownName(c, c.label)}" }.joinToString("\n"))
-                photo?.let { p -> PhotoBoxes(p, m.controls.mapIndexed { i, c -> BoxMark(c.box.x.toFloat(), c.box.y.toFloat(), c.box.w.toFloat(), c.box.h.toFloat(), "${i + 1}") }, "Your photo with ${m.controls.size} buttons numbered") }
+                photo?.let { p -> PhotoBoxes(p, tidyMarks(m.controls), "Your photo with ${m.controls.size} buttons numbered", found = true) }
                 OutlinedButton(onClick = ::toQuestions, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Check the buttons") }
                 OutlinedButton(onClick = { stage = Stage.Add(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Add a missed button") }
             }
@@ -329,3 +332,22 @@ private fun CameraStage(onPhoto: (ByteArray) -> Unit, onFile: (Uri) -> Unit) {
 
 private suspend fun readUri(ctx: android.content.Context, uri: Uri): ByteArray? =
     withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() }
+
+/** Cloud once → this device from now on. */
+@Composable
+private fun FoundFlow() {
+    val c = panelColors
+    Column(
+        Modifier.fillMaxWidth().background(c.sunken, androidx.compose.foundation.shape.RoundedCornerShape(Tokens.Radius.control)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.heartlinmachado.panel.R.drawable.ic_cloud), contentDescription = null)
+            Text("Read once in the cloud", style = MaterialTheme.typography.labelMedium)
+        }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(com.heartlinmachado.panel.R.drawable.ic_phone), contentDescription = null)
+            Text("Answers now run on this device, even offline", style = MaterialTheme.typography.labelMedium)
+        }
+    }
+}

@@ -31,6 +31,8 @@ data class PanelEntity(
     val updatedAt: Long,
     /** Shown under the name ("Simulated foreign-language panel (labels added digitally)"). */
     val note: String? = null,
+    /** The last goal asked on this phone, for "Ask again" on Home. Never leaves the phone. */
+    val lastGoal: String? = null,
 )
 
 @Dao
@@ -53,7 +55,14 @@ val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
     }
 }
 
-@Database(entities = [PanelEntity::class], version = 2, exportSchema = false)
+/** v3 adds the last goal asked ("Ask again"); existing panels keep everything and have none. */
+val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE panels ADD COLUMN lastGoal TEXT")
+    }
+}
+
+@Database(entities = [PanelEntity::class], version = 3, exportSchema = false)
 abstract class PanelDb : RoomDatabase() {
     abstract fun panels(): PanelDao
 
@@ -62,7 +71,7 @@ abstract class PanelDb : RoomDatabase() {
 
         fun get(context: Context): PanelDb =
             db ?: synchronized(this) {
-                db ?: Room.databaseBuilder(context.applicationContext, PanelDb::class.java, "panels.db").addMigrations(MIGRATION_1_2).build().also { db = it }
+                db ?: Room.databaseBuilder(context.applicationContext, PanelDb::class.java, "panels.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { db = it }
             }
     }
 }
