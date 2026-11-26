@@ -55,14 +55,6 @@ function PanelCard({
             </button>
           </h3>
           {panel.note ? <p class="card__note">{panel.note}</p> : null}
-          {languageTag(panel) ? <p class="card__lang">{languageTag(panel)}</p> : null}
-          {/* The hybrid story at a glance: the cloud read it once; this device answers. */}
-          <p class="ledger">
-            <Icon name="cloud" />
-            Read online once
-            <span class="led" aria-hidden="true" />
-            Answers on this device
-          </p>
           <p class="card__status" aria-live="polite">
             {last && panel.recipes === "ready" ? `Last: “${last}”` : status}
           </p>
@@ -70,7 +62,7 @@ function PanelCard({
         {last ? (
           <button
             type="button"
-            class="button button--primary card__again"
+            class="button button--link card__again"
             aria-label={`Ask again: ${last}`}
             onClick={() => onAskAgain(last)}
           >
@@ -132,6 +124,18 @@ export function Home({
         </div>
       ) : (
         <>
+          {/* The hybrid story, once: read once online → answers on this device. */}
+          <p class="hybrid-line">
+            <span>
+              <Icon name="cloud" />
+              Read once online
+              <Icon name="next" />
+            </span>
+            <span>
+              <Icon name="device" />
+              Answers on this device
+            </span>
+          </p>
           <div class="home__head">
             <h2 id="your-panels">Your panels</h2>
             {scan}
