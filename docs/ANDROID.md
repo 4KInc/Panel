@@ -161,6 +161,21 @@ seconds"). Fixed in panel-core (TS and Kotlin): a clock-style time counts as a t
 tests and 2 vector cases; no existing vector changed. Re-run, 3 runs: **3/3 right**, "Press Cook
 Time → 1 → 3 → 0 → Start Pause", on device, 0.96–1.16 s.
 
+## Washer: live Scan on the Pixel (2026-11-26; not part of the holdout set)
+
+The owner scanned their clothes washer with the Pixel camera, Quick check skipped (the old holdout
+photo was not used): **9 controls in 13.6 s**, 13 recipes in the background. 2 runs per goal, all on
+device:
+
+| Goal                      | Path                         | Latency (total) | Answer                                                                                       |
+| ------------------------- | ---------------------------- | --------------- | -------------------------------------------------------------------------------------------- |
+| "normal wash, warm water" | fallback (composed), 2 calls | 2.68–2.72 s     | Power → Turn cycle selector to Normal → Temp until Warm is lit → Start Pause / Add a Garment |
+| "add an extra rinse"      | recipe, 1 call               | 0.53–0.55 s     | Press Extra Rinse                                                                            |
+| "start a quick wash"      | recipe, 1 call               | 0.55–0.56 s     | Power → Turn cycle selector to Quick Wash → Start Pause / Add a Garment                      |
+
+**Extra Rinse is read as a press** (no hold, no hold seconds); the owner checks it on the real washer.
+The scan read Signal as "hold 3 s: Lock/Unlock Controls". Not counted toward the holdout set.
+
 ## Dryer on the Pixel (2026-11-26, not a demo flow, no tuning)
 
 Exported from the web app (Export panel), `adb push` to `/sdcard/Download/` and imported through the
