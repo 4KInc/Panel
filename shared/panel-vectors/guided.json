@@ -1,0 +1,2211 @@
+{
+  "stages": {
+    "phone": {
+      "imageW": 1600,
+      "imageH": 1200,
+      "stageW": 412,
+      "stageH": 460
+    },
+    "laptop": {
+      "imageW": 1600,
+      "imageH": 1200,
+      "stageW": 700,
+      "stageH": 640
+    },
+    "tinyPhoto": {
+      "imageW": 320,
+      "imageH": 240,
+      "stageW": 412,
+      "stageH": 460
+    }
+  },
+  "maps": {
+    "keypadMicrowave": {
+      "appliance": "test appliance",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "cook_time",
+          "label": "Cook Time",
+          "kind": "button",
+          "group": "time",
+          "function": "cook time",
+          "box": {
+            "x": 0.1,
+            "y": 0.2,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "defrost",
+          "label": "Defrost",
+          "kind": "button",
+          "group": "cycle",
+          "function": "defrost",
+          "box": {
+            "x": 0.25,
+            "y": 0.2,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "power_level",
+          "label": "Power Level",
+          "kind": "button",
+          "group": "cycle",
+          "function": "power level",
+          "box": {
+            "x": 0.1,
+            "y": 0.35,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "add_30",
+          "label": "Add 30 Sec",
+          "kind": "button",
+          "group": "time",
+          "function": "add 30 sec",
+          "box": {
+            "x": 0.25,
+            "y": 0.35,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_1",
+          "label": "1",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "1",
+          "box": {
+            "x": 0.5,
+            "y": 0.2,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_2",
+          "label": "2",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "2",
+          "box": {
+            "x": 0.6,
+            "y": 0.2,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_3",
+          "label": "3",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "3",
+          "box": {
+            "x": 0.7,
+            "y": 0.2,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_4",
+          "label": "4",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "4",
+          "box": {
+            "x": 0.5,
+            "y": 0.35,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_5",
+          "label": "5",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "5",
+          "box": {
+            "x": 0.6,
+            "y": 0.35,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_6",
+          "label": "6",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "6",
+          "box": {
+            "x": 0.7,
+            "y": 0.35,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_7",
+          "label": "7",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "7",
+          "box": {
+            "x": 0.5,
+            "y": 0.5,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_8",
+          "label": "8",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "8",
+          "box": {
+            "x": 0.6,
+            "y": 0.5,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_9",
+          "label": "9",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "9",
+          "box": {
+            "x": 0.7,
+            "y": 0.5,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "digit_0",
+          "label": "0",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "0",
+          "box": {
+            "x": 0.6,
+            "y": 0.65,
+            "w": 0.08,
+            "h": 0.06
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "start",
+          "label": "Start Pause",
+          "kind": "button",
+          "group": "start",
+          "function": "start pause",
+          "box": {
+            "x": 0.1,
+            "y": 0.8,
+            "w": 0.2,
+            "h": 0.08
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        }
+      ],
+      "recipes": []
+    },
+    "dishStrip": {
+      "appliance": "test appliance",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "power",
+          "label": "Power",
+          "kind": "button",
+          "group": "power",
+          "function": "power",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.05,
+            "h": 0.03
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "cycles",
+          "label": "Cycles",
+          "kind": "button",
+          "group": "cycle",
+          "function": "cycles",
+          "box": {
+            "x": 0.3,
+            "y": 0.1,
+            "w": 0.05,
+            "h": 0.03
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Normal",
+            "Quick"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "quick",
+          "label": "Quick",
+          "kind": "button",
+          "group": "other",
+          "function": "quick",
+          "box": {
+            "x": 0.36,
+            "y": 0.1,
+            "w": 0.02,
+            "h": 0.02
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "statusLight": true
+        },
+        {
+          "id": "options",
+          "label": "Options",
+          "kind": "button",
+          "group": "option",
+          "function": "options",
+          "box": {
+            "x": 0.5,
+            "y": 0.1,
+            "w": 0.05,
+            "h": 0.03
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "start",
+          "label": "Start",
+          "kind": "button",
+          "group": "start",
+          "function": "start",
+          "box": {
+            "x": 0.8,
+            "y": 0.1,
+            "w": 0.05,
+            "h": 0.03
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        }
+      ],
+      "recipes": []
+    },
+    "fridge": {
+      "appliance": "test appliance",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "fridge",
+          "label": "[refrigerator icon]",
+          "kind": "button",
+          "group": "temperature",
+          "function": "[refrigerator icon]",
+          "box": {
+            "x": 0.4,
+            "y": 0.3,
+            "w": 0.04,
+            "h": 0.03
+          },
+          "pressMode": "hold",
+          "holdSeconds": 3,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": true,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "icon": "refrigerator icon"
+        },
+        {
+          "id": "freezer",
+          "label": "[snowflake icon]",
+          "kind": "button",
+          "group": "temperature",
+          "function": "[snowflake icon]",
+          "box": {
+            "x": 0.5,
+            "y": 0.3,
+            "w": 0.04,
+            "h": 0.03
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": true,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "icon": "snowflake icon"
+        }
+      ],
+      "recipes": []
+    },
+    "zhMicrowave": {
+      "appliance": "microwave",
+      "display": {
+        "currentValue": null,
+        "unit": null,
+        "text": "０：００"
+      },
+      "controls": [
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "heat",
+          "kind": "button",
+          "group": "time",
+          "function": "set the cooking time and heat",
+          "label": "Heat",
+          "printedText": "加热",
+          "language": "Chinese",
+          "meaning": "Heat",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "defrost",
+          "kind": "button",
+          "group": "cycle",
+          "function": "defrost food by weight",
+          "label": "Defrost",
+          "printedText": "解冻",
+          "language": "Chinese",
+          "meaning": "Defrost",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "High",
+            "Medium",
+            "Low"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "power",
+          "kind": "button",
+          "group": "option",
+          "function": "select the cooking power",
+          "label": "Power Level",
+          "printedText": "火力",
+          "language": "Chinese",
+          "meaning": "Power Level",
+          "printedOptions": [
+            "高",
+            "中",
+            "低"
+          ],
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "add30",
+          "kind": "button",
+          "group": "time",
+          "function": "add 30 seconds of cooking time",
+          "label": "+30 Sec",
+          "printedText": "快速30秒",
+          "language": "Chinese",
+          "meaning": "+30 Sec",
+          "addsSeconds": 30,
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_1",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 1",
+          "label": "1",
+          "printedText": "１",
+          "language": "English",
+          "meaning": "1",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_2",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 2",
+          "label": "2",
+          "printedText": "２",
+          "language": "English",
+          "meaning": "2",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_3",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 3",
+          "label": "3",
+          "printedText": "３",
+          "language": "English",
+          "meaning": "3",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_4",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 4",
+          "label": "4",
+          "printedText": "４",
+          "language": "English",
+          "meaning": "4",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_5",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 5",
+          "label": "5",
+          "printedText": "５",
+          "language": "English",
+          "meaning": "5",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_6",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 6",
+          "label": "6",
+          "printedText": "６",
+          "language": "English",
+          "meaning": "6",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_7",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 7",
+          "label": "7",
+          "printedText": "７",
+          "language": "English",
+          "meaning": "7",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_8",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 8",
+          "label": "8",
+          "printedText": "８",
+          "language": "English",
+          "meaning": "8",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_9",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 9",
+          "label": "9",
+          "printedText": "９",
+          "language": "English",
+          "meaning": "9",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "digit_0",
+          "kind": "keypad_digit",
+          "group": "keypad",
+          "function": "digit 0",
+          "label": "0",
+          "printedText": "０",
+          "language": "English",
+          "meaning": "0",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "start",
+          "kind": "button",
+          "group": "start",
+          "function": "start cooking",
+          "label": "Start",
+          "printedText": "开始",
+          "language": "Chinese",
+          "meaning": "Start",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "stop",
+          "kind": "button",
+          "group": "cancel",
+          "function": "stop or cancel",
+          "label": "Stop/Cancel",
+          "printedText": "停止/取消",
+          "language": "Chinese",
+          "meaning": "Stop/Cancel",
+          "box": {
+            "x": 0.1,
+            "y": 0.1,
+            "w": 0.1,
+            "h": 0.1
+          }
+        }
+      ],
+      "recipes": []
+    }
+  },
+  "frames": [
+    {
+      "box": {
+        "x": 0.6,
+        "y": 0.35,
+        "w": 0.08,
+        "h": 0.06
+      },
+      "stage": "phone",
+      "frame": {
+        "x": 0.5224,
+        "y": 0.2224,
+        "w": 0.2353,
+        "h": 0.3503
+      },
+      "onStage": {
+        "x": 135.8742,
+        "y": 167.5592,
+        "w": 140.0765,
+        "h": 78.7896
+      }
+    },
+    {
+      "box": {
+        "x": 0.3,
+        "y": 0.1,
+        "w": 0.01,
+        "h": 0.008
+      },
+      "stage": "phone",
+      "frame": {
+        "x": 0.2728,
+        "y": 0.0609,
+        "w": 0.0644,
+        "h": 0.0958
+      },
+      "onStage": {
+        "x": 174.0124,
+        "y": 187.7453,
+        "w": 63.9752,
+        "h": 38.4134
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 0.05,
+        "h": 0.05
+      },
+      "stage": "phone",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 0.1471,
+        "h": 0.2189
+      },
+      "onStage": {
+        "x": 0,
+        "y": 0,
+        "w": 140.0408,
+        "h": 105.0708
+      }
+    },
+    {
+      "box": {
+        "x": 0.95,
+        "y": 0.94,
+        "w": 0.05,
+        "h": 0.06
+      },
+      "stage": "phone",
+      "frame": {
+        "x": 0.8529,
+        "y": 0.7811,
+        "w": 0.1471,
+        "h": 0.2189
+      },
+      "onStage": {
+        "x": 271.9592,
+        "y": 333.915,
+        "w": 140.0408,
+        "h": 126.085
+      }
+    },
+    {
+      "box": {
+        "x": 0.45,
+        "y": 0.45,
+        "w": 0.02,
+        "h": 0.02
+      },
+      "stage": "phone",
+      "frame": {
+        "x": 0.4278,
+        "y": 0.4169,
+        "w": 0.0644,
+        "h": 0.0958
+      },
+      "onStage": {
+        "x": 142.0248,
+        "y": 158.9353,
+        "w": 127.9503,
+        "h": 96.0334
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.8,
+        "w": 0.6,
+        "h": 0.05
+      },
+      "stage": "phone",
+      "frame": {
+        "x": -0.3824,
+        "y": -0.8135,
+        "w": 1.7647,
+        "h": 2.6271
+      },
+      "onStage": {
+        "x": 112.6247,
+        "y": 282.5207,
+        "w": 140.0805,
+        "h": 8.7549
+      }
+    },
+    {
+      "box": {
+        "x": 0.6,
+        "y": 0.35,
+        "w": 0.08,
+        "h": 0.06
+      },
+      "stage": "laptop",
+      "frame": {
+        "x": 0.5224,
+        "y": 0.2509,
+        "w": 0.2353,
+        "h": 0.2868
+      },
+      "onStage": {
+        "x": 230.8542,
+        "y": 221.1437,
+        "w": 237.9941,
+        "h": 133.8912
+      }
+    },
+    {
+      "box": {
+        "x": 0.3,
+        "y": 0.1,
+        "w": 0.01,
+        "h": 0.008
+      },
+      "stage": "laptop",
+      "frame": {
+        "x": 0.2503,
+        "y": 0.044,
+        "w": 0.1094,
+        "h": 0.1333
+      },
+      "onStage": {
+        "x": 318.0073,
+        "y": 268.8672,
+        "w": 63.9854,
+        "h": 38.4096
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 0.05,
+        "h": 0.05
+      },
+      "stage": "laptop",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 0.1471,
+        "h": 0.1793
+      },
+      "onStage": {
+        "x": 0,
+        "y": 0,
+        "w": 237.9334,
+        "h": 178.4718
+      }
+    },
+    {
+      "box": {
+        "x": 0.95,
+        "y": 0.94,
+        "w": 0.05,
+        "h": 0.06
+      },
+      "stage": "laptop",
+      "frame": {
+        "x": 0.8529,
+        "y": 0.8207,
+        "w": 0.1471,
+        "h": 0.1793
+      },
+      "onStage": {
+        "x": 462.0666,
+        "y": 425.8338,
+        "w": 237.9334,
+        "h": 214.1662
+      }
+    },
+    {
+      "box": {
+        "x": 0.45,
+        "y": 0.45,
+        "w": 0.02,
+        "h": 0.02
+      },
+      "stage": "laptop",
+      "frame": {
+        "x": 0.4053,
+        "y": 0.4,
+        "w": 0.1094,
+        "h": 0.1333
+      },
+      "onStage": {
+        "x": 286.0146,
+        "y": 240.06,
+        "w": 127.9707,
+        "h": 96.024
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.8,
+        "w": 0.6,
+        "h": 0.05
+      },
+      "stage": "laptop",
+      "frame": {
+        "x": -0.3824,
+        "y": -0.5756,
+        "w": 1.7647,
+        "h": 2.1513
+      },
+      "onStage": {
+        "x": 191.3526,
+        "y": 409.2335,
+        "w": 238.0008,
+        "h": 14.8747
+      }
+    },
+    {
+      "box": {
+        "x": 0.6,
+        "y": 0.35,
+        "w": 0.08,
+        "h": 0.06
+      },
+      "stage": "tinyPhoto",
+      "frame": {
+        "x": 0.4791,
+        "y": 0.1644,
+        "w": 0.3219,
+        "h": 0.4792
+      },
+      "onStage": {
+        "x": 154.74,
+        "y": 178.1636,
+        "w": 102.392,
+        "h": 57.596
+      }
+    },
+    {
+      "box": {
+        "x": 0.3,
+        "y": 0.1,
+        "w": 0.01,
+        "h": 0.008
+      },
+      "stage": "tinyPhoto",
+      "frame": {
+        "x": 0.1441,
+        "y": 0,
+        "w": 0.3219,
+        "h": 0.4792
+      },
+      "onStage": {
+        "x": 199.5365,
+        "y": 95.9933,
+        "w": 12.799,
+        "h": 7.6795
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 0.05,
+        "h": 0.05
+      },
+      "stage": "tinyPhoto",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 0.3219,
+        "h": 0.4792
+      },
+      "onStage": {
+        "x": 0,
+        "y": 0,
+        "w": 63.995,
+        "h": 47.9967
+      }
+    },
+    {
+      "box": {
+        "x": 0.95,
+        "y": 0.94,
+        "w": 0.05,
+        "h": 0.06
+      },
+      "stage": "tinyPhoto",
+      "frame": {
+        "x": 0.6781,
+        "y": 0.5208,
+        "w": 0.3219,
+        "h": 0.4792
+      },
+      "onStage": {
+        "x": 348.005,
+        "y": 402.404,
+        "w": 63.995,
+        "h": 57.596
+      }
+    },
+    {
+      "box": {
+        "x": 0.45,
+        "y": 0.45,
+        "w": 0.02,
+        "h": 0.02
+      },
+      "stage": "tinyPhoto",
+      "frame": {
+        "x": 0.2991,
+        "y": 0.2444,
+        "w": 0.3219,
+        "h": 0.4792
+      },
+      "onStage": {
+        "x": 193.137,
+        "y": 197.3623,
+        "w": 25.598,
+        "h": 19.1987
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.8,
+        "w": 0.6,
+        "h": 0.05
+      },
+      "stage": "tinyPhoto",
+      "frame": {
+        "x": -0.3824,
+        "y": -0.8135,
+        "w": 1.7647,
+        "h": 2.6271
+      },
+      "onStage": {
+        "x": 112.6247,
+        "y": 282.5207,
+        "w": 140.0805,
+        "h": 8.7549
+      }
+    }
+  ],
+  "regions": [
+    {
+      "stage": "phone",
+      "region": "whole",
+      "frame": {
+        "x": 0,
+        "y": -0.2443,
+        "w": 1,
+        "h": 1.4887
+      }
+    },
+    {
+      "stage": "phone",
+      "region": "keypadMicrowave",
+      "strip": {
+        "x": 0.0592,
+        "y": 0.1592,
+        "w": 0.7616,
+        "h": 0.7616
+      },
+      "frame": {
+        "x": 0.0261,
+        "y": -0.1162,
+        "w": 0.8278,
+        "h": 1.2324
+      }
+    },
+    {
+      "stage": "phone",
+      "region": "dishStrip",
+      "strip": {
+        "x": 0.055,
+        "y": 0.0982,
+        "w": 0.84,
+        "h": 0.0336
+      },
+      "frame": {
+        "x": 0.0185,
+        "y": -0.1796,
+        "w": 0.913,
+        "h": 1.3592
+      }
+    },
+    {
+      "stage": "phone",
+      "region": "fridge",
+      "strip": {
+        "x": 0.3916,
+        "y": 0.2982,
+        "w": 0.1568,
+        "h": 0.0336
+      },
+      "frame": {
+        "x": 0.3848,
+        "y": 0.1881,
+        "w": 0.1704,
+        "h": 0.2537
+      }
+    },
+    {
+      "stage": "phone",
+      "region": "zhMicrowave",
+      "strip": {
+        "x": 0.094,
+        "y": 0.094,
+        "w": 0.112,
+        "h": 0.112
+      },
+      "frame": {
+        "x": 0.0891,
+        "y": 0.0594,
+        "w": 0.1217,
+        "h": 0.1812
+      }
+    },
+    {
+      "stage": "laptop",
+      "region": "whole",
+      "frame": {
+        "x": 0,
+        "y": -0.1095,
+        "w": 1,
+        "h": 1.219
+      }
+    },
+    {
+      "stage": "laptop",
+      "region": "keypadMicrowave",
+      "strip": {
+        "x": 0.0592,
+        "y": 0.1592,
+        "w": 0.7616,
+        "h": 0.7616
+      },
+      "frame": {
+        "x": 0.0261,
+        "y": -0.0046,
+        "w": 0.8278,
+        "h": 1.0092
+      }
+    },
+    {
+      "stage": "laptop",
+      "region": "dishStrip",
+      "strip": {
+        "x": 0.055,
+        "y": 0.0982,
+        "w": 0.84,
+        "h": 0.0336
+      },
+      "frame": {
+        "x": 0.0185,
+        "y": -0.0565,
+        "w": 0.913,
+        "h": 1.113
+      }
+    },
+    {
+      "stage": "laptop",
+      "region": "fridge",
+      "strip": {
+        "x": 0.3916,
+        "y": 0.2982,
+        "w": 0.1568,
+        "h": 0.0336
+      },
+      "frame": {
+        "x": 0.3848,
+        "y": 0.2111,
+        "w": 0.1704,
+        "h": 0.2078
+      }
+    },
+    {
+      "stage": "laptop",
+      "region": "zhMicrowave",
+      "strip": {
+        "x": 0.094,
+        "y": 0.094,
+        "w": 0.112,
+        "h": 0.112
+      },
+      "frame": {
+        "x": 0.0891,
+        "y": 0.0758,
+        "w": 0.1217,
+        "h": 0.1484
+      }
+    },
+    {
+      "stage": "tinyPhoto",
+      "region": "whole",
+      "frame": {
+        "x": 0,
+        "y": -0.2443,
+        "w": 1,
+        "h": 1.4887
+      }
+    },
+    {
+      "stage": "tinyPhoto",
+      "region": "keypadMicrowave",
+      "strip": {
+        "x": 0.0592,
+        "y": 0.1592,
+        "w": 0.7616,
+        "h": 0.7616
+      },
+      "frame": {
+        "x": 0.0261,
+        "y": -0.1162,
+        "w": 0.8278,
+        "h": 1.2324
+      }
+    },
+    {
+      "stage": "tinyPhoto",
+      "region": "dishStrip",
+      "strip": {
+        "x": 0.055,
+        "y": 0.0982,
+        "w": 0.84,
+        "h": 0.0336
+      },
+      "frame": {
+        "x": 0.0185,
+        "y": -0.1796,
+        "w": 0.913,
+        "h": 1.3592
+      }
+    },
+    {
+      "stage": "tinyPhoto",
+      "region": "fridge",
+      "strip": {
+        "x": 0.3916,
+        "y": 0.2982,
+        "w": 0.1568,
+        "h": 0.0336
+      },
+      "frame": {
+        "x": 0.3091,
+        "y": 0.0754,
+        "w": 0.3219,
+        "h": 0.4792
+      }
+    },
+    {
+      "stage": "tinyPhoto",
+      "region": "zhMicrowave",
+      "strip": {
+        "x": 0.094,
+        "y": 0.094,
+        "w": 0.112,
+        "h": 0.112
+      },
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 0.3219,
+        "h": 0.4792
+      }
+    }
+  ],
+  "hints": [
+    {
+      "map": "keypadMicrowave",
+      "id": "cook_time",
+      "hint": "Top row, far left"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "defrost",
+      "hint": "Top row, far right"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "power_level",
+      "hint": "Middle row, far left"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "add_30",
+      "hint": "Middle row, far right"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_1",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_2",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_3",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_4",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_5",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_6",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_7",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_8",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_9",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "digit_0",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "keypadMicrowave",
+      "id": "start",
+      "hint": "Bottom row"
+    },
+    {
+      "map": "dishStrip",
+      "id": "power",
+      "hint": "Far left"
+    },
+    {
+      "map": "dishStrip",
+      "id": "cycles",
+      "hint": "Second from left"
+    },
+    {
+      "map": "dishStrip",
+      "id": "quick",
+      "hint": ""
+    },
+    {
+      "map": "dishStrip",
+      "id": "options",
+      "hint": "Second from right"
+    },
+    {
+      "map": "dishStrip",
+      "id": "start",
+      "hint": "Far right"
+    },
+    {
+      "map": "fridge",
+      "id": "fridge",
+      "hint": "Far left"
+    },
+    {
+      "map": "fridge",
+      "id": "freezer",
+      "hint": "Far right"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "heat",
+      "hint": "Far left"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "defrost",
+      "hint": "Second from left"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "power",
+      "hint": "Third from left"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "add30",
+      "hint": "Third from right"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_1",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_2",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_3",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_4",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_5",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_6",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_7",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_8",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_9",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "digit_0",
+      "hint": "On the number pad"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "start",
+      "hint": "Second from right"
+    },
+    {
+      "map": "zhMicrowave",
+      "id": "stop",
+      "hint": "Far right"
+    }
+  ],
+  "views": [
+    {
+      "map": "keypadMicrowave",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_3",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_0",
+          "action": "press"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "group": false,
+      "views": [
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press Cook Time",
+          "spoken": "Press Cook Time",
+          "targetIds": [
+            "cook_time"
+          ],
+          "first": 0,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "Cook Time",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "Top row, far left"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press 1",
+          "spoken": "Press 1",
+          "targetIds": [
+            "digit_1"
+          ],
+          "first": 1,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "1",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "On the number pad"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press 3",
+          "spoken": "Press 3",
+          "targetIds": [
+            "digit_3"
+          ],
+          "first": 2,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "3",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "On the number pad"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press 0",
+          "spoken": "Press 0",
+          "targetIds": [
+            "digit_0"
+          ],
+          "first": 3,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "0",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "On the number pad"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press Start Pause",
+          "spoken": "Press Start Pause",
+          "targetIds": [
+            "start"
+          ],
+          "first": 4,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "Start Pause",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "Bottom row"
+        }
+      ],
+      "said": [
+        "Step 1 of 5. Press Cook Time. Top row, far left.",
+        "Step 2 of 5. Press 1. On the number pad.",
+        "Step 3 of 5. Press 3. On the number pad.",
+        "Step 4 of 5. Press 0. On the number pad.",
+        "Step 5 of 5. Press Start Pause. Bottom row."
+      ]
+    },
+    {
+      "map": "keypadMicrowave",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_3",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_0",
+          "action": "press"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "group": true,
+      "views": [
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press Cook Time",
+          "spoken": "Press Cook Time",
+          "targetIds": [
+            "cook_time"
+          ],
+          "first": 0,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "Cook Time",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "Top row, far left"
+        },
+        {
+          "verb": "type",
+          "verbWord": "Type",
+          "words": "Type 1 3 0",
+          "spoken": "Type 1, 3, 0 on the number pad",
+          "targetIds": [
+            "digit_1",
+            "digit_3",
+            "digit_0"
+          ],
+          "first": 1,
+          "count": 3,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "1 3 0",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "On the number pad"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press Start Pause",
+          "spoken": "Press Start Pause",
+          "targetIds": [
+            "start"
+          ],
+          "first": 4,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "Start Pause",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "Bottom row"
+        }
+      ],
+      "said": [
+        "Step 1 of 3. Press Cook Time. Top row, far left.",
+        "Step 2 of 3. Type 1, 3, 0 on the number pad. On the number pad.",
+        "Step 3 of 3. Press Start Pause. Bottom row."
+      ]
+    },
+    {
+      "map": "dishStrip",
+      "steps": [
+        {
+          "controlId": "cycles",
+          "action": "press_until",
+          "until": "Quick"
+        },
+        {
+          "controlId": "options",
+          "action": "press",
+          "times": 3
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "group": false,
+      "views": [
+        {
+          "verb": "untilLit",
+          "verbWord": "Press",
+          "words": "Press Cycles until Quick is lit",
+          "spoken": "Press Cycles until Quick is lit",
+          "targetIds": [
+            "cycles"
+          ],
+          "first": 0,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": "Quick",
+          "watchId": "quick",
+          "keycap": "Cycles",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "Second from left"
+        },
+        {
+          "verb": "pressN",
+          "verbWord": "Press",
+          "words": "Press Options 3 times",
+          "spoken": "Press Options 3 times",
+          "targetIds": [
+            "options"
+          ],
+          "first": 1,
+          "count": 1,
+          "times": 3,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "Options",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "Second from right"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press Start",
+          "spoken": "Press Start",
+          "targetIds": [
+            "start"
+          ],
+          "first": 2,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "Start",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "Far right"
+        }
+      ],
+      "said": [
+        "Step 1 of 3. Press Cycles until Quick is lit. Second from left.",
+        "Step 2 of 3. Press Options 3 times. Second from right.",
+        "Step 3 of 3. Press Start. Far right."
+      ]
+    },
+    {
+      "map": "fridge",
+      "steps": [
+        {
+          "controlId": "fridge",
+          "action": "hold",
+          "seconds": 3
+        }
+      ],
+      "group": false,
+      "views": [
+        {
+          "verb": "hold",
+          "verbWord": "Hold",
+          "words": "Hold [refrigerator icon] for 3 seconds",
+          "spoken": "Hold [refrigerator icon] for 3 seconds",
+          "targetIds": [
+            "fridge"
+          ],
+          "first": 0,
+          "count": 1,
+          "times": null,
+          "holdSeconds": 3,
+          "until": null,
+          "watchId": null,
+          "keycap": "[refrigerator icon]",
+          "lang": null,
+          "meaning": null,
+          "icon": "refrigerator icon",
+          "hint": "Far left"
+        }
+      ],
+      "said": [
+        "Step 1 of 1. Hold [refrigerator icon] for 3 seconds. Far left."
+      ]
+    },
+    {
+      "map": "zhMicrowave",
+      "steps": [
+        {
+          "controlId": "heat",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "press"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "group": true,
+      "views": [
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press 加热 (Heat)",
+          "spoken": "Press Heat (the button marked with Chinese characters)",
+          "targetIds": [
+            "heat"
+          ],
+          "first": 0,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "加热",
+          "lang": "zh",
+          "meaning": "Heat",
+          "icon": null,
+          "hint": "Far left"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press 1",
+          "spoken": "Press 1",
+          "targetIds": [
+            "digit_1"
+          ],
+          "first": 1,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "1",
+          "lang": null,
+          "meaning": null,
+          "icon": null,
+          "hint": "On the number pad"
+        },
+        {
+          "verb": "press",
+          "verbWord": "Press",
+          "words": "Press 开始 (Start)",
+          "spoken": "Press Start (the button marked with Chinese characters)",
+          "targetIds": [
+            "start"
+          ],
+          "first": 2,
+          "count": 1,
+          "times": null,
+          "holdSeconds": null,
+          "until": null,
+          "watchId": null,
+          "keycap": "开始",
+          "lang": "zh",
+          "meaning": "Start",
+          "icon": null,
+          "hint": "Second from right"
+        }
+      ],
+      "said": [
+        "Step 1 of 3. Press Heat (the button marked with Chinese characters). Far left.",
+        "Step 2 of 3. Press 1. On the number pad.",
+        "Step 3 of 3. Press Start (the button marked with Chinese characters). Second from right."
+      ]
+    }
+  ],
+  "keycap": [
+    {
+      "box": {
+        "x": 0.6,
+        "y": 0.35,
+        "w": 0.08,
+        "h": 0.06
+      },
+      "crop": {
+        "x": 0.588,
+        "y": 0.341,
+        "w": 0.104,
+        "h": 0.078
+      }
+    },
+    {
+      "box": {
+        "x": 0.3,
+        "y": 0.1,
+        "w": 0.01,
+        "h": 0.008
+      },
+      "crop": {
+        "x": 0.2985,
+        "y": 0.0988,
+        "w": 0.013,
+        "h": 0.0104
+      }
+    },
+    {
+      "box": {
+        "x": 0,
+        "y": 0,
+        "w": 0.05,
+        "h": 0.05
+      },
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "w": 0.0575,
+        "h": 0.0575
+      }
+    },
+    {
+      "box": {
+        "x": 0.95,
+        "y": 0.94,
+        "w": 0.05,
+        "h": 0.06
+      },
+      "crop": {
+        "x": 0.9425,
+        "y": 0.931,
+        "w": 0.0575,
+        "h": 0.069
+      }
+    },
+    {
+      "box": {
+        "x": 0.45,
+        "y": 0.45,
+        "w": 0.02,
+        "h": 0.02
+      },
+      "crop": {
+        "x": 0.447,
+        "y": 0.447,
+        "w": 0.026,
+        "h": 0.026
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.8,
+        "w": 0.6,
+        "h": 0.05
+      },
+      "crop": {
+        "x": 0.01,
+        "y": 0.7925,
+        "w": 0.78,
+        "h": 0.065
+      }
+    }
+  ]
+}

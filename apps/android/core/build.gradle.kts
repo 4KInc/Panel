@@ -22,5 +22,6 @@ tasks.test {
     useJUnit()
     // The vectors file lives at the repo root.
     systemProperty("panel.vectors", rootProject.file("../../shared/panel-vectors/vectors.json").absolutePath)
+    systemProperty("panel.guided", rootProject.file("../../shared/panel-vectors/guided.json").absolutePath)
     testLogging { events("failed"); showStandardStreams = false }
 }

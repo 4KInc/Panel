@@ -8,3 +8,4 @@ export * from "./rules";
 export * from "./steps";
 export * from "./types";
 export * from "./words";
+export * from "./guided";
