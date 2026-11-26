@@ -1586,3 +1586,18 @@ h3 {
     animation: none;
   }
 }
+
+/* ---------- Pilot Light: Ask ---------- */
+.ask .field input {
+  min-height: 64px;
+  font-size: var(--t-body-size);
+}
+/* A clarifying question reads as a title with big answer chips. */
+.question > p {
+  font-size: var(--t-title-size);
+  font-weight: 700;
+  margin: 0 0 var(--s-3);
+}
+.question .chips .button {
+  min-height: 56px;
+}
