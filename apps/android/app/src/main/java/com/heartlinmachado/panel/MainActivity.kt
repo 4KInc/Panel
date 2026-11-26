@@ -197,6 +197,7 @@ class MainActivity : ComponentActivity() {
         // Pre-warm: load nano when a panel opens, so the first Ask doesn't pay for it.
         LaunchedEffect(p.id) { app.ai.refresh(warm = true) }
         AskScreen(
+            createdAt = p.createdAt,
             name = p.name,
             note = p.note,
             map = map,

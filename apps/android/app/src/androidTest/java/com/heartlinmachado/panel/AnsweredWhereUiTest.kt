@@ -62,7 +62,7 @@ class AnsweredWhereUiTest {
     fun preferOnDeviceAnsweredInTheCloudShowsAnsweredOnline() {
         show(RanOn.CLOUD)
         compose.onNodeWithTag("where").assertTextContains("Answered online", substring = true)
-        compose.onNodeWithText("1. Press Start", substring = true).assertExists()
+        compose.onNodeWithText("Press Start", substring = true).assertExists()
     }
 
     @Test
