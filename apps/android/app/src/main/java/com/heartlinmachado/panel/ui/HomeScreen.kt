@@ -1,5 +1,7 @@
 package com.heartlinmachado.panel.ui
 
+import com.heartlinmachado.panel.core.Frame
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -113,6 +115,22 @@ fun HomeScreen(
             Text("Panel", style = PanelType.wordmark, modifier = Modifier.semantics { heading(); contentDescription = "Panel" })
         }
         Text("Point, ask, press.", style = MaterialTheme.typography.bodyLarge, color = c.muted)
+        // The hybrid story, once: read once online → answers on this device.
+        FlowRow(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "Each panel is read once online, then answers come from this device." },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, tint = c.cloud)
+                Text("Read once online", style = MaterialTheme.typography.bodyMedium)
+                Icon(painterResource(R.drawable.ic_next), contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(painterResource(R.drawable.ic_phone), contentDescription = null, tint = c.device)
+                Text("Answers on this device", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         Row(
             Modifier.border(2.dp, c.line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -143,17 +161,25 @@ fun languageTag(map: PanelMap?): String? {
     return "${languageName(c.language)} → English"
 }
 
+/** A window on the photo that fills a w×h card and centres the control area, at least covering it. */
+private fun coverStrip(map: PanelMap, iw: Double, ih: Double, w: Double, h: Double): Frame {
+    val s = stripBox(map)
+    val k = maxOf(minOf(w / (s.w * iw).coerceAtLeast(1.0), h / (s.h * ih).coerceAtLeast(1.0)), maxOf(w / iw, h / ih))
+    val vw = w / k; val vh = h / k
+    val x0 = ((s.x + s.w / 2) * iw - vw / 2).coerceIn(0.0, (iw - vw).coerceAtLeast(0.0))
+    val y0 = ((s.y + s.h / 2) * ih - vh / 2).coerceIn(0.0, (ih - vh).coerceAtLeast(0.0))
+    return Frame(x0 / iw, y0 / ih, vw / iw, vh / ih)
+}
+
 /**
- * Shelf card (120 dp): a crop of the panel's own buttons beside its name, language and the hybrid
- * ledger (read online once, answers on this device). The whole card opens it.
+ * Card: the control area of the photo on top (120 dp), the name and note on one line each, the
+ * last question in small type, and a quiet "Ask again". The whole card opens the panel.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PanelCard(p: PanelEntity, onOpen: () -> Unit, onAskAgain: (String) -> Unit) {
     val c = panelColors
     val thumb by produceState<ImageBitmap?>(null, p.photoPath) { value = withContext(Dispatchers.IO) { loadThumb(p.photoPath) } }
     val map = remember(p.mapJson) { runCatching { parsePanelMap(p.mapJson) }.getOrNull() }
-    val lang = languageTag(map)
     val status =
         when {
             p.lastGoal != null && p.recipes == "ready" -> "Last: “${p.lastGoal}”"
@@ -161,43 +187,33 @@ private fun PanelCard(p: PanelEntity, onOpen: () -> Unit, onAskAgain: (String) -
             p.recipes == "writing" -> "Still learning its how-tos; you can ask now"
             else -> "How-tos not saved; answers are slower"
         }
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 120.dp)
+    Column(
+        Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(Tokens.Radius.card))
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, c.outline, RoundedCornerShape(Tokens.Radius.card))
             .clickable(role = Role.Button, onClickLabel = "Open ${p.name}", onClick = onOpen)
-            .padding(8.dp)
             .testTag("card"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(96.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF0D1013))) {
+        Box(Modifier.fillMaxWidth().height(120.dp).background(Color(0xFF0D1013))) {
             val t = thumb
             if (t != null && map != null)
                 Canvas(Modifier.matchParentSize()) {
-                    val f = regionFrame(stripBox(map), Stage(t.width.toDouble(), t.height.toDouble(), size.width.toDouble(), size.height.toDouble()), fill = 1.0)
-                    photoWindow(t, f)
+                    photoWindow(t, coverStrip(map, t.width.toDouble(), t.height.toDouble(), size.width.toDouble(), size.height.toDouble()))
                 }
         }
-        Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(p.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 6.dp)) {
+            Text(p.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             p.note?.let { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            lang?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.Center) {
-                Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, tint = c.cloud, modifier = Modifier.size(20.dp).align(Alignment.CenterVertically))
-                Text("Read online once", style = MaterialTheme.typography.bodyMedium, color = c.muted)
-                Box(Modifier.padding(start = 6.dp).size(10.dp).background(c.device, CircleShape).align(Alignment.CenterVertically))
-                Text("Answers on this device", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(status, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                val last = p.lastGoal
+                if (last != null)
+                    TextButton(
+                        onClick = { onAskAgain(last) },
+                        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Ask again: $last" }.testTag("askAgain"),
+                    ) { Text("Ask again") }
             }
-            Text(status, style = MaterialTheme.typography.bodyMedium, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val last = p.lastGoal
-            if (last != null)
-                Button(
-                    onClick = { onAskAgain(last) },
-                    modifier = Modifier.padding(top = 6.dp).heightIn(min = 52.dp).semantics { contentDescription = "Ask again: $last" }.testTag("askAgain"),
-                    shape = RoundedCornerShape(Tokens.Radius.control),
-                ) { Text("Ask again") }
         }
     }
 }
