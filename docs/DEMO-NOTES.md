@@ -345,16 +345,22 @@ recipes in 34 s. Every labelled button came back with its Chinese printed text, 
 and an English meaning (加热 时间 → cook time, 开始 暂停 → start pause, 解冻 重量/时间 → defrost
 weight/time, 火力 → power level, 排风扇 → exhaust fan). 2 runs per goal, all on device:
 
-| Goal          | Path                | Latency     | Answer                                                                                         | Right?                                                                       |
-| ------------- | ------------------- | ----------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| heat for 1:30 | fallback (composed) | 2.77–2.79 s | Press 加热 时间 (cook time) → Enter the time on the number pad → Press 开始 暂停 (start pause) | Partly, 0/2 fully: right buttons and order, but "1, 3, 0" is not spelled out |
-| defrost       | fallback (composed) | 0.84–0.87 s | Press 解冻 重量/时间 (defrost weight/time)                                                     | 2/2                                                                          |
-| make toast    | none                | 0.51–0.53 s | "This panel can't do that."                                                                    | 2/2                                                                          |
+First runs, straight after the scan (2 per goal, all on device):
 
-Lowest honest count: **4/6** (heat for 1:30 is not counted as right). The same goal on the
-English-label scan of this microwave matched the saved "cook for {minutes} min {seconds} s" recipe
-and spelled out the digits (3/3); here the on-device model didn't pick that recipe. Not part of the
-holdout set; separate from the synthetic results above.
+| Goal          | Path                | Latency     | Answer                                                                                         | Right?                                           |
+| ------------- | ------------------- | ----------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| heat for 1:30 | fallback (composed) | 2.77–2.79 s | Press 加热 时间 (cook time) → Enter the time on the number pad → Press 开始 暂停 (start pause) | 0/2 fully: right buttons, digits not spelled out |
+| defrost       | fallback (composed) | 0.84–0.87 s | Press 解冻 重量/时间 (defrost weight/time)                                                     | 2/2                                              |
+| make toast    | none                | 0.51–0.53 s | "This panel can't do that."                                                                    | 2/2                                              |
+
+Lowest count: **4/6**. Cause (Android only): after a Scan the app kept the panel as it was when
+saved, before its recipes were written in the background, so every Ask on that screen composed from
+the buttons until the panel was reopened. The web app already used the newest saved copy. Fixed on
+Android (unit test). After the fix, a fresh scan of the same photo, asked straight away without
+leaving the panel: "heat for 1:30" **3/3** right, "Press 加热 时间 (Cook Time) → 1 → 3 → 0 → Press 开始
+暂停 (Start Pause)", saved recipe, on device, 1.99–2.10 s (2 calls: one re-ask). On the saved panel
+after reopening: 9/9 right, 0.61–0.66 s. Not part of the holdout set; separate from the synthetic
+results above.
 
 ## 9. Still unreliable
 

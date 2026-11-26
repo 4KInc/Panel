@@ -143,7 +143,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(hooked, panels) {
             val (name, goal) = hooked
             if (name != null) (panels.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: panels.firstOrNull { it.name.contains(name, ignoreCase = true) })?.let { if (open?.id != it.id) open = it }
-            val p = open
+            val p = latestOf(open, panels)
             if (goal != null && p != null) {
                 hook.value = null to null
                 // Not in this effect: clearing the hook restarts it, which would cancel the Ask.
@@ -165,7 +165,9 @@ class MainActivity : ComponentActivity() {
             )
             return
         }
-        val p = open
+        // The newest saved copy: recipes written in the background after a Scan land in the
+        // database, and Ask must use them without leaving and reopening the panel.
+        val p = latestOf(open, panels)
         if (p == null) {
             HomeScreen(
                 panels = panels,
@@ -233,3 +235,7 @@ fun loadPhoto(path: String): ImageBitmap? {
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
     return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }
+
+/** The open panel as last saved (its recipes may have been written since it was opened). */
+internal fun latestOf(open: PanelEntity?, panels: List<PanelEntity>): PanelEntity? =
+    open?.let { o -> panels.firstOrNull { it.id == o.id } ?: o }
