@@ -31,12 +31,13 @@ Below the number keys, on the left."
   cut, the pulse is dropped, and the reveal shows every control at once.
 - **Size:** targets at least 48 px; main actions 64 px; focus ring 3 px, offset 3 px.
 
-**How it becomes code (when we implement, not now):** a small script turns `tokens.json` into
+**How it becomes code:** `tools/design/gen-tokens.mjs` turns `tokens.json` into
 `apps/web/src/ui/tokens.css` (CSS variables for `:root`, plus `prefers-color-scheme: dark`), and
-into `apps/android/.../ui/theme/Tokens.kt` (a Compose `ColorScheme` for light and dark,
+into `apps/android/.../ui/Tokens.kt` (a Compose `ColorScheme` for light and dark,
 `Typography` in sp, shapes and durations). Both files are generated and checked in, and a test
-fails if they drift from `tokens.json`. The font ships with the app (web: self-hosted woff2;
-Android: `res/font`), so nothing loads from a font service at run time.
+fails if they drift from `tokens.json`. The font ships with the app (web: self-hosted woff2 from `@fontsource`;
+Android: `res/font`), so nothing loads from a font service at run time. Chinese and Japanese labels
+use the system's CJK font (Noto Sans SC is named first but not bundled, to keep the web app small).
 
 ## Signature moments (mockups)
 

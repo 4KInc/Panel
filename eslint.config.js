@@ -49,6 +49,7 @@ export default tseslint.config(
       "**/coverage/**",
       "apps/android/**",
       "firebase/public/**",
+      "design/mockups/**",
     ],
   },
   js.configs.recommended,

@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { learnPanel, type LearnProgress, type TeachServices } from "../teach/learn";
 import type { PreparedPhoto } from "../teach/photo";
 import { classifyProblem, PHOTO_TIPS, PROBLEM_COPY, type ProblemKind } from "../teach/problems";
+import { Icon } from "./icons";
 import { PhotoBoxes } from "./PhotoBoxes";
 import { ReadAloud } from "./ReadAloud";
 import { useObjectUrl } from "./useObjectUrl";
@@ -264,7 +265,10 @@ export function Teach({
     const photoTips = stage.kind === "timeout" || stage.kind === "unclear";
     const canRetry = stage.kind !== "paused" && photo;
     return (
-      <section class="teach" role="alert">
+      <section class="teach calm" role="alert">
+        <span class="calm__glyph">
+          <Icon name={stage.kind === "paused" ? "cloudOff" : "minus"} />
+        </span>
         {h(copy.title)}
         <p>{copy.body}</p>
         {photoTips ? (
@@ -357,7 +361,20 @@ export function Teach({
     return (
       <section class="teach">
         {h("Quick check (optional)")}
+        <p class="found">
+          Found {controls.length} {controls.length === 1 ? "button" : "buttons"}
+        </p>
         <p>{q}</p>
+        <ol class="flow" aria-label="What happens now">
+          <li>
+            <Icon name="cloud" />
+            Read once in the cloud
+          </li>
+          <li>
+            <Icon name="laptop" />
+            Answers now run on this device, even offline
+          </li>
+        </ol>
         <button
           type="button"
           class="button button--primary button--big button--skip"

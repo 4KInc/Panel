@@ -19,3 +19,6 @@ tools/nano-check/app/build
 
 # Hosting deploy copy of apps/web/dist
 firebase/public
+
+# Generated from design/tokens.json (checked byte-for-byte by apps/web/test/tokens.test.ts)
+apps/web/src/ui/tokens.css

@@ -23,6 +23,7 @@ import {
 import { installVoiceInput, listenOnce, voiceStatus, type VoiceStatus } from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
 import { answeredWhere } from "./copy";
+import { Icon } from "./icons";
 import { loadDeviceOnly, saveDeviceOnly } from "./settings";
 import { PhotoBoxes } from "./PhotoBoxes";
 import { markOnce } from "./marks";
@@ -126,8 +127,14 @@ export function Ask({
   onTeachAgain,
   onRename,
   onDelete,
+  initialGoal,
+  onAsked,
 }: {
   panel: SavedPanel;
+  /** Ask this as soon as the screen opens ("Ask again" on Home). */
+  initialGoal?: string;
+  /** After an answer: the goal, so Home can offer "Ask again". */
+  onAsked?: (goal: string) => void | Promise<void>;
   deps: AskDeps;
   onBack: () => void;
   /** Read this panel's photo again (corrections are kept). */
@@ -187,6 +194,7 @@ export function Ask({
         }),
       );
       markOnce("panel:first-answer");
+      void onAsked?.(g);
     } catch (e) {
       setProblem(e instanceof AskProblem ? e.kind : "failed");
     } finally {
@@ -197,6 +205,9 @@ export function Ask({
   useEffect(() => {
     if (result || problem) heading.current?.focus();
   }, [result, problem]);
+  useEffect(() => {
+    if (initialGoal) void ask(initialGoal);
+  }, []);
 
   async function getVoice() {
     setVoice("installing");
@@ -221,11 +232,12 @@ export function Ask({
     : [];
 
   return (
-    <section class="ask">
-      <button type="button" class="button button--link" onClick={onBack}>
-        ← My panels
+    <section class={`ask${result ? " ask--answered" : ""}`}>
+      <button type="button" class="button button--link ask__back" onClick={onBack}>
+        <Icon name="back" />
+        My panels
       </button>
-      <h2>{panel.name}</h2>
+      <h2 class="ask__name">{panel.name}</h2>
       {panel.note ? <p class="panel-note">{panel.note}</p> : null}
       <PanelActions
         name={panel.name}
@@ -266,7 +278,9 @@ export function Ask({
           </p>
         </section>
       ) : null}
-      {url ? <PhotoBoxes url={url} alt={`Photo of the ${panel.name}`} controls={[]} /> : null}
+      {url && !result ? (
+        <PhotoBoxes url={url} alt={`Photo of the ${panel.name}`} controls={[]} />
+      ) : null}
       <form
         class="goal"
         onSubmit={(e) => {
@@ -279,7 +293,7 @@ export function Ask({
           <input
             value={goal}
             onInput={(e) => setGoal(e.currentTarget.value)}
-            placeholder="For example, cook for 1 minute"
+            placeholder="e.g. heat for 1:30"
           />
         </label>
         <div class="actions">
@@ -297,6 +311,7 @@ export function Ask({
               onClick={() => void listen()}
               disabled={listening || busy}
             >
+              <Icon name="mic" />
               {listening ? "Listening…" : "Speak"}
             </button>
           ) : null}
@@ -316,11 +331,7 @@ export function Ask({
         <ul class="chips" aria-label="Suggestions">
           {suggestions(panel).map((s) => (
             <li key={s}>
-              <button
-                type="button"
-                class="button button--secondary button--small"
-                onClick={() => void ask(s)}
-              >
+              <button type="button" class="button suggestion" onClick={() => void ask(s)}>
                 {s}
               </button>
             </li>
@@ -339,7 +350,10 @@ export function Ask({
               : ""}
       </p>
       {problem ? (
-        <div role="alert">
+        <div role="alert" class="calm">
+          <span class="calm__glyph">
+            <Icon name={problem === "warming" ? "clock" : "minus"} />
+          </span>
           <h3 ref={heading} tabIndex={-1}>
             {problem === "needs-ai"
               ? "Can't answer right now"
@@ -431,10 +445,23 @@ function Result(props: {
         <p key={f}>{f}</p>
       ))}
       {result.answer.mode === "fallback" ? <p class="label label--warn">{FALLBACK_LABEL}</p> : null}
-      <p class="safety">{SAFETY_LINE}</p>
-      <p class="badge" data-testid="where">
-        {where}
+      <p class="safety">
+        <Icon name="check" />
+        {SAFETY_LINE}
       </p>
+      {/* The hybrid chip: where this answer was worked out, with a one-line why on tap. */}
+      <details class="hybrid">
+        <summary>
+          <Icon name={result.ranOn === "cloud" ? "cloud" : "laptop"} />
+          <span data-testid="where">{where}</span>
+          <Icon name="info" />
+        </summary>
+        <p>
+          {result.ranOn === "cloud"
+            ? "On-device AI wasn't ready, so this was answered online. Only the words were sent, never the photo."
+            : "Answered by the AI on this device. Your question didn't leave it."}
+        </p>
+      </details>
     </>
   );
   const toggle =
@@ -451,9 +478,14 @@ function Result(props: {
   if (stepMode && current) {
     return (
       <div class="result">
-        <p class="muted" ref={props.heading as never} tabIndex={-1}>
+        <p class="stepcount" ref={props.heading as never} tabIndex={-1}>
           Step {i + 1} of {steps.length}
         </p>
+        <span class="steps-bar" aria-hidden="true">
+          {steps.map((_, n) => (
+            <i key={n} class={n < i ? "done" : n === i ? "now" : ""} />
+          ))}
+        </span>
         {asks}
         <h3 class="step-card" aria-live="polite">
           {words[i]}
@@ -465,6 +497,7 @@ function Result(props: {
           controls={photo.controls}
           highlight={target ? [target.controlId] : []}
           numbers={target ? { [target.controlId]: String(i + 1) } : {}}
+          focus={target?.controlId}
         />
         <div class="step-nav">
           <button
@@ -473,6 +506,7 @@ function Result(props: {
             disabled={i === 0}
             onClick={() => setI(i - 1)}
           >
+            <Icon name="back" />
             Back
           </button>
           <button
@@ -482,6 +516,7 @@ function Result(props: {
             onClick={() => setI(i + 1)}
           >
             Next
+            <Icon name="next" />
           </button>
         </div>
         {toggle}

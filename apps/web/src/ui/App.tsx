@@ -7,6 +7,7 @@ import { Ask, type AskDeps } from "./Ask";
 import { Home } from "./Home";
 import { markOnce } from "./marks";
 import { loadTextSize, saveTextSize, TEXT_SIZES, type TextSize } from "./settings";
+import { Mark } from "./icons";
 import { StatusChip } from "./StatusChip";
 import { Teach, type TeachDeps, type TeachResult } from "./Teach";
 
@@ -28,6 +29,8 @@ export function App({ deps }: { deps: AppDeps }) {
   const [state, setState] = useState<DeviceAiState>(deps.deviceAi.current);
   const [screen, setScreen] = useState<"home" | "teach" | "ask" | "again">("home");
   const [open, setOpen] = useState<SavedPanel | null>(null);
+  // "Ask again" on Home: the goal to ask as soon as the panel opens.
+  const [again, setAgain] = useState<string | null>(null);
   const [panels, setPanels] = useState<SavedPanel[]>([]);
   const [listed, setListed] = useState(false);
   const [size, setSize] = useState<TextSize>(() => loadTextSize());
@@ -133,7 +136,10 @@ export function App({ deps }: { deps: AppDeps }) {
       <header class="header">
         <div class="header__row">
           <div>
-            <h1 class="brand">Panel</h1>
+            <h1 class="brand">
+              <Mark />
+              Panel
+            </h1>
             <p class="tagline">Point, ask, press.</p>
           </div>
           <label class="size">
@@ -151,9 +157,22 @@ export function App({ deps }: { deps: AppDeps }) {
       </header>
       {screen === "ask" && open ? (
         <Ask
+          key={`ask-${open.id}-${again ?? ""}`}
           panel={panels.find((p) => p.id === open.id) ?? open}
           deps={deps.ask}
-          onBack={() => setScreen("home")}
+          {...(again ? { initialGoal: again } : {})}
+          onAsked={async (goal) => {
+            // Remembered on this device only, for "Ask again" on Home.
+            const latest = await deps.store.get(open.id);
+            if (latest && latest.lastGoal !== goal) {
+              await deps.store.put({ ...latest, lastGoal: goal });
+              await refresh();
+            }
+          }}
+          onBack={() => {
+            setAgain(null);
+            setScreen("home");
+          }}
           onTeachAgain={() => setScreen("again")}
           onRename={async (name) => {
             const p = panels.find((x) => x.id === open.id) ?? open;
@@ -188,6 +207,12 @@ export function App({ deps }: { deps: AppDeps }) {
           device={state}
           onTeach={() => setScreen("teach")}
           onOpen={(p) => {
+            setAgain(null);
+            setOpen(p);
+            setScreen("ask");
+          }}
+          onAskAgain={(p, goal) => {
+            setAgain(goal);
             setOpen(p);
             setScreen("ask");
           }}

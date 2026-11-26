@@ -6,6 +6,10 @@ import { bootstrapFirebase } from "./firebase/app";
 import { idbStore } from "./store/panels";
 import { preparePhoto, reusePhoto } from "./teach/photo";
 import { createTeachServices } from "./teach/services";
+import "@fontsource/atkinson-hyperlegible-next/400.css";
+import "@fontsource/atkinson-hyperlegible-next/700.css";
+import "@fontsource/atkinson-hyperlegible-next/800.css";
+import "./ui/tokens.css";
 import "./styles.css";
 import { App } from "./ui/App";
 

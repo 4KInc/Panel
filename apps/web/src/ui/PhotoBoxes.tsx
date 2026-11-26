@@ -1,6 +1,7 @@
 import type { Box, Control } from "@panel/core";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { leaderLine, placeBadges, type Leader, type Offset, type Rect } from "./badges";
+import { tidyBoxes } from "./tidy";
 
 export interface PhotoBoxesProps {
   readonly url: string;
@@ -14,6 +15,18 @@ export interface PhotoBoxesProps {
   readonly spot?: { x: number; y: number } | null;
   /** Tap (or Enter / arrow keys on the focused photo) to pick a spot. */
   readonly onPick?: (spot: { x: number; y: number }) => void;
+  /** Guided step: zoom and pan the photo to this control (an instant cut with reduced motion). */
+  readonly focus?: string | undefined;
+}
+
+/** How far a guided step zooms in, and where the photo sits (percent of the frame), clamped so
+ *  the photo always fills the frame. */
+export function focusFrame(box: Box): { scale: number; left: number; top: number } {
+  const scale = Math.max(1.5, Math.min(3.2, 0.3 / Math.max(box.w, 0.01)));
+  const clamp = (v: number) => Math.max((1 - scale) * 100, Math.min(0, v));
+  const cx = box.x + box.w / 2;
+  const cy = box.y + box.h / 2;
+  return { scale, left: clamp((0.5 - cx * scale) * 100), top: clamp((0.5 - cy * scale) * 100) };
 }
 
 const pct = (n: number) => `${(Math.max(0, Math.min(1, n)) * 100).toFixed(2)}%`;
@@ -28,6 +41,7 @@ export function PhotoBoxes({
   numbers,
   spot,
   onPick,
+  focus,
 }: PhotoBoxesProps) {
   const known = new Set(controls.map((c) => c.id));
   const shown = highlight
@@ -36,6 +50,11 @@ export function PhotoBoxes({
         .map((id) => controls.find((c) => c.id === id) as Control)
     : controls;
   const dim = Boolean(highlight);
+  // Without a highlight this is the Scan reveal / Quick check: tidy outlines, landing in turn.
+  const drawn = dim ? null : tidyBoxes(controls);
+  const [ratio, setRatio] = useState(0);
+  const focused = focus ? shown.find((c) => c.id === focus) : undefined;
+  const frame = focused && ratio ? focusFrame(focused.box) : null;
   // Badges start above each box (CSS); once the photo and badges are measured, they move so no
   // badge sits on another one, on the photo's edge, or (where avoidable) on another outlined key.
   const root = useRef<HTMLDivElement>(null);
@@ -50,12 +69,10 @@ export function PhotoBoxes({
       if (!r.width || !r.height || badges.length !== shown.length) return;
       const sizes = badges.map((b) => ({ w: b.offsetWidth, h: b.offsetHeight }));
       if (sizes.some((z) => !z.w || !z.h)) return;
-      const rects = shown.map((c) => ({
-        x: c.box.x * r.width,
-        y: c.box.y * r.height,
-        w: c.box.w * r.width,
-        h: c.box.h * r.height,
-      }));
+      const rects = shown.map((c) => {
+        const b = drawn?.[c.id] ?? c.box;
+        return { x: b.x * r.width, y: b.y * r.height, w: b.w * r.width, h: b.h * r.height };
+      });
       const out = placeBadges(rects, sizes, { w: r.width, h: r.height });
       setOffsets(
         Object.fromEntries(
@@ -71,7 +88,7 @@ export function PhotoBoxes({
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     ro?.observe(el);
     return () => ro?.disconnect();
-  }, [layoutKey, url]);
+  }, [layoutKey, url, Boolean(frame)]);
   const pick = (e: MouseEvent & { currentTarget: HTMLDivElement }) => {
     if (!onPick) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -97,8 +114,8 @@ export function PhotoBoxes({
   };
   return (
     <div
-      ref={root}
-      class={`photo${dim ? " photo--dim" : ""}${onPick ? " photo--pick" : ""}`}
+      class={`photo${dim ? " photo--press" : " photo--found"}${onPick ? " photo--pick" : ""}${frame ? " photo--focus" : ""}`}
+      style={frame ? { aspectRatio: String(ratio) } : undefined}
       onClick={pick}
       onKeyDown={key}
       {...(onPick
@@ -109,44 +126,65 @@ export function PhotoBoxes({
           }
         : {})}
     >
-      {url ? <img src={url} alt={alt} /> : <div class="photo__placeholder">{alt}</div>}
-      {shown.map((c) => {
-        const n = numbers?.[c.id] ?? String(controls.indexOf(c) + 1);
-        // The number sits outside the box (above it, or below when the box is at the top edge).
-        const below = c.box.y < 0.06;
-        const at = offsets[c.id];
-        // A group outline (the whole number pad for "Enter …") is dashed: any of these keys.
-        const group = c.id.startsWith("_");
-        return (
-          <div
-            key={c.id}
-            class={`box${group ? " box--group" : ""}`}
-            style={style(c.box)}
-            data-testid={`box-${c.id}`}
-            aria-hidden="true"
-          >
-            {at ? <Line line={at.line} /> : null}
-            <span
-              class={`box__num${below ? " box__num--below" : ""}`}
-              style={
-                at
-                  ? { left: `${at.dx}px`, top: `${at.dy}px`, bottom: "auto", transform: "none" }
-                  : undefined
-              }
+      <div
+        ref={root}
+        class="photo__plate"
+        style={
+          frame
+            ? { width: `${frame.scale * 100}%`, left: `${frame.left}%`, top: `${frame.top}%` }
+            : undefined
+        }
+      >
+        {url ? (
+          <img
+            src={url}
+            alt={alt}
+            onLoad={(e) => {
+              const im = e.currentTarget;
+              if (im.naturalWidth && im.naturalHeight) setRatio(im.naturalWidth / im.naturalHeight);
+            }}
+          />
+        ) : (
+          <div class="photo__placeholder">{alt}</div>
+        )}
+        {shown.map((c, order) => {
+          const n = numbers?.[c.id] ?? String(controls.indexOf(c) + 1);
+          // The number sits outside the box (above it, or below when the box is at the top edge).
+          const below = c.box.y < 0.06;
+          const at = offsets[c.id];
+          // A group outline (the whole number pad for "Enter …") is dashed: any of these keys.
+          const group = c.id.startsWith("_");
+          return (
+            <div
+              key={c.id}
+              class={`box${group ? " box--group" : ""}${focused?.id === c.id ? " box--now" : ""}`}
+              style={{ ...style(drawn?.[c.id] ?? c.box), "--i": String(order) }}
+              data-testid={`box-${c.id}`}
+              aria-hidden="true"
             >
-              {n}
-            </span>
-          </div>
-        );
-      })}
-      {spot ? (
-        <div
-          class="spot"
-          style={{ left: pct(spot.x), top: pct(spot.y) }}
-          data-testid="spot"
-          aria-hidden="true"
-        />
-      ) : null}
+              {at ? <Line line={at.line} /> : null}
+              <span
+                class={`box__num${below ? " box__num--below" : ""}`}
+                style={
+                  at
+                    ? { left: `${at.dx}px`, top: `${at.dy}px`, bottom: "auto", transform: "none" }
+                    : undefined
+                }
+              >
+                {n}
+              </span>
+            </div>
+          );
+        })}
+        {spot ? (
+          <div
+            class="spot"
+            style={{ left: pct(spot.x), top: pct(spot.y) }}
+            data-testid="spot"
+            aria-hidden="true"
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

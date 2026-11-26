@@ -16,6 +16,8 @@ export interface SavedPanel {
   readonly corrections?: SavedCorrections;
   /** Shown under the name ("Simulated foreign-language panel (labels added digitally)"). */
   readonly note?: string;
+  /** The last goal asked on this device, for "Ask again" on Home. Never leaves the device. */
+  readonly lastGoal?: string;
 }
 
 export interface PanelStore {
