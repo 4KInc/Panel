@@ -12,7 +12,7 @@ export const MAP_PROMPT = [
   "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
   "- id: short unique snake_case id.",
   "- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.",
-  "- language: the language of printedText in English words (English, Chinese, Japanese, …). English if it has no words.",
+  "- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).",
   "- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.",
   "- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.",
   "- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
@@ -131,7 +131,8 @@ export function workingLabel(c: {
 function printedFields(c: Omit<RawControl, "box_2d">): Partial<Control> {
   const out: Partial<Control> = {};
   if (c.printedText !== undefined) out.printedText = c.printedText;
-  if (c.language) out.language = c.language;
+  // Icons only: no words, so no language (never "English").
+  if (c.language && (c.printedText === undefined || c.printedText.trim())) out.language = c.language;
   if (c.meaning) out.meaning = c.meaning;
   if (c.icon) out.icon = c.icon;
   const po = c.printedOptions ?? [];

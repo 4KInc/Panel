@@ -17,7 +17,7 @@ val MAP_PROMPT: String = listOf(
     "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
     "- id: short unique snake_case id.",
     "- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.",
-    "- language: the language of printedText in English words (English, Chinese, Japanese, …). English if it has no words.",
+    "- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).",
     "- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.",
     "- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.",
     "- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
@@ -148,7 +148,9 @@ private fun printedFields(c: Control, o: JsonObject): Control {
     val differs = po.withIndex().any { (i, p) -> Js.trim(p).lowercase() != Js.trim(opts.getOrNull(i) ?: "").lowercase() }
     return c.copy(
         printedText = if (o.containsKey("printedText")) o.str("printedText") else null,
-        language = o.str("language")?.ifEmpty { null },
+        // Icons only: no words, so no language (never "English").
+        language = o.str("language")?.ifEmpty { null }
+            ?.takeIf { !o.containsKey("printedText") || Js.trim(o.str("printedText") ?: "").isNotEmpty() },
         meaning = o.str("meaning")?.ifEmpty { null },
         icon = o.str("icon")?.ifEmpty { null },
         printedOptions = if (po.isNotEmpty() && differs) po else null,

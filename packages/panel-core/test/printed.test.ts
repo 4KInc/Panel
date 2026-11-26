@@ -28,6 +28,7 @@ import {
   thermostat,
   thermostatNav,
   nlDishwasher,
+  RAW_ICON_OVEN,
   iconOven,
   arrowFryer,
   zhHeater,
@@ -351,5 +352,18 @@ describe("order: programme, then options, then Start", () => {
   });
   it("an option alone is not a run goal: no Start", () => {
     expect(ids(applyRules(nlDishwasher, "turn on extra dry", [st("dry")]).steps)).toEqual(["dry"]);
+  });
+});
+
+describe("icon-only controls have no language", () => {
+  it("drops a language the Scan gave to a control with nothing printed", () => {
+    const m = fromRawMap(RAW_ICON_OVEN);
+    expect(m.controls.find((c) => c.id === "timer")?.language).toBeUndefined();
+    expect(m.controls.find((c) => c.id === "power")?.language).toBe("English");
+    const said = fromRawMap({
+      ...RAW_ICON_OVEN,
+      controls: RAW_ICON_OVEN.controls.map((c) => ({ ...c, language: "English" })),
+    });
+    expect(said.controls.find((c) => c.id === "timer")?.language).toBeUndefined();
   });
 });
