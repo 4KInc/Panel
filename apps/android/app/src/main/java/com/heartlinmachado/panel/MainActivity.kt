@@ -1,46 +1,182 @@
 package com.heartlinmachado.panel
 
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.lifecycle.lifecycleScope
+import com.heartlinmachado.panel.ai.TAG
+import com.heartlinmachado.panel.ask.AskController
+import com.heartlinmachado.panel.core.PanelMap
+import com.heartlinmachado.panel.core.parsePanelMap
+import com.heartlinmachado.panel.data.NotAPanelFile
+import com.heartlinmachado.panel.data.PanelEntity
+import com.heartlinmachado.panel.data.importPanel
+import com.heartlinmachado.panel.data.parsePanelExport
+import com.heartlinmachado.panel.ui.AskScreen
+import com.heartlinmachado.panel.ui.HomeScreen
+import com.heartlinmachado.panel.ui.PanelTheme
+import com.heartlinmachado.panel.ui.deviceChip
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonPrimitive
 
-/** 6a: a placeholder screen with the compatibility spike. Real screens come in 6c/6d. */
 class MainActivity : ComponentActivity() {
-    private val lines = mutableStateListOf<String>()
+    private val app get() = application as PanelApp
+    private val asker by lazy { AskController(app) }
+    /** Debug hooks (adb): which panel to open and which goal to ask, for the Pixel measurements. */
+    private val hook = MutableStateFlow<Pair<String?, String?>>(null to null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val auto = intent.getStringExtra("run") == "spike"
+        File(getExternalFilesDir(null), "import").mkdirs() // the adb import folder, owned by the app
+        handle(intent)
+        lifecycleScope.launch { app.ai.refresh(warm = false) }
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    val scope = rememberCoroutineScope()
-                    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState())) {
-                        Text("Panel", fontSize = 32.sp)
-                        Text("Point, ask, press.", fontSize = 20.sp)
-                        Button(onClick = { scope.launch { runSpike { lines.add(it) } } }) {
-                            Text("Run on-device check", fontSize = 20.sp)
-                        }
-                        lines.forEach { Text(it, fontSize = 18.sp) }
-                    }
-                    if (auto) androidx.compose.runtime.LaunchedEffect(Unit) { runSpike { lines.add(it) } }
-                }
+            PanelTheme {
+                Surface(Modifier.fillMaxSize().safeDrawingPadding()) { App() }
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    /**
+     * adb shell am start -n com.heartlinmachado.panel/.MainActivity
+     *   --es run spike          the 6a/6c compatibility spike (logs SPIKE lines)
+     *   --ez importFiles true   import every *.panel.json in the app's files/import folder
+     *   --es open "<name>"      open the panel whose name contains this
+     *   --es ask "<goal>"       ask it (the same path as typing it and tapping Ask)
+     */
+    private fun handle(i: Intent?) {
+        if (i == null) return
+        if (i.getBooleanExtra("importFiles", false)) lifecycleScope.launch { importFolder() }
+        if (i.getStringExtra("run") == "spike") lifecycleScope.launch { runSpike { } }
+        val open = i.getStringExtra("open")
+        val ask = i.getStringExtra("ask")
+        if (open != null || ask != null) hook.value = open to ask
+    }
+
+    private suspend fun importFolder() {
+        val dir = File(getExternalFilesDir(null), "import")
+        val files = dir.listFiles { f -> f.name.endsWith(".panel.json") }
+        Log.i(TAG, "IMPORT folder files=${files?.size ?: "unreadable"}")
+        for (f in files.orEmpty().sortedBy { it.name }) {
+            val e = runCatching { parsePanelExport(f.readText()) }.getOrElse {
+                Log.w(TAG, "IMPORT skipped ${f.name}: ${it.javaClass.simpleName}: ${it.message?.take(120)}")
+                null
+            } ?: continue
+            val p = importPanel(app.db.panels(), File(filesDir, "photos"), e, System.currentTimeMillis())
+            Log.i(TAG, "IMPORT name=\"${p.name}\" file=${f.name}")
+        }
+    }
+
+    private suspend fun importUri(uri: Uri): String =
+        withContext(Dispatchers.IO) {
+            try {
+                val text = contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: return@withContext "That file couldn't be opened."
+                val p = importPanel(app.db.panels(), File(filesDir, "photos"), parsePanelExport(text), System.currentTimeMillis())
+                Log.i(TAG, "IMPORT name=\"${p.name}\" picker")
+                "Imported ${p.name}."
+            } catch (e: NotAPanelFile) {
+                "That isn't a Panel file. On the Panel website, open a panel and choose Export panel."
+            } catch (e: Exception) {
+                "That file couldn't be imported."
+            }
+        }
+
+    @androidx.compose.runtime.Composable
+    private fun App() {
+        val scope = rememberCoroutineScope()
+        val panels by app.db.panels().all().collectAsState(initial = emptyList())
+        val device by app.ai.state.collectAsState()
+        val ui by asker.ui.collectAsState()
+        val hooked by hook.collectAsState()
+        var open by remember { mutableStateOf<PanelEntity?>(null) }
+        var note by remember { mutableStateOf<String?>(null) }
+        var deviceOnly by remember { mutableStateOf(app.deviceOnly) }
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) scope.launch { note = importUri(uri) }
+        }
+
+        // adb hooks: open a panel by name, then ask.
+        LaunchedEffect(hooked, panels) {
+            val (name, goal) = hooked
+            if (name != null) panels.firstOrNull { it.name.contains(name, ignoreCase = true) }?.let { if (open?.id != it.id) open = it }
+            val p = open
+            if (goal != null && p != null) {
+                hook.value = null to null
+                // Not in this effect: clearing the hook restarts it, which would cancel the Ask.
+                scope.launch { asker.ask(parsePanelMap(p.mapJson), goal) }
+            } else if (name != null && open != null && goal == null) hook.value = null to null
+        }
+
+        val p = open
+        if (p == null) {
+            HomeScreen(
+                panels = panels,
+                device = device,
+                note = note,
+                onOpen = { open = it; asker.clear() },
+                onImport = { picker.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
+            )
+            return
+        }
+        BackHandler { open = null; asker.clear() }
+        val map: PanelMap = remember(p.id, p.updatedAt) { parsePanelMap(p.mapJson) }
+        val tasks = remember(p.id) { runCatching { (Json.parseToJsonElement(p.tasksJson) as JsonArray).map { it.jsonPrimitive.content } }.getOrDefault(emptyList()) }
+        val photo by produceState<ImageBitmap?>(null, p.photoPath) { value = withContext(Dispatchers.IO) { loadPhoto(p.photoPath) } }
+        // Pre-warm: load nano when a panel opens, so the first Ask doesn't pay for it.
+        LaunchedEffect(p.id) { app.ai.refresh(warm = true) }
+        AskScreen(
+            name = p.name,
+            map = map,
+            tasks = tasks,
+            photo = photo,
+            deviceChipText = deviceChip(device),
+            ui = ui,
+            deviceOnly = deviceOnly,
+            onDeviceOnly = { deviceOnly = it; app.deviceOnly = it },
+            onAsk = { g -> scope.launch { asker.ask(map, g) } },
+            onChoose = { n, c -> asker.choose(map, n, c) },
+            onBack = { open = null; asker.clear() },
+        )
+    }
+}
+
+/** The saved JPEG, scaled down to at most ~1600 px for the screen. */
+fun loadPhoto(path: String): ImageBitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
+    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }

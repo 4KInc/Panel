@@ -1,4 +1,4 @@
-# Panel for Android (checkpoint 6a)
+# Panel for Android
 
 `apps/android`: Kotlin, Jetpack Compose, package **`com.heartlinmachado.panel`**, minSdk 26 (the ML
 Kit GenAI Prompt API minimum, also required by `firebase-ai-ondevice`). No Firebase Analytics.
@@ -69,9 +69,62 @@ Things learned on the way:
 - Before the token was registered, cloud calls failed with "Firebase App Check token is invalid"
   (a clear error, no hang).
 
+## Ask on device (6c)
+
+- **Panels** live in Room (`panels.db`: map, tasks, recipes status, corrections as panel-core JSON)
+  with the photo as a JPEG file in app storage. On this phone only: no sync, no sign-in.
+- **Import:** the web app's **Export panel** button (on a panel's Ask screen) saves
+  `<name>.panel.json`: format `panel.export` v1, the map, tasks, recipes status, corrections and the
+  photo as base64. Android's **Import a panel file** opens the system file picker. The export file
+  holds the photo, so like photos it never goes in git.
+- **Routing** is the web's (`ask/AskPipeline.kt` ports `apps/web/src/ask/pipeline.ts`): on device
+  when nano is ready; straight to the cloud (labelled) while it's checking, downloading or warming;
+  an on-device call that stalls past 10 s is thrown away and the goal is answered in the cloud
+  (20 s per call), unless "Only answer on this device" is on. Cloud calls check the Remote Config
+  `cloud_checks_enabled` kill switch first.
+- **The label comes from the response**, never from the requested mode: every call records
+  `response.inferenceSource`, and one call that ran `IN_CLOUD` makes the answer "Answered online",
+  even when it was asked PREFER_ON_DEVICE (`AskRoutingTest`).
+- **The screen stays on while the Ask screen is open** (`FLAG_KEEP_SCREEN_ON`, Ask screen only):
+  with the screen off, AICore blocks on-device calls as background use and the SDK quietly answers in
+  the cloud.
+- **Pre-warm:** opening a panel loads nano (`onDeviceExtension.warmUp()`); until it's loaded, Ask
+  goes online and says so.
+- **JSON on device:** ML Kit can only constrain output to compile-time `@Generable` classes, and
+  panel-core's schemas are built per panel (the recipe-id enum). So on device the system text and the
+  schema are written into the prompt; panel-core then validates in code and re-asks once, as it
+  always does. Cloud calls send panel-core's system text and prompt unchanged with the schema
+  enforced (`responseJsonSchema`).
+
+### Pixel runs (2026-11-25, Pixel 11, nano-v4-full, panels imported from the web)
+
+5 runs per flow. "Cold" = app force-stopped, then asked through the adb hook the moment the panel
+opened (before nano had loaded), so it went online, labelled; "cold +3 s" = asked 3 s after opening.
+Latency is the model time shown under the answer.
+
+| Goal                                         | Right | Cold (asked at once)          | Cold +3 s        | Warm (4 runs)                                 |
+| -------------------------------------------- | ----- | ----------------------------- | ---------------- | --------------------------------------------- |
+| Microwave "cook for 1 minute 30 seconds"     | 5/5   | online, 4.0 s                 | on device, 1.0 s | on device, 0.91–0.96 s                        |
+| Fridge "turn on fast cool"                   | 5/5   | online, 4.5 s                 | on device, 0.8 s | on device, 0.77–0.82 s                        |
+| Dishwasher "run a quick cycle with heat dry" | 5/5   | online, **16.0 s**, fallback¹ | on device, 1.4 s | on device, 1.40–1.49 s                        |
+| Microwave "make toast"                       | 1/1   |                               |                  | on device, 1.4 s: "This panel can't do that." |
+
+¹ Same three steps, but the cloud model didn't pick the saved recipe, so the answer was composed
+from the buttons and labelled "Suggested steps — check the display." Slowest run quoted.
+
+Warm-up (`warmUp()`) took 22–53 ms when the panel opened. Every on-device answer was labelled "On
+this device"; every online one "Answered online". `AnsweredWhereUiTest` (instrumented, on the Pixel,
+2/2) shows "Answered online" when a PREFER_ON_DEVICE call reports `IN_CLOUD`.
+
 ## Open
 
 - **Judges' installs:** every install makes its own debug token, so a judge's sideloaded APK fails
   App Check on cloud calls (Teach, the online fallback) until its token is added. On-device Ask on
   imported panels doesn't need App Check. Options are the ones in the console checklist (reCAPTCHA
   Enterprise for Android, or a custom provider); not decided.
+- **Plan for 6e (owner, 2026-11-25): a judge build.** One App Check debug token, made and registered
+  in the console for judging only, is injected at build time from a git-ignored file (never in git,
+  never printed), so every judge's install passes App Check. It is revoked after judging (Dec 16,
+  2026), and the README says plainly that the judge APK carries a debug token for the judging window.
+  **Fallback** if that doesn't work: Ask works on device with demo panels bundled in the APK, and
+  Teach shows a calm "cloud features unavailable" message instead of failing.

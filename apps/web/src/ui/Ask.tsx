@@ -1,4 +1,5 @@
 /** Ask: a saved panel, a goal, and the answer in plain words (on the device when it can be). */
+import { downloadBlob, exportFileName, exportPanel } from "../store/exportPanel";
 import {
   chooseAnswer,
   CANT_LINE,
@@ -223,6 +224,7 @@ export function Ask({
         onTeachAgain={onTeachAgain}
         onRename={onRename}
         onDelete={onDelete}
+        onExport={async () => downloadBlob(await exportPanel(panel), exportFileName(panel.name))}
       />
       {offline ? <p class="chip chip--ready">Works offline</p> : null}
       <button
@@ -518,12 +520,13 @@ function PanelActions(props: {
   onTeachAgain?: (() => void) | undefined;
   onRename?: ((name: string) => void | Promise<void>) | undefined;
   onDelete?: (() => void | Promise<void>) | undefined;
+  onExport?: (() => void | Promise<void>) | undefined;
 }) {
   const [mode, setMode] = useState<"idle" | "rename" | "delete">("idle");
   const [name, setName] = useState(props.name);
   const focus = useRef<HTMLElement | null>(null);
   useEffect(() => focus.current?.focus(), [mode]);
-  if (!props.onTeachAgain && !props.onRename && !props.onDelete) return null;
+  if (!props.onTeachAgain && !props.onRename && !props.onDelete && !props.onExport) return null;
   if (mode === "rename")
     return (
       <form
@@ -607,6 +610,15 @@ function PanelActions(props: {
           onClick={props.onTeachAgain}
         >
           Read the photo again
+        </button>
+      ) : null}
+      {props.onExport ? (
+        <button
+          type="button"
+          class="button button--secondary button--small"
+          onClick={() => void props.onExport?.()}
+        >
+          Export panel
         </button>
       ) : null}
       {props.onDelete ? (

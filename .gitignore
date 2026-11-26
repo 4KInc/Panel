@@ -60,3 +60,6 @@ apps/android/.gradle/
 apps/android/.kotlin/
 apps/android/*.jks
 apps/android/keystore.properties
+
+# Panel export files embed the photo: never commit them.
+*.panel.json
