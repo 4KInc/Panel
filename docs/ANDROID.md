@@ -173,7 +173,8 @@ device:
 | "add an extra rinse"      | recipe, 1 call               | 0.53–0.55 s     | Press Extra Rinse                                                                            |
 | "start a quick wash"      | recipe, 1 call               | 0.55–0.56 s     | Power → Turn cycle selector to Quick Wash → Start Pause / Add a Garment                      |
 
-**Extra Rinse is read as a press** (no hold, no hold seconds); the owner checks it on the real washer.
+**Extra Rinse is read as a press** (no hold, no hold seconds); the owner confirmed on the real
+washer that it is a press, so "add an extra rinse" is 2/2 right.
 The scan read Signal as "hold 3 s: Lock/Unlock Controls". Not counted toward the holdout set.
 
 ## Dryer on the Pixel (2026-11-26, not a demo flow, no tuning)
