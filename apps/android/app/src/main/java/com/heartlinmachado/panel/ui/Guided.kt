@@ -343,12 +343,13 @@ fun GuidedSteps(
                             else KeyCrop(photo, boxes.first(), Modifier.height(78.dp))
                         }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        val label = v.icon ?: v.keycap
+                        // An icon-only key reads as words ("refrigerator icon"), not a bracketed token.
+                        val label = v.icon?.trim()?.removePrefix("[")?.removeSuffix("]") ?: v.keycap
                         Text(
                             buildAnnotatedString {
                                 if (v.lang != null) withStyle(SpanStyle(localeList = LocaleList(v.lang!!))) { append(label) } else append(label)
                             },
-                            style = PanelType.keycapLabel,
+                            style = if (v.icon != null) PanelType.meaning else PanelType.keycapLabel,
                         )
                         v.meaning?.let { Text(it, style = PanelType.meaning) }
                         if (v.hint.isNotEmpty())
@@ -396,8 +397,11 @@ private fun StepWords(words: String, photo: ImageBitmap?, box: CBox?, modifier: 
         }
         append(words.substring(at))
     }
+    // The placeholder follows the crop's own shape, so there is no gap beside a tall key.
+    val kb = keycapBox(box)
+    val ratio = ((kb.w * photo.width) / (kb.h * photo.height).coerceAtLeast(1.0)).toFloat().coerceIn(0.5f, 2.4f)
     val inline = parts.indices.associate { k ->
-        "key$k" to InlineTextContent(Placeholder(1.6.em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
+        "key$k" to InlineTextContent(Placeholder((1.1f * ratio).em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
             KeyCrop(photo, box, Modifier.height(36.dp).border(2.dp, panelColors.press, RoundedCornerShape(10.dp)))
         }
     }

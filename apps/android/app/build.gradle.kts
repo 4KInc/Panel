@@ -25,8 +25,8 @@ android {
         applicationId = "com.heartlinmachado.panel"
         minSdk = 26 // ML Kit GenAI Prompt API (and firebase-ai-ondevice) minimum
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // adb test hooks (import, open, ask, cloud, spike): off unless a plain debug build.
         buildConfigField("boolean", "DEV_HOOKS", "false")
