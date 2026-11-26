@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
         // adb hooks: open a panel by name, then ask.
         LaunchedEffect(hooked, panels) {
             val (name, goal) = hooked
-            if (name != null) panels.firstOrNull { it.name.contains(name, ignoreCase = true) }?.let { if (open?.id != it.id) open = it }
+            if (name != null) (panels.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: panels.firstOrNull { it.name.contains(name, ignoreCase = true) })?.let { if (open?.id != it.id) open = it }
             val p = open
             if (goal != null && p != null) {
                 hook.value = null to null

@@ -149,6 +149,16 @@ this device"; every online one "Answered online". `AnsweredWhereUiTest` (instrum
   written in the background in 3 parallel parts (60 s each, one retry each), each part saved as it
   lands. Panels left without recipes are retried when the app next opens.
 
+### Live Scan on the Pixel (2026-11-26)
+
+The owner scanned their microwave with the Pixel camera, Quick check skipped, named "Microwave":
+map **29 controls in 27.9 s**; recipes in the background, **11 recipes in 23.4 s** (3 parts). Then
+"heat for 1:30", 3 runs: all on device, saved recipe, one call, 0.92–1.23 s total (the first while
+nano was still warming). Answer: **Press 1 → 3 → 0 → Start Pause**. The earlier map of the same
+microwave, imported from the web, answered with Cook Time first (Cook Time → 1 → 3 → 0 → Start
+Pause); this read's recipe types the time straight away. Whether this microwave starts from the
+keypad without Cook Time is for the owner to check on the real panel.
+
 ## Dryer on the Pixel (2026-11-26, not a demo flow, no tuning)
 
 Exported from the web app (Export panel), `adb push` to `/sdcard/Download/` and imported through the
