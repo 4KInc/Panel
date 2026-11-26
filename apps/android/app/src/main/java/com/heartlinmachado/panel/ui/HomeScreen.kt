@@ -1,5 +1,6 @@
 package com.heartlinmachado.panel.ui
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +56,7 @@ fun HomeScreen(
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(p.name, style = MaterialTheme.typography.titleLarge)
+                    p.note?.let { Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold) }
                     Text(
                         when (p.recipes) {
                             "ready" -> "Ready to ask"

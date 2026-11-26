@@ -26,6 +26,14 @@ class ImportTest {
         assertArrayEquals(bytes, e.photo)
     }
 
+    @Test
+    fun keepsTheNote() {
+        assertEquals(null, parsePanelExport(file()).note)
+        val note = "Simulated foreign-language panel (labels added digitally)"
+        val withNote = file().replaceFirst("{", "{\"note\":\"$note\",")
+        assertEquals(note, parsePanelExport(withNote).note)
+    }
+
     @Test(expected = NotAPanelFile::class)
     fun rejectsOtherFormats() {
         parsePanelExport(file(format = "x"))

@@ -14,6 +14,8 @@ export interface SavedPanel {
   readonly updatedAt: number;
   /** The owner's confirm-step corrections, keyed by printed label: re-applied on a re-Teach. */
   readonly corrections?: SavedCorrections;
+  /** Shown under the name ("Simulated foreign-language panel (labels added digitally)"). */
+  readonly note?: string;
 }
 
 export interface PanelStore {

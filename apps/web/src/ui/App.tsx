@@ -64,6 +64,7 @@ export function App({ deps }: { deps: AppDeps }) {
    */
   async function saved(r: TeachResult, existing?: SavedPanel) {
     const t = now();
+    const note = r.note || existing?.note;
     const panel: SavedPanel = {
       id: existing?.id ?? newPanelId(),
       name: r.name,
@@ -74,6 +75,7 @@ export function App({ deps }: { deps: AppDeps }) {
       createdAt: existing?.createdAt ?? t,
       updatedAt: t,
       corrections: r.corrections,
+      ...(note ? { note } : {}),
     };
     await deps.store.put(panel);
     setScreen("home");

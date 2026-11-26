@@ -114,6 +114,6 @@ describe("Quick check (optional)", () => {
     );
     expect(await screen.findByRole("heading", { name: "Quick check (optional)" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Skip" }));
-    expect(await screen.findByLabelText(/name/i)).toBeTruthy();
+    expect(await screen.findByLabelText(/^Name \(for example/)).toBeTruthy();
   });
 });

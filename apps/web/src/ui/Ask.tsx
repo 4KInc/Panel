@@ -226,6 +226,7 @@ export function Ask({
         ← My panels
       </button>
       <h2>{panel.name}</h2>
+      {panel.note ? <p class="panel-note">{panel.note}</p> : null}
       <PanelActions
         name={panel.name}
         onTeachAgain={onTeachAgain}

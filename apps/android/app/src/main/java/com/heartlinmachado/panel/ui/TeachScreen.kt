@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -71,7 +73,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** What Teach hands back to be saved. */
-data class TeachResult(val name: String, val raw: PanelMap, val corr: Corrections, val jpeg: ByteArray, val tasks: List<String>)
+data class TeachResult(val name: String, val raw: PanelMap, val corr: Corrections, val jpeg: ByteArray, val tasks: List<String>, val note: String? = null)
 
 private sealed interface Stage {
     data object Camera : Stage
@@ -242,14 +244,16 @@ fun TeachScreen(
                 val m = map ?: return@Column
                 var name by remember { mutableStateOf(m.appliance.replaceFirstChar { it.uppercase() }) }
                 var tasks by remember { mutableStateOf("") }
+                var note by remember { mutableStateOf("") }
                 Heading("What should we call it?")
                 OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth().testTag("name"))
+                OutlinedTextField(note, { note = it }, label = { Text("Note shown under the name (optional)") }, modifier = Modifier.fillMaxWidth().testTag("note"))
                 OutlinedTextField(tasks, { tasks = it }, label = { Text("Things you usually do with it (optional, separate with commas)") }, modifier = Modifier.fillMaxWidth())
                 Button(
                     onClick = {
                         val r = raw ?: return@Button
                         val j = jpeg ?: return@Button
-                        onSave(TeachResult(name.trim(), r, corr, j, tasks.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }))
+                        onSave(TeachResult(name.trim(), r, corr, j, tasks.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }, note.trim().ifEmpty { null }))
                     },
                     enabled = name.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
@@ -280,7 +284,9 @@ private fun CameraStage(onPhoto: (ByteArray) -> Unit, onFile: (Uri) -> Unit) {
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     var busy by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) onFile(uri) }
+    // The system photo picker: no storage permission, only the chosen photo is shared with Panel.
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) onFile(uri) }
+    val choose: () -> Unit = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
     Heading("Take a photo of the buttons")
     PHOTO_TIPS.forEach { Text("• $it") }
     if (!allowed) {
@@ -293,6 +299,7 @@ private fun CameraStage(onPhoto: (ByteArray) -> Unit, onFile: (Uri) -> Unit) {
             factory = { c -> PreviewView(c).apply { this.controller = controller; contentDescription = "Camera view" } },
             modifier = Modifier.fillMaxWidth().aspectRatio(3f / 4f),
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         Button(
             onClick = {
                 busy = true
@@ -312,10 +319,12 @@ private fun CameraStage(onPhoto: (ByteArray) -> Unit, onFile: (Uri) -> Unit) {
                 )
             },
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("shutter"),
+            modifier = Modifier.weight(1f).heightIn(min = 64.dp).testTag("shutter"),
         ) { Text(if (busy) "Taking the photo…" else "Take photo") }
+        OutlinedButton(onClick = choose, modifier = Modifier.weight(1f).heightIn(min = 64.dp).testTag("choose")) { Text("Choose photo") }
+        }
     }
-    OutlinedButton(onClick = { pick.launch("image/*") }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Choose a photo instead") }
+    if (!allowed) OutlinedButton(onClick = choose, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("choose")) { Text("Choose photo") }
 }
 
 private suspend fun readUri(ctx: android.content.Context, uri: Uri): ByteArray? =

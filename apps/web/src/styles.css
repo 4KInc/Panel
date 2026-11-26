@@ -281,6 +281,11 @@ h2:focus-visible,
   margin: 0.25rem 0 0;
   color: var(--muted);
 }
+/* A panel's own note under its name (e.g. a simulated panel's disclosure): plain, never colour alone. */
+.panel-note {
+  margin: -0.5rem 0 1rem;
+  font-weight: 600;
+}
 .choices {
   list-style: none;
   padding: 0;

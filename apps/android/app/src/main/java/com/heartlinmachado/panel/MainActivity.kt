@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(p.id) { app.ai.refresh(warm = true) }
         AskScreen(
             name = p.name,
+            note = p.note,
             map = map,
             tasks = tasks,
             photo = photo,
@@ -220,6 +221,7 @@ private suspend fun MainActivity.saveTaught(r: TeachResult): PanelEntity {
         correctionsJson = keyCorrections(r.raw, r.corr).toJson().toString(),
         createdAt = now,
         updatedAt = now,
+        note = r.note,
     )
     app.db.panels().put(p)
     Log.i(TAG, "TEACH saved name=\"${r.name}\" controls=${parsePanelMap(p.mapJson).controls.size}")

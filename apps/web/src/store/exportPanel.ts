@@ -26,6 +26,7 @@ export async function exportPanel(p: SavedPanel): Promise<Blob> {
     tasks: p.tasks,
     recipes: p.recipes,
     ...(p.corrections ? { corrections: p.corrections } : {}),
+    ...(p.note ? { note: p.note } : {}),
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
     photo: { type: p.photo.type || "image/jpeg", base64: await toBase64(p.photo) },

@@ -43,6 +43,8 @@ export interface TeachResult {
   readonly tasks: string[];
   /** Every correction, keyed by printed label, including ones still to place. */
   readonly corrections: SavedCorrections;
+  /** Optional, shown under the name. */
+  readonly note?: string;
 }
 
 /** Read a saved panel's photo again, keeping the owner's corrections. */
@@ -573,13 +575,14 @@ export function Teach({
       heading={h}
       suggestion={again?.name ?? map.appliance}
       tasks={again?.tasks}
-      onSave={(name, tasks) =>
+      onSave={(name, tasks, note) =>
         onDone({
           name,
           map,
           photo: photo.blob,
           tasks,
           corrections: mergeSaved(raw ? keyCorrections(raw, corr) : {}, leftover),
+          ...(note ? { note } : {}),
         })
       }
     />
@@ -888,12 +891,13 @@ function NameAndTasks(props: {
   heading: Heading;
   suggestion: string;
   tasks?: readonly string[] | undefined;
-  onSave: (name: string, tasks: string[]) => void;
+  onSave: (name: string, tasks: string[], note: string) => void;
 }) {
   const [name, setName] = useState(
     props.suggestion ? props.suggestion[0]?.toUpperCase() + props.suggestion.slice(1) : "",
   );
   const [tasks, setTasks] = useState([0, 1, 2].map((i) => props.tasks?.[i] ?? ""));
+  const [note, setNote] = useState("");
   const q = "What should we call this appliance?";
   return (
     <section class="teach">
@@ -902,12 +906,17 @@ function NameAndTasks(props: {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (name.trim()) props.onSave(name.trim(), tasks.map((t) => t.trim()).filter(Boolean));
+          if (name.trim())
+            props.onSave(name.trim(), tasks.map((t) => t.trim()).filter(Boolean), note.trim());
         }}
       >
         <label class="field">
           Name (for example, Kitchen microwave)
           <input value={name} onInput={(e) => setName(e.currentTarget.value)} />
+        </label>
+        <label class="field">
+          Note shown under the name (optional)
+          <input value={note} onInput={(e) => setNote(e.currentTarget.value)} />
         </label>
         <fieldset class="field">
           <legend>What do you usually do with it? (optional, up to 3)</legend>

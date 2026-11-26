@@ -241,6 +241,27 @@ describe("Stage 2b: confirm step", () => {
     expect(await screen.findByText("5 buttons")).toBeTruthy();
   });
 
+  it("a note typed at Save shows under the name on Home and in Ask, and is exported", async () => {
+    const store = memoryStore();
+    const { user } = setup(fakeTeach(), store);
+    await startTeach(user);
+    await user.click(await screen.findByRole("button", { name: "Check the buttons" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Skip the rest and keep my guesses" }),
+    );
+    const note = "Simulated foreign-language panel (labels added digitally)";
+    await user.type(await screen.findByLabelText("Note shown under the name (optional)"), note);
+    await user.click(screen.getByRole("button", { name: "Save this appliance" }));
+    expect(await screen.findByText(note)).toBeTruthy();
+    const [saved] = await store.list();
+    if (!saved) throw new Error("not saved");
+    expect(saved.note).toBe(note);
+    await user.click(screen.getByRole("button", { name: new RegExp(saved.name) }));
+    expect(await screen.findByText(note)).toBeTruthy();
+    const { exportPanel, parsePanelExport } = await import("../src/store/exportPanel");
+    expect(parsePanelExport(await (await exportPanel(saved)).text()).note).toBe(note);
+  });
+
   it("recipes fail calmly: the panel stays saved", async () => {
     const teach = fakeTeach({ recipes: () => Promise.reject(new Error("offline")) });
     const store = memoryStore();

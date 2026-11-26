@@ -1,5 +1,6 @@
 package com.heartlinmachado.panel.ui
 
+import androidx.compose.ui.text.font.FontWeight
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
@@ -103,6 +104,7 @@ fun KeepScreenOn() {
 @Composable
 fun AskScreen(
     name: String,
+    note: String? = null,
     map: PanelMap,
     tasks: List<String>,
     photo: ImageBitmap?,
@@ -123,6 +125,7 @@ fun AskScreen(
     ) {
         TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text("← Your panels") }
         Text(name, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         Text(deviceChipText, style = MaterialTheme.typography.labelLarge)
         TextButton(onClick = { settings = !settings }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Answer settings") }
         if (settings) {

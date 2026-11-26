@@ -31,6 +31,7 @@ data class PanelExport(
     val updatedAt: Long,
     val photoType: String,
     val photo: ByteArray,
+    val note: String? = null,
 )
 
 fun parsePanelExport(text: String): PanelExport {
@@ -51,6 +52,7 @@ fun parsePanelExport(text: String): PanelExport {
         updatedAt = o["updatedAt"]?.jsonPrimitive?.longOrNull ?: 0L,
         photoType = photo["type"]?.jsonPrimitive?.contentOrNull ?: "image/jpeg",
         photo = Base64.getDecoder().decode(photo["base64"]?.jsonPrimitive?.content ?: throw NotAPanelFile()),
+        note = o["note"]?.jsonPrimitive?.contentOrNull?.trim()?.ifEmpty { null },
     )
 }
 
@@ -73,6 +75,7 @@ suspend fun importPanel(dao: PanelDao, photosDir: File, e: PanelExport, now: Lon
             correctionsJson = e.corrections?.toString(),
             createdAt = if (e.createdAt > 0) e.createdAt else now,
             updatedAt = now,
+            note = e.note,
         )
     dao.put(p)
     return p

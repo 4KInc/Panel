@@ -17,6 +17,7 @@ function PanelCard({ panel, onOpen }: { panel: SavedPanel; onOpen: () => void })
         {url ? <img class="card__photo" src={url} alt="" /> : null}
         <div>
           <h3 class="card__name">{panel.name}</h3>
+          {panel.note ? <p class="card__note">{panel.note}</p> : null}
           <p class="card__note" aria-live="polite">
             {note}
           </p>

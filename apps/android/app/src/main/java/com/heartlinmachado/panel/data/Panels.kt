@@ -29,6 +29,8 @@ data class PanelEntity(
     val correctionsJson: String?,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Shown under the name ("Simulated foreign-language panel (labels added digitally)"). */
+    val note: String? = null,
 )
 
 @Dao
@@ -44,7 +46,14 @@ interface PanelDao {
     @Query("DELETE FROM panels WHERE id = :id") suspend fun delete(id: String)
 }
 
-@Database(entities = [PanelEntity::class], version = 1, exportSchema = false)
+/** v2 adds the panel note; existing panels keep everything and get no note. */
+val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE panels ADD COLUMN note TEXT")
+    }
+}
+
+@Database(entities = [PanelEntity::class], version = 2, exportSchema = false)
 abstract class PanelDb : RoomDatabase() {
     abstract fun panels(): PanelDao
 
@@ -53,7 +62,7 @@ abstract class PanelDb : RoomDatabase() {
 
         fun get(context: Context): PanelDb =
             db ?: synchronized(this) {
-                db ?: Room.databaseBuilder(context.applicationContext, PanelDb::class.java, "panels.db").build().also { db = it }
+                db ?: Room.databaseBuilder(context.applicationContext, PanelDb::class.java, "panels.db").addMigrations(MIGRATION_1_2).build().also { db = it }
             }
     }
 }

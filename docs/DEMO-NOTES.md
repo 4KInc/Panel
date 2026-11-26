@@ -335,9 +335,11 @@ panels was found, one entry per button; the language was detected for each.
 Display text: microwave "0:00" (read as 0), washer "35分" (35, unit 分). Map time: 15.5 s
 (microwave) and 10.5 s (washer) to the Quick check.
 
-### Real panel: the owner's microwave photo with Chinese labels added digitally (2026-11-26)
+### Microwave (simulated Chinese labels): Simulated foreign-language panel (labels added digitally)
 
-Not a real Chinese appliance, and not taped: the labels were drawn onto the owner's own Pixel photo
+Every place this panel appears (app name and note, video, README, these notes) says
+**"Simulated foreign-language panel (labels added digitally)"**. Not a real Chinese appliance, and
+not taped: the labels were drawn onto the owner's own Pixel photo
 of their microwave (no logo in frame) as printed stickers, one per button, with
 `tools/foreign-panels/label_photo.py` (output git-ignored). Digits were left as printed. Scanned on
 the Pixel through "Choose a photo instead", Quick check skipped: **29 controls in 25.8 s**, 13
@@ -361,6 +363,41 @@ leaving the panel: "heat for 1:30" **3/3** right, "Press 加热 时间 (Cook Tim
 暂停 (Start Pause)", saved recipe, on device, 1.99–2.10 s (2 calls: one re-ask). On the saved panel
 after reopening: 9/9 right, 0.61–0.66 s. Not part of the holdout set; separate from the synthetic
 results above.
+
+#### Hook run (2026-11-26, after the fixes): the panel as it appears in the demo
+
+Named **"Microwave (simulated Chinese labels)"** with the note "Simulated foreign-language panel
+(labels added digitally)" under its name (a new optional note field at Save, web and Android).
+The image is in the Pixel's gallery (`Pictures/microwave-simulated-chinese-labels.jpg`); Scan →
+**Choose photo** (the system photo picker, next to Take photo) → Quick check skipped.
+
+What the scan read (Pixel; the web read matched on the buttons asked about):
+
+| printedText    | meaning             | printedText | meaning          |
+| -------------- | ------------------- | ----------- | ---------------- |
+| 爆米花         | popcorn             | 显示 开/关  | display on/off   |
+| 饮料           | beverage            | 时钟        | clock            |
+| 土豆           | potato              | 转盘 开/关  | turntable on/off |
+| 再加热         | reheat              | 静音 开/关  | mute on/off      |
+| 解冻 重量/时间 | defrost weight/time | 设置        | settings         |
+| 取消 关闭      | cancel off          | 滤网复位    | filter reset     |
+| 开始 暂停      | start pause         | 照明灯      | light            |
+| 加热 时间      | cook time           | 排风扇      | exhaust fan      |
+| 定时 开/关     | timer on/off        | 1–9, 0      | digits (English) |
+| 加30秒         | add 30 sec          |             |                  |
+| 火力           | power level         |             |                  |
+
+All 19 labelled buttons read as language "Chinese". Map: 26.5 s (Pixel), 25.6 s (web); recipes
+18.5 s (Pixel, 15).
+
+| Goal          | Pixel (2 runs, all on device)                                                                             | Web, Chrome (1 run, on device)                               |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| heat for 1:30 | 2/2, saved recipe, 0.97–1.00 s: Press 加热 时间 (cook time) → 1 → 3 → 0 → Press 开始 暂停 (start pause)   | 1/1, saved recipe, 1.0 s, same steps                         |
+| defrost       | 2/2, saved recipe, 0.97–0.99 s: Press 解冻 重量/时间 → Enter the time on the number pad → Press 开始 暂停 | 1/1, suggested steps (composed), 2.9 s: Press 解冻 重量/时间 |
+| make toast    | 2/2, 1.65–1.73 s (2 calls): "This panel can't do that."                                                   | 1/1, 2.0 s: "This panel can't do that."                      |
+
+**9/9** (Pixel 6/6, web 3/3). "Defrost" gives no amount because the goal gives none; the person
+enters the weight or time.
 
 ## 9. Still unreliable
 
