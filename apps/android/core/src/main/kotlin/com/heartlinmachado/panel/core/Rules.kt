@@ -128,6 +128,122 @@ private fun unitFor(map: PanelMap, c: Control): String {
     return "°"
 }
 
+/** A value the goal states, and how the panel's display would show it. */
+private class Stated(val kind: String, val num: String, val text: (PanelMap, Control) -> String)
+
+private val AMOUNT =
+    Js.re("(\\d+(?:[.,]\\d+)?)\\s*(kg|kilos?|kilograms?|g|grams?|ml|millilit(?:re|er)s?|l|lit(?:re|er)s?)\\b", true)
+private val AMOUNT_UNIT = listOf("^k" to "kg", "^g" to "g", "^m" to "ml", "^l" to "l")
+private fun isArrow(x: Control) = x.kind == "arrow_up" || x.kind == "arrow_down"
+private fun pad2(n: Int) = n.toString().padStart(2, '0')
+
+/** Temperatures, times and amounts the goal states, each as the display would show it. */
+private fun statedValues(goal: String): List<Stated> {
+    val out = ArrayList<Stated>()
+    val g = goal.lowercase()
+    val temp = numberTarget(goal)
+    if (temp != null && TEMP_WORDS.containsMatchIn(goal))
+        out.add(Stated("temperature", Js.num(temp)) { m, c -> "${Js.num(temp)}${unitFor(m, c)}" })
+    AMOUNT.find(g)?.let { a ->
+        val n = a.groupValues[1]
+        val u = a.groupValues[2]
+        val unit = AMOUNT_UNIT.firstOrNull { Js.re(it.first, true).containsMatchIn(u) }?.second ?: u
+        out.add(Stated("amount", n.replace(Regex("[.,].*"), "")) { _, _ -> "$n $unit" })
+    }
+    val colon = Js.re("\\b(\\d{1,2}):(\\d{2})\\b").find(g)
+    val h = Js.re("(\\d+)\\s*(?:hours?|hrs?)\\b").find(g)
+    val m = Js.re("(\\d+)\\s*(?:-\\s*)?(?:minutes?|mins?)\\b").find(g)
+    val s = Js.re("(\\d+)\\s*(?:-\\s*)?(?:seconds?|secs?)\\b").find(g)
+    val mi = m?.groupValues?.get(1)?.toInt()
+    val se = s?.groupValues?.get(1)?.toInt()
+    val time: Pair<String, String>? = when {
+        colon != null -> "${colon.groupValues[1].toInt()}:${colon.groupValues[2]}" to colon.groupValues[1].toInt().toString()
+        h != null -> "${h.groupValues[1].toInt()}:${pad2(mi ?: 0)} h" to h.groupValues[1].toInt().toString()
+        mi != null || se != null -> "${mi ?: 0}:${pad2(se ?: 0)}" to (mi ?: se).toString()
+        else -> null
+    }
+    if (time != null) out.add(Stated("time", time.second) { _, _ -> time.first })
+    return out
+}
+
+private val AMOUNT_WORDS = Js.re("\\b(weight|amount|quantity)\\b", true)
+
+/** The controls made for a kind of value: its group, or (amounts) a weight or amount control. */
+private fun forKind(x: Control, kind: String): Boolean {
+    if (x.statusLight == true || x.kind == "keypad_digit" || x.kind == "dial_position") return false
+    if (kind == "amount") return AMOUNT_WORDS.containsMatchIn("${x.label} ${x.meaning ?: ""}")
+    return x.group == kind
+}
+
+private class Plan(val fn: String?, val set: Step, val ids: List<String>)
+
+/** Which control sets the value, and how. Null when no single control is clearly made for it. */
+private fun valuePlan(map: PanelMap, goal: String, v: Stated, steps: List<Step>, c: (Step) -> Control): Plan? {
+    // A number pad enters times and amounts itself (the keypad rules); arrows set temperatures.
+    if (v.kind != "temperature" && map.controls.any { it.kind == "keypad_digit" }) return null
+    val mine = map.controls.filter { forKind(it, v.kind) }
+    fun until(x: Control) = Step(x.id, "press_until", until = v.text(map, x))
+    // 1. A dial for this value with no printed settings: turn it.
+    val dials = mine.filter { it.kind == "dial" && it.options.isEmpty() }
+    if (dials.size == 1) return Plan(null, until(dials[0]), listOf(dials[0].id))
+    // 2. Up/down arrows for it (a stepper), when the display rule didn't already set them.
+    val up = mine.firstOrNull { it.kind == "arrow_up" }
+    if (up != null) {
+        if (v.kind == "temperature") return null
+        if (steps.any { c(it).group == up.group && isArrow(c(it)) && it.action == "press_until" }) return null
+        return Plan(null, until(up), mine.filter(::isArrow).map { it.id })
+    }
+    // 3. A button for it: the only one, else the one the goal names.
+    val buttons = mine.filter {
+        it.kind == "button" && it.options.isEmpty() && !blankButton(it) && it.pressMode != "hold"
+    }
+    val named = buttons.filter { goalMentions(goal, it.meaning ?: "") || goalMentions(goal, printedName(it.label)) }
+    val fn = if (buttons.size == 1) buttons[0] else if (named.size == 1) named[0] else return null
+    // With one plain ring or dial on the panel (no printed settings), the button picks the job and the
+    // ring sets the value; otherwise the button itself steps until the display shows it.
+    val rings = map.controls.filter {
+        it.kind == "dial" && it.options.isEmpty() && it.statusLight != true &&
+            it.group in listOf("navigation", "other", "mode")
+    }
+    if (rings.size == 1) return Plan(fn.id, until(rings[0]), listOf(fn.id, rings[0].id))
+    // A time or amount on a button alone is R7's ("press until the time shows", in the goal's words).
+    if (v.kind != "temperature") return null
+    return Plan(null, until(fn), listOf(fn.id))
+}
+
+/** Put the plan into the steps: replace the control's step, else go before Start. */
+private fun applyPlan(steps: List<Step>, plan: Plan, c: (Step) -> Control): List<Step> {
+    val setId = plan.set.controlId
+    fun startAt(xs: List<Step>): Int {
+        val i = xs.indexOfFirst { c(it).group == "start" }
+        return if (i >= 0) i else xs.size
+    }
+    fun sameGroup(s: Step): Boolean {
+        val a = c(s)
+        val b = c(plan.set)
+        return isArrow(a) && isArrow(b) && a.group == b.group
+    }
+    var out = steps.filter { it.controlId != setId && !sameGroup(it) }
+    if (plan.fn != null) {
+        var fi = out.indexOfFirst { it.controlId == plan.fn }
+        if (fi < 0) {
+            val k = startAt(out)
+            out = out.subList(0, k) + Step(plan.fn, "press") + out.subList(k, out.size)
+            fi = k
+        } else if (out[fi].action != "press") {
+            out = out.mapIndexed { i, s -> if (i == fi) Step(plan.fn, "press") else s }
+        }
+        return out.subList(0, fi + 1) + plan.set + out.subList(fi + 1, out.size)
+    }
+    val at = steps.indexOfFirst { it.controlId == setId || sameGroup(it) }
+    if (at >= 0) {
+        val k = steps.subList(0, at).count { it.controlId != setId && !sameGroup(it) }
+        return out.subList(0, k) + plan.set + out.subList(k, out.size)
+    }
+    val k = startAt(out)
+    return out.subList(0, k) + plan.set + out.subList(k, out.size)
+}
+
 private val RUN_WORDS = Js.re("\\b(run|start|begin|go)\\b", true)
 private val CANCEL_WORDS = Js.re("\\b(reset|cancel|clear|stop|off|turn off)\\b", true)
 private val ARROWS = listOf("arrow_up", "arrow_down")
@@ -304,33 +420,27 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
         steps = next
     }
 
-    // R6 a temperature the goal states, on a temperature button or dial with no arrows or printed
-    //    settings: press (or turn) it until the display shows it, in the panel's own unit.
-    val temp = numberTarget(goal)
-    if (on("R6") && temp != null && TEMP_WORDS.containsMatchIn(goal)) {
-        val tc = map.controls.filter {
-            it.group == "temperature" && (it.kind == "button" || it.kind == "dial") &&
-                it.options.isEmpty() && it.statusLight != true && !blankButton(it)
-        }
-        val arrows = map.controls.any { it.group == "temperature" && it.kind in ARROWS }
-        val only = if (tc.size == 1) tc[0] else null
-        if (only != null && !arrows) {
-            val until = "${Js.num(temp)}${unitFor(map, only)}"
-            val at = steps.indexOfFirst { it.controlId == only.id }
-            val set = Step(only.id, "press_until", until = until)
-            if (at >= 0) {
-                val s = steps[at]
-                if (s.action == "press" || (s.action == "press_until" && s.until != until)) {
-                    steps = steps.mapIndexed { i, x -> if (i == at) set else x }
-                    fire("R6 temperature from the goal")
-                }
-            } else {
-                // Before Start (a setting after Start is dropped by R8).
-                val startAt = steps.indexOfFirst { c(it).group == "start" }
-                val k = if (startAt >= 0) startAt else steps.size
-                steps = steps.subList(0, k) + set + steps.subList(k, steps.size)
-                fire("R6 temperature from the goal")
+    // R6 a value the goal states (a temperature, a time, an amount): set it on the control made for it,
+    //    "until the display shows …", in the panel's own units, before Start (never converted).
+    if (on("R6")) {
+        for (v in statedValues(goal)) {
+            // The number names a programme the answer already picked ("the 15 minute wash"): not a setting.
+            val numRe = Js.re("(^|[^\\d])${v.num}([^\\d]|\$)")
+            val inChoice = steps.any { s ->
+                val u = s.until
+                u != null && !(u.firstOrNull()?.isDigit() ?: false) && numRe.containsMatchIn("$u ${printedOption(c(s), u) ?: ""}")
             }
+            if (inChoice) continue
+            val plan = valuePlan(map, goal, v, steps, ::c) ?: continue
+            // Still asking about another control (which cycle?): answer that first.
+            if (questions.any { (it.controlId ?: "") !in plan.ids }) continue
+            // The answer already sets it to this number in its own words ("until 40 minutes"): keep it.
+            val own = steps.firstOrNull { it.controlId == plan.set.controlId }
+            if (own?.action == "press_until" && own.until != null && numRe.containsMatchIn(own.until)) continue
+            val before = steps
+            steps = applyPlan(steps, plan, ::c)
+            questions.removeAll { it.controlId in plan.ids }
+            if (steps != before) fire("R6 ${v.kind} from the goal")
         }
     }
 

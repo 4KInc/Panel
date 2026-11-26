@@ -160,6 +160,12 @@ export function dialNamedByPosition(c: Control | undefined): boolean {
   return [...c.options, ...(c.printedOptions ?? [])].some((o) => names.includes(norm(o)));
 }
 
+/** What a dial with no usable name is called: "the ring", "the wheel", "the knob", else "the dial". */
+export function dialNoun(c: Control): string {
+  const m = /\b(ring|wheel|knob)\b/i.exec(`${c.label} ${c.meaning ?? ""}`);
+  return m?.[1] ? m[1].toLowerCase() : "dial";
+}
+
 /**
  * A button with nothing printed on or next to it and no icon (a thermostat's two blank keys):
  * whatever the Scan says it does is a guess.

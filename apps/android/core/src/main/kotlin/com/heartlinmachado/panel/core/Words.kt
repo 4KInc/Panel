@@ -38,7 +38,8 @@ fun stepWords(map: PanelMap, s: Step, voice: String = "screen", lang: String = "
     val plain = printedName(label)
     // A dial named after one of its own positions ("Uit") is "the dial".
     val isDial = x?.kind == "dial"
-    val name = if (isDial && dialNamedByPosition(x)) "the dial" else named(s.controlId, plain)
+    val anon = isDial && dialNamedByPosition(x)
+    val name = if (anon) "the ${dialNoun(x!!)}" else named(s.controlId, plain)
     return when (s.action) {
         "hold" -> {
             // "Hold to Start" → "Hold Start …".
@@ -47,7 +48,7 @@ fun stepWords(map: PanelMap, s: Step, voice: String = "screen", lang: String = "
         }
         "turn_to" -> when {
             s.until.isNullOrEmpty() -> p.turnDialTo(name)
-            name == "the dial" -> p.turnDialTo(opt(s.until))
+            anon && name == "the dial" -> p.turnDialTo(opt(s.until))
             else -> p.turnTo(name, opt(s.until))
         }
         "press_until" -> {

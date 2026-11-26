@@ -188,10 +188,61 @@ export const RAW_THERMOSTAT: Raw = {
   ],
 };
 
+/** Synthetic icon-only oven: a timer key, a temperature key, a weight key and one plain ring. */
+export const RAW_ICON_OVEN: Raw = {
+  appliance: "oven",
+  display: { currentValue: null, unit: null, text: "20:27" },
+  controls: [
+    c("power", "on off", "on off", { group: "power", language: "English" }),
+    c("timer", "", "timer", { group: "time", language: "", icon: "hourglass" }),
+    c("temp", "", "temperature", { group: "temperature", language: "", icon: "thermometer" }),
+    c("weight", "", "weight", { group: "option", language: "", icon: "weight symbol" }),
+    c("program", "", "programme", {
+      kind: "dial",
+      group: "cycle",
+      language: "",
+      options: ["Off", "Quick 15 min", "Bake"],
+      printedOptions: ["Uit", "Snel 15'", "Bakken"],
+    }),
+    c("ring", "", "navigation ring", { kind: "dial", group: "navigation", language: "" }),
+    c("start", "start stop", "start stop", { group: "start", language: "English" }),
+  ],
+};
+
+/** Synthetic icon-only air fryer: time and temperature arrows. */
+export const RAW_ARROW_FRYER: Raw = {
+  appliance: "air fryer",
+  display: { currentValue: null, unit: null, text: "---" },
+  controls: [
+    c("t_up", "", "temperature up", {
+      kind: "arrow_up",
+      group: "temperature",
+      language: "",
+      icon: "up arrow",
+    }),
+    c("t_down", "", "temperature down", {
+      kind: "arrow_down",
+      group: "temperature",
+      language: "",
+      icon: "down arrow",
+    }),
+    c("m_up", "", "time up", { kind: "arrow_up", group: "time", language: "", icon: "up arrow" }),
+    c("m_down", "", "time down", {
+      kind: "arrow_down",
+      group: "time",
+      language: "",
+      icon: "down arrow",
+    }),
+    c("go", "", "start pause", { group: "start", language: "", icon: "play pause" }),
+  ],
+};
+
 export const zhMicrowave: PanelMap = fromRawMap(RAW_ZH_MICROWAVE);
 export const nlDryer: PanelMap = fromRawMap(RAW_NL_DRYER);
 export const nlWasher: PanelMap = fromRawMap(RAW_NL_WASHER);
 export const thermostat: PanelMap = fromRawMap(RAW_THERMOSTAT);
+export const iconOven: PanelMap = fromRawMap(RAW_ICON_OVEN);
+export const arrowFryer: PanelMap = fromRawMap(RAW_ARROW_FRYER);
 export const jaWasher: PanelMap = fromRawMap(RAW_JA_WASHER);
 export const enNew: PanelMap = fromRawMap(RAW_EN_NEW);
 export const zhHeater: PanelMap = fromRawMap(RAW_ZH_HEATER);

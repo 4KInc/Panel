@@ -2,6 +2,7 @@
 import { printedName } from "./goal";
 import {
   dialNamedByPosition,
+  dialNoun,
   PHRASES,
   shownName,
   shownOption,
@@ -54,7 +55,8 @@ export function stepWords(
   const plain = printedName(label);
   // A dial named after one of its own positions ("Uit") is "the dial".
   const isDial = x?.kind === "dial";
-  const name = isDial && dialNamedByPosition(x) ? "the dial" : named(s.controlId, plain);
+  const anon = isDial && dialNamedByPosition(x);
+  const name = anon ? `the ${dialNoun(x)}` : named(s.controlId, plain);
   const until = /^\d/.test(s.until ?? "")
     ? P.displayShows(s.until ?? "")
     : x?.group === "mode"
@@ -68,7 +70,9 @@ export function stepWords(
     }
     case "turn_to":
       if (!s.until) return P.turnDialTo(name);
-      return name === "the dial" ? P.turnDialTo(opt(s.until)) : P.turnTo(name, opt(s.until));
+      return anon && name === "the dial"
+        ? P.turnDialTo(opt(s.until))
+        : P.turnTo(name, opt(s.until));
     case "press_until": {
       // A dial is turned, never pressed.
       if (isDial) return P.turnUntil(name, until);

@@ -16,7 +16,7 @@ import {
   printedName,
 } from "./goal";
 import { isStepper } from "./map";
-import { blankButton } from "./printed";
+import { blankButton, printedOption } from "./printed";
 import { byId, setNumber } from "./steps";
 import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
@@ -163,6 +163,165 @@ function unitFor(map: PanelMap, c: Control): string {
   if (/°\s*C\b|℃/i.test(printed)) return "°C";
   if (/°\s*F\b|℉/i.test(printed)) return "°F";
   return "°";
+}
+
+/** A value the goal states, and how the panel's display would show it. */
+interface Stated {
+  kind: "temperature" | "time" | "amount";
+  /** The number as the goal says it ("15"), to tell a setting from a programme's name. */
+  num: string;
+  /** The display text for a control (temperature takes the panel's unit). */
+  text: (map: PanelMap, c: Control) => string;
+}
+
+const AMOUNT =
+  /(\d+(?:[.,]\d+)?)\s*(kg|kilos?|kilograms?|g|grams?|ml|millilit(?:re|er)s?|l|lit(?:re|er)s?)\b/i;
+const AMOUNT_UNIT: readonly (readonly [RegExp, string])[] = [
+  [/^k/i, "kg"],
+  [/^g/i, "g"],
+  [/^m/i, "ml"],
+  [/^l/i, "l"],
+];
+const isArrow = (x: Control) => x.kind === "arrow_up" || x.kind === "arrow_down";
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Temperatures, times and amounts the goal states, each as the display would show it. */
+export function statedValues(goal: string): Stated[] {
+  const out: Stated[] = [];
+  const g = goal.toLowerCase();
+  const temp = numberTarget(goal);
+  if (temp !== null && TEMP_WORDS.test(goal))
+    out.push({ kind: "temperature", num: String(temp), text: (m, c) => `${temp}${unitFor(m, c)}` });
+  const a = AMOUNT.exec(g);
+  if (a?.[1] && a[2]) {
+    const unit = AMOUNT_UNIT.find(([re]) => re.test(a[2] as string))?.[1] ?? a[2];
+    const n = a[1];
+    out.push({ kind: "amount", num: n.replace(/[.,].*/, ""), text: () => `${n} ${unit}` });
+  }
+  const colon = /\b(\d{1,2}):(\d{2})\b/.exec(g);
+  const h = /(\d+)\s*(?:hours?|hrs?)\b/.exec(g);
+  const m = /(\d+)\s*(?:-\s*)?(?:minutes?|mins?)\b/.exec(g);
+  const s = /(\d+)\s*(?:-\s*)?(?:seconds?|secs?)\b/.exec(g);
+  let time: string | null = null;
+  let num = "";
+  if (colon?.[1] && colon[2]) {
+    time = `${Number(colon[1])}:${colon[2]}`;
+    num = String(Number(colon[1]));
+  } else if (h?.[1]) {
+    time = `${Number(h[1])}:${pad2(m?.[1] ? Number(m[1]) : 0)} h`;
+    num = String(Number(h[1]));
+  } else if (m?.[1] || s?.[1]) {
+    time = `${m?.[1] ? Number(m[1]) : 0}:${pad2(s?.[1] ? Number(s[1]) : 0)}`;
+    num = String(Number(m?.[1] ?? s?.[1]));
+  }
+  if (time) {
+    const shown = time;
+    out.push({ kind: "time", num, text: () => shown });
+  }
+  return out;
+}
+
+/** The controls made for a kind of value: its group, or (amounts) a weight or amount control. */
+function forKind(x: Control, kind: Stated["kind"]): boolean {
+  if (x.statusLight || x.kind === "keypad_digit" || x.kind === "dial_position") return false;
+  if (kind === "amount")
+    return /\b(weight|amount|quantity)\b/i.test(`${x.label} ${x.meaning ?? ""}`);
+  return x.group === kind;
+}
+
+interface Plan {
+  /** A function button pressed first (a timer key before the ring), if any. */
+  fn?: string;
+  /** The control turned or pressed until the display shows the value. */
+  set: Step;
+  ids: string[];
+}
+
+/** Which control sets the value, and how. Null when no single control is clearly made for it. */
+function valuePlan(
+  map: PanelMap,
+  goal: string,
+  v: Stated,
+  steps: readonly Step[],
+  c: (s: Step) => Control,
+): Plan | null {
+  // A number pad enters times and amounts itself (the keypad rules); arrows set temperatures.
+  if (v.kind !== "temperature" && map.controls.some((x) => x.kind === "keypad_digit")) return null;
+  const mine = map.controls.filter((x) => forKind(x, v.kind));
+  const until = (x: Control): Step => ({
+    controlId: x.id,
+    action: "press_until",
+    until: v.text(map, x),
+  });
+  // 1. A dial for this value with no printed settings: turn it.
+  const dials = mine.filter((x) => x.kind === "dial" && x.options.length === 0);
+  if (dials.length === 1 && dials[0]) return { set: until(dials[0]), ids: [dials[0].id] };
+  // 2. Up/down arrows for it (a stepper), when the display rule didn't already set them.
+  const up = mine.find((x) => x.kind === "arrow_up");
+  if (up) {
+    if (v.kind === "temperature") return null;
+    const set: Step = { controlId: up.id, action: "press_until", until: v.text(map, up) };
+    if (steps.some((s) => c(s).group === up.group && isArrow(c(s)) && s.action === "press_until"))
+      return null;
+    return { set, ids: mine.filter(isArrow).map((x) => x.id) };
+  }
+  // 3. A button for it: the only one, else the one the goal names.
+  const buttons = mine.filter(
+    (x) =>
+      x.kind === "button" && x.options.length === 0 && !blankButton(x) && x.pressMode !== "hold",
+  );
+  const named = buttons.filter(
+    (x) => goalMentions(goal, x.meaning ?? "") || goalMentions(goal, printedName(x.label)),
+  );
+  const fn = buttons.length === 1 ? buttons[0] : named.length === 1 ? named[0] : undefined;
+  if (!fn) return null;
+  // With one plain ring or dial on the panel (no printed settings), the button picks the job and the
+  // ring sets the value; otherwise the button itself steps until the display shows it.
+  const rings = map.controls.filter(
+    (x) =>
+      x.kind === "dial" &&
+      x.options.length === 0 &&
+      !x.statusLight &&
+      ["navigation", "other", "mode"].includes(x.group),
+  );
+  if (rings.length === 1 && rings[0])
+    return { fn: fn.id, set: until(rings[0]), ids: [fn.id, rings[0].id] };
+  // A time or amount on a button alone is R7's ("press until the time shows", in the goal's words).
+  if (v.kind !== "temperature") return null;
+  return { set: until(fn), ids: [fn.id] };
+}
+
+/** Put the plan into the steps: replace the control's step, else go before Start. */
+function applyPlan(steps: Step[], plan: Plan, c: (s: Step) => Control): Step[] {
+  const setId = plan.set.controlId;
+  const startAt = (xs: Step[]) => {
+    const i = xs.findIndex((s) => c(s).group === "start");
+    return i >= 0 ? i : xs.length;
+  };
+  const sameGroup = (s: Step) => {
+    const a = c(s);
+    const b = c(plan.set);
+    return isArrow(a) && isArrow(b) && a.group === b.group;
+  };
+  let out = steps.filter((s) => s.controlId !== setId && !sameGroup(s));
+  if (plan.fn) {
+    let fi = out.findIndex((s) => s.controlId === plan.fn);
+    if (fi < 0) {
+      const k = startAt(out);
+      out = [...out.slice(0, k), { controlId: plan.fn, action: "press" }, ...out.slice(k)];
+      fi = k;
+    } else if ((out[fi] as Step).action !== "press") {
+      out = out.map((s, i) => (i === fi ? { controlId: plan.fn as string, action: "press" } : s));
+    }
+    return [...out.slice(0, fi + 1), plan.set, ...out.slice(fi + 1)];
+  }
+  const at = steps.findIndex((s) => s.controlId === setId || sameGroup(s));
+  if (at >= 0) {
+    const k = steps.slice(0, at).filter((s) => s.controlId !== setId && !sameGroup(s)).length;
+    return [...out.slice(0, k), plan.set, ...out.slice(k)];
+  }
+  const k = startAt(out);
+  return [...out.slice(0, k), plan.set, ...out.slice(k)];
 }
 
 const RUN_WORDS = /\b(run|start|begin|go)\b/i;
@@ -384,39 +543,37 @@ export function applyRules(
     steps = next;
   }
 
-  // R6 a temperature the goal states, on a temperature button or dial with no arrows or printed
-  //    settings: press (or turn) it until the display shows it, in the panel's own unit.
-  const temp = numberTarget(goal);
-  if (on("R6") && temp !== null && TEMP_WORDS.test(goal)) {
-    const tc = map.controls.filter(
-      (x) =>
-        x.group === "temperature" &&
-        (x.kind === "button" || x.kind === "dial") &&
-        x.options.length === 0 &&
-        !x.statusLight &&
-        !blankButton(x),
-    );
-    const arrows = map.controls.some(
-      (x) => x.group === "temperature" && (x.kind === "arrow_up" || x.kind === "arrow_down"),
-    );
-    const only = tc.length === 1 ? tc[0] : undefined;
-    if (only && !arrows) {
-      const until = `${temp}${unitFor(map, only)}`;
-      const at = steps.findIndex((s) => s.controlId === only.id);
-      const set: Step = { controlId: only.id, action: "press_until", until };
-      if (at >= 0) {
-        const s = steps[at] as Step;
-        if (s.action === "press" || (s.action === "press_until" && s.until !== until)) {
-          steps = steps.map((x, i) => (i === at ? set : x));
-          fire("R6 temperature from the goal");
-        }
-      } else {
-        // Before Start (a setting after Start is dropped by R8).
-        const startAt = steps.findIndex((s) => c(s).group === "start");
-        const k = startAt >= 0 ? startAt : steps.length;
-        steps = [...steps.slice(0, k), set, ...steps.slice(k)];
-        fire("R6 temperature from the goal");
+  // R6 a value the goal states (a temperature, a time, an amount): set it on the control made for it,
+  //    "until the display shows …", in the panel's own units, before Start (never converted).
+  if (on("R6")) {
+    for (const v of statedValues(goal)) {
+      // The number names a programme the answer already picked ("the 15 minute wash"): not a setting.
+      const inChoice = steps.some((s) => {
+        const x = c(s);
+        if (!s.until || /^\d/.test(s.until)) return false;
+        const shown = `${s.until} ${printedOption(x, s.until) ?? ""}`;
+        return new RegExp(`(^|[^\\d])${v.num}([^\\d]|$)`).test(shown);
+      });
+      if (inChoice) continue;
+      const plan = valuePlan(map, goal, v, steps, c);
+      if (!plan) continue;
+      // Still asking about another control (which cycle?): answer that first.
+      if (questions.some((q) => !plan.ids.includes(q.controlId ?? ""))) continue;
+      // The answer already sets it to this number in its own words ("until 40 minutes"): keep it.
+      const own = steps.find((s) => s.controlId === plan.set.controlId);
+      if (
+        own?.action === "press_until" &&
+        own.until &&
+        new RegExp(`(^|[^\\d])${v.num}([^\\d]|$)`).test(own.until)
+      )
+        continue;
+      const before = JSON.stringify(steps);
+      steps = applyPlan(steps, plan, c);
+      for (const id of plan.ids) {
+        const qi = questions.findIndex((q) => q.controlId === id);
+        if (qi >= 0) questions.splice(qi, 1);
       }
+      if (JSON.stringify(steps) !== before) fire(`R6 ${v.kind} from the goal`);
     }
   }
 

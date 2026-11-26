@@ -16,6 +16,7 @@ import {
   stepWords,
   workingLabel,
   type AskJson,
+  type PanelMap,
   type Step,
 } from "../src";
 import {
@@ -25,6 +26,8 @@ import {
   nlWasher,
   RAW_OLD,
   thermostat,
+  iconOven,
+  arrowFryer,
   zhHeater,
   zhMicrowave,
 } from "./printed-fixtures";
@@ -252,5 +255,63 @@ describe("a stated time picks the dial position printed with it", () => {
     const q = applyRules(nlDryer, "a 20 minute dry", [st("program", "turn_to"), st("start")]);
     expect(q.steps).toEqual([st("start")]);
     expect(q.questions?.[0]?.controlId).toBe("program");
+  });
+});
+
+describe("stated values: a time, temperature or amount on a ring, dial or stepper", () => {
+  const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
+    until === undefined ? { controlId, action } : { controlId, action, until };
+  const words = (m: PanelMap, goal: string, steps: Step[]) =>
+    applyRules(m, goal, steps).steps.map((s) => stepWords(m, s));
+
+  it("a timer key then the ring, in the display's own format", () => {
+    expect(words(iconOven, "set a 10 minute timer", [st("timer")])).toEqual([
+      "Press [hourglass]",
+      "Turn the ring until the display shows 10:00",
+    ]);
+  });
+  it("a turn of the ring with no setting becomes the stated time (no question left)", () => {
+    const r = applyRules(iconOven, "set a 10 minute timer", [
+      st("timer"),
+      st("ring", "turn_to", "10"),
+    ]);
+    expect(r.steps).toEqual([st("timer"), st("ring", "press_until", "10:00")]);
+    expect(r.questions).toBeUndefined();
+  });
+  it("an amount keeps the goal's unit, never converted", () => {
+    expect(words(iconOven, "set the weight to 500 grams", [st("weight")]).at(-1)).toBe(
+      "Turn the ring until the display shows 500 g",
+    );
+  });
+  it("a number that names a programme is not a setting", () => {
+    const steps = [st("program", "turn_to", "Quick 15 min"), st("start")];
+    expect(applyRules(iconOven, "the quick 15 min programme", steps).steps).toEqual(steps);
+  });
+  it("a stated time picks the one dial position printed with it", () => {
+    const r = applyRules(iconOven, "the 15 minute programme", [
+      st("program", "turn_to"),
+      st("start"),
+    ]);
+    expect(r.steps).toEqual([st("program", "turn_to", "Quick 15 min"), st("start")]);
+    expect(stepWords(iconOven, r.steps[0] as Step)).toBe(
+      "Turn the dial to Snel 15' (Quick 15 min)",
+    );
+    // No position prints 20 minutes: ask, never guess.
+    const q = applyRules(iconOven, "a 20 minute programme", [
+      st("program", "turn_to"),
+      st("start"),
+    ]);
+    expect(q.questions?.[0]?.text).toBe("Which cycle should the dial be on?");
+  });
+  it("a stepper: the time arrows, before Start", () => {
+    expect(applyRules(arrowFryer, "cook for 15 minutes", [st("go")]).steps).toEqual([
+      st("m_up", "press_until", "15:00"),
+      st("go"),
+    ]);
+  });
+  it("a temperature on the thermostat dial even when the answer had no steps", () => {
+    expect(applyRules(thermostat, "set it to 20 degrees", []).steps).toEqual([
+      st("dial", "press_until", "20°C"),
+    ]);
   });
 });

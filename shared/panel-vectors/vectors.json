@@ -6126,6 +6126,311 @@
           }
         ],
         "recipes": []
+      },
+      "iconOven": {
+        "appliance": "oven",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "20:27"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "power",
+            "kind": "button",
+            "group": "power",
+            "function": "on off",
+            "label": "on off",
+            "printedText": "on off",
+            "language": "English",
+            "meaning": "on off",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "timer",
+            "kind": "button",
+            "group": "time",
+            "function": "timer",
+            "label": "[hourglass]",
+            "printedText": "",
+            "meaning": "timer",
+            "icon": "hourglass",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "label": "[thermometer]",
+            "printedText": "",
+            "meaning": "temperature",
+            "icon": "thermometer",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "weight",
+            "kind": "button",
+            "group": "option",
+            "function": "weight",
+            "label": "[weight symbol]",
+            "printedText": "",
+            "meaning": "weight",
+            "icon": "weight symbol",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Off",
+              "Quick 15 min",
+              "Bake"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "program",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "programme",
+            "label": "programme",
+            "printedText": "",
+            "meaning": "programme",
+            "printedOptions": [
+              "Uit",
+              "Snel 15'",
+              "Bakken"
+            ],
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "ring",
+            "kind": "dial",
+            "group": "navigation",
+            "function": "navigation ring",
+            "label": "navigation ring",
+            "printedText": "",
+            "meaning": "navigation ring",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start stop",
+            "label": "start stop",
+            "printedText": "start stop",
+            "language": "English",
+            "meaning": "start stop",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "arrowFryer": {
+        "appliance": "air fryer",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "---"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "temperature up",
+            "label": "[up arrow]",
+            "printedText": "",
+            "meaning": "temperature up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "temperature down",
+            "label": "[down arrow]",
+            "printedText": "",
+            "meaning": "temperature down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_up",
+            "kind": "arrow_up",
+            "group": "time",
+            "function": "time up",
+            "label": "[up arrow]",
+            "printedText": "",
+            "meaning": "time up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_down",
+            "kind": "arrow_down",
+            "group": "time",
+            "function": "time down",
+            "label": "[down arrow]",
+            "printedText": "",
+            "meaning": "time down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "go",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "label": "[play pause]",
+            "printedText": "",
+            "meaning": "start pause",
+            "icon": "play pause",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
       }
     },
     "fromRaw": [
@@ -7976,6 +8281,631 @@
           ],
           "recipes": []
         }
+      },
+      {
+        "raw": {
+          "appliance": "oven",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "20:27"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "power",
+              "printedText": "on off",
+              "language": "English",
+              "meaning": "on off",
+              "kind": "button",
+              "group": "power",
+              "function": "on off",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "hourglass",
+              "id": "timer",
+              "printedText": "",
+              "language": "",
+              "meaning": "timer",
+              "kind": "button",
+              "group": "time",
+              "function": "timer",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "thermometer",
+              "id": "temp",
+              "printedText": "",
+              "language": "",
+              "meaning": "temperature",
+              "kind": "button",
+              "group": "temperature",
+              "function": "temperature",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "weight symbol",
+              "id": "weight",
+              "printedText": "",
+              "language": "",
+              "meaning": "weight",
+              "kind": "button",
+              "group": "option",
+              "function": "weight",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Quick 15 min",
+                "Bake"
+              ],
+              "printedOptions": [
+                "Uit",
+                "Snel 15'",
+                "Bakken"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "program",
+              "printedText": "",
+              "language": "",
+              "meaning": "programme",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "programme",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "ring",
+              "printedText": "",
+              "language": "",
+              "meaning": "navigation ring",
+              "kind": "dial",
+              "group": "navigation",
+              "function": "navigation ring",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "start",
+              "printedText": "start stop",
+              "language": "English",
+              "meaning": "start stop",
+              "kind": "button",
+              "group": "start",
+              "function": "start stop",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "oven",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "20:27"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "power",
+              "kind": "button",
+              "group": "power",
+              "function": "on off",
+              "label": "on off",
+              "printedText": "on off",
+              "language": "English",
+              "meaning": "on off",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "timer",
+              "kind": "button",
+              "group": "time",
+              "function": "timer",
+              "label": "[hourglass]",
+              "printedText": "",
+              "meaning": "timer",
+              "icon": "hourglass",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "temp",
+              "kind": "button",
+              "group": "temperature",
+              "function": "temperature",
+              "label": "[thermometer]",
+              "printedText": "",
+              "meaning": "temperature",
+              "icon": "thermometer",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "weight",
+              "kind": "button",
+              "group": "option",
+              "function": "weight",
+              "label": "[weight symbol]",
+              "printedText": "",
+              "meaning": "weight",
+              "icon": "weight symbol",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Quick 15 min",
+                "Bake"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "program",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "programme",
+              "label": "programme",
+              "printedText": "",
+              "meaning": "programme",
+              "printedOptions": [
+                "Uit",
+                "Snel 15'",
+                "Bakken"
+              ],
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "ring",
+              "kind": "dial",
+              "group": "navigation",
+              "function": "navigation ring",
+              "label": "navigation ring",
+              "printedText": "",
+              "meaning": "navigation ring",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start stop",
+              "label": "start stop",
+              "printedText": "start stop",
+              "language": "English",
+              "meaning": "start stop",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      },
+      {
+        "raw": {
+          "appliance": "air fryer",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "---"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "up arrow",
+              "id": "t_up",
+              "printedText": "",
+              "language": "",
+              "meaning": "temperature up",
+              "kind": "arrow_up",
+              "group": "temperature",
+              "function": "temperature up",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "down arrow",
+              "id": "t_down",
+              "printedText": "",
+              "language": "",
+              "meaning": "temperature down",
+              "kind": "arrow_down",
+              "group": "temperature",
+              "function": "temperature down",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "up arrow",
+              "id": "m_up",
+              "printedText": "",
+              "language": "",
+              "meaning": "time up",
+              "kind": "arrow_up",
+              "group": "time",
+              "function": "time up",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "down arrow",
+              "id": "m_down",
+              "printedText": "",
+              "language": "",
+              "meaning": "time down",
+              "kind": "arrow_down",
+              "group": "time",
+              "function": "time down",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "play pause",
+              "id": "go",
+              "printedText": "",
+              "language": "",
+              "meaning": "start pause",
+              "kind": "button",
+              "group": "start",
+              "function": "start pause",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "air fryer",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "---"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "t_up",
+              "kind": "arrow_up",
+              "group": "temperature",
+              "function": "temperature up",
+              "label": "[up arrow]",
+              "printedText": "",
+              "meaning": "temperature up",
+              "icon": "up arrow",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "t_down",
+              "kind": "arrow_down",
+              "group": "temperature",
+              "function": "temperature down",
+              "label": "[down arrow]",
+              "printedText": "",
+              "meaning": "temperature down",
+              "icon": "down arrow",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "m_up",
+              "kind": "arrow_up",
+              "group": "time",
+              "function": "time up",
+              "label": "[up arrow]",
+              "printedText": "",
+              "meaning": "time up",
+              "icon": "up arrow",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "m_down",
+              "kind": "arrow_down",
+              "group": "time",
+              "function": "time down",
+              "label": "[down arrow]",
+              "printedText": "",
+              "meaning": "time down",
+              "icon": "down arrow",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "go",
+              "kind": "button",
+              "group": "start",
+              "function": "start pause",
+              "label": "[play pause]",
+              "printedText": "",
+              "meaning": "start pause",
+              "icon": "play pause",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
       }
     ],
     "words": [
@@ -8110,6 +9040,25 @@
         },
         "screen": "Turn the dial",
         "speech": "Turn the dial"
+      },
+      {
+        "map": "iconOven",
+        "step": {
+          "controlId": "ring",
+          "action": "press_until",
+          "until": "10:00"
+        },
+        "screen": "Turn the ring until the display shows 10:00",
+        "speech": "Turn the ring until the display shows 10:00"
+      },
+      {
+        "map": "iconOven",
+        "step": {
+          "controlId": "timer",
+          "action": "press"
+        },
+        "screen": "Press [hourglass]",
+        "speech": "Press [hourglass]"
       }
     ],
     "spoken": {
@@ -8400,6 +9349,338 @@
                 "Extra Fast 40'"
               ]
             }
+          ]
+        }
+      },
+      {
+        "map": "thermostat",
+        "goal": "set it to 20 degrees",
+        "steps": [],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "dial",
+              "action": "press_until",
+              "until": "20°C"
+            }
+          ],
+          "fired": [
+            "R6 temperature from the goal"
+          ]
+        }
+      },
+      {
+        "map": "thermostat",
+        "goal": "set it to 20 degrees",
+        "steps": [
+          {
+            "controlId": "dial",
+            "action": "turn_to",
+            "until": "20"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "dial",
+              "action": "press_until",
+              "until": "20°C"
+            }
+          ],
+          "fired": [
+            "R4 dial with no position: ask",
+            "R6 temperature from the goal"
+          ]
+        }
+      },
+      {
+        "map": "iconOven",
+        "goal": "set a 10 minute timer",
+        "steps": [
+          {
+            "controlId": "power",
+            "action": "press"
+          },
+          {
+            "controlId": "timer",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "power",
+              "action": "press"
+            },
+            {
+              "controlId": "timer",
+              "action": "press"
+            },
+            {
+              "controlId": "ring",
+              "action": "press_until",
+              "until": "10:00"
+            }
+          ],
+          "fired": [
+            "R6 time from the goal"
+          ]
+        }
+      },
+      {
+        "map": "iconOven",
+        "goal": "set a 10 minute timer",
+        "steps": [
+          {
+            "controlId": "timer",
+            "action": "press"
+          },
+          {
+            "controlId": "ring",
+            "action": "turn_to",
+            "until": "10"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "timer",
+              "action": "press"
+            },
+            {
+              "controlId": "ring",
+              "action": "press_until",
+              "until": "10:00"
+            }
+          ],
+          "fired": [
+            "R4 dial with no position: ask",
+            "R6 time from the goal"
+          ]
+        }
+      },
+      {
+        "map": "iconOven",
+        "goal": "bake at 180 degrees",
+        "steps": [
+          {
+            "controlId": "temp",
+            "action": "press"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "program",
+              "action": "turn_to",
+              "until": "Bake"
+            },
+            {
+              "controlId": "temp",
+              "action": "press"
+            },
+            {
+              "controlId": "ring",
+              "action": "press_until",
+              "until": "180°"
+            },
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R2 unasked timed/cancel/setting/unknown dropped",
+            "R6 temperature from the goal",
+            "R8 cycle dial set from the goal"
+          ]
+        }
+      },
+      {
+        "map": "iconOven",
+        "goal": "set the weight to 500 grams",
+        "steps": [
+          {
+            "controlId": "weight",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "weight",
+              "action": "press"
+            },
+            {
+              "controlId": "ring",
+              "action": "press_until",
+              "until": "500 g"
+            }
+          ],
+          "fired": [
+            "R6 amount from the goal"
+          ]
+        }
+      },
+      {
+        "map": "iconOven",
+        "goal": "the quick 15 min programme",
+        "steps": [
+          {
+            "controlId": "program",
+            "action": "turn_to",
+            "until": "Quick 15 min"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "program",
+              "action": "turn_to",
+              "until": "Quick 15 min"
+            },
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": []
+        }
+      },
+      {
+        "map": "arrowFryer",
+        "goal": "cook for 15 minutes",
+        "steps": [
+          {
+            "controlId": "go",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "m_up",
+              "action": "press_until",
+              "until": "15:00"
+            },
+            {
+              "controlId": "go",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R6 time from the goal"
+          ]
+        }
+      },
+      {
+        "map": "iconOven",
+        "goal": "the 15 minute programme",
+        "steps": [
+          {
+            "controlId": "program",
+            "action": "turn_to"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "program",
+              "action": "turn_to",
+              "until": "Quick 15 min"
+            },
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R4 dial position from the goal"
+          ]
+        }
+      },
+      {
+        "map": "iconOven",
+        "goal": "a 20 minute programme",
+        "steps": [
+          {
+            "controlId": "program",
+            "action": "turn_to"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R4 dial with no position: ask"
+          ],
+          "questions": [
+            {
+              "text": "Which cycle should the dial be on?",
+              "controlId": "program",
+              "choices": [
+                "Off",
+                "Quick 15 min",
+                "Bake"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "map": "arrowFryer",
+        "goal": "cook for 15 minutes at 180 degrees",
+        "steps": [
+          {
+            "controlId": "t_up",
+            "action": "press"
+          },
+          {
+            "controlId": "go",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "t_up",
+              "action": "press_until",
+              "until": "180",
+              "altId": "t_down"
+            },
+            {
+              "controlId": "m_up",
+              "action": "press_until",
+              "until": "15:00"
+            },
+            {
+              "controlId": "go",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R6 direction and count from the display",
+            "R6 time from the goal"
           ]
         }
       }

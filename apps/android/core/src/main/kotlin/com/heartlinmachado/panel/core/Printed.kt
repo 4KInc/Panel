@@ -143,6 +143,12 @@ fun dialNamedByPosition(c: Control?): Boolean {
     return (c.options + (c.printedOptions ?: emptyList())).any { norm(it) in names }
 }
 
+private val DIAL_NOUN = Js.re("\\b(ring|wheel|knob)\\b", true)
+
+/** What a dial with no usable name is called: "the ring", "the wheel", "the knob", else "the dial". */
+fun dialNoun(c: Control): String =
+    DIAL_NOUN.find("${c.label} ${c.meaning ?: ""}")?.groupValues?.get(1)?.lowercase() ?: "dial"
+
 /** A button with nothing printed on or next to it and no icon: what it does is a guess. */
 fun blankButton(c: Control): Boolean =
     (c.kind == "button" || c.kind == "toggle") && c.printedText != null &&

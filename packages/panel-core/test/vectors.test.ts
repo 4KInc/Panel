@@ -53,6 +53,10 @@ import {
   nlDryer,
   nlWasher,
   thermostat,
+  iconOven,
+  arrowFryer,
+  RAW_ICON_OVEN,
+  RAW_ARROW_FRYER,
   RAW_NL_DRYER,
   RAW_NL_WASHER,
   RAW_THERMOSTAT,
@@ -919,7 +923,17 @@ function build() {
     // Any appliance, any language: printed text, meaning and icon; both names on screen, the
     // English and where to look when read aloud; display text in any script (R6).
     printed: (() => {
-      const maps = { zhMicrowave, jaWasher, enNew, zhHeater, nlDryer, nlWasher, thermostat };
+      const maps = {
+        zhMicrowave,
+        jaWasher,
+        enNew,
+        zhHeater,
+        nlDryer,
+        nlWasher,
+        thermostat,
+        iconOven,
+        arrowFryer,
+      };
       const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
         until === undefined ? { controlId, action } : { controlId, action, until };
       const words: { map: keyof typeof maps; step: Step }[] = [
@@ -937,6 +951,8 @@ function build() {
         { map: "nlWasher", step: st("temp", "press_until", "30°C") },
         { map: "thermostat", step: st("dial", "press_until", "20°C") },
         { map: "thermostat", step: st("dial") },
+        { map: "iconOven", step: st("ring", "press_until", "10:00") },
+        { map: "iconOven", step: st("timer") },
       ];
       const spokenAnswer = {
         steps: [st("heat"), st("digit_1"), st("start")],
@@ -958,6 +974,8 @@ function build() {
           RAW_NL_DRYER,
           RAW_NL_WASHER,
           RAW_THERMOSTAT,
+          RAW_ICON_OVEN,
+          RAW_ARROW_FRYER,
         ].map((raw) => ({
           raw,
           expected: fromRawMap(raw),
@@ -995,6 +1013,37 @@ function build() {
             map: "nlDryer",
             goal: "a 20 minute dry",
             steps: [st("program", "turn_to"), st("start")],
+          },
+          { map: "thermostat", goal: "set it to 20 degrees", steps: [] },
+          { map: "thermostat", goal: "set it to 20 degrees", steps: [st("dial", "turn_to", "20")] },
+          { map: "iconOven", goal: "set a 10 minute timer", steps: [st("power"), st("timer")] },
+          {
+            map: "iconOven",
+            goal: "set a 10 minute timer",
+            steps: [st("timer"), st("ring", "turn_to", "10")],
+          },
+          { map: "iconOven", goal: "bake at 180 degrees", steps: [st("temp"), st("start")] },
+          { map: "iconOven", goal: "set the weight to 500 grams", steps: [st("weight")] },
+          {
+            map: "iconOven",
+            goal: "the quick 15 min programme",
+            steps: [st("program", "turn_to", "Quick 15 min"), st("start")],
+          },
+          { map: "arrowFryer", goal: "cook for 15 minutes", steps: [st("go")] },
+          {
+            map: "iconOven",
+            goal: "the 15 minute programme",
+            steps: [st("program", "turn_to"), st("start")],
+          },
+          {
+            map: "iconOven",
+            goal: "a 20 minute programme",
+            steps: [st("program", "turn_to"), st("start")],
+          },
+          {
+            map: "arrowFryer",
+            goal: "cook for 15 minutes at 180 degrees",
+            steps: [st("t_up"), st("go")],
           },
         ].map((r) => ({
           ...r,
