@@ -286,10 +286,7 @@ fun stepDetail(map: PanelMap, v: StepView): String {
 }
 
 /** True when the step presses a Start control (by its English name or meaning). */
-fun pressesStart(map: PanelMap, v: StepView): Boolean = v.targetIds.any { id ->
-    val c = byId(map, id)
-    c != null && Regex("\\bstart\\b", RegexOption.IGNORE_CASE).containsMatchIn("${c.label} ${c.meaning ?: ""}")
-}
+fun pressesStart(map: PanelMap, v: StepView): Boolean = v.targetIds.any { isStartControl(map, it) }
 
 /** The card that carries the safety line: the first Start step, else the last step. */
 fun safetyIndex(map: PanelMap, views: List<StepView>): Int {

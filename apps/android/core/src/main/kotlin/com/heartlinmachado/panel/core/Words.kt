@@ -3,6 +3,21 @@ package com.heartlinmachado.panel.core
 
 const val SAFETY_LINE = "Check the display before pressing Start."
 
+/** The safety line for an answer with no Start-type step: its last step is the check. */
+const val SAFETY_CHANGE = "Check the display shows the change."
+
+private val START_WORD = Regex("\\bstart\\b", RegexOption.IGNORE_CASE)
+
+/** True when the control is a Start-type control (by its English name or meaning). */
+fun isStartControl(map: PanelMap, id: String): Boolean {
+    val c = byId(map, id) ?: return false
+    return START_WORD.containsMatchIn("${c.label} ${c.meaning ?: ""}")
+}
+
+/** "Check the display before pressing Start." when a step presses Start (or none), else the change. */
+fun safetyLine(map: PanelMap, steps: List<Step>): String =
+    if (steps.isEmpty() || steps.any { isStartControl(map, it.controlId) }) SAFETY_LINE else SAFETY_CHANGE
+
 private val HOLD_TO = Js.re("\\bhold to\\s+", ignoreCase = true)
 private val STARTS_DIGIT = Js.re("^\\d")
 

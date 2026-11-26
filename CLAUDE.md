@@ -14,7 +14,7 @@ older adults and anyone facing an unfamiliar appliance.
   working name the rules use (printed text when English, else the meaning; old maps: meaning = label).
   Answers are English and show both ("Press 加热 (Heat)"); read-aloud says the English plus "the
   button marked with Chinese characters". The Quick check after a Scan is optional (Skip). Demo hook:
-  "a microwave in a language you can't read": "Microwave (simulated Chinese labels)", always shown
+  "a microwave in a language you can't read": "Microwave (Chinese labels)", always shown
   as a "Simulated foreign-language panel (labels added digitally)".
 - **Ask (anytime, offline):** typed or spoken goal → on-device Nano (`PREFER_ON_DEVICE`) picks a saved
   recipe and fills its numbers (compose-from-controls fallback, labelled) → rules R0–R8 → numbered
@@ -31,7 +31,8 @@ Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-sp
 
 - **Never invent controls.** Every highlighted or spoken control id must exist in the saved map;
   validate in code, drop unknown ids, and say "I couldn't work that out" rather than guess.
-- **Every answer ends with "Check the display before pressing Start."**
+- **Every answer ends with a safety line:** "Check the display before pressing Start." when a step
+  presses a Start-type control (or there are no steps), else "Check the display shows the change."
 - Accessibility is a requirement: text ≥ 18 px, high contrast, read-aloud, tap targets ≥ 48 px,
   one-handed use, plain words (no appliance jargon), never colour alone.
 - **Every cloud AI call goes through the `cloud_checks_enabled` kill switch.** No other path.

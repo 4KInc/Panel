@@ -17,6 +17,9 @@ import {
   stepTitle,
   stepDetail,
   safetyIndex,
+  safetyLine,
+  SAFETY_CHANGE,
+  SAFETY_LINE,
   iconName,
   pressesStart,
   stripBox,
@@ -301,6 +304,7 @@ function build() {
       titles: v.map((x) => stepTitle(x)),
       details: v.map((x) => stepDetail(m, x)),
       safety: safetyIndex(m, v),
+      safetyLine: safetyLine(m, c.steps),
     };
   });
   return {
@@ -348,5 +352,15 @@ describe("step card words (round 2)", () => {
     const v = guidedSteps(m, [{ controlId: "a", action: "press" }] as Step[]);
     expect(safetyIndex(m, v)).toBe(0);
     expect(stepDetail(m, v[0] as StepView)).toBe("");
+    expect(safetyLine(m, [{ controlId: "a", action: "press" }] as Step[])).toBe(SAFETY_CHANGE);
+  });
+  it("ends every answer with a safety line: before Start, else the change", async () => {
+    const m = map([
+      ctl("a", "Cycles", { box: { x: 0.1, y: 0.1, w: 0.1, h: 0.1 } }),
+      ctl("s", "Start", { box: { x: 0.3, y: 0.1, w: 0.1, h: 0.1 } }),
+    ]);
+    expect(safetyLine(m, [{ controlId: "s", action: "press" }] as Step[])).toBe(SAFETY_LINE);
+    expect(safetyLine(m, [{ controlId: "a", action: "press" }] as Step[])).toBe(SAFETY_CHANGE);
+    expect(safetyLine(m, [])).toBe(SAFETY_LINE);
   });
 });

@@ -7,7 +7,7 @@ import { goalMentions } from "./goal";
 import { languageName, printedDiffers } from "./printed";
 import { byId } from "./steps";
 import type { Box, Control, PanelMap, Step } from "./types";
-import { stepWords } from "./words";
+import { isStartControl, stepWords } from "./words";
 
 /** The visible window of the photo, in fractions of the photo (x, y may be < 0 when letterboxed). */
 export interface Frame {
@@ -405,15 +405,12 @@ export function stepDetail(map: PanelMap, v: StepView): string {
 
 /** True when the step presses a Start control (by its English name or meaning). */
 export function pressesStart(map: PanelMap, v: StepView): boolean {
-  return v.targetIds.some((id) => {
-    const c = byId(map, id);
-    return Boolean(c && /\bstart\b/i.test(`${c.label} ${c.meaning ?? ""}`));
-  });
+  return v.targetIds.some((id) => isStartControl(map, id));
 }
 
 /**
- * The one card that carries "Check the display before pressing Start.": the first step that
- * presses Start, else the last step (so every answer still ends with it).
+ * The one card that carries the safety line: the first step that presses Start ("Check the
+ * display before pressing Start."), else the last step ("Check the display shows the change.").
  */
 export function safetyIndex(map: PanelMap, views: readonly StepView[]): number {
   const i = views.findIndex((v) => pressesStart(map, v));

@@ -388,7 +388,7 @@ private fun answerWords(
         failed.map { "I couldn't work out \"$it\"." } +
         (if (mode == "fallback") listOf(FALLBACK_LABEL) else emptyList()) +
         (if (noAnswer == "cant") listOf(CANT_LINE) else if (noAnswer == "unclear") listOf(UNCLEAR_LINE) else emptyList()) +
-        SAFETY_LINE
+        safetyLine(map, steps)
 
 /**
  * Ask for one goal. A goal with several instructions is split in code into up to 3 ordered parts;

@@ -1831,7 +1831,8 @@
         "On the number pad",
         "Bottom row"
       ],
-      "safety": 4
+      "safety": 4,
+      "safetyLine": "Check the display before pressing Start."
     },
     {
       "map": "keypadMicrowave",
@@ -1937,7 +1938,8 @@
         "On the number pad",
         "Bottom row"
       ],
-      "safety": 2
+      "safety": 2,
+      "safetyLine": "Check the display before pressing Start."
     },
     {
       "map": "dishStrip",
@@ -2035,7 +2037,8 @@
         "Second from right",
         "Far right"
       ],
-      "safety": 2
+      "safety": 2,
+      "safetyLine": "Check the display before pressing Start."
     },
     {
       "map": "fridge",
@@ -2078,7 +2081,8 @@
       "details": [
         "Fridge button · far left"
       ],
-      "safety": 0
+      "safety": 0,
+      "safetyLine": "Check the display shows the change."
     },
     {
       "map": "zhMicrowave",
@@ -2174,7 +2178,8 @@
         "On the number pad",
         "Start · second from right"
       ],
-      "safety": 2
+      "safety": 2,
+      "safetyLine": "Check the display before pressing Start."
     }
   ],
   "keycap": [

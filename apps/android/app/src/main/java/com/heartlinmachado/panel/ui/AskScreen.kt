@@ -52,7 +52,7 @@ import com.heartlinmachado.panel.ask.AskUi
 import com.heartlinmachado.panel.core.CANT_LINE
 import com.heartlinmachado.panel.core.FALLBACK_LABEL
 import com.heartlinmachado.panel.core.PanelMap
-import com.heartlinmachado.panel.core.SAFETY_LINE
+import com.heartlinmachado.panel.core.safetyLine
 import com.heartlinmachado.panel.core.Step
 import com.heartlinmachado.panel.core.UNCLEAR_LINE
 import com.heartlinmachado.panel.core.stepWords
@@ -163,7 +163,7 @@ fun AskScreen(
         val gSteps = doneUi.result.answer.steps.filter { it.controlId in ids }
         if (gSteps.isNotEmpty() && doneUi.result.answer.questions.isNullOrEmpty()) {
             val where = "${answeredWhere(doneUi.result.ranOn)} · ${String.format(Locale.US, "%.1f", doneUi.result.latencyMs / 1000.0)} s"
-            GuidedSteps(map, photo, gSteps, doneUi.goal, reader, SAFETY_LINE, onShowAll = { reader.stop(); guided = false }) {
+            GuidedSteps(map, photo, gSteps, doneUi.goal, reader, safetyLine(map, gSteps), onShowAll = { reader.stop(); guided = false }) {
                 if (doneUi.result.answer.mode == "fallback")
                     Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
                 HybridChip(doneUi.result.ranOn, where, map, createdAt, doneUi.result.latencyMs)
@@ -270,7 +270,7 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
                 Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = panelColors.accentText)
-                Text(SAFETY_LINE, style = MaterialTheme.typography.titleMedium)
+                Text(safetyLine(map, steps), style = MaterialTheme.typography.titleMedium)
             }
             HybridChip(done.result.ranOn, where, map, createdAt, done.result.latencyMs)
         }
@@ -294,7 +294,7 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
                         if (reader.speaking) reader.stop()
                         else reader.say(
                             (if (steps.isEmpty()) listOf(if (a.noAnswer == "cant") CANT_LINE else UNCLEAR_LINE)
-                            else spoken.mapIndexed { n, w -> "Step ${n + 1}. $w" }) + SAFETY_LINE,
+                            else spoken.mapIndexed { n, w -> "Step ${n + 1}. $w" }) + safetyLine(map, steps),
                         )
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("readAloud"),

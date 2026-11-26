@@ -45,7 +45,7 @@ import {
 import { applyRules, dialSpot, type RuleToggles } from "./rules";
 import { byId, expandRecipe } from "./steps";
 import type { AskQuestion, Control, PanelMap, Recipe, Step } from "./types";
-import { SAFETY_LINE, stepWords } from "./words";
+import { safetyLine, stepWords } from "./words";
 
 /** One model call returning JSON text. `system` may be folded into the prompt by the caller. */
 export type AskJson = (system: string, prompt: string, schema: object) => Promise<string>;
@@ -438,7 +438,7 @@ function answerWords(
     ...failed.map((p) => `I couldn't work out "${p}".`),
     ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
     ...(noAnswer === "cant" ? [CANT_LINE] : noAnswer === "unclear" ? [UNCLEAR_LINE] : []),
-    SAFETY_LINE,
+    safetyLine(map, steps),
   ];
 }
 

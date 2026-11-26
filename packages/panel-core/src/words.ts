@@ -5,6 +5,23 @@ import { byId } from "./steps";
 import type { PanelMap, Step } from "./types";
 
 export const SAFETY_LINE = "Check the display before pressing Start.";
+/** The safety line for an answer with no Start-type step: its last step is the check. */
+export const SAFETY_CHANGE = "Check the display shows the change.";
+
+/** True when the control is a Start-type control (by its English name or meaning). */
+export function isStartControl(map: PanelMap, id: string): boolean {
+  const c = byId(map, id);
+  return Boolean(c && /\bstart\b/i.test(`${c.label} ${c.meaning ?? ""}`));
+}
+
+/**
+ * The safety line an answer ends with: "Check the display before pressing Start." when a step
+ * presses a Start-type control (or there are no steps), else "Check the display shows the change."
+ */
+export function safetyLine(map: PanelMap, steps: readonly Step[]): string {
+  if (!steps.length) return SAFETY_LINE;
+  return steps.some((s) => isStartControl(map, s.controlId)) ? SAFETY_LINE : SAFETY_CHANGE;
+}
 
 /**
  * One step in plain words. "screen" shows printed text that isn't English next to the English
