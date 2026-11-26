@@ -144,9 +144,30 @@ function partialOption(map: PanelMap, x: Control, text: string): string | undefi
 /** The appliance's own verb in the goal: "dry …" on a dryer, "wash …" on a washer. */
 function usesApplianceVerb(map: PanelMap, goal: string): boolean {
   const verb = [...contentWords(map.appliance)];
+  // "dry" on a dryer; "wash" inside "dishwasher" (4 letters or more inside a word).
   return [...contentWords(goal)].some(
-    (w) => w.length >= 3 && verb.some((v) => v !== w && v.startsWith(w)),
+    (w) =>
+      w.length >= 3 &&
+      verb.some((v) => v !== w && (v.startsWith(w) || (w.length >= 4 && v.includes(w)))),
   );
+}
+
+/**
+ * Programme before options: between Power and Start, the steps that pick the programme (a cycle
+ * button or dial) come first, then the options and settings in the answer's order.
+ */
+function programmeFirst(steps: Step[], c: (s: Step) => Control): Step[] {
+  // A number pad's digits belong to the key before them ("Power Level, 5"): leave those as they are.
+  if (steps.some((s) => s.action === "enter" || c(s).kind === "keypad_digit")) return steps;
+  const isProgramme = (s: Step) => c(s).group === "cycle";
+  const fixed = (s: Step) => ["power", "start"].includes(c(s).group);
+  const lead = steps.findIndex((s) => !fixed(s));
+  if (lead === -1) return steps;
+  const end = steps.findIndex((s, i) => i >= lead && c(s).group === "start");
+  const stop = end === -1 ? steps.length : end;
+  const mid = steps.slice(lead, stop);
+  const sorted = [...mid.filter(isProgramme), ...mid.filter((s) => !isProgramme(s))];
+  return [...steps.slice(0, lead), ...sorted, ...steps.slice(stop)];
 }
 
 // A clock-style time ("1:30", "0:45") is a time too: "heat for 1:30" keeps Cook Time.
@@ -589,7 +610,14 @@ export function applyRules(
 
   // R7 toggles once; merge repeats of the same control; counts from the goal for arrows.
   if (on("R7")) steps = r7(steps);
-  if (on("R8")) steps = cycleDial(r8(steps));
+  if (on("R8")) {
+    steps = cycleDial(r8(steps));
+    const ordered = programmeFirst(steps, c);
+    if (JSON.stringify(ordered) !== JSON.stringify(steps)) {
+      fire("R8 programme before options");
+      steps = ordered;
+    }
+  }
   return { steps, fired, ...(questions.length ? { questions } : {}) };
 
   function r7(input7: Step[]): Step[] {

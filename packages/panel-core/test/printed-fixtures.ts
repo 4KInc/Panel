@@ -250,10 +250,24 @@ export const RAW_THERMOSTAT_NAV: Raw = {
   ],
 };
 
+/** Synthetic Dutch dishwasher: power, two programmes, an option, start. */
+export const RAW_NL_DISHWASHER: Raw = {
+  appliance: "dishwasher",
+  display: { currentValue: null, unit: null, text: "0:45" },
+  controls: [
+    c("power", "Aan Uit", "On Off", { group: "power", language: "Dutch" }),
+    c("eco", "eco 50°", "Eco 50°", { group: "cycle", language: "Dutch" }),
+    c("quick", "Snel", "Quick", { group: "cycle", language: "Dutch" }),
+    c("dry", "Extra Droog", "Extra Dry", { group: "option", language: "Dutch" }),
+    c("start", "start", "start", { group: "start", language: "English" }),
+  ],
+};
+
 export const zhMicrowave: PanelMap = fromRawMap(RAW_ZH_MICROWAVE);
 export const nlDryer: PanelMap = fromRawMap(RAW_NL_DRYER);
 export const nlWasher: PanelMap = fromRawMap(RAW_NL_WASHER);
 export const thermostat: PanelMap = fromRawMap(RAW_THERMOSTAT);
+export const nlDishwasher: PanelMap = fromRawMap(RAW_NL_DISHWASHER);
 export const thermostatNav: PanelMap = fromRawMap(RAW_THERMOSTAT_NAV);
 export const iconOven: PanelMap = fromRawMap(RAW_ICON_OVEN);
 export const arrowFryer: PanelMap = fromRawMap(RAW_ARROW_FRYER);

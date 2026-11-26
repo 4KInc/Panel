@@ -60,6 +60,8 @@ import {
   arrowFryer,
   thermostatNav,
   RAW_THERMOSTAT_NAV,
+  nlDishwasher,
+  RAW_NL_DISHWASHER,
   RAW_ICON_OVEN,
   RAW_ARROW_FRYER,
   RAW_NL_DRYER,
@@ -939,6 +941,7 @@ function build() {
         iconOven,
         arrowFryer,
         thermostatNav,
+        nlDishwasher,
       };
       const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
         until === undefined ? { controlId, action } : { controlId, action, until };
@@ -983,6 +986,7 @@ function build() {
           RAW_ICON_OVEN,
           RAW_ARROW_FRYER,
           RAW_THERMOSTAT_NAV,
+          RAW_NL_DISHWASHER,
         ].map((raw) => ({
           raw,
           expected: fromRawMap(raw),
@@ -1030,6 +1034,18 @@ function build() {
             steps: [st("right"), st("dial"), st("dial")],
           },
           { map: "thermostatNav", goal: "set it to 20 degrees", steps: [] },
+          // Programme before options before Start; a wash on a dishwasher gets Start.
+          {
+            map: "nlDishwasher",
+            goal: "quick wash with extra dry",
+            steps: [st("power"), st("dry"), st("quick"), st("start")],
+          },
+          {
+            map: "nlDishwasher",
+            goal: "quick wash with extra dry",
+            steps: [st("power"), st("quick"), st("dry")],
+          },
+          { map: "nlDishwasher", goal: "turn on extra dry", steps: [st("dry")] },
           { map: "iconOven", goal: "set a 10 minute timer", steps: [st("power"), st("timer")] },
           {
             map: "iconOven",

@@ -6511,6 +6511,132 @@
           }
         ],
         "recipes": []
+      },
+      "nlDishwasher": {
+        "appliance": "dishwasher",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "0:45"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "power",
+            "kind": "button",
+            "group": "power",
+            "function": "on off",
+            "label": "On Off",
+            "printedText": "Aan Uit",
+            "language": "Dutch",
+            "meaning": "On Off",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "eco",
+            "kind": "button",
+            "group": "cycle",
+            "function": "eco 50°",
+            "label": "Eco 50°",
+            "printedText": "eco 50°",
+            "language": "Dutch",
+            "meaning": "Eco 50°",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "quick",
+            "kind": "button",
+            "group": "cycle",
+            "function": "quick",
+            "label": "Quick",
+            "printedText": "Snel",
+            "language": "Dutch",
+            "meaning": "Quick",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "dry",
+            "kind": "button",
+            "group": "option",
+            "function": "extra dry",
+            "label": "Extra Dry",
+            "printedText": "Extra Droog",
+            "language": "Dutch",
+            "meaning": "Extra Dry",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start",
+            "label": "start",
+            "printedText": "start",
+            "language": "English",
+            "meaning": "start",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
       }
     },
     "fromRaw": [
@@ -9150,6 +9276,264 @@
           ],
           "recipes": []
         }
+      },
+      {
+        "raw": {
+          "appliance": "dishwasher",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "0:45"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "power",
+              "printedText": "Aan Uit",
+              "language": "Dutch",
+              "meaning": "On Off",
+              "kind": "button",
+              "group": "power",
+              "function": "on off",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "eco",
+              "printedText": "eco 50°",
+              "language": "Dutch",
+              "meaning": "Eco 50°",
+              "kind": "button",
+              "group": "cycle",
+              "function": "eco 50°",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "quick",
+              "printedText": "Snel",
+              "language": "Dutch",
+              "meaning": "Quick",
+              "kind": "button",
+              "group": "cycle",
+              "function": "quick",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "dry",
+              "printedText": "Extra Droog",
+              "language": "Dutch",
+              "meaning": "Extra Dry",
+              "kind": "button",
+              "group": "option",
+              "function": "extra dry",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "start",
+              "printedText": "start",
+              "language": "English",
+              "meaning": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "dishwasher",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "0:45"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "power",
+              "kind": "button",
+              "group": "power",
+              "function": "on off",
+              "label": "On Off",
+              "printedText": "Aan Uit",
+              "language": "Dutch",
+              "meaning": "On Off",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "eco",
+              "kind": "button",
+              "group": "cycle",
+              "function": "eco 50°",
+              "label": "Eco 50°",
+              "printedText": "eco 50°",
+              "language": "Dutch",
+              "meaning": "Eco 50°",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "quick",
+              "kind": "button",
+              "group": "cycle",
+              "function": "quick",
+              "label": "Quick",
+              "printedText": "Snel",
+              "language": "Dutch",
+              "meaning": "Quick",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "dry",
+              "kind": "button",
+              "group": "option",
+              "function": "extra dry",
+              "label": "Extra Dry",
+              "printedText": "Extra Droog",
+              "language": "Dutch",
+              "meaning": "Extra Dry",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start",
+              "label": "start",
+              "printedText": "start",
+              "language": "English",
+              "meaning": "start",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
       }
     ],
     "words": [
@@ -9683,6 +10067,111 @@
           "fired": [
             "R6 temperature from the goal"
           ]
+        }
+      },
+      {
+        "map": "nlDishwasher",
+        "goal": "quick wash with extra dry",
+        "steps": [
+          {
+            "controlId": "power",
+            "action": "press"
+          },
+          {
+            "controlId": "dry",
+            "action": "press"
+          },
+          {
+            "controlId": "quick",
+            "action": "press"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "power",
+              "action": "press"
+            },
+            {
+              "controlId": "quick",
+              "action": "press"
+            },
+            {
+              "controlId": "dry",
+              "action": "press"
+            },
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R8 programme before options"
+          ]
+        }
+      },
+      {
+        "map": "nlDishwasher",
+        "goal": "quick wash with extra dry",
+        "steps": [
+          {
+            "controlId": "power",
+            "action": "press"
+          },
+          {
+            "controlId": "quick",
+            "action": "press"
+          },
+          {
+            "controlId": "dry",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "power",
+              "action": "press"
+            },
+            {
+              "controlId": "quick",
+              "action": "press"
+            },
+            {
+              "controlId": "dry",
+              "action": "press"
+            },
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R8 Start added for a run goal"
+          ]
+        }
+      },
+      {
+        "map": "nlDishwasher",
+        "goal": "turn on extra dry",
+        "steps": [
+          {
+            "controlId": "dry",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "dry",
+              "action": "press"
+            }
+          ],
+          "fired": []
         }
       },
       {

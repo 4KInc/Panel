@@ -27,6 +27,7 @@ import {
   RAW_OLD,
   thermostat,
   thermostatNav,
+  nlDishwasher,
   iconOven,
   arrowFryer,
   zhHeater,
@@ -325,5 +326,30 @@ describe("stated values: a time, temperature or amount on a ring, dial or steppe
     expect(applyRules(thermostat, "set it to 20 degrees", []).steps).toEqual([
       st("dial", "press_until", "20°C"),
     ]);
+  });
+});
+
+describe("order: programme, then options, then Start", () => {
+  const st = (controlId: string, action: Step["action"] = "press"): Step => ({ controlId, action });
+  const ids = (steps: Step[]) => steps.map((s) => s.controlId);
+  it("moves the programme before an option the answer put first", () => {
+    const r = applyRules(nlDishwasher, "quick wash with extra dry", [
+      st("power"),
+      st("dry"),
+      st("quick"),
+      st("start"),
+    ]);
+    expect(ids(r.steps)).toEqual(["power", "quick", "dry", "start"]);
+  });
+  it("adds Start for a wash on a dishwasher (the appliance's own verb)", () => {
+    const r = applyRules(nlDishwasher, "quick wash with extra dry", [
+      st("power"),
+      st("quick"),
+      st("dry"),
+    ]);
+    expect(ids(r.steps)).toEqual(["power", "quick", "dry", "start"]);
+  });
+  it("an option alone is not a run goal: no Start", () => {
+    expect(ids(applyRules(nlDishwasher, "turn on extra dry", [st("dry")]).steps)).toEqual(["dry"]);
   });
 });

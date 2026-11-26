@@ -108,7 +108,27 @@ private fun partialOption(map: PanelMap, x: Control, text: String): String? {
 /** The appliance's own verb in the goal: "dry …" on a dryer, "wash …" on a washer. */
 private fun usesApplianceVerb(map: PanelMap, goal: String): Boolean {
     val verb = contentWords(map.appliance).toList()
-    return contentWords(goal).any { w -> w.length >= 3 && verb.any { it != w && it.startsWith(w) } }
+    // "dry" on a dryer; "wash" inside "dishwasher" (4 letters or more inside a word).
+    return contentWords(goal).any { w ->
+        w.length >= 3 && verb.any { it != w && (it.startsWith(w) || (w.length >= 4 && it.contains(w))) }
+    }
+}
+
+/**
+ * Programme before options: between Power and Start, the steps that pick the programme (a cycle
+ * button or dial) come first, then the options and settings in the answer's order.
+ */
+private fun programmeFirst(steps: List<Step>, c: (Step) -> Control): List<Step> {
+    // A number pad's digits belong to the key before them ("Power Level, 5"): leave those as they are.
+    if (steps.any { it.action == "enter" || c(it).kind == "keypad_digit" }) return steps
+    fun fixed(s: Step) = c(s).group in listOf("power", "start")
+    val lead = steps.indexOfFirst { !fixed(it) }
+    if (lead == -1) return steps
+    val end = steps.withIndex().indexOfFirst { (i, s) -> i >= lead && c(s).group == "start" }
+    val stop = if (end == -1) steps.size else end
+    val mid = steps.subList(lead, stop)
+    val sorted = mid.filter { c(it).group == "cycle" } + mid.filter { c(it).group != "cycle" }
+    return steps.subList(0, lead) + sorted + steps.subList(stop, steps.size)
 }
 
 // A clock-style time ("1:30", "0:45") is a time too: "heat for 1:30" keeps Cook Time.
@@ -579,6 +599,13 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
 
     // R7 toggles once; merge repeats; counts from the goal for arrows.
     if (on("R7")) steps = r7(steps)
-    if (on("R8")) steps = cycleDial(r8(steps))
+    if (on("R8")) {
+        steps = cycleDial(r8(steps))
+        val ordered = programmeFirst(steps, ::c)
+        if (ordered != steps) {
+            fire("R8 programme before options")
+            steps = ordered
+        }
+    }
     return RulesResult(steps, fired, questions.ifEmpty { null }?.toList())
 }
