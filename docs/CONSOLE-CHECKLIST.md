@@ -39,9 +39,9 @@ token and site key. That starts Phase 1.
 
 No Play Integrity and no Play Console linking: the APK ships through GitHub Releases.
 
-1. **Android app** — Project settings → add an **Android** app with package name
-   **`com.heartlinmachado.panel`**. Download `google-services.json` into `apps/android/app/`
-   (git-ignored).
+1. **Android app** — **Done 2026-11-25** with the CLI (`apps:create`): "Panel Android",
+   `1:470074965309:android:4b18acce8a25cf4c181954`; `google-services.json` fetched into
+   `apps/android/app/` (git-ignored).
 2. **App Check (Android)** — App Check → Apps → open the Android app's entry. Debug tokens don't need
    an attestation provider; whether the console still asks for one here is unverified — if it does,
    tell me before choosing.

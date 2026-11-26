@@ -51,3 +51,12 @@ tools/vision-spike/out/
 
 # Hosting deploy copy of apps/web/dist (made by the deploy command)
 firebase/public/
+
+# Android: Firebase config (fetched with the CLI), signing, local SDK path, build output
+apps/android/app/google-services.json
+apps/android/local.properties
+apps/android/**/build/
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/*.jks
+apps/android/keystore.properties

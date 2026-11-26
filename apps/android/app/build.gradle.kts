@@ -1,0 +1,47 @@
+// Panel for Android. No Firebase Analytics (never add firebase-analytics). Sideloaded APK.
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.gms.google-services")
+}
+
+android {
+    namespace = "com.heartlinmachado.panel"
+    // compileSdk 37.1: the current AndroidX/Compose releases require it.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
+    defaultConfig {
+        applicationId = "com.heartlinmachado.panel"
+        minSdk = 26 // ML Kit GenAI Prompt API (and firebase-ai-ondevice) minimum
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1"
+    }
+    buildTypes {
+        debug { isMinifyEnabled = false }
+    }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Firebase AI Logic: cloud + hybrid. The on-device module isn't in the BoM yet, so both are pinned.
+    implementation("com.google.firebase:firebase-ai:18.2.0")
+    implementation("com.google.firebase:firebase-ai-ondevice:16.0.0-beta08") // → genai-prompt 1.0.0-beta5
+    // App Check: debug provider for the sideloaded demo build (Play Integrity can't verify a sideload).
+    implementation("com.google.firebase:firebase-appcheck-debug:20.1.0")
+    // ML Kit Prompt API directly, for the compatibility spike (same version firebase-ai-ondevice uses).
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta5")
+
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+}
