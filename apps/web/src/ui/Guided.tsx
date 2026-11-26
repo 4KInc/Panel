@@ -31,8 +31,8 @@ import { reducedMotion, speak, stopSpeaking } from "./settings";
 const PAD = 10; // spotlight padding around the control (px on screen)
 const FEATHER = 12;
 const HOP_MS = 700;
-/** At most this many screen (device) pixels per photo pixel: a tiny key zooms less. */
-const MAX_SOURCE_SCALE = 1;
+/** At most this many screen (device) pixels per photo pixel (spotlight.maxSourceScale). */
+const MAX_SOURCE_SCALE = 2.5;
 
 /** The controls a card lights, as boxes (an Enter step: the number pad as one box). */
 function boxesOf(map: PanelMap, v: StepView): Box[] {
@@ -281,9 +281,9 @@ export function Guided({
   }, [i, n, voice]);
 
   const stageIs = { imageW: img.w, imageH: img.h, stageW: size.w, stageH: size.h };
-  // Never more than one photo pixel per screen pixel.
+  // Never more than 2.5 device pixels per photo pixel: a tiny key zooms less.
   const dpr = globalThis.devicePixelRatio || 1;
-  const opts = { maxUpscale: MAX_SOURCE_SCALE / dpr, widthMin: 0.3, widthMax: 0.4 };
+  const opts = { maxUpscale: MAX_SOURCE_SCALE / dpr, widthMin: 0.25, widthMax: 0.35 };
   const boxes = boxesOf(map, v);
   const control = map.controls.find((c) => c.id === v.targetIds[0]);
   const iconOnly = Boolean(control && /^\[[^\]]+\]$/.test(control.label.trim()));

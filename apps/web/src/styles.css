@@ -1860,3 +1860,64 @@ h3 {
 .home__head {
   margin-bottom: var(--s-3);
 }
+
+/* ---------- Pilot Light, round 3 ---------- */
+/* On-device state: plain text, no pill; a small spinner while it's getting ready. */
+.chip--plain {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  color: var(--c-ink-muted);
+}
+.spinner {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 2px solid var(--c-outline);
+  border-top-color: var(--c-ink-muted);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+/* The note under a card's name wraps; it is never cut. */
+.card__note {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+/* Phone: the photo takes the space the card doesn't (about 55%); the card is capped and scrolls. */
+@media (max-width: 63.99rem) {
+  .ask--guided .stage {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 40dvh;
+  }
+  .ask--guided .guided__card {
+    flex: 0 1 auto;
+    max-height: 42dvh;
+  }
+}
+.card__text {
+  min-width: 0;
+  width: 100%;
+}
+.card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.card__foot .card__status {
+  min-width: 0;
+}

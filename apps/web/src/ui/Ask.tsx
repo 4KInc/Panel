@@ -4,7 +4,7 @@ import {
   chooseAnswer,
   CANT_LINE,
   FALLBACK_LABEL,
-  SAFETY_LINE,
+  safetyLine,
   stepWords,
   UNCLEAR_LINE,
   type Control,
@@ -478,11 +478,13 @@ function Result(props: {
       <WhereSheet panel={panel} result={result} where={where} />
     </>
   );
+  // Before pressing Start when a step presses Start, else that the display shows the change.
+  const safety = safetyLine(panel.map, steps);
   const footer = (
     <>
       <p class="safety note">
         <Icon name="info" />
-        {SAFETY_LINE}
+        {safety}
       </p>
       {notesAndWhere}
     </>
@@ -510,7 +512,7 @@ function Result(props: {
           goal={props.goal}
           heading={props.heading}
           asks={asks}
-          safety={SAFETY_LINE}
+          safety={safety}
           footer={notesAndWhere}
           onShowAll={() => props.setStepMode(false)}
         />
@@ -529,7 +531,7 @@ function Result(props: {
       {steps.length ? (
         <>
           <ReadAloud
-            text={[...said.map((w, n) => `Step ${n + 1}. ${w}.`), ...spoken, SAFETY_LINE].join(" ")}
+            text={[...said.map((w, n) => `Step ${n + 1}. ${w}.`), ...spoken, safety].join(" ")}
             label="Read all steps"
           />
           <PhotoBoxes
