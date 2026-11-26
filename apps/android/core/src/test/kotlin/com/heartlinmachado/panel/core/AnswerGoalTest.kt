@@ -1,0 +1,205 @@
+// answerGoal end-to-end with a fake model call: cases mirrored from
+// packages/panel-core/test/fiveg.test.ts, combo.test.ts and fixes.test.ts. Generic appliances only.
+package com.heartlinmachado.panel.core
+
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+/** Runs a suspend block that never really suspends (the fake model answers at once). */
+private fun <T> block(f: suspend () -> T): T {
+    var r: Result<T>? = null
+    f.startCoroutine(Continuation(EmptyCoroutineContext) { r = it })
+    return r!!.getOrThrow()
+}
+
+/** The model's answers in order, as JSON text; throws when it runs out. */
+private fun fakeAsk(vararg answers: Any): AskJson {
+    val queue = ArrayDeque(answers.map { toJsonValue(it).toString() })
+    return { _, _, _ -> queue.removeFirstOrNull() ?: throw IllegalStateException("no more fake answers") }
+}
+
+private fun ctl(
+    id: String,
+    label: String,
+    kind: String = "button",
+    group: String = "other",
+    function: String = label.lowercase(),
+    options: List<String> = emptyList(),
+    pressMode: String = "press",
+    holdSeconds: Double? = null,
+    statusLight: Boolean? = null,
+) = Control(
+    id = id, label = label, kind = kind, group = group, function = function, box = Box(0.0, 0.0, 0.1, 0.1),
+    pressMode = pressMode, holdSeconds = holdSeconds, options = options, confidence = 0.9, statusLight = statusLight,
+)
+
+private fun map(controls: List<Control>, appliance: String = "test appliance", recipes: List<Recipe> = emptyList()) =
+    PanelMap(appliance, Display(null, null), controls, recipes)
+
+private fun labels(m: PanelMap, a: Answer) = a.steps.map { s -> "${s.action} ${m.controls.find { it.id == s.controlId }?.label}" }
+
+class AnswerGoalTest {
+    private val digits = "1234567890".map { ctl("digit_$it", "$it", kind = "keypad_digit", group = "keypad") }
+
+    /** fiveg.test.ts: a fresh read, nothing confirmed. */
+    private val freshMicrowave = map(
+        listOf(
+            ctl("cook_time", "Cook Time", group = "time", function = "set cooking duration manually"),
+            ctl("power_level", "Power Level", group = "option", function = "adjust microwave cooking power level"),
+            ctl("add_30", "Add 30 Sec", group = "time", function = "add 30 seconds of cooking time"),
+        ) + digits + ctl("start", "Start Pause", group = "start"),
+        appliance = "microwave",
+        recipes = listOf(
+            Recipe(
+                id = "timed_cook",
+                goal = "cook for {minutes} min {seconds} s at power {power}",
+                params = listOf("minutes", "seconds", "power"),
+                options = emptyList(),
+                steps = listOf(
+                    RecipeStep("press", controlId = "cook_time"),
+                    RecipeStep("enter_time"),
+                    RecipeStep("press", controlId = "power_level"),
+                    RecipeStep("enter_number", param = "power"),
+                    RecipeStep("press", controlId = "start", required = true),
+                ),
+            ),
+        ),
+    )
+
+    private val five = listOf("press Cook Time", "press 1", "press 3", "press 0", "press Start Pause")
+
+    @Test
+    fun freshReadCookIsTheFiveStepAnswer() {
+        val a = block {
+            answerGoal(freshMicrowave, "cook for 1 minute 30 seconds", fakeAsk(mapOf("recipeId" to "timed_cook", "minutes" to 1, "seconds" to 30)))
+        }
+        assertEquals(five, labels(freshMicrowave, a))
+        assertTrue(a.words.none { it.lowercase().contains("power level") })
+        assertEquals(SAFETY_LINE, a.words.last())
+        assertEquals(listOf("cook for 1 minute 30 seconds"), a.parts)
+    }
+
+    @Test
+    fun aGoalThatAsksForPowerKeepsPowerLevel() {
+        val a = block {
+            answerGoal(
+                freshMicrowave,
+                "heat at half power for 2 minutes",
+                fakeAsk(mapOf("recipeId" to "timed_cook", "minutes" to 2, "seconds" to 0, "power" to 5)),
+            )
+        }
+        val l = labels(freshMicrowave, a)
+        assertTrue("press Power Level" in l)
+        assertTrue(l.indexOf("press Power Level") < l.indexOf("press Start Pause"))
+        assertEquals("recipe", a.mode)
+    }
+
+    /** combo.test.ts */
+    private val dishwasher = map(
+        listOf(
+            ctl("cycles", "Cycles", group = "cycle", options = listOf("Heavy", "Normal", "Quick")),
+            ctl("options_left", "Options (Heat Dry / Extended Dry)", group = "option", options = listOf("Heat Dry", "Extended Dry")),
+            ctl("options_right", "Options (Sani Rinse / High Temp)", group = "option", options = listOf("Sani Rinse", "High Temp")),
+            ctl("start", "Start", group = "start"),
+            ctl("clean", "Clean", statusLight = true, options = listOf("on", "off")),
+        ),
+    )
+
+    @Test
+    fun comboGoalTakesTheRecipePath() {
+        val m = withComboRecipes(dishwasher)
+        val a = block {
+            answerGoal(m, "run a quick wash with heat dry", fakeAsk(mapOf("recipeId" to "run_cycles_with_options_left", "option" to "Quick")))
+        }
+        assertEquals("recipe", a.mode)
+        assertEquals(
+            listOf(
+                "Press Cycles until Quick is lit",
+                "Press Options (Heat Dry / Extended Dry) until Heat Dry is lit",
+                "Press Start",
+                SAFETY_LINE,
+            ),
+            a.words,
+        )
+    }
+
+    @Test
+    fun strayTextFieldIsDroppedWithoutAReask() {
+        val m = withComboRecipes(dishwasher)
+        val a = block {
+            answerGoal(
+                m,
+                "run a quick wash with heat dry",
+                fakeAsk(mapOf("recipeId" to "run_cycles_with_options_left", "option" to "Quick", "option_heat_dry" to "Heat Dry")),
+            )
+        }
+        assertEquals(0, a.reasks)
+        assertEquals("recipe", a.mode)
+        assertEquals(Fill.of("run_cycles_with_options_left", option = "Quick"), a.fill)
+    }
+
+    @Test
+    fun comboForACycleOnlyGoalFallsBack() {
+        val m = withComboRecipes(dishwasher)
+        val a = block {
+            answerGoal(
+                m,
+                "run a quick wash",
+                fakeAsk(mapOf("recipeId" to "run_cycles_with_options_left", "option" to "Quick"), mapOf("steps" to emptyList<Any>())),
+            )
+        }
+        assertTrue(a.mode != "recipe")
+    }
+
+    @Test
+    fun washerHoldToStart() {
+        val washer = map(
+            listOf(
+                ctl("cycle", "Cycle", group = "cycle", options = listOf("Cottons", "Delicates", "Rinse")),
+                ctl("soil", "Soil", group = "option", options = listOf("Light", "Normal", "Heavy")),
+                ctl("go", "Hold to Start", group = "start", pressMode = "hold", holdSeconds = 3.0),
+            ),
+        )
+        val a = block {
+            answerGoal(
+                withComboRecipes(washer),
+                "wash cottons on heavy soil",
+                fakeAsk(mapOf("recipeId" to "run_cycle_with_soil", "option" to "Cottons")),
+            )
+        }
+        assertEquals(
+            listOf("Press Cycle until Cottons is lit", "Press Soil until Heavy is lit", "Hold Start for 3 seconds"),
+            a.words.dropLast(1),
+        )
+    }
+
+    /** fixes.test.ts: a failed model call propagates. */
+    @Test
+    fun aFailedCallPropagates() {
+        val heater = map(listOf(ctl("up", "▲", kind = "arrow_up", group = "temperature")), recipes = listOf(
+            Recipe("t", "t", emptyList(), emptyList(), listOf(RecipeStep("press", controlId = "up"))),
+        ))
+        val failing: AskJson = { _, _, _ -> throw IllegalStateException("offline") }
+        assertFailsWith<IllegalStateException> { block { answerGoal(heater, "set it to 22", failing) } }
+    }
+
+    @Test
+    fun nonsenseTwiceIsCantOrUnclearNeverBlank() {
+        val heater = map(listOf(ctl("power", "Power", group = "power")))
+        val a = block { answerGoal(heater, "make toast", fakeAsk("nonsense", emptyMap<String, Any>())) }
+        assertEquals("none", a.mode)
+        assertEquals(listOf(UNCLEAR_LINE, SAFETY_LINE), a.words)
+    }
+
+    @Test
+    fun jsonDiffSeesDifferences() {
+        assertTrue(jsonDiff(jo("a" to 1), jo("a" to 2)) != null)
+        assertTrue(jsonDiff(jo("a" to 1), jo("a" to 1, "b" to null)) != null)
+        assertEquals(null, jsonDiff(jo("a" to 1.0), jo("a" to 1)))
+    }
+}

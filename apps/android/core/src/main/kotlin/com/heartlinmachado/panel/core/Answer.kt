@@ -1,0 +1,398 @@
+// Port of packages/panel-core/src/answer.ts: the fixed pipelines as suspend functions over an
+// injected model call.
+//
+// Teach 3: recipes (validated, one re-ask, invalid ones dropped).
+// Ask: match-and-fill (validated, numbers only from the goal, one re-ask) → expand in code →
+//      recipe-mismatch guard → compose fallback if needed (validated, one re-ask, labelled; made-up
+//      digits → "Enter …", the goal's time and power typed in) → rules R0–R8 → no steps left →
+//      "can't do that" / "couldn't work that out", never a blank list → words.
+package com.heartlinmachado.panel.core
+
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+
+/** One model call returning JSON text (the model's raw answer). `system` may be folded into the prompt. */
+typealias AskJson = suspend (system: String, prompt: String, schema: JsonObject) -> String
+
+private val TRUNCATION = Js.re("truncat|output limit|max_tokens|maximum.*tokens", ignoreCase = true)
+
+/** The model ran out of output room ("exceeded output limits", "truncated", MAX_TOKENS). */
+fun isTruncation(e: Throwable): Boolean = TRUNCATION.containsMatchIn(e.message ?: e.toString())
+
+const val FALLBACK_LABEL = "Suggested steps — check the display."
+/** The goal is something this panel doesn't do. */
+const val CANT_LINE = "This panel can't do that."
+/** No steps survived (or the model gave no valid answer). */
+const val UNCLEAR_LINE =
+    "I couldn't work that out for this panel. Try saying it another way, or pick one of the suggestions."
+
+private val FENCES = Js.re("^```(?:json)?\\s*|\\s*```$")
+
+private fun parse(t: String): JsonElement = parseJson(Js.replaceAll(t, FENCES, ""))
+
+/** The result of [askValid]: the validated value, or null with the last error and last parsed answer. */
+data class AskResult(val value: JsonElement?, val reasks: Int, val error: String? = null, val last: JsonElement? = null)
+
+/** Call, validate in code, re-ask once with the reason. */
+suspend fun askValid(
+    ask: AskJson,
+    system: String,
+    prompt: String,
+    schema: JsonObject,
+    validate: (JsonElement) -> String?,
+): AskResult {
+    var last = ""
+    var lastParsed: JsonElement? = null
+    for (attempt in 0 until 2) {
+        val p = if (attempt == 0) prompt
+        else "$prompt\n\nYour previous answer was rejected: $last. Answer again, following the format exactly."
+        // A failed call propagates: the caller degrades calmly. A truncated answer is re-asked once.
+        val text: String
+        try {
+            text = ask(system, p, schema)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (attempt == 0 && isTruncation(e)) {
+                last = "the answer was too long. Give the steps only, at most $MAX_STEPS"
+                continue
+            }
+            throw e
+        }
+        val parsed: JsonElement
+        try {
+            parsed = parse(text)
+        } catch (e: Exception) {
+            last = "not valid JSON"
+            continue
+        }
+        val err = validate(parsed)
+        if (err == null) return AskResult(parsed, attempt)
+        last = err
+        lastParsed = parsed
+    }
+    return AskResult(null, 1, last, lastParsed)
+}
+
+// ---------- Teach 3 ----------
+
+const val RECIPES_SYSTEM =
+    "You write the step-by-step tasks for an appliance's control panel, like its owner's manual. Answer with JSON only."
+
+data class WrittenRecipes(val map: PanelMap, val reasks: Int, val dropped: List<String>, val error: String? = null)
+
+suspend fun writeRecipes(
+    map: PanelMap,
+    ask: AskJson,
+    userTasks: List<String> = emptyList(),
+    part: RecipePart? = null,
+): WrittenRecipes {
+    val r = askValid(ask, RECIPES_SYSTEM, recipesPrompt(map, userTasks, part), recipesSchema(map)) { validateRecipes(map, it) }
+    // After a failed re-ask, keep whatever recipes of the last answer can be expanded.
+    fun recipesOf(e: JsonElement?): JsonElement? = (e as? JsonObject)?.get("recipes")
+    val rawEl = recipesOf(r.value)?.takeIf { it !is JsonNull } ?: recipesOf(r.last)?.takeIf { it !is JsonNull }
+    val raw: List<JsonElement> = when (rawEl) {
+        null -> emptyList()
+        is JsonArray -> rawEl
+        // TS calls .map on it and throws.
+        else -> throw IllegalStateException("recipes.map is not a function")
+    }
+    val (kept, dropped) = dropInvalidRecipes(map, cleanRecipesJson(map, raw))
+    return WrittenRecipes(withComboRecipes(canonicalizeMap(map.copy(recipes = kept))), r.reasks, dropped, r.error)
+}
+
+// ---------- Ask ----------
+
+private fun isCycleChoice(x: Control) =
+    x.group == "cycle" && (x.kind == "button" || x.kind == "dial_position") && x.options.isEmpty()
+
+private val ALL_DIGITS = Js.re("^\\d+$")
+
+/**
+ * Recipe-mismatch guard: an expanded recipe that presses a cycle the goal didn't name, or leaves
+ * out a cycle the goal did name, is the wrong recipe → compose instead. Returns the reason or null.
+ */
+fun recipeMismatch(map: PanelMap, goal: String, steps: List<Step>): String? {
+    val used = steps.map { it.controlId }.toSet()
+    val usedLabels = map.controls.filter { it.id in used }.map { it.label }
+    val cycles = map.controls.filter(::isCycleChoice)
+    fun takesNumber(id: String) = steps.withIndex().any { (i, s) ->
+        val next = steps.getOrNull(i + 1)
+        s.controlId == id && next != null && (next.action == "enter" || byId(map, next.controlId)?.kind == "keypad_digit")
+    }
+    val extra = cycles.filter { x ->
+        x.id in used && !goalMentions(goal, x.label) && !(takesNumber(x.id) && goalOverlaps(goal, x.label))
+    }
+    val absent = cycles.filter { x ->
+        x.id !in used && goalMentions(goal, x.label) && !usedLabels.any { goalMentions(it, x.label) }
+    }
+    fun reached(id: String) = steps.filter { it.controlId == id && !it.until.isNullOrEmpty() }.map { (it.until ?: "").lowercase() }
+    val wrongOpt = ArrayList<String>()
+    val missingOpt = ArrayList<String>()
+    for (x in map.controls.filter { it.options.isNotEmpty() }) {
+        val all = x.options.filter { optionNamed(map, goal, x, it, used) }.map { it.lowercase() }
+        // "More Dry" named also names "Dry": keep only the most specific.
+        val named = all.filter { o -> !all.any { p -> p != o && p.contains(o) } }
+        if (named.isEmpty()) continue
+        val got = reached(x.id).filter { !ALL_DIGITS.containsMatchIn(it) }
+        val wrong = got.filter { it !in named }
+        if (wrong.isNotEmpty()) wrongOpt.add("${x.label} → ${wrong.joinToString(", ")}")
+        for (n in named) {
+            val anywhere = steps.any { (it.until ?: "").lowercase() == n }
+            if (!anywhere && n !in got) missingOpt.add("$n on ${x.label}")
+        }
+    }
+    val namedControls = map.controls.filter { x ->
+        x.group !in listOf("start", "cancel", "keypad") &&
+            contentWords(printedName(x.label)).isNotEmpty() &&
+            goalMentions(goal, printedName(x.label)) &&
+            !usedLabels.any { goalMentions(it, printedName(x.label)) }
+    }
+    val unnamed = if (namedControls.isNotEmpty() && !namedControls.any { it.id in used }) namedControls.filter { it !in absent }
+    else emptyList()
+    if (extra.isEmpty() && absent.isEmpty() && unnamed.isEmpty() && wrongOpt.isEmpty() && missingOpt.isEmpty()) return null
+    return listOf(
+        if (unnamed.isNotEmpty()) "leaves out ${unnamed.joinToString(", ") { printedName(it.label) }} (named)" else "",
+        if (extra.isNotEmpty()) "presses ${extra.joinToString(", ") { it.label }} (not asked)" else "",
+        if (absent.isNotEmpty()) "leaves out ${absent.joinToString(", ") { it.label }} (asked)" else "",
+        if (wrongOpt.isNotEmpty()) "sets ${wrongOpt.joinToString("; ")} (not asked)" else "",
+        if (missingOpt.isNotEmpty()) "doesn't reach ${missingOpt.joinToString(", ")} (asked)" else "",
+    ).filter { it.isNotEmpty() }.joinToString("; ")
+}
+
+/** An answer to a goal. */
+data class Answer(
+    /** "recipe" | "fallback" | "none". */
+    val mode: String,
+    val recipeId: String?,
+    val fill: Fill?,
+    val missing: List<String>,
+    /** Why a matched recipe was rejected by the guard. */
+    val mismatch: String?,
+    val rawSteps: List<Step>,
+    val steps: List<Step>,
+    /** Why there are no steps: "cant" | "unclear"; null with steps. */
+    val noAnswer: String? = null,
+    /** One short question when a step was dropped instead of guessed. Null when none. */
+    val questions: List<AskQuestion>? = null,
+    /** Plain-word steps, then the fallback label (if any), then the safety line. */
+    val words: List<String>,
+    val fired: List<String>,
+    val reasks: Int,
+    val error: String? = null,
+    /** answerGoal: the goal's parts (split in code). Null from [answerOne]. */
+    val parts: List<String>? = null,
+)
+
+fun Answer.toJson(): JsonObject = jo(
+    "mode" to mode,
+    "parts" to opt(parts),
+    "recipeId" to recipeId,
+    "fill" to fill?.json,
+    "missing" to missing,
+    "mismatch" to mismatch,
+    "rawSteps" to rawSteps.map { it.toJson() },
+    "steps" to steps.map { it.toJson() },
+    "noAnswer" to noAnswer,
+    "questions" to opt(questions?.map { it.toJson() }),
+    "words" to words,
+    "fired" to fired,
+    "reasks" to reasks,
+    "error" to opt(error),
+)
+
+/** Answer one goal (no splitting). */
+suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleToggles = emptyMap()): Answer {
+    var mode = "none"
+    var recipeId: String? = null
+    var fill: Fill? = null
+    var missing: List<String> = emptyList()
+    var mismatch: String? = null
+    var rawSteps: List<Step> = emptyList()
+    val fired = ArrayList<String>()
+    var reasks = 0
+    var error: String? = null
+    var composedNothing = false
+    if (map.recipes.isNotEmpty()) {
+        val m = askValid(ask, MATCH_SYSTEM, matchPrompt(map, goal), matchSchema(map)) { validateFill(map, it, goal) }
+        reasks += m.reasks
+        // After a failed re-ask over made-up numbers only, keep the pick and drop those numbers.
+        val picked: JsonObject? = (m.value as? JsonObject)
+            ?: if (Js.truthy(m.last) && validateFill(map, m.last) == null) sanitizeFill(m.last as JsonObject, goal) else null
+        fill = picked?.let { Fill(sanitizeFill(usedFill(map, it), goal)) }
+        val rid = fill?.json?.get("recipeId")
+        val recipe = if (fill != null && !(rid is JsonPrimitive && rid.isString && rid.content == "none")) {
+            map.recipes.find { rid is JsonPrimitive && rid.isString && it.id == rid.content }
+        } else null
+        if (recipe != null && fill != null) {
+            val e = expandRecipe(map, recipe, fill, goal)
+            recipeId = recipe.id
+            missing = e.missing
+            mismatch = if (e.steps.isNotEmpty()) recipeMismatch(map, goal, e.steps) else null
+            if (e.missing.isEmpty() && e.steps.isNotEmpty() && mismatch == null) {
+                mode = "recipe"
+                rawSteps = e.steps
+            }
+        }
+    }
+    if (mode == "none") {
+        val c = askValid(ask, COMPOSE_SYSTEM, composePrompt(map, goal), composeSchema(map)) { validateCompose(map, it) }
+        reasks += c.reasks
+        val v = c.value as? JsonObject
+        val composed = (v?.get("steps") as? JsonArray)?.map { it as? JsonObject ?: JsonObject(emptyMap()) }
+        val possible = (v?.get("possible") as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+        if (v != null && (possible == false || composed.isNullOrEmpty())) {
+            composedNothing = true
+        } else if (v != null && composed != null) {
+            mode = "fallback"
+            val fixed = fixComposedNumbers(
+                map,
+                goal,
+                composed.map { s ->
+                    val times = Js.number(s["times"])
+                    Step(
+                        controlId = s.str("controlId") ?: "",
+                        action = s.str("action") ?: "",
+                        times = if (times != null && times > 1) times.toInt() else null,
+                    )
+                },
+            )
+            rawSteps = fixed.steps
+            fired.addAll(fixed.fired)
+        } else {
+            error = c.error ?: "no valid answer"
+        }
+    }
+    val r = applyRules(map, goal, rawSteps, toggles)
+    var steps = r.steps.filter { byId(map, it.controlId) != null } // never show a made-up control
+    fired.addAll(r.fired)
+    val questions = r.questions?.takeIf { it.isNotEmpty() }
+    // An answer that only types an unknown amount and presses Start or Cancel, for a goal that
+    // shares no word with this panel, is not an answer: the panel can't do it.
+    if (steps.isNotEmpty() && genericOnly(map, steps) && !panelSpeaks(map, goal)) {
+        fired.add("only generic steps for a goal this panel doesn't mention")
+        steps = emptyList()
+        composedNothing = true
+    }
+    var noAnswer: String? = null
+    if (steps.isEmpty()) {
+        if (mode != "none") fired.add("no steps left after the rules")
+        mode = "none"
+        noAnswer = if (composedNothing) "cant" else "unclear"
+    }
+    return Answer(
+        mode = mode,
+        recipeId = recipeId,
+        fill = fill,
+        missing = missing,
+        mismatch = mismatch,
+        rawSteps = rawSteps,
+        steps = steps,
+        noAnswer = noAnswer,
+        questions = questions,
+        words = answerWords(map, steps, mode, noAnswer, emptyList(), questions ?: emptyList()),
+        fired = fired,
+        reasks = reasks,
+        error = error,
+    )
+}
+
+/** Every step is an "Enter …" or a Start / Cancel press: nothing specific to the goal. */
+private fun genericOnly(map: PanelMap, steps: List<Step>): Boolean = steps.all { s ->
+    if (s.action == "enter") true
+    else byId(map, s.controlId)?.group.let { it == "start" || it == "cancel" }
+}
+
+private val NON_ALNUM_SPLIT = Js.re("[^a-z0-9]+")
+
+/** Does the goal share a word with anything on this panel (labels, jobs, options, saved tasks)? */
+private fun panelSpeaks(map: PanelMap, goal: String): Boolean {
+    val g = contentWords(goal)
+    val vocab = listOf(map.appliance) +
+        map.controls.flatMap { c -> listOf(c.label, c.function, c.holdFunction ?: "") + c.options } +
+        map.recipes.map { it.goal }
+    if (vocab.any { t -> contentWords(t).any { it in g } }) return true
+    // Short labels ("A", "Hi") count when the goal uses the whole label as a word.
+    val words = Js.split(goal.lowercase(), NON_ALNUM_SPLIT).toSet()
+    return map.controls.any { printedName(it.label).lowercase() in words }
+}
+
+/** Plain-word steps, then the fallback label or the no-answer line, then the safety line. */
+private fun answerWords(
+    map: PanelMap,
+    steps: List<Step>,
+    mode: String,
+    noAnswer: String?,
+    failed: List<String> = emptyList(),
+    questions: List<AskQuestion> = emptyList(),
+): List<String> =
+    steps.map { stepWords(map, it) } +
+        questions.map { it.text } +
+        failed.map { "I couldn't work out \"$it\"." } +
+        (if (mode == "fallback") listOf(FALLBACK_LABEL) else emptyList()) +
+        (if (noAnswer == "cant") listOf(CANT_LINE) else if (noAnswer == "unclear") listOf(UNCLEAR_LINE) else emptyList()) +
+        SAFETY_LINE
+
+/**
+ * Ask for one goal. A goal with several instructions is split in code into up to 3 ordered parts;
+ * each part is matched or composed on its own and the steps are joined in order.
+ */
+suspend fun answerGoal(map: PanelMap, goal: String, ask: AskJson, toggles: RuleToggles = emptyMap()): Answer {
+    val parts = splitGoal(goal)
+    if (parts.size == 1) return answerOne(map, goal, ask, toggles).copy(parts = parts)
+    val answers = ArrayList<Answer>()
+    for (p in parts) answers.add(answerOne(map, p, ask, toggles))
+    val ok = answers.filter { it.mode != "none" }
+    val mode = if (ok.isEmpty()) "none" else if (answers.all { it.mode == "recipe" }) "recipe" else "fallback"
+    val steps = answers.flatMap { it.steps }
+    // One question per control across the parts.
+    val all = answers.flatMap { it.questions ?: emptyList() }
+    val questions = all.filterIndexed { i, q -> q.controlId.isNullOrEmpty() || all.indexOfFirst { it.controlId == q.controlId } == i }
+    val failed = parts.filterIndexed { i, _ -> answers.getOrNull(i)?.mode == "none" }
+    val errors = answers.mapNotNull { it.error }.filter { it.isNotEmpty() }
+    val noAnswer = if (mode != "none") null else if (answers.all { it.noAnswer == "cant" }) "cant" else "unclear"
+    return Answer(
+        mode = mode,
+        parts = parts,
+        recipeId = answers.joinToString(" + ") { it.recipeId ?: "-" },
+        fill = answers.find { it.fill != null }?.fill,
+        missing = answers.flatMap { it.missing },
+        mismatch = answers.mapNotNull { it.mismatch }.filter { it.isNotEmpty() }.joinToString(" | ").ifEmpty { null },
+        rawSteps = answers.flatMap { it.rawSteps },
+        steps = steps,
+        noAnswer = noAnswer,
+        fired = LinkedHashSet(answers.flatMap { it.fired }).toList(),
+        reasks = answers.sumOf { it.reasks },
+        words = answerWords(map, steps, mode, noAnswer, if (mode == "none") emptyList() else failed, questions),
+        questions = questions.ifEmpty { null },
+        error = errors.ifEmpty { null }?.joinToString(" | "),
+    )
+}
+
+/**
+ * The person tapped a choice for a question: add that dial step where it belongs (right after
+ * Power) and drop the question. A choice that isn't one of the printed positions changes nothing.
+ */
+fun chooseAnswer(map: PanelMap, answer: Answer, index: Int, choice: String): Answer {
+    val q = answer.questions?.getOrNull(index)
+    if (q == null || q.controlId.isNullOrEmpty() || q.choices?.contains(choice) != true || byId(map, q.controlId) == null) {
+        return answer
+    }
+    val spot = dialSpot(map, answer.steps)
+    val steps = answer.steps.subList(0, spot) + Step(q.controlId, "turn_to", until = choice) +
+        answer.steps.subList(spot, answer.steps.size)
+    val questions = answer.questions.filterIndexed { i, _ -> i != index }
+    val mode = if (answer.mode == "none") "fallback" else answer.mode
+    return answer.copy(
+        steps = steps,
+        mode = mode,
+        noAnswer = null,
+        questions = questions.ifEmpty { null },
+        words = answerWords(map, steps, mode, null, emptyList(), questions),
+    )
+}
