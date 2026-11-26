@@ -335,9 +335,26 @@ panels was found, one entry per button; the language was detected for each.
 Display text: microwave "0:00" (read as 0), washer "35分" (35, unit 分). Map time: 15.5 s
 (microwave) and 10.5 s (washer) to the Quick check.
 
-### Real panel: a microwave with printed Chinese labels taped over its buttons
+### Real panel: the owner's microwave photo with Chinese labels added digitally (2026-11-26)
 
-Pending: the owner photographs it with the Pixel; then "heat for 1:30", "defrost" and "make toast".
+Not a real Chinese appliance, and not taped: the labels were drawn onto the owner's own Pixel photo
+of their microwave (no logo in frame) as printed stickers, one per button, with
+`tools/foreign-panels/label_photo.py` (output git-ignored). Digits were left as printed. Scanned on
+the Pixel through "Choose a photo instead", Quick check skipped: **29 controls in 25.8 s**, 13
+recipes in 34 s. Every labelled button came back with its Chinese printed text, language "Chinese"
+and an English meaning (加热 时间 → cook time, 开始 暂停 → start pause, 解冻 重量/时间 → defrost
+weight/time, 火力 → power level, 排风扇 → exhaust fan). 2 runs per goal, all on device:
+
+| Goal          | Path                | Latency     | Answer                                                                                         | Right?                                                                       |
+| ------------- | ------------------- | ----------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| heat for 1:30 | fallback (composed) | 2.77–2.79 s | Press 加热 时间 (cook time) → Enter the time on the number pad → Press 开始 暂停 (start pause) | Partly, 0/2 fully: right buttons and order, but "1, 3, 0" is not spelled out |
+| defrost       | fallback (composed) | 0.84–0.87 s | Press 解冻 重量/时间 (defrost weight/time)                                                     | 2/2                                                                          |
+| make toast    | none                | 0.51–0.53 s | "This panel can't do that."                                                                    | 2/2                                                                          |
+
+Lowest honest count: **4/6** (heat for 1:30 is not counted as right). The same goal on the
+English-label scan of this microwave matched the saved "cook for {minutes} min {seconds} s" recipe
+and spelled out the digits (3/3); here the on-device model didn't pick that recipe. Not part of the
+holdout set; separate from the synthetic results above.
 
 ## 9. Still unreliable
 

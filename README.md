@@ -8,7 +8,8 @@ language, a short English meaning, and the icon if there's no text. Answers are 
 both names where they differ ("Press 加热 (Heat)"), with the numbered badge on the button itself;
 read-aloud says the English and where to look ("the button marked with Chinese characters"). The
 Quick check after a Scan is optional: Skip, and answers still work. In the demo, the Chinese labels
-are printed and **taped over a real microwave's buttons**, and the video says so on screen.
+are **added digitally to a photo of a real microwave** (printed-sticker style over each button), and
+the video says so on screen.
 
 **Work in progress.** Built for #BuildHybridAI 2026; the full README comes with the submission. Design: [ARCHITECTURE.md](ARCHITECTURE.md). Plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-spike/RESULTS.md](tools/vision-spike/RESULTS.md).
 
