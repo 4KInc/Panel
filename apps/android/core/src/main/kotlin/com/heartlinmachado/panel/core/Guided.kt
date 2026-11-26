@@ -163,7 +163,13 @@ fun langTag(c: Control?): String? {
     return LANG_TAG[languageName(c.language)]
 }
 
-private fun verbOf(s: Step): Pair<String, String> = when (s.action) {
+private fun verbOf(s: Step, c: Control? = null): Pair<String, String> = when {
+    // A dial is turned, never pressed.
+    c?.kind == "dial" && (s.action == "press" || s.action == "press_until") -> "turn" to "Turn"
+    else -> verbOfAction(s)
+}
+
+private fun verbOfAction(s: Step): Pair<String, String> = when (s.action) {
     "hold" -> "hold" to "Hold"
     "press_until" -> "untilLit" to "Press"
     "turn_to" -> "turn" to "Turn"
@@ -200,7 +206,7 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
                 continue
             }
         }
-        val (verb, verbWord) = verbOf(s)
+        val (verb, verbWord) = verbOf(s, byId(map, s.controlId))
         val until = s.until
         val watch =
             if (verb == "untilLit" && !until.isNullOrEmpty() && !until[0].isDigit())

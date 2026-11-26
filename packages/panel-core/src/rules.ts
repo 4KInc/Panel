@@ -16,6 +16,7 @@ import {
   printedName,
 } from "./goal";
 import { isStepper } from "./map";
+import { blankButton } from "./printed";
 import { byId, setNumber } from "./steps";
 import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
@@ -137,6 +138,18 @@ function usesApplianceVerb(map: PanelMap, goal: string): boolean {
 const TIME_WORDS =
   /\b(\d+\s*(mins?|secs?|hours?|hrs?)|\d{1,2}:\d{2}|minutes?|seconds?|hours?|timer|delay|time)\b/i;
 /** Goals that mean "and start it": run a wash, start a cycle, begin drying. */
+const TEMP_WORDS = /\b(degrees?|temp(?:erature)?)\b|°/i;
+
+/** The panel's temperature unit: the display's, else printed on the control, else "°". Never converted. */
+function unitFor(map: PanelMap, c: Control): string {
+  const u = map.display?.unit?.trim();
+  if (u && /°|℃|℉/.test(u)) return u.replace("℃", "°C").replace("℉", "°F");
+  const printed = `${c.printedText ?? ""} ${c.label}`;
+  if (/°\s*C\b|℃/i.test(printed)) return "°C";
+  if (/°\s*F\b|℉/i.test(printed)) return "°F";
+  return "°";
+}
+
 const RUN_WORDS = /\b(run|start|begin|go)\b/i;
 const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
 
@@ -214,8 +227,9 @@ export function applyRules(
     if (after && s.action === "enter") return false;
     // A control whose hold job the goal asks for is asked, whatever its group (Set Clock → lock).
     if (x.holdFunction && !holdOnly(x) && goalWantsHold(goal, x)) return true;
-    // A button the person couldn't explain is pressed only when the goal names it.
-    if (x.holdUnknown)
+    // A button the person couldn't explain, or a blank one (nothing printed, no icon: what it does
+    // is a guess), is pressed only when the goal names it.
+    if (x.holdUnknown || blankButton(x))
       return goalMentions(goal, printedName(x.label)) || goalMentions(goal, x.function);
     if (
       x.group === "time" &&
@@ -352,6 +366,42 @@ export function applyRules(
     if (JSON.stringify(next) !== JSON.stringify(steps))
       fire("R6 direction and count from the display");
     steps = next;
+  }
+
+  // R6 a temperature the goal states, on a temperature button or dial with no arrows or printed
+  //    settings: press (or turn) it until the display shows it, in the panel's own unit.
+  const temp = numberTarget(goal);
+  if (on("R6") && temp !== null && TEMP_WORDS.test(goal)) {
+    const tc = map.controls.filter(
+      (x) =>
+        x.group === "temperature" &&
+        (x.kind === "button" || x.kind === "dial") &&
+        x.options.length === 0 &&
+        !x.statusLight &&
+        !blankButton(x),
+    );
+    const arrows = map.controls.some(
+      (x) => x.group === "temperature" && (x.kind === "arrow_up" || x.kind === "arrow_down"),
+    );
+    const only = tc.length === 1 ? tc[0] : undefined;
+    if (only && !arrows) {
+      const until = `${temp}${unitFor(map, only)}`;
+      const at = steps.findIndex((s) => s.controlId === only.id);
+      const set: Step = { controlId: only.id, action: "press_until", until };
+      if (at >= 0) {
+        const s = steps[at] as Step;
+        if (s.action === "press" || (s.action === "press_until" && s.until !== until)) {
+          steps = steps.map((x, i) => (i === at ? set : x));
+          fire("R6 temperature from the goal");
+        }
+      } else {
+        // Before Start (a setting after Start is dropped by R8).
+        const startAt = steps.findIndex((s) => c(s).group === "start");
+        const k = startAt >= 0 ? startAt : steps.length;
+        steps = [...steps.slice(0, k), set, ...steps.slice(k)];
+        fire("R6 temperature from the goal");
+      }
+    }
   }
 
   // R7 toggles once; merge repeats of the same control; counts from the goal for arrows.

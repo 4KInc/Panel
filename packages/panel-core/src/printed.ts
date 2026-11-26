@@ -25,11 +25,13 @@ export function meaningOf(c: Control): string {
   return c.meaning ?? c.label;
 }
 
-const norm = (s: string) => s.trim().toLowerCase();
+/** One line, one space: printed text often breaks across lines ("Start⏎Stop"). */
+export const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
+const norm = (s: string) => oneLine(s).toLowerCase();
 
 /** The printed text when it says something the English name doesn't (another language). */
 export function printedDiffers(c: Control): string | null {
-  const p = c.printedText?.trim();
+  const p = c.printedText ? oneLine(c.printedText) : "";
   if (!p || c.isIconOnly) return null;
   return norm(halfWidth(p)) === norm(c.label) ? null : p;
 }
@@ -43,6 +45,9 @@ export interface Phrases {
   hold: (name: string, seconds: number | null | undefined) => string;
   turnTo: (name: string, to: string) => string;
   turnDialTo: (position: string) => string;
+  /** A dial with no printed positions, turned until the display shows a value. */
+  turnUntil: (name: string, until: string) => string;
+  turn: (name: string) => string;
   pressUntil: (name: string, alt: string | null, until: string) => string;
   displayShows: (v: string) => string;
   modeShows: (v: string) => string;
@@ -52,6 +57,8 @@ export interface Phrases {
   /** Spoken: where to look for a control whose printed text isn't English. */
   markedScript: (language: string) => string;
   markedText: (printed: string) => string;
+  /** Spoken: a dial setting whose printed name isn't English. */
+  markedSetting: (printed: string) => string;
 }
 
 export const PHRASES: Readonly<Record<AnswerLanguage, Phrases>> = {
@@ -60,6 +67,8 @@ export const PHRASES: Readonly<Record<AnswerLanguage, Phrases>> = {
     hold: (n, s) => `Hold ${n}${s ? ` for ${s} seconds` : " until it starts"}`,
     turnTo: (n, to) => `Turn ${n} to ${to}`,
     turnDialTo: (p) => `Turn the dial to ${p}`,
+    turnUntil: (n, u) => `Turn ${n} until ${u}`,
+    turn: (n) => `Turn ${n}`,
     pressUntil: (n, alt, u) => `Press ${n}${alt ? ` or ${alt}` : ""} until ${u}`,
     displayShows: (v) => `the display shows ${v}`,
     modeShows: (v) => `${v} shows`,
@@ -68,6 +77,7 @@ export const PHRASES: Readonly<Record<AnswerLanguage, Phrases>> = {
     slide: (n, to) => (to ? `Slide ${n} to ${to}` : `Slide ${n}`),
     markedScript: (lang) => `the button marked with ${lang} characters`,
     markedText: (p) => `the button marked ${p}`,
+    markedSetting: (p) => `the setting marked ${p.replace(/['′’]/g, "")}`,
   },
 };
 
@@ -113,12 +123,55 @@ export function spokenName(
   return `${name} (${where})`;
 }
 
+/** The option as printed, when the panel prints it differently ("Extra Snel 40'"), else null. */
+export function printedOption(c: Control | undefined, option: string): string | null {
+  if (!c?.printedOptions?.length) return null;
+  const i = c.options.findIndex((o) => norm(o) === norm(option));
+  const p = i >= 0 ? c.printedOptions[i] : undefined;
+  return p && norm(p) !== norm(option) ? oneLine(p) : null;
+}
+
 /** A printed option on screen: "高 (High)" when printed differently, else the option. */
 export function shownOption(c: Control | undefined, option: string): string {
-  if (!c?.printedOptions?.length) return option;
-  const i = c.options.findIndex((o) => norm(o) === norm(option));
-  const p = i >= 0 ? c.printedOptions[i]?.trim() : undefined;
-  return p && norm(p) !== norm(option) ? `${p} (${option})` : option;
+  const p = printedOption(c, option);
+  return p ? `${p} (${option})` : option;
+}
+
+/** Read aloud: "Super Quick 40' (the setting marked Extra Snel 40)" when printed differently. */
+export function spokenOption(
+  c: Control | undefined,
+  option: string,
+  lang: AnswerLanguage = "en",
+): string {
+  // Only a printed name a voice can say (Latin script); the button's own name says the script.
+  const p = printedOption(c, option);
+  return p && isLatinScript(p) ? `${option} (${PHRASES[lang].markedSetting(p)})` : option;
+}
+
+/**
+ * A dial the Scan named after one of its own positions ("Uit", the Off position), or one with
+ * nothing printed on it: its name says nothing a person can find, so answers call it "the dial".
+ */
+export function dialNamedByPosition(c: Control | undefined): boolean {
+  if (!c || c.kind !== "dial") return false;
+  // Nothing printed on it and no icon: the Scan's name for it is a description, not a name.
+  if (c.printedText !== undefined && !c.printedText.trim() && !c.icon?.trim()) return true;
+  const names = [c.label, c.printedText ?? ""].map(norm).filter(Boolean);
+  return [...c.options, ...(c.printedOptions ?? [])].some((o) => names.includes(norm(o)));
+}
+
+/**
+ * A button with nothing printed on or next to it and no icon (a thermostat's two blank keys):
+ * whatever the Scan says it does is a guess.
+ */
+export function blankButton(c: Control): boolean {
+  return (
+    (c.kind === "button" || c.kind === "toggle") &&
+    c.printedText !== undefined &&
+    !c.printedText.trim() &&
+    !c.icon?.trim() &&
+    !c.confirmed
+  );
 }
 
 const UNITS: readonly [RegExp, string][] = [

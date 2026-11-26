@@ -144,7 +144,54 @@ export const RAW_ZH_HEATER: Raw = {
   ],
 };
 
+/**
+ * A dryer labelled in Dutch (synthetic): the Scan names the program dial after its Off position
+ * ("Uit"), prints settings in Dutch and breaks "Start / Stop" across two lines.
+ */
+export const RAW_NL_DRYER: Raw = {
+  appliance: "dryer",
+  display: null,
+  controls: [
+    c("program", "Uit", "Off", {
+      kind: "dial",
+      group: "cycle",
+      language: "Dutch",
+      options: ["Off", "Cupboard Dry", "Extra Fast 40'"],
+      printedOptions: ["Uit", "Kastdroog", "Extra Snel 40'"],
+    }),
+    c("start", "Start\nStop", "Start Stop", { group: "start", language: "English" }),
+  ],
+};
+
+/** A washer labelled in Dutch with a temperature button and no printed temperatures (synthetic). */
+export const RAW_NL_WASHER: Raw = {
+  appliance: "washer",
+  display: { currentValue: null, unit: null, text: null },
+  controls: [
+    c("temp", "°C Temp.", "Temperature", { group: "temperature", language: "Dutch" }),
+    c("start", "Start", "Start", { group: "start", language: "English" }),
+  ],
+};
+
+/** A wall thermostat: a dial with nothing printed on it and two blank buttons (synthetic). */
+export const RAW_THERMOSTAT: Raw = {
+  appliance: "thermostat",
+  display: { currentValue: 21, unit: "°C", text: "19:25 21.0°C" },
+  controls: [
+    c("left", "", "select left option", { group: "navigation", language: "English" }),
+    c("right", "", "select right option", { group: "navigation", language: "English" }),
+    c("dial", "", "adjust temperature", {
+      kind: "dial",
+      group: "temperature",
+      language: "English",
+    }),
+  ],
+};
+
 export const zhMicrowave: PanelMap = fromRawMap(RAW_ZH_MICROWAVE);
+export const nlDryer: PanelMap = fromRawMap(RAW_NL_DRYER);
+export const nlWasher: PanelMap = fromRawMap(RAW_NL_WASHER);
+export const thermostat: PanelMap = fromRawMap(RAW_THERMOSTAT);
 export const jaWasher: PanelMap = fromRawMap(RAW_JA_WASHER);
 export const enNew: PanelMap = fromRawMap(RAW_EN_NEW);
 export const zhHeater: PanelMap = fromRawMap(RAW_ZH_HEATER);

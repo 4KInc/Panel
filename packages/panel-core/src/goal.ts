@@ -19,7 +19,8 @@ export function contentWords(s: string): Set<string> {
 }
 /** A label without its printed hold hint: "Display On/Off Hold 3 Sec" → "Display On/Off". */
 export function printedName(label: string): string {
-  return label.replace(/\s*\bhold\s*\d+\s*s(?:ec(?:ond)?s?)?\b.*$/i, "").trim() || label;
+  const l = label.replace(/\s+/g, " ").trim();
+  return l.replace(/\s*\bhold\s*\d+\s*s(?:ec(?:ond)?s?)?\b.*$/i, "").trim() || l;
 }
 
 /** Does the goal name this label/phrase? Every content word of the phrase must appear in the goal. */

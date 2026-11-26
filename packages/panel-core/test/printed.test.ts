@@ -18,7 +18,16 @@ import {
   type AskJson,
   type Step,
 } from "../src";
-import { enNew, jaWasher, RAW_OLD, zhHeater, zhMicrowave } from "./printed-fixtures";
+import {
+  enNew,
+  jaWasher,
+  nlDryer,
+  nlWasher,
+  RAW_OLD,
+  thermostat,
+  zhHeater,
+  zhMicrowave,
+} from "./printed-fixtures";
 
 const byId = <T extends { id: string }>(m: { controls: T[] }, id: string): T | undefined =>
   m.controls.find((c) => c.id === id);
@@ -188,5 +197,48 @@ describe("helpers", () => {
     expect(fast && nameForModel(fast)).toBe("[snowflake icon]");
     const cyc = byId(enNew, "cycles");
     expect(cyc && nameForModel(cyc)).toBe("Cycles");
+  });
+
+  describe("real European panels (synthetic fixtures)", () => {
+    const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
+      until === undefined ? { controlId, action } : { controlId, action, until };
+
+    it("a dial named after its own Off position is 'the dial'; both names on screen", () => {
+      const s = st("program", "turn_to", "Extra Fast 40'");
+      expect(stepWords(nlDryer, s)).toBe("Turn the dial to Extra Snel 40' (Extra Fast 40')");
+      expect(stepWords(nlDryer, s, "speech")).toBe(
+        "Turn the dial to Extra Fast 40' (the setting marked Extra Snel 40)",
+      );
+    });
+
+    it("printed text broken across lines is one name, not a translation", () => {
+      expect(nlDryer.controls.find((c) => c.id === "start")?.label).toBe("Start Stop");
+      expect(stepWords(nlDryer, st("start"))).toBe("Press Start Stop");
+    });
+
+    it("a dial is turned, never pressed; a blank dial is 'the dial'", () => {
+      expect(stepWords(thermostat, st("dial", "press_until", "20°C"))).toBe(
+        "Turn the dial until the display shows 20°C",
+      );
+      expect(stepWords(thermostat, st("dial"))).toBe("Turn the dial");
+    });
+
+    it("a stated temperature is set in the panel's own unit, never converted", () => {
+      const r = applyRules(nlWasher, "quick wash at 30 degrees", [st("start")]);
+      expect(r.steps).toEqual([st("temp", "press_until", "30°C"), st("start")]);
+      expect(stepWords(nlWasher, r.steps[0] as Step)).toBe(
+        "Press °C Temp. (Temperature) until the display shows 30°C",
+      );
+      // No temperature words: a bare number is not a temperature.
+      expect(applyRules(nlWasher, "wash at 40", [st("start")]).steps).toEqual([st("start")]);
+    });
+
+    it("a blank button is never a guess: pressed only when the goal names it", () => {
+      const r = applyRules(thermostat, "set it to 20 degrees", [st("dial"), st("right")]);
+      expect(r.steps).toEqual([st("dial", "press_until", "20°C")]);
+      expect(applyRules(thermostat, "select the right option", [st("right")]).steps).toEqual([
+        st("right"),
+      ]);
+    });
   });
 });

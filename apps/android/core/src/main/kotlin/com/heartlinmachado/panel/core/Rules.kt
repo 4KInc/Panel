@@ -97,6 +97,21 @@ private fun usesApplianceVerb(map: PanelMap, goal: String): Boolean {
 
 // A clock-style time ("1:30", "0:45") is a time too: "heat for 1:30" keeps Cook Time.
 private val TIME_WORDS = Js.re("\\b(\\d+\\s*(mins?|secs?|hours?|hrs?)|\\d{1,2}:\\d{2}|minutes?|seconds?|hours?|timer|delay|time)\\b", true)
+private val TEMP_WORDS = Js.re("\\b(degrees?|temp(?:erature)?)\\b|°", true)
+private val DEG_C = Js.re("°\\s*C\\b|℃", true)
+private val DEG_F = Js.re("°\\s*F\\b|℉", true)
+
+/** The panel's temperature unit: the display's, else printed on the control, else "°". Never converted. */
+private fun unitFor(map: PanelMap, c: Control): String {
+    val u = map.display?.unit?.let(Js::trim)
+    if (!u.isNullOrEmpty() && (u.contains("°") || u.contains("℃") || u.contains("℉")))
+        return u.replace("℃", "°C").replace("℉", "°F")
+    val printed = "${c.printedText ?: ""} ${c.label}"
+    if (DEG_C.containsMatchIn(printed)) return "°C"
+    if (DEG_F.containsMatchIn(printed)) return "°F"
+    return "°"
+}
+
 private val RUN_WORDS = Js.re("\\b(run|start|begin|go)\\b", true)
 private val CANCEL_WORDS = Js.re("\\b(reset|cancel|clear|stop|off|turn off)\\b", true)
 private val ARROWS = listOf("arrow_up", "arrow_down")
@@ -160,7 +175,8 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
         droppedSetting = false
         if (after && s.action == "enter") return@filter false
         if (!x.holdFunction.isNullOrEmpty() && !holdOnly(x) && goalWantsHold(goal, x)) return@filter true
-        if (x.holdUnknown == true) {
+        // A button the person couldn't explain, or a blank one (a guess): only when the goal names it.
+        if (x.holdUnknown == true || blankButton(x)) {
             return@filter goalMentions(goal, printedName(x.label)) || goalMentions(goal, x.function)
         }
         if (x.group == "time" && !TIME_WORDS.containsMatchIn(goal) &&
@@ -270,6 +286,36 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
         val next = others.subList(0, cut) + computed + others.subList(cut, others.size)
         if (next != steps) fire("R6 direction and count from the display")
         steps = next
+    }
+
+    // R6 a temperature the goal states, on a temperature button or dial with no arrows or printed
+    //    settings: press (or turn) it until the display shows it, in the panel's own unit.
+    val temp = numberTarget(goal)
+    if (on("R6") && temp != null && TEMP_WORDS.containsMatchIn(goal)) {
+        val tc = map.controls.filter {
+            it.group == "temperature" && (it.kind == "button" || it.kind == "dial") &&
+                it.options.isEmpty() && it.statusLight != true && !blankButton(it)
+        }
+        val arrows = map.controls.any { it.group == "temperature" && it.kind in ARROWS }
+        val only = if (tc.size == 1) tc[0] else null
+        if (only != null && !arrows) {
+            val until = "${Js.num(temp)}${unitFor(map, only)}"
+            val at = steps.indexOfFirst { it.controlId == only.id }
+            val set = Step(only.id, "press_until", until = until)
+            if (at >= 0) {
+                val s = steps[at]
+                if (s.action == "press" || (s.action == "press_until" && s.until != until)) {
+                    steps = steps.mapIndexed { i, x -> if (i == at) set else x }
+                    fire("R6 temperature from the goal")
+                }
+            } else {
+                // Before Start (a setting after Start is dropped by R8).
+                val startAt = steps.indexOfFirst { c(it).group == "start" }
+                val k = if (startAt >= 0) startAt else steps.size
+                steps = steps.subList(0, k) + set + steps.subList(k, steps.size)
+                fire("R6 temperature from the goal")
+            }
+        }
     }
 
     fun r7(input7: List<Step>): List<Step> {

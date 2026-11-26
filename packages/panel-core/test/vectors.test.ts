@@ -50,6 +50,12 @@ import {
   RAW_ZH_MICROWAVE,
   zhHeater,
   zhMicrowave,
+  nlDryer,
+  nlWasher,
+  thermostat,
+  RAW_NL_DRYER,
+  RAW_NL_WASHER,
+  RAW_THERMOSTAT,
 } from "./printed-fixtures";
 
 const OUT = resolve(__dirname, "../../../shared/panel-vectors/vectors.json");
@@ -913,7 +919,7 @@ function build() {
     // Any appliance, any language: printed text, meaning and icon; both names on screen, the
     // English and where to look when read aloud; display text in any script (R6).
     printed: (() => {
-      const maps = { zhMicrowave, jaWasher, enNew, zhHeater };
+      const maps = { zhMicrowave, jaWasher, enNew, zhHeater, nlDryer, nlWasher, thermostat };
       const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
         until === undefined ? { controlId, action } : { controlId, action, until };
       const words: { map: keyof typeof maps; step: Step }[] = [
@@ -926,6 +932,11 @@ function build() {
         { map: "enNew", step: st("auftauen") },
         { map: "enNew", step: st("cycles", "press_until", "Quick") },
         { map: "enNew", step: st("fastcool") },
+        { map: "nlDryer", step: st("program", "turn_to", "Extra Fast 40'") },
+        { map: "nlDryer", step: st("start") },
+        { map: "nlWasher", step: st("temp", "press_until", "30°C") },
+        { map: "thermostat", step: st("dial", "press_until", "20°C") },
+        { map: "thermostat", step: st("dial") },
       ];
       const spokenAnswer = {
         steps: [st("heat"), st("digit_1"), st("start")],
@@ -938,12 +949,19 @@ function build() {
       };
       return {
         maps,
-        fromRaw: [RAW_ZH_MICROWAVE, RAW_JA_WASHER, RAW_EN_NEW, RAW_OLD, RAW_ZH_HEATER].map(
-          (raw) => ({
-            raw,
-            expected: fromRawMap(raw),
-          }),
-        ),
+        fromRaw: [
+          RAW_ZH_MICROWAVE,
+          RAW_JA_WASHER,
+          RAW_EN_NEW,
+          RAW_OLD,
+          RAW_ZH_HEATER,
+          RAW_NL_DRYER,
+          RAW_NL_WASHER,
+          RAW_THERMOSTAT,
+        ].map((raw) => ({
+          raw,
+          expected: fromRawMap(raw),
+        })),
         words: words.map((w) => ({
           ...w,
           screen: stepWords(maps[w.map], w.step),
@@ -964,6 +982,15 @@ function build() {
           { goal: "set it to 25", steps: [st("up")] },
           { goal: "set it to 20", steps: [st("up")] },
         ].map((r) => ({ map: "zhHeater", ...r, expected: applyRules(zhHeater, r.goal, r.steps) })),
+        ...[
+          { map: "nlWasher", goal: "quick wash at 30 degrees", steps: [st("start")] },
+          { map: "nlWasher", goal: "wash at 40", steps: [st("start")] },
+          { map: "thermostat", goal: "set it to 20 degrees", steps: [st("dial"), st("right")] },
+          { map: "thermostat", goal: "select the right option", steps: [st("right")] },
+        ].map((r) => ({
+          ...r,
+          expected: applyRules(maps[r.map as keyof typeof maps], r.goal, r.steps),
+        })),
         names: (["zhMicrowave", "enNew"] as const).flatMap((m) =>
           maps[m].controls.map((c) => ({ map: m, id: c.id, expected: nameForModel(c) })),
         ),

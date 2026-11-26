@@ -18,7 +18,10 @@ fun contentWords(s: String): Set<String> = LinkedHashSet(
 private val PRINTED_HOLD = Js.re("\\s*\\bhold\\s*\\d+\\s*s(?:ec(?:ond)?s?)?\\b.*$", ignoreCase = true)
 
 /** A label without its printed hold hint: "Display On/Off Hold 3 Sec" → "Display On/Off". */
-fun printedName(label: String): String = Js.trim(Js.replaceFirst(label, PRINTED_HOLD, "")).ifEmpty { label }
+fun printedName(label: String): String {
+    val l = oneLine(label)
+    return Js.trim(Js.replaceFirst(l, PRINTED_HOLD, "")).ifEmpty { l }
+}
 
 /** Does the goal name this label/phrase? Every content word of the phrase must appear in the goal. */
 fun goalMentions(goal: String, phrase: String): Boolean {

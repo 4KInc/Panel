@@ -117,7 +117,9 @@ export function workingLabel(c: {
   id?: string;
 }): string {
   if (c.label !== undefined) return c.label;
-  const printed = halfWidth(c.printedText ?? "").trim();
+  const printed = halfWidth(c.printedText ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   const icon = c.icon?.trim().replace(/^\[|\]$/g, "");
   if (icon && (!printed || c.isIconOnly)) return `[${icon}]`;
   const english = !c.language || ENGLISH.test(c.language.trim());

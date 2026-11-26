@@ -32,18 +32,24 @@ fun stepWords(map: PanelMap, s: Step, voice: String = "screen", lang: String = "
         val c = byId(map, id)
         return if (voice == "speech") spokenName(c, name, lang) else shownName(c, name)
     }
-    fun opt(v: String) = if (voice == "speech") v else shownOption(x, v)
+    fun opt(v: String) = if (voice == "speech") spokenOption(x, v, lang) else shownOption(x, v)
     // Printed hints are not part of the name: "°C/°F Hold 3 sec" → "°C/°F".
     val label = x?.label ?: s.controlId
     val plain = printedName(label)
-    val name = named(s.controlId, plain)
+    // A dial named after one of its own positions ("Uit") is "the dial".
+    val isDial = x?.kind == "dial"
+    val name = if (isDial && dialNamedByPosition(x)) "the dial" else named(s.controlId, plain)
     return when (s.action) {
         "hold" -> {
             // "Hold to Start" → "Hold Start …".
             val what = Js.trim(Js.replaceFirst(plain, HOLD_TO, "")).ifEmpty { plain }
             p.hold(named(s.controlId, what), s.seconds)
         }
-        "turn_to" -> if (!s.until.isNullOrEmpty()) p.turnTo(name, opt(s.until)) else p.turnDialTo(name)
+        "turn_to" -> when {
+            s.until.isNullOrEmpty() -> p.turnDialTo(name)
+            name == "the dial" -> p.turnDialTo(opt(s.until))
+            else -> p.turnTo(name, opt(s.until))
+        }
         "press_until" -> {
             val altC = if (!s.altId.isNullOrEmpty()) byId(map, s.altId) else null
             val alt = altC?.let { named(it.id, it.label) }
@@ -53,10 +59,11 @@ fun stepWords(map: PanelMap, s: Step, voice: String = "screen", lang: String = "
                 x?.group == "mode" -> p.modeShows(opt(u))
                 else -> p.isLit(opt(u))
             }
-            p.pressUntil(name, alt, until)
+            // A dial is turned, never pressed.
+            if (isDial) p.turnUntil(name, until) else p.pressUntil(name, alt, until)
         }
         "enter" -> p.enter(s.until)
         "slide" -> p.slide(name, if (!s.until.isNullOrEmpty()) opt(s.until) else null)
-        else -> p.press(name, s.times ?: 1)
+        else -> if (isDial) p.turn(name) else p.press(name, s.times ?: 1)
     }
 }

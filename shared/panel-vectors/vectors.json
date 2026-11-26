@@ -5251,6 +5251,97 @@
     }
   ],
   "printed": {
+    "0": {
+      "map": "nlWasher",
+      "goal": "quick wash at 30 degrees",
+      "steps": [
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "temp",
+            "action": "press_until",
+            "until": "30°C"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R6 temperature from the goal"
+        ]
+      }
+    },
+    "1": {
+      "map": "nlWasher",
+      "goal": "wash at 40",
+      "steps": [
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": []
+      }
+    },
+    "2": {
+      "map": "thermostat",
+      "goal": "set it to 20 degrees",
+      "steps": [
+        {
+          "controlId": "dial",
+          "action": "press"
+        },
+        {
+          "controlId": "right",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "dial",
+            "action": "press_until",
+            "until": "20°C"
+          }
+        ],
+        "fired": [
+          "R2 unasked timed/cancel/setting/unknown dropped",
+          "R6 temperature from the goal"
+        ]
+      }
+    },
+    "3": {
+      "map": "thermostat",
+      "goal": "select the right option",
+      "steps": [
+        {
+          "controlId": "right",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "right",
+            "action": "press"
+          }
+        ],
+        "fired": []
+      }
+    },
     "maps": {
       "zhMicrowave": {
         "appliance": "microwave",
@@ -5916,6 +6007,207 @@
             "printedText": "▼",
             "language": "English",
             "meaning": "Down",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "nlDryer": {
+        "appliance": "dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Off",
+              "Cupboard Dry",
+              "Extra Fast 40'"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "program",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "off",
+            "label": "Off",
+            "printedText": "Uit",
+            "language": "Dutch",
+            "meaning": "Off",
+            "printedOptions": [
+              "Uit",
+              "Kastdroog",
+              "Extra Snel 40'"
+            ],
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start stop",
+            "label": "Start Stop",
+            "printedText": "Start\nStop",
+            "language": "English",
+            "meaning": "Start Stop",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "nlWasher": {
+        "appliance": "washer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "label": "Temperature",
+            "printedText": "°C Temp.",
+            "language": "Dutch",
+            "meaning": "Temperature",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start",
+            "label": "Start",
+            "printedText": "Start",
+            "language": "English",
+            "meaning": "Start",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "thermostat": {
+        "appliance": "thermostat",
+        "display": {
+          "currentValue": 21,
+          "unit": "°C",
+          "text": "19:25 21.0°C"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "left",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select left option",
+            "label": "select left option",
+            "printedText": "",
+            "language": "English",
+            "meaning": "select left option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "right",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select right option",
+            "label": "select right option",
+            "printedText": "",
+            "language": "English",
+            "meaning": "select right option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "dial",
+            "kind": "dial",
+            "group": "temperature",
+            "function": "adjust temperature",
+            "label": "adjust temperature",
+            "printedText": "",
+            "language": "English",
+            "meaning": "adjust temperature",
             "box": {
               "x": 0.1,
               "y": 0.1,
@@ -7366,6 +7658,415 @@
           ],
           "recipes": []
         }
+      },
+      {
+        "raw": {
+          "appliance": "dryer",
+          "display": null,
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Cupboard Dry",
+                "Extra Fast 40'"
+              ],
+              "printedOptions": [
+                "Uit",
+                "Kastdroog",
+                "Extra Snel 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "program",
+              "printedText": "Uit",
+              "language": "Dutch",
+              "meaning": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "start",
+              "printedText": "Start\nStop",
+              "language": "English",
+              "meaning": "Start Stop",
+              "kind": "button",
+              "group": "start",
+              "function": "start stop",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Cupboard Dry",
+                "Extra Fast 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "program",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "label": "Off",
+              "printedText": "Uit",
+              "language": "Dutch",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kastdroog",
+                "Extra Snel 40'"
+              ],
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start stop",
+              "label": "Start Stop",
+              "printedText": "Start\nStop",
+              "language": "English",
+              "meaning": "Start Stop",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      },
+      {
+        "raw": {
+          "appliance": "washer",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": null
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "temp",
+              "printedText": "°C Temp.",
+              "language": "Dutch",
+              "meaning": "Temperature",
+              "kind": "button",
+              "group": "temperature",
+              "function": "temperature",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "start",
+              "printedText": "Start",
+              "language": "English",
+              "meaning": "Start",
+              "kind": "button",
+              "group": "start",
+              "function": "start",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "washer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "temp",
+              "kind": "button",
+              "group": "temperature",
+              "function": "temperature",
+              "label": "Temperature",
+              "printedText": "°C Temp.",
+              "language": "Dutch",
+              "meaning": "Temperature",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start",
+              "label": "Start",
+              "printedText": "Start",
+              "language": "English",
+              "meaning": "Start",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      },
+      {
+        "raw": {
+          "appliance": "thermostat",
+          "display": {
+            "currentValue": 21,
+            "unit": "°C",
+            "text": "19:25 21.0°C"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "left",
+              "printedText": "",
+              "language": "English",
+              "meaning": "select left option",
+              "kind": "button",
+              "group": "navigation",
+              "function": "select left option",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "right",
+              "printedText": "",
+              "language": "English",
+              "meaning": "select right option",
+              "kind": "button",
+              "group": "navigation",
+              "function": "select right option",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "dial",
+              "printedText": "",
+              "language": "English",
+              "meaning": "adjust temperature",
+              "kind": "dial",
+              "group": "temperature",
+              "function": "adjust temperature",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "thermostat",
+          "display": {
+            "currentValue": 21,
+            "unit": "°C",
+            "text": "19:25 21.0°C"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "left",
+              "kind": "button",
+              "group": "navigation",
+              "function": "select left option",
+              "label": "select left option",
+              "printedText": "",
+              "language": "English",
+              "meaning": "select left option",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "right",
+              "kind": "button",
+              "group": "navigation",
+              "function": "select right option",
+              "label": "select right option",
+              "printedText": "",
+              "language": "English",
+              "meaning": "select right option",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "dial",
+              "kind": "dial",
+              "group": "temperature",
+              "function": "adjust temperature",
+              "label": "adjust temperature",
+              "printedText": "",
+              "language": "English",
+              "meaning": "adjust temperature",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
       }
     ],
     "words": [
@@ -7452,6 +8153,54 @@
         },
         "screen": "Press [snowflake icon]",
         "speech": "Press [snowflake icon]"
+      },
+      {
+        "map": "nlDryer",
+        "step": {
+          "controlId": "program",
+          "action": "turn_to",
+          "until": "Extra Fast 40'"
+        },
+        "screen": "Turn the dial to Extra Snel 40' (Extra Fast 40')",
+        "speech": "Turn the dial to Extra Fast 40' (the setting marked Extra Snel 40)"
+      },
+      {
+        "map": "nlDryer",
+        "step": {
+          "controlId": "start",
+          "action": "press"
+        },
+        "screen": "Press Start Stop",
+        "speech": "Press Start Stop"
+      },
+      {
+        "map": "nlWasher",
+        "step": {
+          "controlId": "temp",
+          "action": "press_until",
+          "until": "30°C"
+        },
+        "screen": "Press °C Temp. (Temperature) until the display shows 30°C",
+        "speech": "Press Temperature (the button marked °C Temp.) until the display shows 30°C"
+      },
+      {
+        "map": "thermostat",
+        "step": {
+          "controlId": "dial",
+          "action": "press_until",
+          "until": "20°C"
+        },
+        "screen": "Turn the dial until the display shows 20°C",
+        "speech": "Turn the dial until the display shows 20°C"
+      },
+      {
+        "map": "thermostat",
+        "step": {
+          "controlId": "dial",
+          "action": "press"
+        },
+        "screen": "Turn the dial",
+        "speech": "Turn the dial"
       }
     ],
     "spoken": {

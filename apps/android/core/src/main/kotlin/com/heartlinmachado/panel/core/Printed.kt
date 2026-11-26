@@ -26,11 +26,16 @@ fun halfWidth(s: String): String {
 /** The control's English meaning; maps saved before Scan recorded meanings use the name. */
 fun meaningOf(c: Control): String = c.meaning ?: c.label
 
-private fun norm(s: String) = Js.trim(s).lowercase()
+private val WS = Js.re("\\s+")
+
+/** One line, one space: printed text often breaks across lines ("Start⏎Stop"). */
+fun oneLine(s: String): String = Js.trim(Js.replaceAll(s, WS, " "))
+
+private fun norm(s: String) = oneLine(s).lowercase()
 
 /** The printed text when it says something the English name doesn't (another language). */
 fun printedDiffers(c: Control): String? {
-    val p = c.printedText?.let(Js::trim)
+    val p = c.printedText?.let(::oneLine)
     if (p.isNullOrEmpty() || c.isIconOnly) return null
     return if (norm(halfWidth(p)) == norm(c.label)) null else p
 }
@@ -43,6 +48,8 @@ class Phrases(
     val hold: (String, Double?) -> String,
     val turnTo: (String, String) -> String,
     val turnDialTo: (String) -> String,
+    val turnUntil: (String, String) -> String,
+    val turn: (String) -> String,
     val pressUntil: (String, String?, String) -> String,
     val displayShows: (String) -> String,
     val modeShows: (String) -> String,
@@ -51,6 +58,7 @@ class Phrases(
     val slide: (String, String?) -> String,
     val markedScript: (String) -> String,
     val markedText: (String) -> String,
+    val markedSetting: (String) -> String,
 )
 
 val PHRASES: Map<String, Phrases> = mapOf(
@@ -59,6 +67,8 @@ val PHRASES: Map<String, Phrases> = mapOf(
         hold = { n, s -> "Hold $n" + if (s != null && s != 0.0 && !s.isNaN()) " for ${Js.num(s)} seconds" else " until it starts" },
         turnTo = { n, to -> "Turn $n to $to" },
         turnDialTo = { p -> "Turn the dial to $p" },
+        turnUntil = { n, u -> "Turn $n until $u" },
+        turn = { n -> "Turn $n" },
         pressUntil = { n, alt, u -> "Press $n${if (!alt.isNullOrEmpty()) " or $alt" else ""} until $u" },
         displayShows = { v -> "the display shows $v" },
         modeShows = { v -> "$v shows" },
@@ -67,6 +77,7 @@ val PHRASES: Map<String, Phrases> = mapOf(
         slide = { n, to -> if (!to.isNullOrEmpty()) "Slide $n to $to" else "Slide $n" },
         markedScript = { lang -> "the button marked with $lang characters" },
         markedText = { p -> "the button marked $p" },
+        markedSetting = { p -> "the setting marked ${Js.replaceAll(p, PRIMES, "")}" },
     ),
 )
 
@@ -100,14 +111,42 @@ fun spokenName(c: Control?, name: String, lang: String = "en"): String {
     return "$name ($where)"
 }
 
+private val PRIMES = Js.re("['′’]")
+
+/** The option as printed, when the panel prints it differently ("Extra Snel 40'"), else null. */
+fun printedOption(c: Control?, option: String): String? {
+    val po = c?.printedOptions
+    if (po.isNullOrEmpty()) return null
+    val i = c.options.indexOfFirst { norm(it) == norm(option) }
+    val p = if (i >= 0) po.getOrNull(i) else null
+    return if (!p.isNullOrEmpty() && norm(p) != norm(option)) oneLine(p) else null
+}
+
 /** A printed option on screen: "高 (High)" when printed differently, else the option. */
 fun shownOption(c: Control?, option: String): String {
-    val po = c?.printedOptions
-    if (po.isNullOrEmpty()) return option
-    val i = c.options.indexOfFirst { norm(it) == norm(option) }
-    val p = if (i >= 0) po.getOrNull(i)?.let(Js::trim) else null
-    return if (!p.isNullOrEmpty() && norm(p) != norm(option)) "$p ($option)" else option
+    val p = printedOption(c, option)
+    return if (p != null) "$p ($option)" else option
 }
+
+/** Read aloud: "Super Quick 40' (the setting marked Extra Snel 40)" when printed differently. */
+fun spokenOption(c: Control?, option: String, lang: String = "en"): String {
+    // Only a printed name a voice can say (Latin script); the button's own name says the script.
+    val p = printedOption(c, option)
+    return if (p != null && isLatinScript(p)) "$option (${PHRASES.getValue(lang).markedSetting(p)})" else option
+}
+
+/** A dial named after one of its own positions ("Uit"), or with nothing printed on it: "the dial". */
+fun dialNamedByPosition(c: Control?): Boolean {
+    if (c == null || c.kind != "dial") return false
+    if (c.printedText != null && Js.trim(c.printedText).isEmpty() && c.icon.isNullOrBlank()) return true
+    val names = listOf(c.label, c.printedText ?: "").map(::norm).filter { it.isNotEmpty() }
+    return (c.options + (c.printedOptions ?: emptyList())).any { norm(it) in names }
+}
+
+/** A button with nothing printed on or next to it and no icon: what it does is a guess. */
+fun blankButton(c: Control): Boolean =
+    (c.kind == "button" || c.kind == "toggle") && c.printedText != null &&
+        Js.trim(c.printedText).isEmpty() && c.icon.isNullOrBlank() && c.confirmed != true
 
 private val UNITS: List<Pair<Regex, String>> = listOf(
     Js.re("℃|度|°\\s*C\\b", ignoreCase = true) to "°C",
@@ -157,7 +196,7 @@ private val BRACKETS = Js.re("^\\[|\\]$")
  */
 fun workingLabel(o: kotlinx.serialization.json.JsonObject): String {
     if (o.containsKey("label") && o["label"] !is kotlinx.serialization.json.JsonNull) return Js.str(o["label"])
-    val printed = Js.trim(halfWidth(o.str("printedText") ?: ""))
+    val printed = oneLine(halfWidth(o.str("printedText") ?: ""))
     val icon = o.str("icon")?.let { Js.replaceAll(Js.trim(it), BRACKETS, "") }
     if (!icon.isNullOrEmpty() && (printed.isEmpty() || o.bool("isIconOnly") == true)) return "[$icon]"
     val language = o.str("language")

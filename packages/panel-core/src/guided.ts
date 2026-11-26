@@ -244,7 +244,10 @@ export function langTag(c: Control | undefined): string | null {
   return LANG_TAG[languageName(c.language)] ?? null;
 }
 
-function verbOf(s: Step): [Verb, string] {
+function verbOf(s: Step, c?: Control): [Verb, string] {
+  // A dial is turned, never pressed.
+  if (c?.kind === "dial" && (s.action === "press" || s.action === "press_until"))
+    return ["turn", "Turn"];
   switch (s.action) {
     case "hold":
       return ["hold", "Hold"];
@@ -307,7 +310,7 @@ export function guidedSteps(
         continue;
       }
     }
-    const [verb, verbWord] = verbOf(s);
+    const [verb, verbWord] = verbOf(s, c);
     const until = s.until ?? null;
     const watch =
       verb === "untilLit" && until && !/^\d/.test(until)
