@@ -37,7 +37,7 @@ class AskController(private val app: PanelApp) {
     private fun logged(tag: String, c: com.heartlinmachado.panel.ai.AskCall) =
         com.heartlinmachado.panel.ai.AskCall { s, p, schema ->
             c.call(s, p, schema).also {
-                if (com.heartlinmachado.panel.BuildConfig.DEBUG)
+                if (com.heartlinmachado.panel.BuildConfig.DEV_HOOKS)
                     Log.d(TAG, "CALL $tag ranOn=${it.ranOn} ms=${it.ms} prompt=${p.lines().firstOrNull { l -> l.startsWith("Goal") || l.startsWith("Part") } ?: p.take(60)} reply=${it.text.replace('\n', ' ').take(300)}")
             }
         }

@@ -149,6 +149,25 @@ this device"; every online one "Answered online". `AnsweredWhereUiTest` (instrum
   written in the background in 3 parallel parts (60 s each, one retry each), each part saved as it
   lands. Panels left without recipes are retried when the app next opens.
 
+## Dryer on the Pixel (2026-11-26, not a demo flow, no tuning)
+
+Exported from the web app (Export panel), `adb push` to `/sdcard/Download/` and imported through the
+debug hook. 2 runs per goal, all on device:
+
+| Goal                                   | Path                                 | Latency (total) | Cycle question                                                             |
+| -------------------------------------- | ------------------------------------ | --------------- | -------------------------------------------------------------------------- |
+| "dry a normal load on medium heat"     | fallback (composed), 2 calls, 2 runs | 2.53–2.75 s     | none: "Turn Cycle to Normal Mixed Load" is a step                          |
+| "timed dry for 40 minutes on low heat" | fallback (composed), 2 calls, 2 runs | 3.24–3.32 s     | asked: "Which cycle should the dial be on?" with the dial's printed cycles |
+
+Both goals missed the saved recipes and were composed from the buttons, labelled "Suggested steps —
+check the display". Steps: Power → Cycle to Normal Mixed Load → Temp until Medium → Start Pause; and
+Power → Temp until Low → Time Dry until the display shows 40 minutes → Start Pause, with the cycle
+asked back instead of guessed (R-rule: a dial step the model left out is asked, not invented).
+
+**adb hooks are debug-only:** every hook (import, open, ask, cloud, spike) and the per-call logs are
+behind `BuildConfig.DEV_HOOKS`, true only in a plain debug build. Release builds and the judge build
+(built with `-Pjudge`, even as debug) have no hooks.
+
 ## Open
 
 - **Judges' installs:** every install makes its own debug token, so a judge's sideloaded APK fails

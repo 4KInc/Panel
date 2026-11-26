@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        File(getExternalFilesDir(null), "import").mkdirs() // the adb import folder, owned by the app
+        if (BuildConfig.DEV_HOOKS) File(getExternalFilesDir(null), "import").mkdirs() // the adb import folder, owned by the app
         handle(intent)
         lifecycleScope.launch { app.ai.refresh(warm = false) }
         setContent {
@@ -83,13 +83,14 @@ class MainActivity : ComponentActivity() {
      *   --ez importFiles true   import every *.panel.json in the app's files/import folder
      *   --es open "<name>"      open the panel whose name contains this
      *   --es ask "<goal>"       ask it (the same path as typing it and tapping Ask)
-     *   --ez cloud true         (debug builds) answer that Ask in the cloud, as if nano weren't ready
+     *   --ez cloud true         answer that Ask in the cloud, as if nano weren't ready
+     * Debug builds only (BuildConfig.DEV_HOOKS); never in a release or judge (-Pjudge) build.
      */
     private fun handle(i: Intent?) {
-        if (i == null) return
+        if (i == null || !BuildConfig.DEV_HOOKS) return
         if (i.getBooleanExtra("importFiles", false)) lifecycleScope.launch { importFolder() }
         if (i.getStringExtra("run") == "spike") lifecycleScope.launch { runSpike { } }
-        asker.forceCloud = BuildConfig.DEBUG && i.getBooleanExtra("cloud", false)
+        asker.forceCloud = i.getBooleanExtra("cloud", false)
         val open = i.getStringExtra("open")
         val ask = i.getStringExtra("ask")
         if (open != null || ask != null) hook.value = open to ask

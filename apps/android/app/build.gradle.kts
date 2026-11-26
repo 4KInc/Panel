@@ -19,9 +19,15 @@ android {
         versionCode = 1
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // adb test hooks (import, open, ask, cloud, spike): off unless a plain debug build.
+        buildConfigField("boolean", "DEV_HOOKS", "false")
     }
     buildTypes {
-        debug { isMinifyEnabled = false }
+        debug {
+            isMinifyEnabled = false
+            // A judge build (-Pjudge) is never given the hooks, even when built as debug.
+            buildConfigField("boolean", "DEV_HOOKS", (!project.hasProperty("judge")).toString())
+        }
     }
     buildFeatures {
         compose = true
