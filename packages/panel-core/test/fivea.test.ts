@@ -209,12 +209,21 @@ describe("5a.3 R2 covers setting buttons and mode buttons", () => {
     expect(r.steps[0]).toEqual({ controlId: "level", action: "press_until", until: "More Dry" });
   });
 
-  it("a recipe step marked required is kept", () => {
+  it("a recipe step marked required is kept once a person confirmed that control (5g)", () => {
+    const confirmed = {
+      ...buttonDryer,
+      controls: buttonDryer.controls.map((x) => (x.id === "level" ? { ...x, confirmed: true } : x)),
+    };
+    const r = applyRules(confirmed, "dry on low heat", [P("level", { required: true }), P("temp")]);
+    expect(r.steps.map((s) => s.controlId)).toEqual(["level", "temp", "start"]);
+  });
+
+  it("an unconfirmed control's 'required' doesn't force an unasked setting (5g)", () => {
     const r = applyRules(buttonDryer, "dry on low heat", [
       P("level", { required: true }),
       P("temp"),
     ]);
-    expect(r.steps.map((s) => s.controlId)).toEqual(["level", "temp", "start"]);
+    expect(r.steps.map((s) => s.controlId)).toEqual(["temp", "start"]);
   });
 
   it("an unasked mode button is dropped", () => {

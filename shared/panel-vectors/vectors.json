@@ -1635,6 +1635,152 @@
         }
       ],
       "recipes": []
+    },
+    "buttonDryerLevelConfirmed": {
+      "appliance": "clothes dryer",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "power",
+          "label": "Power",
+          "kind": "button",
+          "group": "power",
+          "function": "turn the dryer on or off",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "cycle_dial",
+          "label": "Cycle",
+          "kind": "dial",
+          "group": "cycle",
+          "function": "select the drying cycle",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Normal",
+            "Cottons",
+            "Delicates",
+            "Speed Dry"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "time_dry",
+          "label": "Time Dry Press To Add More Time",
+          "kind": "button",
+          "group": "time",
+          "function": "adds drying time",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "level",
+          "label": "Level",
+          "kind": "button",
+          "group": "option",
+          "function": "selects dryness level",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Damp",
+            "Less Dry",
+            "Dry",
+            "More Dry"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "confirmed": true
+        },
+        {
+          "id": "temp",
+          "label": "Temp",
+          "kind": "button",
+          "group": "temperature",
+          "function": "selects drying temperature",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Extra Low",
+            "Low",
+            "Medium",
+            "High"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "start",
+          "label": "Start Pause",
+          "kind": "button",
+          "group": "start",
+          "function": "start pause",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        }
+      ],
+      "recipes": []
     }
   },
   "applyRules": [
@@ -2554,8 +2700,8 @@
       }
     },
     {
-      "name": "R2 required setting kept",
-      "map": "buttonDryer",
+      "name": "R2 required setting kept (control confirmed)",
+      "map": "buttonDryerLevelConfirmed",
       "goal": "dry on low heat",
       "steps": [
         {
@@ -4589,6 +4735,10 @@
     {
       "map": "buttonDryer",
       "expected": []
+    },
+    {
+      "map": "buttonDryerLevelConfirmed",
+      "expected": []
     }
   ],
   "comboExpand": [
@@ -5609,6 +5759,514 @@
       }
     ]
   },
+  "unaskedSettings": [
+    {
+      "name": "cook 1:30, fresh read",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "cook time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "option",
+            "function": "power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "cook for 1 minute 30 seconds",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter",
+          "until": "the cook time"
+        },
+        {
+          "controlId": "power_level",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter",
+          "until": "the power level"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter",
+          "until": "the cook time"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ]
+    },
+    {
+      "name": "half power keeps it",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "cook time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "option",
+            "function": "power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "heat at half power for 2 minutes",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter",
+          "until": "the cook time"
+        },
+        {
+          "controlId": "power_level",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter",
+          "until": "the power level"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter",
+          "until": "the cook time"
+        },
+        {
+          "controlId": "power_level",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter",
+          "until": "the power level"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ]
+    },
+    {
+      "name": "required, unconfirmed",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "cook time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "option",
+            "function": "power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "start it",
+      "steps": [
+        {
+          "controlId": "power_level",
+          "action": "press",
+          "required": true
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": [
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ]
+    },
+    {
+      "name": "required, confirmed",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "cook time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "confirmed": true
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "option",
+            "function": "power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "confirmed": true
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "confirmed": true
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "confirmed": true
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "start it",
+      "steps": [
+        {
+          "controlId": "power_level",
+          "action": "press",
+          "required": true
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": [
+        {
+          "controlId": "power_level",
+          "action": "press",
+          "required": true
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ]
+    }
+  ],
   "recipeParts": {
     "parts": [
       {

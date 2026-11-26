@@ -8,6 +8,7 @@ import {
   stepSeconds,
   goalMentions,
   goalNamesOption,
+  goalOverlaps,
   goalWantsHold,
   holdOnly,
   numberTarget,
@@ -53,7 +54,13 @@ const isSetting = (x: Control) =>
     x.group === "mode" ||
     // An on/off extra described as toggling something (Signal, Ext Tumble, eDry): a setting the
     // goal has to ask for. (Toggle-kind controls like °C/°F keep R7's press-once handling.)
-    (x.kind === "button" && /^toggles?\b/i.test(x.function)));
+    (x.kind === "button" && /^toggles?\b/i.test(x.function)) ||
+    // 5g: a plain button in a settings group (Power Level, Extra Rinse, Temp) with no printed
+    // options is a setting too.
+    (x.kind === "button" && ["option", "mode", "temperature"].includes(x.group)));
+
+/** 5g: a setting is "asked" when the goal names it (or one of its options, or a word of its label). */
+const plainSetting = (x: Control) => x.kind === "button" && x.options.length === 0;
 
 /**
  * Plain fabric words → the dial position made for them, when exactly one position fits
@@ -196,9 +203,14 @@ export function applyRules(
 
   // R2 unasked timed / cancel controls.
   const before2 = steps.length;
+  // The "Enter …" step right after a dropped setting belongs to it (Power Level → enter the level).
+  let droppedSetting = false;
   steps = steps.filter((s) => {
     if (!on("R2")) return true;
     const x = c(s);
+    const after = droppedSetting;
+    droppedSetting = false;
+    if (after && s.action === "enter") return false;
     // A control whose hold job the goal asks for is asked, whatever its group (Set Clock → lock).
     if (x.holdFunction && !holdOnly(x) && goalWantsHold(goal, x)) return true;
     // A button the person couldn't explain is pressed only when the goal names it.
@@ -212,15 +224,19 @@ export function applyRules(
     )
       return false;
     if (x.group === "cancel" && !CANCEL_WORDS.test(goal)) return false;
-    // A setting button (Level, Temp, a mode button) the goal doesn't ask about, unless the
-    // recipe marks the step as required.
+    // A setting button (Level, Temp, Power Level, a mode button) the goal doesn't ask about, even
+    // when a recipe includes it; kept only when the recipe marks it required AND a person confirmed
+    // that control in the confirm step (5g: a fresh, unchecked read can't force a setting).
     if (
       isSetting(x) &&
-      !s.required &&
+      !(s.required && x.confirmed) &&
       !goalMentions(goal, printedName(x.label)) &&
+      !(plainSetting(x) && goalOverlaps(goal, printedName(x.label))) &&
       !x.options.some((o) => optionNamed(map, goal, x, o, usedIds()))
-    )
+    ) {
+      droppedSetting = true;
       return false;
+    }
     return true;
   });
   if (steps.length < before2) fire("R2 unasked timed/cancel/setting/unknown dropped");

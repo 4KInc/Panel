@@ -1,4 +1,4 @@
-# Demo notes (checkpoints 5d–5f, 2026-11-25)
+# Demo notes (checkpoints 5d–5g, 2026-11-25)
 
 Measured in Chrome 157 on a Mac (on-device Gemini Nano, `nano-v4-full`), dev server, the app's own
 pipeline (`apps/web/eval/run-photos.ts`), scored by the spike's unchanged scorer plus a hand check.
@@ -245,7 +245,40 @@ in 5e (both had failed 60 s + 60 s):
   confirmed map (5 steps, section 2).
 - Chrome updated to 158 after the restarts (5d/5e measurements were on 157).
 
-## 7. Still unreliable
+## 7. Checkpoint 5g: unasked setting steps
+
+**Bug (seen live in 5f):** a fresh read with every confirm question skipped answered "cook for 1 minute
+30 seconds" with 7 steps: Cook Time → 1 → 3 → 0 → **Power Level → "Enter the power level"** →
+Start. The model picked its "cook … at power {power}" recipe, and R2 kept Power Level because the
+read gave it no printed options (R2 only counted buttons with options, steppers and mode buttons as
+settings).
+
+**Fix (R2):** a plain button in the option, mode or temperature group is a setting too. A setting step
+the goal didn't ask for is dropped even when a recipe includes it, together with the "Enter …" step
+that belongs to it. It is kept when the goal names it (or one of its options, or a word of its label:
+"half **power**" keeps Power Level). A recipe's `required` keeps it only when a person confirmed that
+control in the confirm step. Tests: `packages/panel-core/test/fiveg.test.ts`; vectors:
+`unaskedSettings`. One older vector changed on purpose ("R2 required setting kept" now uses a
+confirmed Level button; unconfirmed, the setting is dropped).
+
+The 8 microwave goals, 2 runs each, on device, on the **same** fresh read (questions skipped), in
+main Chrome on the live site:
+
+| Goal                             | Before (5f code)                                                              | After (5g)                                               |
+| -------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------- |
+| cook for 1 minute 30 seconds     | **Wrong 2/2**: 7 steps with Power Level + "Enter the power level" (2.3–3.6 s) | **Right 2/2**: Cook Time → 1 → 3 → 0 → Start (2.5–3.1 s) |
+| cook for 30 seconds              | Add 30 Sec, 2/2 (1.3–2.2 s)                                                   | Same, 2/2 (1.3–2.2 s)                                    |
+| heat at half power for 2 minutes | Cook Time 2 0 0 → Power Level → 5 → Start, 2/2 (1.5 s)                        | Same (Power Level kept: the goal asks), 2/2 (1.3 s)      |
+| lock the controls                | Hold Set Clock 3 s, 2/2 (0.8 s)                                               | Same, 2/2 (0.8 s)                                        |
+| turn the display off             | Hold Display On/Off 3 s, 2/2 (2.5 s)                                          | Same, 2/2 (2.5–3.2 s)                                    |
+| reset the filter reminder        | Hold Reset Filter 3 s, 2/2 (0.8–1.9 s)                                        | Same, 2/2 (1.8 s)                                        |
+| defrost chicken                  | Defrost → "Enter the time" → Start, 2/2 (1.2–1.5 s)                           | Same, 2/2 (1.5 s)                                        |
+| make toast                       | "This panel can't do that." 2/2 (1.9 s)                                       | Same, 2/2 (1.8–1.9 s)                                    |
+
+**Not now (owner, 5g):** the dryer's recipe part that hangs on both tries (sections 6 and 8). Left as
+is; its other recipes are usable from 6.4 s.
+
+## 8. Still unreliable
 
 1. On-device stalls (cause unknown; see above): 2 in 100 in the soak, both the dishwasher, 33–40 s.
    The fallback answers online, labelled.

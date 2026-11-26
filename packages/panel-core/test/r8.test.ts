@@ -25,14 +25,21 @@ describe("R8 Start goes last", () => {
   });
 
   it("drops an unasked step after Start", () => {
-    const r = applyRules(washer, "wash cotton", [P("power"), P("cotton"), P("go"), P("signal")]);
+    // R2 off: since 5g it would drop the unasked Signal setting first; this checks R8 alone.
+    const r = applyRules(washer, "wash cotton", [P("power"), P("cotton"), P("go"), P("signal")], {
+      R2: false,
+    });
     expect(r.steps.map((s) => s.controlId)).toEqual(["power", "cotton", "go"]);
     expect(r.fired).toContain("R8 unasked step after Start dropped");
+    // With every rule on, R2 drops it before R8 sees it.
+    const all = applyRules(washer, "wash cotton", [P("power"), P("cotton"), P("go"), P("signal")]);
+    expect(all.steps.map((s) => s.controlId)).toEqual(["power", "cotton", "go"]);
   });
 
   it("leaves answers without Start alone, and can be switched off", () => {
     expect(applyRules(washer, "add a rinse", [P("rinse")]).steps).toEqual([P("rinse")]);
     const off = applyRules(washer, "wash cotton", [P("power"), P("cotton"), P("go"), P("signal")], {
+      R2: false,
       R8: false,
     });
     expect(off.steps.map((s) => s.controlId)).toEqual(["power", "cotton", "go", "signal"]);

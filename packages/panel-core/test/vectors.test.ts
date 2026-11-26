@@ -167,6 +167,11 @@ const MAPS = {
   microwave,
   fridge,
   buttonDryer,
+  // 5g: the same dryer after a person confirmed its Level button in the confirm step.
+  buttonDryerLevelConfirmed: {
+    ...buttonDryer,
+    controls: buttonDryer.controls.map((c) => (c.id === "level" ? { ...c, confirmed: true } : c)),
+  },
 } as const;
 type MapName = keyof typeof MAPS;
 
@@ -347,8 +352,8 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
       steps: [P("level"), P("temp"), P("start")],
     },
     {
-      name: "R2 required setting kept",
-      map: "buttonDryer",
+      name: "R2 required setting kept (control confirmed)",
+      map: "buttonDryerLevelConfirmed",
       goal: "dry on low heat",
       steps: [P("level", { required: true }), P("temp")],
     },
@@ -958,6 +963,34 @@ function build() {
           expected: holdPatch(answer),
         })),
       };
+    })(),
+    // 5g: R2 drops an unasked setting (Power Level) and its "Enter …" step, even from a recipe,
+    // unless the recipe marks it required and a person confirmed that control.
+    unaskedSettings: (() => {
+      const m = map([
+        ctl("cook_time", "Cook Time", { group: "time" }),
+        ctl("power_level", "Power Level", { group: "option" }),
+        ctl("digit_1", "1", { kind: "keypad_digit", group: "keypad" }),
+        ctl("start", "Start Pause", { group: "start" }),
+      ]);
+      const steps: Step[] = [
+        { controlId: "cook_time", action: "press" },
+        { controlId: "digit_1", action: "enter", until: "the cook time" },
+        { controlId: "power_level", action: "press" },
+        { controlId: "digit_1", action: "enter", until: "the power level" },
+        { controlId: "start", action: "press" },
+      ];
+      const req: Step[] = [
+        { controlId: "power_level", action: "press", required: true },
+        { controlId: "start", action: "press" },
+      ];
+      const conf = { ...m, controls: m.controls.map((c) => ({ ...c, confirmed: true })) };
+      return [
+        { name: "cook 1:30, fresh read", map: m, goal: "cook for 1 minute 30 seconds", steps },
+        { name: "half power keeps it", map: m, goal: "heat at half power for 2 minutes", steps },
+        { name: "required, unconfirmed", map: m, goal: "start it", steps: req },
+        { name: "required, confirmed", map: conf, goal: "start it", steps: req },
+      ].map((c) => ({ ...c, expected: applyRules(c.map, c.goal, c.steps).steps }));
     })(),
     // 5f: recipes written in 3 parallel parts; the owner's tasks dealt across them; the merge.
     recipeParts: (() => {
