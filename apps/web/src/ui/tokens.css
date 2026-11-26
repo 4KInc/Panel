@@ -86,10 +86,10 @@
   --spot-feather: 12px;
   --spot-pulse-scale: 1.14;
   --spot-target-min: 72px;
-  --spot-width-min: 0.3;
-  --spot-width-max: 0.4;
+  --spot-width-min: 0.25;
+  --spot-width-max: 0.35;
   --spot-max-upscale: 4;
-  --spot-max-source-scale: 1;
+  --spot-max-source-scale: 2.5;
   --spot-inset-size: 72px;
   --spot-anchor-y: 0.45;
   --font: "Atkinson Hyperlegible Next", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -116,7 +116,7 @@
   --c-keycap-lip: #CFC9BD;
   --c-focus: #0B57D0;
   --c-scrim: rgba(14, 15, 16, 0.55);
-  --c-spotlight: rgba(14, 15, 16, 0.64);
+  --c-spotlight: rgba(0, 0, 0, 0.45);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -141,7 +141,7 @@
     --c-keycap-lip: #0B0C0D;
     --c-focus: #8AB4F8;
     --c-scrim: rgba(0, 0, 0, 0.62);
-    --c-spotlight: rgba(0, 0, 0, 0.72);
+    --c-spotlight: rgba(0, 0, 0, 0.45);
     color-scheme: dark;
   }
 }
@@ -166,6 +166,6 @@
   --c-keycap-lip: #0B0C0D;
   --c-focus: #8AB4F8;
   --c-scrim: rgba(0, 0, 0, 0.62);
-  --c-spotlight: rgba(0, 0, 0, 0.72);
+  --c-spotlight: rgba(0, 0, 0, 0.45);
   color-scheme: dark;
 }

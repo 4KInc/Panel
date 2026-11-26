@@ -237,7 +237,9 @@ fun GuidedSteps(
     val detail = stepDetail(map, v)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val stageH = maxHeight * 0.45f
+        // The photo takes the space the card doesn't (about 55% on a phone); the card never takes
+        // more than 42% (it scrolls at large text sizes), so there is no empty band above Back / Next.
+        val cardMax = maxHeight * 0.42f
         Column(Modifier.fillMaxSize()) {
             // Header: the goal and "Step 1 of 5", Read aloud and All steps, then segmented progress.
             Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -263,7 +265,7 @@ fun GuidedSteps(
 
             if (photo != null)
                 BoxWithConstraints(
-                    Modifier.fillMaxWidth().height(stageH).background(Color.Black)
+                    Modifier.fillMaxWidth().weight(1f).background(Color.Black)
                         .semantics { contentDescription = "Photo of your panel, ${detail.substringBefore(" · ").ifEmpty { title }} highlighted" }
                         .pointerInput(i, n) {
                             var dx = 0f
@@ -318,9 +320,10 @@ fun GuidedSteps(
                         val (tl, sz) = rectOf(ring.box, Tokens.Spotlight.padding.toPx())
                         val r = if (ring.round) CornerRadius(sz.minDimension / 2) else CornerRadius(min(14.dp.toPx(), sz.minDimension / 2))
                         val feather = Tokens.Spotlight.feather.toPx()
-                        for (k in 3 downTo 1) {
-                            val g = feather * k / 3f
-                            drawRoundRect(Color.Black.copy(alpha = 0.34f), tl - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(r.x + g), blendMode = BlendMode.DstOut)
+                        // A soft edge: the dim fades out over `feather` dp around the ring.
+                        for (k in 6 downTo 1) {
+                            val g = feather * k / 6f
+                            drawRoundRect(Color.Black.copy(alpha = 0.2f), tl - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(r.x + g), blendMode = BlendMode.DstOut)
                         }
                         drawRoundRect(Color.Black, tl, sz, r, blendMode = BlendMode.Clear)
                         drawRoundRect(c.halo, tl, sz, r, style = Stroke(Tokens.Size.haloStroke.toPx()))
@@ -356,7 +359,8 @@ fun GuidedSteps(
 
             // The card: one headline, one secondary line, the step's own control (pips, hold), notes.
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+                (if (photo != null) Modifier.heightIn(max = cardMax) else Modifier.weight(1f))
+                    .fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(

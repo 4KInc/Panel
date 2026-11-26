@@ -29,7 +29,7 @@ object Tokens {
         val keycapLip = Color(0xFFCFC9BD)
         val focus = Color(0xFF0B57D0)
         val scrim = Color(0x8C0E0F10)
-        val spotlight = Color(0xA30E0F10)
+        val spotlight = Color(0x73000000)
     }
 
     object Dark {
@@ -53,7 +53,7 @@ object Tokens {
         val keycapLip = Color(0xFF0B0C0D)
         val focus = Color(0xFF8AB4F8)
         val scrim = Color(0x9E000000)
-        val spotlight = Color(0xB8000000)
+        val spotlight = Color(0x73000000)
     }
 
     object Type {
@@ -130,10 +130,10 @@ object Tokens {
         val feather = 12.dp
         val pulseScale = 1.14f
         val targetMin = 72.dp
-        val widthMin = 0.3f
-        val widthMax = 0.4f
+        val widthMin = 0.25f
+        val widthMax = 0.35f
         val maxUpscale = 4f
-        val maxSourceScale = 1f
+        val maxSourceScale = 2.5f
         val insetSize = 72.dp
         val anchorY = 0.45f
     }
