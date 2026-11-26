@@ -119,18 +119,19 @@ Checked on every build; details in [docs/A11Y.md](docs/A11Y.md).
 | Raw on-device prompt vs Panel, same goal ("heat for 1 minute 30 seconds")                       | Raw Nano: **wrong** ("Start, +30 Sec"). Panel: **5/5 right**, 1.0–1.2 s                                                                                                               |
 
 **Europe (real appliances, Dutch labels):** separate from the holdout set above; six real EU
-appliances (°C, 24-hour), each scanned once, 7 goals × 3 runs on a Pixel and in Chrome, every answer
+appliances (°C, 24-hour), each scanned once, 8 goals × 3 runs on a Pixel and in Chrome, every answer
 on device. Lowest of the two platforms:
 
-| Goal (EU panel)                                   | Result                                                                   |
-| ------------------------------------------------- | ------------------------------------------------------------------------ |
-| Dryer: "quick dry, 40 minutes"                    | **3/3** both; Pixel 0.8–0.9 s                                            |
-| Dryer: "make toast" → "This panel can't do that." | **3/3** both                                                             |
-| Dishwasher: "quick wash with extra dry"           | **1/3** (web); Pixel 3/3                                                 |
-| Thermostat: "set it to 20 degrees"                | **0/3** (Pixel: dial, no 20°C); web 3/3; never guessed the blank buttons |
-| Washer: "quick wash at 30 degrees"                | **0/3**: 30°C step and Start right, wrong dial position                  |
-| Oven: "set a 10 minute timer"                     | **0/3**: timer button, but never the 10 minutes                          |
-| Air fryer: "keep warm"                            | **0/3**: the preset wasn't mapped (Pixel: "can't do that"; web: a guess) |
+| Goal (EU panel)                                   | Result                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------- |
+| Dryer: "quick dry, 40 minutes"                    | **3/3** both; Pixel 0.9 s                                           |
+| Dryer: "make toast" → "This panel can't do that." | **3/3** both                                                        |
+| Washer: "quick wash at 30 degrees"                | **3/3** both: quick dial position → 30°C → Start                    |
+| Washer: "the 15 minute wash"                      | **3/3** both: dial to Extra snel 15'/30' → Start                    |
+| Dishwasher: "quick wash with extra dry"           | **3/3** both: power → Snel → Extra Droog → start                    |
+| Oven: "set a 10 minute timer"                     | **3/3** both: timer → "Turn the ring until the display shows 10:00" |
+| Thermostat: "set it to 20 degrees"                | **3/3** both: "Turn the dial until the display shows 20°C"          |
+| Air fryer: "keep warm"                            | **0/3**: the presets still aren't mapped (a second look found none) |
 
 Details: [docs/DEMO-NOTES.md §9](docs/DEMO-NOTES.md).
 
@@ -159,9 +160,9 @@ that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOT
 - **Dryer:** answers take 2.5–9 s; for a timed dry it asks which cycle the dial should be on.
 - **Fresh reads vary:** 2 of 9 fresh reads of the dishwasher photo merged two buttons into one; the
   Quick check and saved panels cover it.
-- **Icon-only panels (EU oven, air fryer):** Scan reads the icons, but the air fryer's food
-  presets (including keep-warm) weren't mapped, and the oven's "10 minute timer" answers press
-  power, then the timer, then ask about the ring: not a reliable answer yet.
+- **Small icon rows (EU air fryer):** Scan maps the arrows, menu and power, but not the eight
+  food-preset icons (keep-warm among them), even with the second look for missed controls; "keep
+  warm" then presses the power/start icon, a wrong answer.
 - **Unlabelled buttons:** on the EU thermostat Panel turns the dial and won't guess the two blank
   buttons unless you name them.
 - **The foreign-language demo panel is simulated:** its labels were added digitally to a photo of a

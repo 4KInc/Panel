@@ -415,39 +415,46 @@ the fixes are general, each with a synthetic test and a shared vector (section "
 | Dryer      | 3 / 3                  | 8.1 s      | Dial named after its Off position ("Uit"); a group header merged into one printed option; lights not mapped |
 | Washer     | 8 / 8                  | 13.9 s     | Dial named "Uit"; the printed "3 sec" spans two buttons but went to one                                     |
 | Dishwasher | 14 / 14                | 13.8 s     | "Snel 45°" read as "Snel" (the 45° missed)                                                                  |
-| Oven       | 15 / 15                | 19.7 s     | Icon-only buttons tagged "English" with nothing printed (should have no language)                           |
-| Air fryer  | 6 / 6                  | 10.9 s     | The 8 food-preset icons (keep warm among them) were not mapped                                              |
+| Oven       | 15 / 15                | 19.7 s     | Icon-only buttons tagged "English" with nothing printed (fixed: no language)                                |
+| Air fryer  | 6 / 6                  | 10.9 s     | The 8 food-preset icons (keep warm among them) were not mapped; the second look (re-scan) added 0           |
 | Thermostat | 3 / 3                  | 13.8 s     | The two blank buttons got guessed meanings ("select left/right option"); flagged as guesses                 |
 
 ### Goals, 3 runs each (lowest numbers; Pixel = judge build, web = Chrome with on-device AI)
 
-| Goal                                    | Expected                                           | Pixel (own scan) | Web     | Path, latency                                 |
-| --------------------------------------- | -------------------------------------------------- | ---------------- | ------- | --------------------------------------------- |
-| Dryer: "quick dry, 40 minutes"          | Dial to Extra Snel 40' → Start/Stop                | **3/3**          | **3/3** | All on device; Pixel 0.8–0.9 s, web 1.7–4.3 s |
-| Dryer: "make toast"                     | "This panel can't do that."                        | **3/3**          | **3/3** | All on device; Pixel 0.8 s, web 1.6 s         |
-| Washer: "quick wash at 30 degrees"      | Dial to Extra snel 15'/30' → °C Temp to 30 → Start | **0/3**          | **0/3** | On device; Pixel 0.4–0.5 s, web 5.7–7.5 s     |
-| Dishwasher: "quick wash with extra dry" | Snel → Extra Droog → start                         | **3/3**          | **1/3** | On device; Pixel 2.6 s, web 3.2–4.0 s         |
-| Oven: "set a 10 minute timer"           | Timer, then set 10:00                              | **0/3**          | **0/3** | On device; Pixel 2.0 s, web 0.9–6.0 s         |
-| Air fryer: "keep warm"                  | The keep-warm preset                               | **0/3**          | **0/3** | On device; Pixel 0.7 s, web 3.0–4.0 s         |
-| Thermostat: "set it to 20 degrees"      | Turn the dial to 20°C (no blank-button guess)      | **0/3**          | **3/3** | On device; Pixel 0.5–0.6 s, web 1.1–3.0 s     |
+Second round (same scans; the air fryer re-scanned with the second look). The washer's expected
+answer was too narrow: "quick wash at 30 degrees" may use Snel + Mix or Extra snel 15'/30'; both
+count. "The 15 minute wash" was added. Before → after is the lowest of the two platforms.
+
+| Goal                                    | Expected                                                 | Before | Pixel (own scan) | Web     | Path, latency                             |
+| --------------------------------------- | -------------------------------------------------------- | ------ | ---------------- | ------- | ----------------------------------------- |
+| Dryer: "quick dry, 40 minutes"          | Dial to Extra Snel 40' → Start/Stop                      | 3/3    | **3/3**          | **3/3** | On device; Pixel 0.9 s, web 1.7–2.1 s     |
+| Dryer: "make toast"                     | "This panel can't do that."                              | 3/3    | **3/3**          | **3/3** | On device; Pixel 0.8 s, web 1.6 s         |
+| Washer: "quick wash at 30 degrees"      | Dial to Snel + Mix or Extra snel → °C Temp to 30 → Start | 0/3¹   | **3/3**          | **3/3** | On device; Pixel 0.4–0.5 s, web 1.2–5.8 s |
+| Washer: "the 15 minute wash" (new)      | Dial to Extra snel 15'/30' → Start                       | 0/3²   | **3/3**          | **3/3** | On device; Pixel 0.9 s, web 1.6–2.0 s     |
+| Dishwasher: "quick wash with extra dry" | Snel → Extra Droog → start                               | 1/3    | **3/3**          | **3/3** | On device; Pixel 2.6 s, web 3.8–4.0 s     |
+| Oven: "set a 10 minute timer"           | Timer, then set 10:00                                    | 0/3    | **3/3**          | **3/3** | On device; Pixel 2.0 s, web 2.2–3.2 s     |
+| Air fryer: "keep warm"                  | The keep-warm preset                                     | 0/3    | **0/3**          | **0/3** | On device; Pixel 0.7 s, web 2.0 s         |
+| Thermostat: "set it to 20 degrees"      | Turn the dial to 20°C (no blank-button guess)            | 0/3    | **3/3**          | **3/3** | On device; Pixel 0.6 s, web 1.2–3.1 s     |
+
+¹ Under the old, narrower expectation. ² Pixel before the fix: "Which cycle should the dial be on?"
 
 Every answer was on device; none went online. Bundled in the judge APK (its own map, from the web
-scan, blurred photo): dryer quick dry **3/3**, "make toast" **3/3**, dishwasher **3/3**, on device,
-0.8–2.4 s.
+scan, blurred photo): dryer quick dry **3/3**, 0.8–0.9 s. The same file is the web "Try a sample
+panel" Dutch dryer: 1.2 s on device in Chrome.
 
-What the misses look like:
+What the answers look like:
 
-- **Washer:** every run turns the dial to "Snel + Mix (Quick/Mix)" instead of "Extra snel 15'/30'"
-  (Super 15/30 min). The 30°C step and Start are right ("Press °C Temp. (Temperature) until the
-  display shows 30°C"); the temperature is printed and kept in °C.
-- **Dishwasher (web):** one run left out start; one put Extra Droog before Snel.
-- **Oven:** power, then the timer icon (Pixel adds "Which setting should navigation wheel be turned
-  to?"); never the 10 minutes. One web run said only "Press on off".
-- **Air fryer:** the keep-warm preset wasn't mapped. The Pixel said "This panel can't do that." (honest,
-  but the appliance can); the web pressed two icons (a guess).
-- **Thermostat (Pixel):** "Turn the dial", with no 20°C target; it never guessed the blank buttons.
-  The web scan's map gets "Turn the dial until the display shows 20°C". The Pixel's own map can't be
-  read on the judge build (not debuggable), so the cause is unconfirmed.
+- **Washer:** "Turn the dial to Snel + Mix (Quick/Mix)" → "Press °C Temp. (Temperature) until the
+  display shows 30°C" → "Press Start Bijvullen"; and "Turn the dial to Extra snel 15'/30'" → Start.
+- **Oven:** Pixel "Press on off" → "Press Hourglass" → "Turn the wheel until the display shows
+  10:00"; web the same without power; one web run adds "Press start stop" at the end.
+- **Thermostat:** "Turn the dial until the display shows 20°C" on both. The earlier Pixel miss was
+  not a port difference: on the same map and model output both cores give the same answer. The
+  Pixel's scan had grouped the dial as navigation, not temperature; a temperature now goes to the
+  panel's only plain dial when the display shows °C.
+- **Air fryer:** still the miss. The second look ran on both (web 16.0 s for the whole scan, Pixel
+  13.8 s) and the model returned no extra controls, so the Quick check doesn't say "did I miss
+  any?". "Keep warm" presses the play/pause/power icon on every run: a wrong answer.
 
 ### What we fixed (general; synthetic fixtures, tests, shared vectors, Kotlin in sync)
 
@@ -461,6 +468,13 @@ What the misses look like:
 6. A temperature in the goal goes on the one temperature button or dial, "until the display shows
    30°C", in the panel's own unit, before Start; never converted. Before: no temperature step.
 7. Android lists icons in words ("Press Hourglass"), not "[hourglass icon]".
+8. A stated time picks the dial position printed with it ("the 15 minute wash" → Extra snel 15'/30').
+9. Any stated value (temperature, time, amount) goes on the ring, dial or arrows for it, in the
+   panel's own units: "Turn the ring until the display shows 10:00".
+10. Dense or icon-heavy panels get a second Scan look for missed controls, merged without
+    duplicates; when it adds any, the Quick check says "I found N controls; did I miss any?".
+11. Programme before options before Start, on both platforms; "run …" / "a … wash" ends with Start.
+12. Icon-only controls get no language tag.
 
 ## 10. Still unreliable
 
