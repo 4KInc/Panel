@@ -139,6 +139,7 @@ export function Ask({
   const url = useObjectUrl(panel.photo);
   const [goal, setGoal] = useState("");
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
   const [problem, setProblem] = useState<AskProblemKind | null>(null);
   const [voice, setVoice] = useState<VoiceStatus | "installing" | "failed">("unavailable");
@@ -179,12 +180,18 @@ export function Ask({
     try {
       // Only the saved map (text) and the goal go to askPanel; the photo never does.
       const env = { ...deps.env, deviceOnly: () => deviceOnly };
-      setResult(await askPanel(panel.map, g, env, deps.limits));
+      setResult(
+        await askPanel(panel.map, g, env, {
+          ...deps.limits,
+          onWaiting: setWaiting,
+        }),
+      );
       markOnce("panel:first-answer");
     } catch (e) {
       setProblem(e instanceof AskProblem ? e.kind : "failed");
     } finally {
       setBusy(false);
+      setWaiting(false);
     }
   }
   useEffect(() => {
@@ -321,7 +328,9 @@ export function Ask({
       ) : null}
       <p role="status" aria-live="polite" class="progress">
         {busy
-          ? "Working it out…"
+          ? waiting
+            ? "Getting ready…"
+            : "Working it out…"
           : voice === "installing"
             ? "Downloading voice input to this device…"
             : voice === "failed"

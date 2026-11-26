@@ -207,6 +207,34 @@ fun Answer.toJson(): JsonObject = jo(
 )
 
 /** Answer one goal (no splitting). */
+/** A combo recipe picked in code, and its fill (TS `comboPick`'s return value). */
+data class ComboPick(val recipe: Recipe, val fill: Fill) {
+    fun toJson(): JsonObject = jo("recipe" to recipe.toJson(), "fill" to fill.json)
+}
+
+/**
+ * A two-choice goal ("run a quick cycle with heat dry") when the model picked no saved task: the one
+ * code-written combo recipe whose cycle button and option button each have exactly one choice the
+ * goal names. Decided in code, so it is the same on the device and in the cloud. Null unless exactly
+ * one combo fits. Port of answer.ts `comboPick`.
+ */
+fun comboPick(map: PanelMap, goal: String): ComboPick? {
+    val hits = ArrayList<ComboPick>()
+    for (recipe in comboRecipes(map)) {
+        val cy = recipe.steps.getOrNull(0)?.controlId
+        val ex = recipe.steps.getOrNull(1)?.controlId
+        fun named(id: String?): List<RecipeOption> {
+            val x = if (id != null) byId(map, id) else null
+            return if (x != null) recipe.options.filter { it.controlId == id && optionNamed(map, goal, x, it.label) } else emptyList()
+        }
+        val cycle = named(cy)
+        val extra = named(ex)
+        if (cycle.size == 1 && extra.size == 1)
+            hits.add(ComboPick(recipe, Fill(jo("recipeId" to recipe.id, "option" to cycle[0].label))))
+    }
+    return if (hits.size == 1) hits[0] else null
+}
+
 suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleToggles = emptyMap()): Answer {
     var mode = "none"
     var recipeId: String? = null
@@ -237,6 +265,23 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
             if (e.missing.isEmpty() && e.steps.isNotEmpty() && mismatch == null) {
                 mode = "recipe"
                 rawSteps = e.steps
+            }
+        }
+    }
+    // No saved task fit (the model said "none" or gave no valid pick): a two-choice goal still uses
+    // the panel's combo recipe before composing from the buttons.
+    val fillId = fill?.json?.get("recipeId")
+    if (mode == "none" && (fill == null || (fillId is JsonPrimitive && fillId.isString && fillId.content == "none"))) {
+        val pick = comboPick(map, goal)
+        if (pick != null) {
+            val e = expandRecipe(map, pick.recipe, pick.fill, goal)
+            val mm = if (e.steps.isNotEmpty()) recipeMismatch(map, goal, e.steps) else null
+            if (e.missing.isEmpty() && e.steps.isNotEmpty() && mm == null) {
+                mode = "recipe"
+                recipeId = pick.recipe.id
+                fill = pick.fill
+                rawSteps = e.steps
+                fired.add("comboPick")
             }
         }
     }

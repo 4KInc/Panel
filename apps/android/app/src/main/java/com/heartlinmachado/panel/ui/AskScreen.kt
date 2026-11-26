@@ -147,7 +147,7 @@ fun AskScreen(
         )
         Button(
             onClick = { onAsk(goal) },
-            enabled = goal.isNotBlank() && ui !is AskUi.Working,
+            enabled = goal.isNotBlank() && ui !is AskUi.Working && ui !is AskUi.Waiting,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         ) { Text("Ask") }
         val sugg = suggestions(map, tasks)
@@ -159,6 +159,7 @@ fun AskScreen(
         when (ui) {
             AskUi.Idle -> if (photo != null) PhotoBoxes(photo, emptyList(), "Photo of the $name")
             AskUi.Working -> Text("Working it out…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            AskUi.Waiting -> Text("Getting ready…", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             is AskUi.Problem ->
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) {
                     Text(problemHeading(ui.kind), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })

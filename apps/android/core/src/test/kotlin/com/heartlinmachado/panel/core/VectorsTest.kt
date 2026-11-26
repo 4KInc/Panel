@@ -134,6 +134,9 @@ class VectorsTest {
             val parts = merge["parts"]!!.jsonArray.map { l -> l.jsonArray.map(::recipeFromJson) }
             toJsonValue(mergeRecipeParts(mapOf(merge["map"]), parts).recipes.map { it.id })
         }
+        for (c in list("comboPick")) add("comboPick", c.s("goal"), c["expected"]) {
+            comboPick(mapOf(c["map"]), c.s("goal"))?.toJson() ?: JsonNull
+        }
         for (c in list("labelKey")) add("labelKey", c.s("label"), c["expected"]) { JsonPrimitive(labelKey(c.s("label"))) }
         val co = root["corrections"]!!.jsonObject
         add("corrections", "saved (keyCorrections)", co["saved"]) {

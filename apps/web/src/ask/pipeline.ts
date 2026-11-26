@@ -6,6 +6,7 @@
  *                                same goal is answered in the cloud, labelled "Answered online";
  *                                offline: one more try on a fresh on-device session, then
  *                                "That took too long"
+ *   on-device AI still loading → wait up to 3 s for it ("Getting ready…"), then as above
  *   no on-device AI, online    → in the cloud, behind the kill switch, labelled "Answered online"
  *   no on-device AI, offline   → a calm note, no guess
  */
@@ -31,6 +32,8 @@ export const ASK_TOTAL_TIMEOUT_MS = 25_000;
 /** Online answers (the stall fallback, or no on-device AI) get longer: a cloud call can take 10–20 s. */
 export const ASK_CLOUD_CALL_TIMEOUT_MS = 20_000;
 export const ASK_CLOUD_TOTAL_TIMEOUT_MS = 45_000;
+/** On-device AI that is loading (not missing) gets this long to become ready before going online. */
+export const DEVICE_READY_WAIT_MS = 3_000;
 
 class AskTimeout extends Error {
   constructor() {
@@ -103,11 +106,25 @@ export async function askPanel(
     totalMs?: number;
     cloudCallMs?: number;
     cloudTotalMs?: number;
+    /** How long to wait for loading on-device AI (default 3 s). */
+    readyWaitMs?: number;
+    /** Called with true when Ask starts waiting for on-device AI ("Getting ready…"), false after. */
+    onWaiting?: (waiting: boolean) => void;
     now?: () => number;
   } = {},
 ): Promise<AskResult> {
   const now = limits.now ?? (() => performance.now());
-  const device = env.deviceReady();
+  let device = env.deviceReady();
+  // Loading (checking, downloading, warming), not missing: a short wait usually lands on the device.
+  if (!device && env.deviceLoading?.()) {
+    const until = now() + (limits.readyWaitMs ?? DEVICE_READY_WAIT_MS);
+    limits.onWaiting?.(true);
+    while (!device && now() < until) {
+      await new Promise((r) => setTimeout(r, 100));
+      device = env.deviceReady();
+    }
+    limits.onWaiting?.(false);
+  }
   const deviceOnly = env.deviceOnly?.() ?? false;
   if (!device && deviceOnly)
     throw new AskProblem(env.deviceLoading?.() ? "warming" : "device-only");

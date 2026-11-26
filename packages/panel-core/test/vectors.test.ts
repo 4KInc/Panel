@@ -20,6 +20,7 @@ import {
   matchCorrections,
   chooseAnswer,
   applyRules,
+  comboPick,
   comboRecipes,
   expandRecipe,
   fixComposedNumbers,
@@ -885,6 +886,15 @@ function build() {
         expected: expandRecipe(dishwasher, recipe, { recipeId: recipe.id, option }, goal),
       })),
     ),
+    comboPick: [
+      "run a quick wash with heat dry",
+      "run a quick cycle with heat dry",
+      "run a heavy cycle with high temp",
+      "run a quick cycle",
+      "turn on heat dry",
+      "quick cycle with heat dry and sani rinse",
+      "quick or heavy cycle with heat dry",
+    ].map((goal) => ({ map: "dishwasher", goal, expected: comboPick(dishwasher, goal) })),
     chooseAnswer: (["Cottons", "Towels"] as const).map((choice) => {
       const answer = {
         mode: "fallback" as const,

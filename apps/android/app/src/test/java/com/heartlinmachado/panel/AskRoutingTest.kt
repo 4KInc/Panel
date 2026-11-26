@@ -15,6 +15,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
@@ -103,21 +104,54 @@ class AskRoutingTest {
     }
 
     @Test
-    fun notReadyGoesStraightToTheCloud() = runBlocking {
+    fun loadingThatDoesntFinishWaitsThenGoesToTheCloud() = runBlocking {
         var device = 0
-        val r = askPanel(env(AskCall { _, _, _ -> device++; CallReply("d", RanOn.DEVICE, 1) }, ready = false, loading = true), fast) {
-            ask -> ask("s", "p", schema)
-        }
+        val waits = mutableListOf<Boolean>()
+        val t = System.nanoTime()
+        val r = askPanel(
+            env(AskCall { _, _, _ -> device++; CallReply("d", RanOn.DEVICE, 1) }, ready = false, loading = true),
+            fast.copy(readyWaitMs = 300, onWaiting = { waits.add(it) }),
+        ) { ask -> ask("s", "p", schema) }
+        assertTrue((System.nanoTime() - t) / 1_000_000 >= 280)
+        assertEquals(listOf(true, false), waits)
         assertEquals(0, device)
         assertEquals(AskPath.CLOUD, r.path)
         assertEquals("Answered online", answeredWhere(r.ranOn))
     }
 
     @Test
+    fun loadingThatFinishesWithinTheWaitAnswersOnTheDevice() = runBlocking {
+        val t0 = System.nanoTime()
+        val ready = { (System.nanoTime() - t0) / 1_000_000 > 250 }
+        val e = object : AskEnv {
+            override val call = AskCall { _, _, _ -> CallReply("d", RanOn.DEVICE, 1) }
+            override val cloudCall: AskCall? = AskCall { _, _, _ -> fail(); throw Error() }
+            override fun deviceOnly() = false
+            override fun deviceReady() = ready()
+            override fun deviceLoading() = !ready()
+            override fun online() = true
+            override suspend fun cloudEnabled() = true
+        }
+        val r = askPanel(e, fast) { ask -> ask("s", "p", schema) }
+        assertEquals(AskPath.DEVICE, r.path)
+        assertEquals("On this device", answeredWhere(r.ranOn))
+    }
+
+    @Test
+    fun notLoadingGoesStraightToTheCloudWithoutWaiting() = runBlocking {
+        val waits = mutableListOf<Boolean>()
+        val r = askPanel(env(AskCall { _, _, _ -> fail(); throw Error() }, ready = false, loading = false), fast.copy(onWaiting = { waits.add(it) })) {
+            ask -> ask("s", "p", schema)
+        }
+        assertEquals(emptyList<Boolean>(), waits)
+        assertEquals(AskPath.CLOUD, r.path)
+    }
+
+    @Test
     fun deviceOnlyWhileLoadingSaysWarming() = runBlocking {
         for ((loading, kind) in listOf(true to AskProblemKind.WARMING, false to AskProblemKind.DEVICE_ONLY)) {
             try {
-                askPanel(env(AskCall { _, _, _ -> fail(); throw Error() }, ready = false, loading = loading, deviceOnly = true), fast) { "x" }
+                askPanel(env(AskCall { _, _, _ -> fail(); throw Error() }, ready = false, loading = loading, deviceOnly = true), fast.copy(readyWaitMs = 50)) { "x" }
                 fail()
             } catch (p: AskProblem) {
                 assertEquals(kind, p.kind)

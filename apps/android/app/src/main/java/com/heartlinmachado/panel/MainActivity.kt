@@ -75,11 +75,13 @@ class MainActivity : ComponentActivity() {
      *   --ez importFiles true   import every *.panel.json in the app's files/import folder
      *   --es open "<name>"      open the panel whose name contains this
      *   --es ask "<goal>"       ask it (the same path as typing it and tapping Ask)
+     *   --ez cloud true         (debug builds) answer that Ask in the cloud, as if nano weren't ready
      */
     private fun handle(i: Intent?) {
         if (i == null) return
         if (i.getBooleanExtra("importFiles", false)) lifecycleScope.launch { importFolder() }
         if (i.getStringExtra("run") == "spike") lifecycleScope.launch { runSpike { } }
+        asker.forceCloud = BuildConfig.DEBUG && i.getBooleanExtra("cloud", false)
         val open = i.getStringExtra("open")
         val ask = i.getStringExtra("ask")
         if (open != null || ask != null) hook.value = open to ask

@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonObject
  *   on-device AI ready        → on the device (works offline; the kill switch doesn't apply)
  *   an on-device call stalls  → thrown away; online and the kill switch on: the same goal in the
  *                               cloud, labelled "Answered online"; otherwise one more on-device try
+ *   still loading             → wait up to 3 s for it ("Getting ready…"), then as below
  *   not ready (loading, none) → straight to the cloud, labelled, unless "Only answer on this device"
  *   not ready and offline     → a calm note, no guess
  * Limits: 10 s per on-device call (25 s per attempt); 20 s per cloud call (45 s per attempt).
@@ -20,6 +21,8 @@ const val ASK_CALL_TIMEOUT_MS = 10_000L
 const val ASK_TOTAL_TIMEOUT_MS = 25_000L
 const val ASK_CLOUD_CALL_TIMEOUT_MS = 20_000L
 const val ASK_CLOUD_TOTAL_TIMEOUT_MS = 45_000L
+/** On-device AI that is loading (not missing) gets this long to become ready before going online. */
+const val DEVICE_READY_WAIT_MS = 3_000L
 
 /** The model-call function panel-core's answerGoal takes. */
 typealias AskJson = suspend (system: String, prompt: String, schema: JsonObject) -> String
@@ -64,6 +67,9 @@ data class AskLimits(
     val totalMs: Long = ASK_TOTAL_TIMEOUT_MS,
     val cloudCallMs: Long = ASK_CLOUD_CALL_TIMEOUT_MS,
     val cloudTotalMs: Long = ASK_CLOUD_TOTAL_TIMEOUT_MS,
+    val readyWaitMs: Long = DEVICE_READY_WAIT_MS,
+    /** true when Ask starts waiting for on-device AI ("Getting ready…"), false after. */
+    val onWaiting: (Boolean) -> Unit = {},
     val now: () -> Long = { System.nanoTime() / 1_000_000 },
 )
 
@@ -95,7 +101,17 @@ suspend fun <A> askPanel(
     answer: suspend (AskJson) -> A,
 ): AskResult<A> {
     val now = limits.now
-    val device = env.deviceReady()
+    var device = env.deviceReady()
+    // Loading (checking, downloading, warming), not missing: a short wait usually lands on the device.
+    if (!device && env.deviceLoading()) {
+        val until = now() + limits.readyWaitMs
+        limits.onWaiting(true)
+        while (!device && now() < until) {
+            kotlinx.coroutines.delay(100)
+            device = env.deviceReady()
+        }
+        limits.onWaiting(false)
+    }
     val deviceOnly = env.deviceOnly()
     if (!device && deviceOnly)
         throw AskProblem(if (env.deviceLoading()) AskProblemKind.WARMING else AskProblemKind.DEVICE_ONLY)

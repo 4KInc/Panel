@@ -34,6 +34,7 @@ import {
 } from "./match";
 import {
   cleanRecipes,
+  comboRecipes,
   dropInvalidRecipes,
   withComboRecipes,
   recipesPrompt,
@@ -251,6 +252,30 @@ export interface Answer {
   error?: string;
 }
 
+/**
+ * A two-choice goal ("run a quick cycle with heat dry") when the model picked no saved task: the one
+ * code-written combo recipe whose cycle button and option button each have exactly one choice the
+ * goal names. Decided in code, so it is the same on the device and in the cloud (a cloud model read
+ * the combo's single {option} slot strictly and said "none"). Null unless exactly one combo fits.
+ */
+export function comboPick(map: PanelMap, goal: string): { recipe: Recipe; fill: Fill } | null {
+  const hits: { recipe: Recipe; fill: Fill }[] = [];
+  for (const recipe of comboRecipes(map)) {
+    const [cy, ex] = [recipe.steps[0]?.controlId, recipe.steps[1]?.controlId];
+    const named = (id: string | undefined) => {
+      const x = id ? byId(map, id) : undefined;
+      return x
+        ? recipe.options.filter((o) => o.controlId === id && optionNamed(map, goal, x, o.label))
+        : [];
+    };
+    const cycle = named(cy);
+    const extra = named(ex);
+    if (cycle.length === 1 && extra.length === 1 && cycle[0])
+      hits.push({ recipe, fill: { recipeId: recipe.id, option: cycle[0].label } });
+  }
+  return hits.length === 1 ? (hits[0] ?? null) : null;
+}
+
 async function answerOne(
   map: PanelMap,
   goal: string,
@@ -296,6 +321,22 @@ async function answerOne(
       if (e.missing.length === 0 && e.steps.length && !a.mismatch) {
         a.mode = "recipe";
         a.rawSteps = e.steps;
+      }
+    }
+  }
+  // No saved task fit (the model said "none" or gave no valid pick): a two-choice goal still uses
+  // the panel's combo recipe before composing from the buttons.
+  if (a.mode === "none" && (!a.fill || a.fill.recipeId === "none")) {
+    const pick = comboPick(map, goal);
+    if (pick) {
+      const e = expandRecipe(map, pick.recipe, pick.fill, goal);
+      const mismatch = e.steps.length ? recipeMismatch(map, goal, e.steps) : null;
+      if (e.missing.length === 0 && e.steps.length && !mismatch) {
+        a.mode = "recipe";
+        a.recipeId = pick.recipe.id;
+        a.fill = pick.fill;
+        a.rawSteps = e.steps;
+        a.fired.push("comboPick");
       }
     }
   }

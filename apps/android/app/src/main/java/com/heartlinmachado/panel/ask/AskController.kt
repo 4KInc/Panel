@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface AskUi {
     data object Idle : AskUi
     data object Working : AskUi
+    /** Waiting up to 3 s for on-device AI that is still loading. */
+    data object Waiting : AskUi
     data class Done(val goal: String, val result: AskResult<Answer>) : AskUi
     data class Problem(val kind: AskProblemKind) : AskUi
 }
@@ -29,12 +31,23 @@ class AskController(private val app: PanelApp) {
     val ui: StateFlow<AskUi> = _ui
     private var count = 0
 
+    /** Debug hook only (adb --ez cloud true): answer this Ask in the cloud, as if nano weren't ready. */
+    @Volatile var forceCloud = false
+
+    private fun logged(tag: String, c: com.heartlinmachado.panel.ai.AskCall) =
+        com.heartlinmachado.panel.ai.AskCall { s, p, schema ->
+            c.call(s, p, schema).also {
+                if (com.heartlinmachado.panel.BuildConfig.DEBUG)
+                    Log.d(TAG, "CALL $tag ranOn=${it.ranOn} ms=${it.ms} prompt=${p.lines().firstOrNull { l -> l.startsWith("Goal") || l.startsWith("Part") } ?: p.take(60)} reply=${it.text.replace('\n', ' ').take(300)}")
+            }
+        }
+
     private val env =
         object : AskEnv {
-            override val call = app.ai.deviceCall
-            override val cloudCall = app.ai.cloudCall
+            override val call = logged("device", app.ai.deviceCall)
+            override val cloudCall = logged("cloud", app.ai.cloudCall)
             override fun deviceOnly() = app.deviceOnly
-            override fun deviceReady() = app.ai.state.value == DeviceState.READY
+            override fun deviceReady() = !forceCloud && app.ai.state.value == DeviceState.READY
             override fun deviceLoading() =
                 app.ai.state.value in setOf(DeviceState.CHECKING, DeviceState.DOWNLOADING, DeviceState.WARMING)
             override fun online() = app.online()
@@ -52,7 +65,7 @@ class AskController(private val app: PanelApp) {
             // Offline on the device: the rules as shipped (Remote Config is cached or default).
             val toggles = runCatching { parseRuleToggles(app.remote.codeChecks()) }.getOrNull()
             val r =
-                askPanel(env, limits) { json ->
+                askPanel(env, limits.copy(onWaiting = { w -> _ui.value = if (w) AskUi.Waiting else AskUi.Working })) { json ->
                     if (toggles != null) answerGoal(map, g, json, toggles) else answerGoal(map, g, json)
                 }
             Log.i(

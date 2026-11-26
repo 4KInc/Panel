@@ -5172,6 +5172,193 @@
       }
     }
   ],
+  "comboPick": [
+    {
+      "map": "dishwasher",
+      "goal": "run a quick wash with heat dry",
+      "expected": {
+        "recipe": {
+          "id": "run_cycles_with_opt_left",
+          "goal": "run a {option} cycle with Heat Dry or Extended Dry",
+          "params": [
+            "option"
+          ],
+          "options": [
+            {
+              "label": "Normal",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Quick",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Heavy",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Heat Dry",
+              "controlId": "opt_left"
+            },
+            {
+              "label": "Extended Dry",
+              "controlId": "opt_left"
+            }
+          ],
+          "steps": [
+            {
+              "action": "press_until",
+              "controlId": "cycles",
+              "until": "{option}"
+            },
+            {
+              "action": "press_until",
+              "controlId": "opt_left",
+              "until": "{option}"
+            },
+            {
+              "action": "press",
+              "controlId": "start"
+            }
+          ]
+        },
+        "fill": {
+          "recipeId": "run_cycles_with_opt_left",
+          "option": "Quick"
+        }
+      }
+    },
+    {
+      "map": "dishwasher",
+      "goal": "run a quick cycle with heat dry",
+      "expected": {
+        "recipe": {
+          "id": "run_cycles_with_opt_left",
+          "goal": "run a {option} cycle with Heat Dry or Extended Dry",
+          "params": [
+            "option"
+          ],
+          "options": [
+            {
+              "label": "Normal",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Quick",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Heavy",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Heat Dry",
+              "controlId": "opt_left"
+            },
+            {
+              "label": "Extended Dry",
+              "controlId": "opt_left"
+            }
+          ],
+          "steps": [
+            {
+              "action": "press_until",
+              "controlId": "cycles",
+              "until": "{option}"
+            },
+            {
+              "action": "press_until",
+              "controlId": "opt_left",
+              "until": "{option}"
+            },
+            {
+              "action": "press",
+              "controlId": "start"
+            }
+          ]
+        },
+        "fill": {
+          "recipeId": "run_cycles_with_opt_left",
+          "option": "Quick"
+        }
+      }
+    },
+    {
+      "map": "dishwasher",
+      "goal": "run a heavy cycle with high temp",
+      "expected": {
+        "recipe": {
+          "id": "run_cycles_with_opt_right",
+          "goal": "run a {option} cycle with Sani Rinse or High Temp",
+          "params": [
+            "option"
+          ],
+          "options": [
+            {
+              "label": "Normal",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Quick",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Heavy",
+              "controlId": "cycles"
+            },
+            {
+              "label": "Sani Rinse",
+              "controlId": "opt_right"
+            },
+            {
+              "label": "High Temp",
+              "controlId": "opt_right"
+            }
+          ],
+          "steps": [
+            {
+              "action": "press_until",
+              "controlId": "cycles",
+              "until": "{option}"
+            },
+            {
+              "action": "press_until",
+              "controlId": "opt_right",
+              "until": "{option}"
+            },
+            {
+              "action": "press",
+              "controlId": "start"
+            }
+          ]
+        },
+        "fill": {
+          "recipeId": "run_cycles_with_opt_right",
+          "option": "Heavy"
+        }
+      }
+    },
+    {
+      "map": "dishwasher",
+      "goal": "run a quick cycle",
+      "expected": null
+    },
+    {
+      "map": "dishwasher",
+      "goal": "turn on heat dry",
+      "expected": null
+    },
+    {
+      "map": "dishwasher",
+      "goal": "quick cycle with heat dry and sani rinse",
+      "expected": null
+    },
+    {
+      "map": "dishwasher",
+      "goal": "quick or heavy cycle with heat dry",
+      "expected": null
+    }
+  ],
   "chooseAnswer": [
     {
       "map": "buttonDryer",

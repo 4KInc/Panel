@@ -202,4 +202,28 @@ class AnswerGoalTest {
         assertTrue(jsonDiff(jo("a" to 1), jo("a" to 1, "b" to null)) != null)
         assertEquals(null, jsonDiff(jo("a" to 1.0), jo("a" to 1)))
     }
+
+    @Test
+    fun cloudSaidNoneATwoChoiceGoalUsesTheComboRecipe() {
+        val m = withComboRecipes(
+            map(
+                listOf(
+                    ctl("cycles", "Cycles", group = "cycle", options = listOf("Heavy", "Normal", "Quick")),
+                    ctl("options_left", "Options (Heat Dry / Extended Dry)", group = "option", options = listOf("Heat Dry", "Extended Dry")),
+                    ctl("start", "Start", group = "start"),
+                ),
+                appliance = "dishwasher",
+            ),
+        )
+        var calls = 0
+        val ask: AskJson = { _, _, _ -> calls++; if (calls > 1) throw IllegalStateException("compose must not run"); """{"recipeId":"none"}""" }
+        val a = block { answerGoal(m, "run a quick cycle with heat dry", ask) }
+        assertEquals(1, calls)
+        assertEquals("recipe", a.mode)
+        assertTrue("comboPick" in a.fired)
+        assertEquals(
+            listOf("press_until Cycles", "press_until Options (Heat Dry / Extended Dry)", "press Start"),
+            labels(m, a),
+        )
+    }
 }

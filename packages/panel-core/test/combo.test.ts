@@ -1,6 +1,13 @@
 /** 5a: parameterised cycle + option recipes, written by code for any panel with selector buttons. */
 import { describe, expect, it } from "vitest";
-import { answerGoal, comboRecipes, withComboRecipes, writeRecipes, type AskJson } from "../src";
+import {
+  answerGoal,
+  comboPick,
+  comboRecipes,
+  withComboRecipes,
+  writeRecipes,
+  type AskJson,
+} from "../src";
 import { ctl, map } from "./helpers";
 
 function fakeAsk(answers: unknown[]): AskJson {
@@ -152,6 +159,48 @@ describe("any cycle + option goal matches a saved recipe", () => {
       "Press Soil until Heavy is lit",
       "Hold Start for 3 seconds",
     ]);
+  });
+});
+
+describe("6d fix: a two-choice goal uses the combo recipe when the model says none", () => {
+  const m = withComboRecipes(dishwasher);
+  it('live (cloud): match says "none" → the combo recipe, no compose call', async () => {
+    let calls = 0;
+    const ask: AskJson = async () => {
+      calls++;
+      if (calls > 1) throw new Error("compose must not be called");
+      return JSON.stringify({ recipeId: "none" });
+    };
+    const a = await answerGoal(m, "run a quick cycle with heat dry", ask);
+    expect(calls).toBe(1);
+    expect(a.mode).toBe("recipe");
+    expect(a.recipeId).toBe("run_cycles_with_options_left");
+    expect(a.fired).toContain("comboPick");
+    expect(words(a)).toEqual([
+      "Press Cycles until Quick is lit",
+      "Press Options (Heat Dry / Extended Dry) until Heat Dry is lit",
+      "Press Start",
+    ]);
+  });
+  it("also after an invalid match answer (re-asked, still nothing)", async () => {
+    const a = await answerGoal(
+      m,
+      "run a heavy cycle with high temp",
+      fakeAsk([{ recipeId: "nope" }, { recipeId: "nope" }]),
+    );
+    expect(a.mode).toBe("recipe");
+    expect(a.recipeId).toBe("run_cycles_with_options_right");
+  });
+  it("only when exactly one combo fits", () => {
+    expect(comboPick(m, "run a quick cycle with heat dry")?.fill).toEqual({
+      recipeId: "run_cycles_with_options_left",
+      option: "Quick",
+    });
+    expect(comboPick(m, "run a quick cycle")).toBeNull(); // no option named
+    expect(comboPick(m, "turn on heat dry")).toBeNull(); // no cycle named
+    expect(comboPick(m, "quick cycle with heat dry and sani rinse")).toBeNull(); // two combos fit
+    expect(comboPick(m, "quick or heavy cycle with heat dry")).toBeNull(); // two cycles named
+    expect(comboPick(washer, "make toast")).toBeNull();
   });
 });
 

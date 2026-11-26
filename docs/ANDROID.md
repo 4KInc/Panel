@@ -116,6 +116,23 @@ Warm-up (`warmUp()`) took 22–53 ms when the panel opened. Every on-device answ
 this device"; every online one "Answered online". `AnsweredWhereUiTest` (instrumented, on the Pixel,
 2/2) shows "Answered online" when a PREFER_ON_DEVICE call reports `IN_CLOUD`.
 
+### Fixes after the 6c runs (2026-11-26, web and Android)
+
+- **Cold start waits for a loading model.** When on-device AI is loading (checking, downloading,
+  warming; not missing or downloadable), Ask waits up to 3 s for it, showing "Getting ready…", before
+  going online. Cold dishwasher on the Pixel, asked the moment the app opened: 3/3 on device, 1.54 s
+  each (was online, 16.0 s, fallback).
+- **Why the cloud didn't use the saved recipe:** the cloud call does run match-and-fill. For "run a
+  quick cycle with heat dry" the cloud model answered `{"recipeId":"none"}`: the only task that fits
+  is the code-written combo recipe ("run a {option} cycle with Heat Dry or Extended Dry"), and the
+  model read its single `{option}` slot as unable to hold both choices. Nano picked it; panel-core
+  fills each button's choice from the goal. **Fix (panel-core, both platforms):** `comboPick` — when
+  the model picks no task, the one combo recipe whose cycle button and option button each have
+  exactly one choice named in the goal is used, before composing. It is code, so device and cloud
+  answer alike. Vectors: new `comboPick` section (7 cases). Forced online, 3 runs each: web 3/3
+  recipe (7.4–22.8 s), Android 3/3 recipe (7.3–9.0 s, one call instead of two). The cloud model
+  still says "none"; the code pick supplies the recipe.
+
 ## Open
 
 - **Judges' installs:** every install makes its own debug token, so a judge's sideloaded APK fails

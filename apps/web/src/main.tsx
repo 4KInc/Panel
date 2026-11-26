@@ -10,6 +10,8 @@ import "./styles.css";
 import { App } from "./ui/App";
 
 const root = document.getElementById("app");
+/** Dev server only (never in a build): ?cloud=1 forces the online Ask path, for measurements. */
+const forceCloud = import.meta.env.DEV && new URLSearchParams(location.search).get("cloud") === "1";
 if (root) {
   // No network on open: App Check tokens and Remote Config are fetched only when teaching.
   const fb = bootstrapFirebase();
@@ -26,8 +28,9 @@ if (root) {
           env: {
             call: createAskCall(fb),
             cloudCall: createAskCall(fb, "askFallback"),
-            deviceReady: () => deviceAi.isReady,
-            deviceLoading: () => deviceAi.isLoading,
+            // Dev server only: ?cloud=1 answers in the cloud, as if on-device AI were missing.
+            deviceReady: () => !forceCloud && deviceAi.isReady,
+            deviceLoading: () => !forceCloud && deviceAi.isLoading,
             online: () => navigator.onLine,
             cloudEnabled: () => remote.cloudEnabled(),
             ruleToggles: () => remote.ruleToggles(),
