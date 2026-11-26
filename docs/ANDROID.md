@@ -216,6 +216,8 @@ It needs three **git-ignored** files in `apps/android/` (never committed, never 
 | `judge.jks`                | The signing key. **Back it up**: an update that installs over the judges' copy must be signed with this same key. |
 | `keystore.properties`      | The key's alias and passwords (random, made with `keytool`).                                                      |
 
+Signing key is backed up outside the repo; updates to the judge APK must use the same key.
+
 **How the token gets in:** at start-up the judge build writes the token into the SharedPreferences
 entry the App Check debug provider reads (`com.google.firebase.appcheck.debug.store.<key>`,
 `firebase-appcheck-debug` 20.1.0), before installing the provider. The provider's other route (a
