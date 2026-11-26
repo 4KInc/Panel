@@ -38,9 +38,9 @@
   --t-counter-line: 1.125;
   --t-counter-weight: 700;
   --t-counter-family: var(--font-mono);
-  --t-wordmark-size: 1.7778rem;
-  --t-wordmark-line: 1;
-  --t-wordmark-weight: 800;
+  --t-wordmark-size: 1.3333rem;
+  --t-wordmark-line: 1.167;
+  --t-wordmark-weight: 900;
   --t-wordmark-family: var(--font-display);
   --s-1: 4px;
   --s-2: 8px;
@@ -86,9 +86,11 @@
   --spot-feather: 12px;
   --spot-pulse-scale: 1.14;
   --spot-target-min: 72px;
-  --spot-width-min: 0.28;
+  --spot-width-min: 0.3;
   --spot-width-max: 0.4;
   --spot-max-upscale: 4;
+  --spot-max-source-scale: 1;
+  --spot-inset-size: 72px;
   --spot-anchor-y: 0.45;
   --font: "Atkinson Hyperlegible Next", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-ui: var(--font);

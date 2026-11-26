@@ -12,6 +12,7 @@ import "@fontsource/atkinson-hyperlegible-next/800.css";
 import "@fontsource/atkinson-hyperlegible-mono/500.css";
 import "@fontsource/atkinson-hyperlegible-mono/700.css";
 import "@fontsource/doto/800.css";
+import "@fontsource/doto/900.css";
 import "./ui/tokens.css";
 import "./styles.css";
 import { App } from "./ui/App";

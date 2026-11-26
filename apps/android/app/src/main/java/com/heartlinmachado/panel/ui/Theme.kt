@@ -33,7 +33,7 @@ val AtkinsonMono = FontFamily(
 )
 
 /** Doto (dot matrix): the wordmark only, always with a text alternative. */
-val Doto = FontFamily(Font(R.font.doto_extrabold, FontWeight.ExtraBold))
+val Doto = FontFamily(Font(R.font.doto_black, FontWeight.Black), Font(R.font.doto_extrabold, FontWeight.ExtraBold))
 
 /** Colours the Material scheme has no slot for. Amber (press) means one thing: press here. */
 @Immutable

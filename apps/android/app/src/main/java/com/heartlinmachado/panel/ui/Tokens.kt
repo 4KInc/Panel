@@ -69,7 +69,7 @@ object Tokens {
         val displayLarge = TextStyle(fontSize = 48.sp, lineHeight = 54.sp, fontWeight = FontWeight(800))
         val keycapLabel = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight(700))
         val counter = TextStyle(fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight(700))
-        val wordmark = TextStyle(fontSize = 32.sp, lineHeight = 32.sp, fontWeight = FontWeight(800))
+        val wordmark = TextStyle(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight(900))
     }
 
     object Space {
@@ -130,9 +130,11 @@ object Tokens {
         val feather = 12.dp
         val pulseScale = 1.14f
         val targetMin = 72.dp
-        val widthMin = 0.28f
+        val widthMin = 0.3f
         val widthMax = 0.4f
         val maxUpscale = 4f
+        val maxSourceScale = 1f
+        val insetSize = 72.dp
         val anchorY = 0.45f
     }
 }
