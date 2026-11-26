@@ -242,3 +242,15 @@ describe("helpers", () => {
     });
   });
 });
+
+describe("a stated time picks the dial position printed with it", () => {
+  const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
+    until === undefined ? { controlId, action } : { controlId, action, until };
+  it("the 40 minute dry → Extra Snel 40'; a time no position prints → ask", () => {
+    const r = applyRules(nlDryer, "the 40 minute dry", [st("program", "turn_to"), st("start")]);
+    expect(r.steps).toEqual([st("program", "turn_to", "Extra Fast 40'"), st("start")]);
+    const q = applyRules(nlDryer, "a 20 minute dry", [st("program", "turn_to"), st("start")]);
+    expect(q.steps).toEqual([st("start")]);
+    expect(q.questions?.[0]?.controlId).toBe("program");
+  });
+});

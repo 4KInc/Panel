@@ -5251,97 +5251,6 @@
     }
   ],
   "printed": {
-    "0": {
-      "map": "nlWasher",
-      "goal": "quick wash at 30 degrees",
-      "steps": [
-        {
-          "controlId": "start",
-          "action": "press"
-        }
-      ],
-      "expected": {
-        "steps": [
-          {
-            "controlId": "temp",
-            "action": "press_until",
-            "until": "30°C"
-          },
-          {
-            "controlId": "start",
-            "action": "press"
-          }
-        ],
-        "fired": [
-          "R6 temperature from the goal"
-        ]
-      }
-    },
-    "1": {
-      "map": "nlWasher",
-      "goal": "wash at 40",
-      "steps": [
-        {
-          "controlId": "start",
-          "action": "press"
-        }
-      ],
-      "expected": {
-        "steps": [
-          {
-            "controlId": "start",
-            "action": "press"
-          }
-        ],
-        "fired": []
-      }
-    },
-    "2": {
-      "map": "thermostat",
-      "goal": "set it to 20 degrees",
-      "steps": [
-        {
-          "controlId": "dial",
-          "action": "press"
-        },
-        {
-          "controlId": "right",
-          "action": "press"
-        }
-      ],
-      "expected": {
-        "steps": [
-          {
-            "controlId": "dial",
-            "action": "press_until",
-            "until": "20°C"
-          }
-        ],
-        "fired": [
-          "R2 unasked timed/cancel/setting/unknown dropped",
-          "R6 temperature from the goal"
-        ]
-      }
-    },
-    "3": {
-      "map": "thermostat",
-      "goal": "select the right option",
-      "steps": [
-        {
-          "controlId": "right",
-          "action": "press"
-        }
-      ],
-      "expected": {
-        "steps": [
-          {
-            "controlId": "right",
-            "action": "press"
-          }
-        ],
-        "fired": []
-      }
-    },
     "maps": {
       "zhMicrowave": {
         "appliance": "microwave",
@@ -8334,6 +8243,163 @@
           ],
           "fired": [
             "R6 direction and count from the display"
+          ]
+        }
+      },
+      {
+        "map": "nlWasher",
+        "goal": "quick wash at 30 degrees",
+        "steps": [
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "temp",
+              "action": "press_until",
+              "until": "30°C"
+            },
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R6 temperature from the goal"
+          ]
+        }
+      },
+      {
+        "map": "nlWasher",
+        "goal": "wash at 40",
+        "steps": [
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": []
+        }
+      },
+      {
+        "map": "thermostat",
+        "goal": "set it to 20 degrees",
+        "steps": [
+          {
+            "controlId": "dial",
+            "action": "press"
+          },
+          {
+            "controlId": "right",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "dial",
+              "action": "press_until",
+              "until": "20°C"
+            }
+          ],
+          "fired": [
+            "R2 unasked timed/cancel/setting/unknown dropped",
+            "R6 temperature from the goal"
+          ]
+        }
+      },
+      {
+        "map": "thermostat",
+        "goal": "select the right option",
+        "steps": [
+          {
+            "controlId": "right",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "right",
+              "action": "press"
+            }
+          ],
+          "fired": []
+        }
+      },
+      {
+        "map": "nlDryer",
+        "goal": "the 40 minute dry",
+        "steps": [
+          {
+            "controlId": "program",
+            "action": "turn_to"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "program",
+              "action": "turn_to",
+              "until": "Extra Fast 40'"
+            },
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R4 dial position from the goal"
+          ]
+        }
+      },
+      {
+        "map": "nlDryer",
+        "goal": "a 20 minute dry",
+        "steps": [
+          {
+            "controlId": "program",
+            "action": "turn_to"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "start",
+              "action": "press"
+            }
+          ],
+          "fired": [
+            "R4 dial with no position: ask"
+          ],
+          "questions": [
+            {
+              "text": "Which cycle should the dial be on?",
+              "controlId": "program",
+              "choices": [
+                "Off",
+                "Cupboard Dry",
+                "Extra Fast 40'"
+              ]
+            }
           ]
         }
       }

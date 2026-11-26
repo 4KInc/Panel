@@ -84,6 +84,21 @@ function fabricOption(x: Control, goal: string): string | undefined {
   return undefined;
 }
 
+/**
+ * A time the goal states picks the one position printed with that time ("the 15 minute wash" →
+ * "Super 15/30 min", printed "Extra snel 15'/30'"). Matched on the English or the printed position.
+ */
+function timeOption(x: Control, goal: string): string | undefined {
+  const m = /(\d+)\s*(?:-\s*)?(?:minutes?|mins?|'|′)/i.exec(goal);
+  if (!m?.[1]) return undefined;
+  const num = new RegExp(`(^|[^\\d])${m[1]}(?!\\d)`);
+  const timed = /'|′|\bmin/i;
+  const hits = x.options.filter((o, i) =>
+    [o, x.printedOptions?.[i] ?? ""].some((t) => num.test(t) && timed.test(t)),
+  );
+  return hits.length === 1 ? hits[0] : undefined;
+}
+
 /** The question for a dial left without a position, with its printed positions as tap choices. */
 function dialQuestion(x: Control): AskQuestion {
   return {
@@ -286,7 +301,8 @@ export function applyRules(
       const named = x.options
         .filter((o) => optionNamed(map, goal, x, o, usedIds()))
         .sort((a, b) => b.length - a.length)[0];
-      const picked = named ?? partialOption(map, x, goal) ?? fabricOption(x, goal);
+      const picked =
+        named ?? partialOption(map, x, goal) ?? fabricOption(x, goal) ?? timeOption(x, goal);
       if (picked) {
         fire("R4 dial position from the goal");
         return [{ ...s, until: picked }];
@@ -527,7 +543,8 @@ export function applyRules(
         .filter((o) => optionNamed(map, goal, d, o, usedIds()))
         .sort((a, b) => b.length - a.length)[0] ??
       partialOption(map, d, goal) ??
-      fabricOption(d, goal);
+      fabricOption(d, goal) ??
+      timeOption(d, goal);
     if (!pos) {
       fire("R8 cycle dial not set: ask");
       questions.push(dialQuestion(d));

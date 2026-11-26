@@ -66,6 +66,22 @@ private fun fabricOption(x: Control, goal: String): String? {
 }
 
 /** The question for a dial left without a position, with its printed positions as tap choices. */
+private val GOAL_MINUTES = Js.re("(\\d+)\\s*(?:-\\s*)?(?:minutes?|mins?|'|′)", true)
+private val TIMED = Js.re("'|′|\\bmin", true)
+
+/**
+ * A time the goal states picks the one position printed with that time ("the 15 minute wash" →
+ * "Super 15/30 min", printed "Extra snel 15'/30'"). Matched on the English or the printed position.
+ */
+private fun timeOption(x: Control, goal: String): String? {
+    val n = GOAL_MINUTES.find(goal)?.groupValues?.get(1) ?: return null
+    val num = Js.re("(^|[^\\d])$n(?!\\d)")
+    val hits = x.options.filterIndexed { i, o ->
+        listOf(o, x.printedOptions?.getOrNull(i) ?: "").any { num.containsMatchIn(it) && TIMED.containsMatchIn(it) }
+    }
+    return if (hits.size == 1) hits[0] else null
+}
+
 private fun dialQuestion(x: Control): AskQuestion = AskQuestion(
     text = if (x.group == "cycle") "Which cycle should the dial be on?" else "Which setting should ${printedName(x.label)} be turned to?",
     controlId = x.id,
@@ -218,7 +234,7 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
                 ?: if (!s.until.isNullOrEmpty()) partialOption(map, x, s.until) else null
             if (valid != null) return@flatMap listOf(s.copy(until = valid))
             // The most specific named option wins ("More Dry" over "Dry").
-            val picked = mostSpecific(x) ?: partialOption(map, x, goal) ?: fabricOption(x, goal)
+            val picked = mostSpecific(x) ?: partialOption(map, x, goal) ?: fabricOption(x, goal) ?: timeOption(x, goal)
             if (!picked.isNullOrEmpty()) {
                 fire("R4 dial position from the goal")
                 return@flatMap listOf(s.copy(until = picked))
@@ -435,7 +451,7 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
         val runs = input.any { c(it).group == "start" }
         val otherCycle = input.any { c(it).group == "cycle" }
         if (!runs || otherCycle || questions.any { it.controlId == d.id }) return input
-        val pos = mostSpecific(d) ?: partialOption(map, d, goal) ?: fabricOption(d, goal)
+        val pos = mostSpecific(d) ?: partialOption(map, d, goal) ?: fabricOption(d, goal) ?: timeOption(d, goal)
         if (pos.isNullOrEmpty()) {
             fire("R8 cycle dial not set: ask")
             questions.add(dialQuestion(d))

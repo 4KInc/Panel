@@ -978,15 +978,24 @@ function build() {
             expected: displayFromText(text),
           }),
         ),
+        // Every rules case goes in this one list (the Kotlin port reads "rules").
         rules: [
-          { goal: "set it to 25", steps: [st("up")] },
-          { goal: "set it to 20", steps: [st("up")] },
-        ].map((r) => ({ map: "zhHeater", ...r, expected: applyRules(zhHeater, r.goal, r.steps) })),
-        ...[
+          { map: "zhHeater", goal: "set it to 25", steps: [st("up")] },
+          { map: "zhHeater", goal: "set it to 20", steps: [st("up")] },
           { map: "nlWasher", goal: "quick wash at 30 degrees", steps: [st("start")] },
           { map: "nlWasher", goal: "wash at 40", steps: [st("start")] },
           { map: "thermostat", goal: "set it to 20 degrees", steps: [st("dial"), st("right")] },
           { map: "thermostat", goal: "select the right option", steps: [st("right")] },
+          {
+            map: "nlDryer",
+            goal: "the 40 minute dry",
+            steps: [st("program", "turn_to"), st("start")],
+          },
+          {
+            map: "nlDryer",
+            goal: "a 20 minute dry",
+            steps: [st("program", "turn_to"), st("start")],
+          },
         ].map((r) => ({
           ...r,
           expected: applyRules(maps[r.map as keyof typeof maps], r.goal, r.steps),
