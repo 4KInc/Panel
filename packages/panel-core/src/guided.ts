@@ -341,9 +341,81 @@ export function guidedSteps(
 
 /** What read-aloud says on entering a card: position, the step, then where to look. */
 export function stepUtterance(v: StepView, index: number, total: number): string {
-  const said = v.spoken.replace(/[.\s]+$/, "");
+  const said = withIconNames(v.spoken).replace(/[.\s]+$/, "");
   return `Step ${index + 1} of ${total}. ${said}.${v.hint ? ` ${v.hint}.` : ""}`;
 }
 
 /** A crop of one control for a keycap: its box grown 15% each side, kept in the photo. */
 export const keycapBox = (b: Box): Box => padBox(b, 0.15);
+
+// ---------- Step card words (round 2): one headline, one secondary line ----------
+
+/** Plain words for a few icon names the reader gives in long form. */
+const ICON_WORDS: Readonly<Record<string, string>> = { refrigerator: "Fridge" };
+
+/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker". */
+export function iconName(token: string): string {
+  const w = token
+    .trim()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\s+icon$/i, "")
+    .trim();
+  const plain = ICON_WORDS[w.toLowerCase()] ?? w;
+  return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+/** Every "[x icon]" in a sentence, as the icon's plain name. */
+export function withIconNames(s: string): string {
+  return s.replace(/\[([^\]]+)\]/g, (m) => iconName(m));
+}
+
+/**
+ * The card's one headline: the step without the meaning in brackets (the secondary line has it)
+ * and icons named in plain words. "Press 加热 时间", "Hold Fridge for 3 seconds".
+ */
+export function stepTitle(v: StepView): string {
+  let w = v.words;
+  const at = v.meaning ? w.indexOf(`${v.keycap} (`) : -1;
+  if (at >= 0) {
+    const open = at + v.keycap.length;
+    const close = w.indexOf(")", open);
+    if (close > open) w = w.slice(0, open) + w.slice(close + 1);
+  }
+  return withIconNames(w);
+}
+
+/** Where to look, short: "Row 4 from the top, far left" → "row 4, far left". */
+function shortHint(h: string): string {
+  return h.replace(/\b([Rr])ow (\d+) from the top\b/, "$1ow $2");
+}
+
+/** The secondary line: meaning or icon name, then where. "Cook time · row 4, far left". */
+export function stepDetail(map: PanelMap, v: StepView): string {
+  const c = byId(map, v.targetIds[0] ?? "");
+  const iconOnly = c ? /^\[[^\]]+\]$/.test(c.label.trim()) : false;
+  const name = v.meaning
+    ? v.meaning.charAt(0).toUpperCase() + v.meaning.slice(1)
+    : iconOnly && c
+      ? `${iconName(c.label)} button`
+      : "";
+  const where = shortHint(v.hint);
+  if (!name) return where.charAt(0).toUpperCase() + where.slice(1);
+  return where ? `${name} · ${where.charAt(0).toLowerCase()}${where.slice(1)}` : name;
+}
+
+/** True when the step presses a Start control (by its English name or meaning). */
+export function pressesStart(map: PanelMap, v: StepView): boolean {
+  return v.targetIds.some((id) => {
+    const c = byId(map, id);
+    return Boolean(c && /\bstart\b/i.test(`${c.label} ${c.meaning ?? ""}`));
+  });
+}
+
+/**
+ * The one card that carries "Check the display before pressing Start.": the first step that
+ * presses Start, else the last step (so every answer still ends with it).
+ */
+export function safetyIndex(map: PanelMap, views: readonly StepView[]): number {
+  const i = views.findIndex((v) => pressesStart(map, v));
+  return i >= 0 ? i : views.length - 1;
+}

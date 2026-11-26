@@ -14,6 +14,11 @@ import {
   padBox,
   regionFrame,
   stepUtterance,
+  stepTitle,
+  stepDetail,
+  safetyIndex,
+  iconName,
+  pressesStart,
   stripBox,
   toStage,
   unionBox,
@@ -22,6 +27,7 @@ import {
   type PanelMap,
   type Stage,
   type Step,
+  type StepView,
 } from "../src";
 import { ctl, map } from "./helpers";
 import { zhMicrowave } from "./printed-fixtures";
@@ -287,7 +293,15 @@ function build() {
     },
   ].map((c) => {
     const v = guidedSteps(maps[c.map as keyof typeof maps], c.steps, { groupDigits: c.group });
-    return { ...c, views: v, said: v.map((x, i) => stepUtterance(x, i, v.length)) };
+    const m = maps[c.map as keyof typeof maps];
+    return {
+      ...c,
+      views: v,
+      said: v.map((x, i) => stepUtterance(x, i, v.length)),
+      titles: v.map((x) => stepTitle(x)),
+      details: v.map((x) => stepDetail(m, x)),
+      safety: safetyIndex(m, v),
+    };
   });
   return {
     stages,
@@ -308,5 +322,31 @@ describe("Kotlin guided vectors", () => {
       writeFileSync(OUT, text);
     }
     expect(readFileSync(OUT, "utf8")).toBe(text);
+  });
+});
+
+describe("step card words (round 2)", () => {
+  it("names icons in plain words", () => {
+    expect(iconName("[refrigerator icon]")).toBe("Fridge");
+    expect(iconName("[speaker icon]")).toBe("Speaker");
+    expect(iconName("snowflake icon")).toBe("Snowflake");
+  });
+  it("one headline and one secondary line, no repetition", () => {
+    const zh = guidedSteps(zhMicrowave, [
+      { controlId: "heat", action: "press" },
+      { controlId: "start", action: "press" },
+    ] as Step[]);
+    const first = zh[0] as StepView;
+    expect(stepTitle(first)).not.toContain("(");
+    expect(stepTitle(first).startsWith(`Press ${first.keycap}`)).toBe(true);
+    expect(stepDetail(zhMicrowave, first)).toMatch(/ · /);
+    expect(pressesStart(zhMicrowave, first)).toBe(false);
+    expect(safetyIndex(zhMicrowave, zh)).toBe(1);
+  });
+  it("puts the safety note on the last step when nothing presses Start", () => {
+    const m = map([ctl("a", "Cycles", { box: { x: 0.1, y: 0.1, w: 0.1, h: 0.1 } })]);
+    const v = guidedSteps(m, [{ controlId: "a", action: "press" }] as Step[]);
+    expect(safetyIndex(m, v)).toBe(0);
+    expect(stepDetail(m, v[0] as StepView)).toBe("");
   });
 });

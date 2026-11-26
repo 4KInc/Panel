@@ -1816,7 +1816,22 @@
         "Step 3 of 5. Press 3. On the number pad.",
         "Step 4 of 5. Press 0. On the number pad.",
         "Step 5 of 5. Press Start Pause. Bottom row."
-      ]
+      ],
+      "titles": [
+        "Press Cook Time",
+        "Press 1",
+        "Press 3",
+        "Press 0",
+        "Press Start Pause"
+      ],
+      "details": [
+        "Top row, far left",
+        "On the number pad",
+        "On the number pad",
+        "On the number pad",
+        "Bottom row"
+      ],
+      "safety": 4
     },
     {
       "map": "keypadMicrowave",
@@ -1911,7 +1926,18 @@
         "Step 1 of 3. Press Cook Time. Top row, far left.",
         "Step 2 of 3. Type 1, 3, 0 on the number pad. On the number pad.",
         "Step 3 of 3. Press Start Pause. Bottom row."
-      ]
+      ],
+      "titles": [
+        "Press Cook Time",
+        "Type 1 3 0",
+        "Press Start Pause"
+      ],
+      "details": [
+        "Top row, far left",
+        "On the number pad",
+        "Bottom row"
+      ],
+      "safety": 2
     },
     {
       "map": "dishStrip",
@@ -1998,7 +2024,18 @@
         "Step 1 of 3. Press Cycles until Quick is lit. Second from left.",
         "Step 2 of 3. Press Options 3 times. Second from right.",
         "Step 3 of 3. Press Start. Far right."
-      ]
+      ],
+      "titles": [
+        "Press Cycles until Quick is lit",
+        "Press Options 3 times",
+        "Press Start"
+      ],
+      "details": [
+        "Second from left",
+        "Second from right",
+        "Far right"
+      ],
+      "safety": 2
     },
     {
       "map": "fridge",
@@ -2033,8 +2070,15 @@
         }
       ],
       "said": [
-        "Step 1 of 1. Hold [refrigerator icon] for 3 seconds. Far left."
-      ]
+        "Step 1 of 1. Hold Fridge for 3 seconds. Far left."
+      ],
+      "titles": [
+        "Hold Fridge for 3 seconds"
+      ],
+      "details": [
+        "Fridge button · far left"
+      ],
+      "safety": 0
     },
     {
       "map": "zhMicrowave",
@@ -2119,7 +2163,18 @@
         "Step 1 of 3. Press Heat (the button marked with Chinese characters). Far left.",
         "Step 2 of 3. Press 1. On the number pad.",
         "Step 3 of 3. Press Start (the button marked with Chinese characters). Second from right."
-      ]
+      ],
+      "titles": [
+        "Press 加热",
+        "Press 1",
+        "Press 开始"
+      ],
+      "details": [
+        "Heat · far left",
+        "On the number pad",
+        "Start · second from right"
+      ],
+      "safety": 2
     }
   ],
   "keycap": [

@@ -235,9 +235,64 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
 
 /** What read-aloud says on entering a card: position, the step, then where to look. */
 fun stepUtterance(v: StepView, index: Int, total: Int): String {
-    val said = v.spoken.replace(Regex("[.\\s]+$"), "")
+    val said = withIconNames(v.spoken).replace(Regex("[.\\s]+$"), "")
     return "Step ${index + 1} of $total. $said.${if (v.hint.isNotEmpty()) " ${v.hint}." else ""}"
 }
 
 /** A crop of one control for a keycap: its box grown 15% each side, kept in the photo. */
 fun keycapBox(b: Box): Box = padBox(b, 0.15)
+
+// ---------- Step card words (round 2): one headline, one secondary line. See guided.ts. ----------
+
+private val ICON_WORDS = mapOf("refrigerator" to "Fridge")
+private fun upFirst(s: String) = if (s.isEmpty()) s else s.substring(0, 1).uppercase() + s.substring(1)
+private fun downFirst(s: String) = if (s.isEmpty()) s else s.substring(0, 1).lowercase() + s.substring(1)
+
+/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker". */
+fun iconName(token: String): String {
+    val w = token.trim().removePrefix("[").removeSuffix("]").replace(Regex("\\s+icon$", RegexOption.IGNORE_CASE), "").trim()
+    return upFirst(ICON_WORDS[w.lowercase()] ?: w)
+}
+
+/** Every "[x icon]" in a sentence, as the icon's plain name. */
+fun withIconNames(s: String): String = s.replace(Regex("\\[([^\\]]+)]")) { iconName(it.value) }
+
+/** The card's one headline: no bracketed meaning, icons in plain words. */
+fun stepTitle(v: StepView): String {
+    var w = v.words
+    val at = if (v.meaning != null) w.indexOf("${v.keycap} (") else -1
+    if (at >= 0) {
+        val open = at + v.keycap.length
+        val close = w.indexOf(")", open)
+        if (close > open) w = w.substring(0, open) + w.substring(close + 1)
+    }
+    return withIconNames(w)
+}
+
+private fun shortHint(h: String) = h.replaceFirst(Regex("\\b([Rr])ow (\\d+) from the top\\b"), "$1ow $2")
+
+/** The secondary line: meaning or icon name, then where. "Cook time · row 4, far left". */
+fun stepDetail(map: PanelMap, v: StepView): String {
+    val c = byId(map, v.targetIds.firstOrNull() ?: "")
+    val iconOnly = c != null && Regex("^\\[[^\\]]+]$").matches(c.label.trim())
+    val name = when {
+        v.meaning != null -> upFirst(v.meaning)
+        iconOnly -> "${iconName(c!!.label)} button"
+        else -> ""
+    }
+    val where = shortHint(v.hint)
+    if (name.isEmpty()) return upFirst(where)
+    return if (where.isNotEmpty()) "$name · ${downFirst(where)}" else name
+}
+
+/** True when the step presses a Start control (by its English name or meaning). */
+fun pressesStart(map: PanelMap, v: StepView): Boolean = v.targetIds.any { id ->
+    val c = byId(map, id)
+    c != null && Regex("\\bstart\\b", RegexOption.IGNORE_CASE).containsMatchIn("${c.label} ${c.meaning ?: ""}")
+}
+
+/** The card that carries the safety line: the first Start step, else the last step. */
+fun safetyIndex(map: PanelMap, views: List<StepView>): Int {
+    val i = views.indexOfFirst { pressesStart(map, it) }
+    return if (i >= 0) i else views.size - 1
+}

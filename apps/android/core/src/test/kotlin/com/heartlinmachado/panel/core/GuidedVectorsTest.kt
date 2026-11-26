@@ -69,6 +69,10 @@ class GuidedVectorsTest {
             val v = guidedSteps(maps.getValue(o.s("map")), o["steps"]!!.jsonArray.map(::stepFromJson), o["group"]!!.jsonPrimitive.boolean)
             check("views[$n]", JsonArray(v.map { it.json() }), o["views"])
             check("views[$n].said", JsonArray(v.mapIndexed { i, x -> JsonPrimitive(stepUtterance(x, i, v.size)) }), o["said"])
+            val m = maps.getValue(o.s("map"))
+            check("views[$n].titles", JsonArray(v.map { JsonPrimitive(stepTitle(it)) }), o["titles"])
+            check("views[$n].details", JsonArray(v.map { JsonPrimitive(stepDetail(m, it)) }), o["details"])
+            check("views[$n].safety", JsonPrimitive(safetyIndex(m, v)), o["safety"])
         }
         for ((n, e) in root["keycap"]!!.jsonArray.withIndex()) {
             val o = e.jsonObject
