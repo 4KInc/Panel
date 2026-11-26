@@ -10,6 +10,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -92,6 +94,13 @@ fun PhotoBoxes(
     val pulse = rememberInfiniteTransition(label = "pulse")
     val p by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween<Float>(1600, easing = LinearEasing), RepeatMode.Restart), label = "p")
     val ratio = photo.width.toFloat() / photo.height.coerceAtLeast(1)
+    // Scan reveal: each control lights amber in turn (45 ms apart, ≤ 1.4 s in all), then settles.
+    val reveal = remember(marks, found) { androidx.compose.animation.core.Animatable(if (found && !reduced) 0f else 1f) }
+    androidx.compose.runtime.LaunchedEffect(marks, found) {
+        if (!found || reduced || marks.isEmpty()) return@LaunchedEffect
+        val total = minOf(Tokens.Motion.revealStagger * marks.size + Tokens.Motion.revealEach, Tokens.Motion.revealMax)
+        reveal.animateTo(1f, tween(total, easing = LinearEasing))
+    }
     BoxWithConstraints(
         modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(Tokens.Radius.photo)).background(Color(0xFF0D1013))
             .semantics { contentDescription = description },
@@ -111,11 +120,18 @@ fun PhotoBoxes(
         Canvas(Modifier.fillMaxSize()) {
             if (marks.isNotEmpty() && !found) drawRect(Color.Black.copy(alpha = 0.38f))
             val pad = 7.dp.toPx()
-            for (m in marks) {
+            for ((k, m) in marks.withIndex()) {
                 val (tl, sz) = at(m)
                 if (found) {
-                    drawRoundRect(c.halo, tl, sz, CornerRadius(8.dp.toPx()), style = Stroke(6.dp.toPx()))
-                    drawRoundRect(c.found, tl, sz, CornerRadius(8.dp.toPx()), style = Stroke(3.dp.toPx()))
+                    // This mark's own 0→1 within the reveal: lands, glows amber, settles to its outline.
+                    val n = marks.size.toFloat()
+                    val start = if (n <= 1f) 0f else k / n * 0.7f
+                    val own = ((reveal.value - start) / 0.3f).coerceIn(0f, 1f)
+                    if (own <= 0f) continue
+                    val glow = if (reveal.value >= 1f) 0f else (1f - own)
+                    drawRoundRect(c.halo, tl, sz, CornerRadius(8.dp.toPx()), style = Stroke(6.dp.toPx()), alpha = own)
+                    if (glow > 0f) drawRoundRect(c.press.copy(alpha = 0.45f * glow), tl, sz, CornerRadius(8.dp.toPx()))
+                    drawRoundRect(lerp(c.found, c.press, glow), tl, sz, CornerRadius(8.dp.toPx()), style = Stroke(3.dp.toPx()), alpha = own)
                     continue
                 }
                 val ring = tl - Offset(pad, pad)

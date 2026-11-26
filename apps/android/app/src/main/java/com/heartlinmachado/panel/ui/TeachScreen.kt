@@ -1,5 +1,21 @@
 package com.heartlinmachado.panel.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import com.heartlinmachado.panel.R
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.withStyle
+import com.heartlinmachado.panel.core.langTag
+import com.heartlinmachado.panel.core.printedDiffers
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
@@ -96,6 +112,7 @@ fun renamed(c: Corrections, id: String, patch: JsonObject): Corrections {
     return c.copy(rename = (c.rename ?: emptyMap()) + (id to JsonObject(prev + patch)))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeachScreen(
     learn: suspend (jpeg: ByteArray, onRetry: () -> Unit) -> PanelMap,
@@ -148,7 +165,19 @@ fun TeachScreen(
             is Stage.Learning -> {
                 Heading(if (s.retry) "Trying once more…" else "Scanning your appliance…")
                 Text("This takes about 10–30 seconds. Only this photo is sent; nothing else.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                photo?.let { PhotoBoxes(it, emptyList(), "Your photo") }
+                photo?.let {
+                    Box {
+                        PhotoBoxes(it, emptyList(), "Your photo", modifier = Modifier.drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.5f)) })
+                        Row(
+                            Modifier.align(Alignment.BottomStart).padding(12.dp).background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(Tokens.Radius.control)).padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_cloud), contentDescription = null, tint = Color.White)
+                            Text("Reading your panel online · this happens once", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
             }
             is Stage.Problem -> {
                 val (title, body) = PROBLEM_COPY.getValue(s.kind)
@@ -165,6 +194,23 @@ fun TeachScreen(
                 Heading("Quick check (optional)")
                 Text("Found ${m.controls.size} buttons", style = MaterialTheme.typography.displaySmall)
                 Text("I found ${m.controls.size} buttons. Skip this, or check them: answers work either way.")
+                // Up to 8 translations, so a foreign panel reads at a glance.
+                val tags = m.controls.filter { printedDiffers(it) != null }.take(8)
+                if (tags.isNotEmpty())
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (c in tags)
+                            Text(
+                                buildAnnotatedString {
+                                    val lt = langTag(c)
+                                    if (lt != null) withStyle(SpanStyle(localeList = LocaleList(lt))) { append(printedDiffers(c)!!) } else append(printedDiffers(c)!!)
+                                    append(" → ${c.meaning ?: c.label}")
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp)
+                                    .semantics { contentDescription = "${printedDiffers(c)} means ${c.meaning ?: c.label}" },
+                            )
+                    }
+                Text("Did Panel miss any buttons?", style = MaterialTheme.typography.titleLarge)
                 FoundFlow()
                 Button(
                     onClick = { stage = Stage.Name },
