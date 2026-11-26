@@ -14,8 +14,9 @@ older adults and anyone facing an unfamiliar appliance.
   working name the rules use (printed text when English, else the meaning; old maps: meaning = label).
   Answers are English and show both ("Press 加热 (Heat)"); read-aloud says the English plus "the
   button marked with Chinese characters". The Quick check after a Scan is optional (Skip). Demo hook:
-  "a microwave in a language you can't read": "Microwave (Chinese labels)", always shown
-  as a "Simulated foreign-language panel (labels added digitally)".
+  a real Dutch dryer (EU: °C, 24-hour). Units stay as printed, never converted. The simulated
+  "Microwave (Chinese labels)" is optional (montage only), always shown as a "Simulated
+  foreign-language panel (labels added digitally)".
 - **Ask (anytime, offline):** typed or spoken goal → on-device Nano (`PREFER_ON_DEVICE`) picks a saved
   recipe and fills its numbers (compose-from-controls fallback, labelled) → rules R0–R8 → numbered
   highlights on the saved photo, large-text steps and read-aloud. Online answers say "Answered online".

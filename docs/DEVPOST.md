@@ -5,30 +5,30 @@ _Devpost write-up. Under 1,000 words. No appliance brands appear in the text, sc
 ## Inspiration
 
 Small, low-contrast labels defeat low vision. A new microwave has twenty identical buttons. A
-rental has a machine labelled in a language you can't read. The manual is gone, and "which button
+rental abroad has a dryer labelled in Dutch, in °C. The manual is gone, and "which button
 heats?" has no easy answer. We wanted the answer on the appliance itself: your own photo, with the buttons
 to press ringed and numbered, in big text, read out loud.
 
 ## What it does
 
-**Scan once.** Take one photo of the buttons. Panel reads every control: its printed text, in any
-script, the language, a short English meaning, the icon when there is no text, where it is, and
+**Any appliance, any language, any standard.** Take one photo of the buttons. Panel reads every
+control: its printed text, in any script, the language, a short English meaning, the icon when there is no text, where it is, and
 whether you press or hold it. A quick check lets you fix a misread; you can skip it and answers
 still work. The photo and the map stay on your device. There is no account and no sync.
 
 **Then just ask, any time, offline.** Type or say "heat for 1:30". Panel answers on the device in
 about a second. Your photo zooms to the first button, ringed in amber with its step number, and the
-step reads in huge text: "Press 加热 时间 (cook time)". Next glides to the next button. Read-aloud
-says where to look: "the button marked with Chinese characters". Every answer ends with "Check the
-display before pressing Start."
+step reads in huge text: "Turn the dial to Extra Snel 40' (Super Quick 40')" on a real Dutch dryer.
+Read-aloud says the English and where to look: "the setting marked Extra Snel 40". Units stay as
+printed (°C or °F, 24-hour or 12-hour), never converted. We tested two continents: US panels and
+EU panels. Every answer ends with a safety line.
 
 **It never makes up a button.** If the panel can't do something ("make toast" on a microwave), it
 says so. If it isn't sure, it asks ("Which cycle should the dial be on?") with the printed options
 as buttons.
 
-**Disclosure:** the foreign-language panel in our demo is simulated. Its Chinese labels were added
-digitally to a photo of a real microwave. The app shows "Simulated foreign-language panel (labels
-added digitally)" under its name, and the video keeps that caption on screen.
+**Disclosure:** one panel, "Microwave (Chinese labels)", is simulated: its labels were added
+digitally to a real microwave photo. The app and video caption say so.
 
 ## How we built it
 
@@ -42,8 +42,8 @@ every time on the device.
   display").
 - **Plain code checks every answer.** Every button must exist on the map, every number must come
   from your words, and nine rules (R0–R8) fix known mistakes: power first, Start last, no settings
-  you didn't ask for. The rules live in one TypeScript package with 203 unit tests. A Kotlin port
-  is held to it by 231 shared test vectors that both platforms run.
+  you didn't ask for. The rules live in one TypeScript package with 226 unit tests. A Kotlin port
+  is held to it by more than 230 shared test vectors that both platforms run.
 - **Two apps, one design:** web and Android read colour, type and spacing from one token file.
 - **Honest labels.** The line under each answer comes from the SDK's report of where the model
   actually ran: "Answered on this device · 1.0 s" or "Answered online".
@@ -53,9 +53,7 @@ AI stalls and you're online, the question text (never the photo) is answered onl
 One switch, "Only answer on this device", turns that off. There's no analytics.
 
 **Accessibility.** Automated checks find 0 accessibility violations on every screen we test, light and
-dark. Text is at least 18 px and every control at least 48 px.
-Nothing relies on colour alone, and reduced motion is respected: the zoom becomes a cut and the
-pulse stops.
+dark. Text is at least 18 px, controls at least 48 px, and nothing relies on colour alone.
 
 ## Challenges we ran into
 
@@ -75,13 +73,13 @@ checks, Panel got it right **5 of 5** times in 1.0–1.2 s.
 - On an Android phone: microwave 1:30, fridge fast cool and dishwasher quick cycle each **5/5**.
 - Holdout of 8 photos we never tuned on: **5/8** right by hand. We report the lower numbers too:
   **2/8** by the strict automatic scorer, which can't match icon names to words.
-- A design where the photo is the interface, and amber means only "press here".
+- Real European appliances (Dutch labels, °C): dryer and dishwasher **3/3** on a phone. We report
+  the misses too: washer, oven and air fryer **0/3**.
 
 ## What we learned
 
 The best split put each model where it is strong: the big model reads the photo once, the small
-model answers forever, and plain code keeps both honest. We also learned to write the calm sentence
-first ("This panel can't do that.") and to label where every answer came from.
+model answers forever, and plain code keeps both honest. We also learned to label where every answer came from.
 
 ## What's next
 

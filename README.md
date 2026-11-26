@@ -4,12 +4,14 @@
 ("heat for 1:30") and Panel shows which buttons to press, in order, on your own photo, with large
 text and read-aloud, answered privately on your device.
 
-**Any appliance, any language.** Scan reads every button exactly as printed, in any script, with its
-language, a short English meaning, and the icon when there is no text. Answers show both names,
-"Press 加热 时间 (cook time)", with a numbered badge on the button itself, and read-aloud says where
-to look: "the button marked with Chinese characters". In the demo the foreign-language panel is
-**"Microwave (simulated Chinese labels)"**, a **Simulated foreign-language panel (labels added
-digitally)** to a photo of a real microwave; the app and the video say so on screen.
+**Any appliance, any language, any standard.** Scan reads every button exactly as printed, in any
+script, with its language, a short English meaning, and the icon when there is no text. Answers show
+both names and keep the panel's own units (°C or °F, 24-hour or 12-hour; nothing is converted):
+"Turn the dial to Extra Snel 40' (Super Quick 40')" on a real Dutch dryer, with a numbered badge on
+your own photo, and read-aloud says the English plus where to look: "the setting marked Extra Snel
+40". Tested on two continents: US panels (°F, 12-hour, English) and EU panels (°C, 24-hour, Dutch).
+A third panel, "Microwave (Chinese labels)", is a **Simulated foreign-language panel (labels added
+digitally)** to a photo of a real microwave; the app and the video say so whenever it is shown.
 
 Panel is for low-vision users, older adults, and anyone facing an unfamiliar appliance: a rental, a
 relative's kitchen, a machine labelled in a language they can't read.
@@ -74,8 +76,8 @@ the path that was requested, so a "prefer on device" call the SDK sent to the cl
 | App Check      | reCAPTCHA Enterprise; limited-use tokens on every AI call                                            | Debug provider with one token registered for the judging window (see below)        |
 | Kill switch    | Remote Config `cloud_checks_enabled` gates every cloud call                                          | Same                                                                               |
 
-The checking logic is one TypeScript package, `@panel/core` (203 unit tests, 87% branch coverage),
-ported to Kotlin and held to it by 231 shared test vectors that both platforms run. If the kill
+The checking logic is one TypeScript package, `@panel/core` (226 unit tests, 87% branch coverage),
+ported to Kotlin and held to it by more than 230 shared test vectors that both platforms run. If the kill
 switch is off, App Check fails, or you're offline, Scan says so calmly and keeps your photo, and Ask
 on saved panels keeps working.
 
@@ -116,6 +118,22 @@ Checked on every build; details in [docs/A11Y.md](docs/A11Y.md).
 | Android demo flows on a Pixel                                                                   | Microwave 1:30 **5/5**, fridge fast cool **5/5**, dishwasher quick cycle with heat dry **5/5** (warm runs on device, 0.8–1.5 s; the cold first run of each answered online, labelled) |
 | Raw on-device prompt vs Panel, same goal ("heat for 1 minute 30 seconds")                       | Raw Nano: **wrong** ("Start, +30 Sec"). Panel: **5/5 right**, 1.0–1.2 s                                                                                                               |
 
+**Europe (real appliances, Dutch labels):** separate from the holdout set above; six real EU
+appliances (°C, 24-hour), each scanned once, 7 goals × 3 runs on a Pixel and in Chrome, every answer
+on device. Lowest of the two platforms:
+
+| Goal (EU panel)                                   | Result                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------ |
+| Dryer: "quick dry, 40 minutes"                    | **3/3** both; Pixel 0.8–0.9 s                                            |
+| Dryer: "make toast" → "This panel can't do that." | **3/3** both                                                             |
+| Dishwasher: "quick wash with extra dry"           | **1/3** (web); Pixel 3/3                                                 |
+| Thermostat: "set it to 20 degrees"                | **0/3** (Pixel: dial, no 20°C); web 3/3; never guessed the blank buttons |
+| Washer: "quick wash at 30 degrees"                | **0/3**: 30°C step and Start right, wrong dial position                  |
+| Oven: "set a 10 minute timer"                     | **0/3**: timer button, but never the 10 minutes                          |
+| Air fryer: "keep warm"                            | **0/3**: the preset wasn't mapped (Pixel: "can't do that"; web: a guess) |
+
+Details: [docs/DEMO-NOTES.md §9](docs/DEMO-NOTES.md).
+
 "Right" means the steps reach the expected buttons in the order a person would press them. Numbers
 that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOTES.md).
 
@@ -141,6 +159,11 @@ that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOT
 - **Dryer:** answers take 2.5–9 s; for a timed dry it asks which cycle the dial should be on.
 - **Fresh reads vary:** 2 of 9 fresh reads of the dishwasher photo merged two buttons into one; the
   Quick check and saved panels cover it.
+- **Icon-only panels (EU oven, air fryer):** Scan reads the icons, but the air fryer's food
+  presets (including keep-warm) weren't mapped, and the oven's "10 minute timer" answers press
+  power, then the timer, then ask about the ring: not a reliable answer yet.
+- **Unlabelled buttons:** on the EU thermostat Panel turns the dial and won't guess the two blank
+  buttons unless you name them.
 - **The foreign-language demo panel is simulated:** its labels were added digitally to a photo of a
   real microwave; it isn't a manufacturer's panel.
 - Answers are in English for now; the wording lives in one table so other languages can be added.

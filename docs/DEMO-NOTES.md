@@ -399,7 +399,70 @@ All 19 labelled buttons read as language "Chinese". Map: 26.5 s (Pixel), 25.6 s 
 **9/9** (Pixel 6/6, web 3/3). "Defrost" gives no amount because the goal gives none; the person
 enters the weight or time.
 
-## 9. Still unreliable
+## 9. Europe (real appliances, Dutch labels) (2026-11-26; NOT part of the holdout numbers)
+
+Six real European appliances (dryer, washer, dishwasher, oven, air fryer, thermostat): Dutch labels,
+°C, 24-hour clocks. Separate from the holdout set and never added to it. Photos and anything read from
+them stay git-ignored; the dryer and dishwasher photos bundled in the judge APK have the badges,
+stickers and series names blurred. Each was scanned once on web and once on a Pixel with the Quick
+check skipped. Goals and expected answers were set before the runs. No fix was tuned to these photos;
+the fixes are general, each with a synthetic test and a shared vector (section "What we fixed").
+
+### Scan
+
+| Appliance  | Controls (web / Pixel) | Pixel scan | What the scan got wrong                                                                                     |
+| ---------- | ---------------------- | ---------- | ----------------------------------------------------------------------------------------------------------- |
+| Dryer      | 3 / 3                  | 8.1 s      | Dial named after its Off position ("Uit"); a group header merged into one printed option; lights not mapped |
+| Washer     | 8 / 8                  | 13.9 s     | Dial named "Uit"; the printed "3 sec" spans two buttons but went to one                                     |
+| Dishwasher | 14 / 14                | 13.8 s     | "Snel 45°" read as "Snel" (the 45° missed)                                                                  |
+| Oven       | 15 / 15                | 19.7 s     | Icon-only buttons tagged "English" with nothing printed (should have no language)                           |
+| Air fryer  | 6 / 6                  | 10.9 s     | The 8 food-preset icons (keep warm among them) were not mapped                                              |
+| Thermostat | 3 / 3                  | 13.8 s     | The two blank buttons got guessed meanings ("select left/right option"); flagged as guesses                 |
+
+### Goals, 3 runs each (lowest numbers; Pixel = judge build, web = Chrome with on-device AI)
+
+| Goal                                    | Expected                                           | Pixel (own scan) | Web     | Path, latency                                 |
+| --------------------------------------- | -------------------------------------------------- | ---------------- | ------- | --------------------------------------------- |
+| Dryer: "quick dry, 40 minutes"          | Dial to Extra Snel 40' → Start/Stop                | **3/3**          | **3/3** | All on device; Pixel 0.8–0.9 s, web 1.7–4.3 s |
+| Dryer: "make toast"                     | "This panel can't do that."                        | **3/3**          | **3/3** | All on device; Pixel 0.8 s, web 1.6 s         |
+| Washer: "quick wash at 30 degrees"      | Dial to Extra snel 15'/30' → °C Temp to 30 → Start | **0/3**          | **0/3** | On device; Pixel 0.4–0.5 s, web 5.7–7.5 s     |
+| Dishwasher: "quick wash with extra dry" | Snel → Extra Droog → start                         | **3/3**          | **1/3** | On device; Pixel 2.6 s, web 3.2–4.0 s         |
+| Oven: "set a 10 minute timer"           | Timer, then set 10:00                              | **0/3**          | **0/3** | On device; Pixel 2.0 s, web 0.9–6.0 s         |
+| Air fryer: "keep warm"                  | The keep-warm preset                               | **0/3**          | **0/3** | On device; Pixel 0.7 s, web 3.0–4.0 s         |
+| Thermostat: "set it to 20 degrees"      | Turn the dial to 20°C (no blank-button guess)      | **0/3**          | **3/3** | On device; Pixel 0.5–0.6 s, web 1.1–3.0 s     |
+
+Every answer was on device; none went online. Bundled in the judge APK (its own map, from the web
+scan, blurred photo): dryer quick dry **3/3**, "make toast" **3/3**, dishwasher **3/3**, on device,
+0.8–2.4 s.
+
+What the misses look like:
+
+- **Washer:** every run turns the dial to "Snel + Mix (Quick/Mix)" instead of "Extra snel 15'/30'"
+  (Super 15/30 min). The 30°C step and Start are right ("Press °C Temp. (Temperature) until the
+  display shows 30°C"); the temperature is printed and kept in °C.
+- **Dishwasher (web):** one run left out start; one put Extra Droog before Snel.
+- **Oven:** power, then the timer icon (Pixel adds "Which setting should navigation wheel be turned
+  to?"); never the 10 minutes. One web run said only "Press on off".
+- **Air fryer:** the keep-warm preset wasn't mapped. The Pixel said "This panel can't do that." (honest,
+  but the appliance can); the web pressed two icons (a guess).
+- **Thermostat (Pixel):** "Turn the dial", with no 20°C target; it never guessed the blank buttons.
+  The web scan's map gets "Turn the dial until the display shows 20°C". The Pixel's own map can't be
+  read on the judge build (not debuggable), so the cause is unconfirmed.
+
+### What we fixed (general; synthetic fixtures, tests, shared vectors, Kotlin in sync)
+
+1. Printed text broken across lines ("Start⏎Stop") is one name, not a translation of itself.
+2. A dial named after one of its own positions ("Uit", the Off position), or with nothing printed on
+   it, is "the dial": "Turn the dial to Extra Snel 40' (Super Quick 40')". Before: "Turn Uit (Off) to …".
+3. A dial is turned, never pressed.
+4. Read-aloud: "Turn the dial to Super Quick 40' (the setting marked Extra Snel 40)".
+5. A blank button (nothing printed, no icon, unconfirmed) is pressed only when the goal names it.
+   Before: the thermostat answers pressed the blank buttons.
+6. A temperature in the goal goes on the one temperature button or dial, "until the display shows
+   30°C", in the panel's own unit, before Start; never converted. Before: no temperature step.
+7. Android lists icons in words ("Press Hourglass"), not "[hourglass icon]".
+
+## 10. Still unreliable
 
 1. On-device stalls (cause unknown; see above): 2 in 100 in the soak, both the dishwasher, 33–40 s.
    The fallback answers online, labelled.
