@@ -71,6 +71,22 @@ const PATHS: Record<string, JSX.Element> = {
       <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" />
     </>
   ),
+  list: (
+    <>
+      <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+    </>
+  ),
+  speaker: (
+    <>
+      <path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />
+    </>
+  ),
+  hold: (
+    <>
+      <path d="M10 3v9M6.5 8.5l3.5 3.5 3.5-3.5M3 15h14v5H3z" />
+      <circle cx="19" cy="5.5" r="3" />
+    </>
+  ),
   pin: (
     <>
       <path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z" />
@@ -103,6 +119,9 @@ export type IconName =
   | "minus"
   | "question"
   | "pin"
+  | "list"
+  | "speaker"
+  | "hold"
   | "close"
   | "check";
 

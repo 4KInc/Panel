@@ -1,12 +1,16 @@
 /**
- * Guided steps ("Pilot Light"), the default answer screen: the person's own photo, zoomed to one
- * control, everything else dimmed, one amber ring, and a big step card with a crop of the real key.
- * Presentation only: it reads the answer's steps and the saved map.
+ * Guided steps ("Pilot Light"), the default answer screen: the person's own photo framed on one
+ * control and its neighbours, everything else dimmed, one amber ring, a small inset of the whole
+ * panel, one headline and one secondary line. On a phone it fills the screen with Back / Next
+ * pinned. Presentation only: it reads the answer's steps and the saved map.
  */
 import {
   frameFor,
   guidedSteps,
   regionFrame,
+  safetyIndex,
+  stepDetail,
+  stepTitle,
   stepUtterance,
   stripBox,
   unionBox,
@@ -18,8 +22,8 @@ import {
   type StepView,
 } from "@panel/core";
 import type { ComponentChildren, Ref } from "preact";
-import { useEffect, useId, useRef, useState } from "preact/hooks";
-import { Crop, useImageSize, WithKeys } from "./crop";
+import { useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
+import { useImageSize } from "./crop";
 import { Icon } from "./icons";
 import { useLocalVoice } from "./ReadAloud";
 import { reducedMotion, speak, stopSpeaking } from "./settings";
@@ -27,6 +31,8 @@ import { reducedMotion, speak, stopSpeaking } from "./settings";
 const PAD = 10; // spotlight padding around the control (px on screen)
 const FEATHER = 12;
 const HOP_MS = 700;
+/** At most this many screen (device) pixels per photo pixel: a tiny key zooms less. */
+const MAX_SOURCE_SCALE = 1;
 
 /** The controls a card lights, as boxes (an Enter step: the number pad as one box). */
 function boxesOf(map: PanelMap, v: StepView): Box[] {
@@ -35,10 +41,10 @@ function boxesOf(map: PanelMap, v: StepView): Box[] {
     .filter(Boolean) as Box[];
 }
 
-/** One short vibration where supported (step change). */
-function tick() {
+/** One short vibration where supported. */
+function tick(ms = 10) {
   try {
-    globalThis.navigator?.vibrate?.(10);
+    globalThis.navigator?.vibrate?.(ms);
   } catch {
     // no haptics
   }
@@ -68,7 +74,7 @@ function useWakeLock() {
 
 /** The stage's size in CSS px (a phone-shaped default until measured). */
 function useSize(ref: { current: HTMLElement | null }) {
-  const [size, setSize] = useState({ w: 412, h: 440 });
+  const [size, setSize] = useState({ w: 412, h: 400 });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -84,17 +90,107 @@ function useSize(ref: { current: HTMLElement | null }) {
   return size;
 }
 
+/** The photo's pixels, once loaded (null where canvas isn't available, e.g. tests). */
+function usePixels(url: string): HTMLCanvasElement | null {
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    if (!url || typeof Image === "undefined" || typeof document === "undefined") return;
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = im.naturalWidth;
+      c.height = im.naturalHeight;
+      const g = c.getContext?.("2d", { willReadFrequently: true });
+      if (!g || !c.width) return;
+      g.drawImage(im, 0, 0);
+      setCanvas(c);
+    };
+    im.src = url;
+    return () => {
+      im.onload = null;
+    };
+  }, [url]);
+  return canvas;
+}
+
+interface Ring {
+  box: Box;
+  round: boolean;
+}
+
+/**
+ * Ring fit for an icon-only key whose map box is much bigger than the icon: the bounding box of
+ * the pixels that stand out from the box's own background, else a circle centred on the box.
+ * Display only; the map is unchanged.
+ */
+function ringFor(px: HTMLCanvasElement | null, box: Box, iconOnly: boolean): Ring {
+  if (!iconOnly || !px) return { box, round: false };
+  const W = px.width;
+  const H = px.height;
+  const x0 = Math.max(0, Math.min(W - 1, Math.floor(box.x * W)));
+  const y0 = Math.max(0, Math.min(H - 1, Math.floor(box.y * H)));
+  const w = Math.max(1, Math.min(W - x0, Math.round(box.w * W)));
+  const h = Math.max(1, Math.min(H - y0, Math.round(box.h * H)));
+  const circle = (): Ring => {
+    const side = Math.min(box.w * W, box.h * H);
+    const cw = side / W;
+    const ch = side / H;
+    return {
+      box: { x: box.x + (box.w - cw) / 2, y: box.y + (box.h - ch) / 2, w: cw, h: ch },
+      round: true,
+    };
+  };
+  let data: Uint8ClampedArray;
+  try {
+    data = (px.getContext("2d") as CanvasRenderingContext2D).getImageData(x0, y0, w, h).data;
+  } catch {
+    return circle();
+  }
+  const lum = new Array<number>(w * h);
+  for (let k = 0; k < w * h; k++)
+    lum[k] =
+      ((data[k * 4] ?? 0) * 299 + (data[k * 4 + 1] ?? 0) * 587 + (data[k * 4 + 2] ?? 0) * 114) /
+      1000;
+  const median = [...lum].sort((a, b) => a - b)[Math.floor(lum.length / 2)] ?? 0;
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  let n = 0;
+  for (let yy = 0; yy < h; yy++)
+    for (let xx = 0; xx < w; xx++)
+      if (Math.abs((lum[yy * w + xx] ?? 0) - median) > 48) {
+        n++;
+        minX = Math.min(minX, xx);
+        maxX = Math.max(maxX, xx);
+        minY = Math.min(minY, yy);
+        maxY = Math.max(maxY, yy);
+      }
+  if (n < 12 || maxX < minX) return circle();
+  const fit = {
+    x: (x0 + minX) / W,
+    y: (y0 + minY) / H,
+    w: (maxX - minX + 1) / W,
+    h: (maxY - minY + 1) / H,
+  };
+  return fit.w * fit.h < 0.6 * box.w * box.h ? { box: fit, round: false } : { box, round: false };
+}
+
 export interface GuidedProps {
   map: PanelMap;
   url: string;
   steps: Step[];
+  /** The person's goal ("heat for 1:30"), shown in the header. */
+  goal: string;
   /** Type a number on one card ("Type 1 3 0") instead of one key per card. */
   groupDigits?: boolean;
   /** Focused when the answer arrives. */
   heading: Ref<HTMLElement>;
   /** Questions asked back (a dial position), shown above the card. */
   asks?: ComponentChildren;
-  /** The safety line, the fallback label, the hybrid chip: under the card. */
+  /** The safety note, shown on the step that presses Start (else the last step). */
+  safety: string;
+  /** The fallback label and the hybrid chip, at the end of the card. */
   footer?: ComponentChildren;
   onShowAll: () => void;
 }
@@ -103,9 +199,11 @@ export function Guided({
   map,
   url,
   steps,
+  goal,
   groupDigits,
   heading,
   asks,
+  safety,
   footer,
   onShowAll,
 }: GuidedProps) {
@@ -120,10 +218,12 @@ export function Guided({
   const stage = useRef<HTMLDivElement>(null);
   const size = useSize(stage);
   const img = useImageSize(url);
+  const pixels = usePixels(url);
   const id = useId();
   useWakeLock();
   const n = views.length;
   const v = views[Math.min(i, n - 1)] as StepView;
+  const safeAt = safetyIndex(map, views);
 
   // A whole-appliance photo: show the whole thing, then the control strip, then the key (once).
   useEffect(() => {
@@ -161,7 +261,7 @@ export function Guided({
     tick();
   };
 
-  // Keyboard: ← / → step, Space replays the zoom, R reads aloud (not while typing).
+  // Keyboard: ← / → step, Space replays the zoom, R reads aloud, Escape shows all steps.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -172,6 +272,7 @@ export function Guided({
       else if (e.key === " " && t?.tagName !== "BUTTON" && t?.tagName !== "SUMMARY")
         setReplay((r) => r + 1);
       else if (e.key.toLowerCase() === "r" && voice) setReading((on) => !on);
+      else if (e.key === "Escape") onShowAll();
       else return;
       e.preventDefault();
     };
@@ -180,56 +281,72 @@ export function Guided({
   }, [i, n, voice]);
 
   const stageIs = { imageW: img.w, imageH: img.h, stageW: size.w, stageH: size.h };
+  // Never more than one photo pixel per screen pixel.
+  const dpr = globalThis.devicePixelRatio || 1;
+  const opts = { maxUpscale: MAX_SOURCE_SCALE / dpr, widthMin: 0.3, widthMax: 0.4 };
   const boxes = boxesOf(map, v);
-  const lit =
-    v.verb === "type" ? (boxes[hop] ?? boxes[0]) : boxes.length > 1 ? unionBox(boxes) : boxes[0];
-  const aim = boxes.length > 1 ? unionBox(boxes) : lit;
+  const control = map.controls.find((c) => c.id === v.targetIds[0]);
+  const iconOnly = Boolean(control && /^\[[^\]]+\]$/.test(control.label.trim()));
+  const single = boxes[0];
+  const fitted = useMemo(
+    () => (single && boxes.length === 1 ? ringFor(pixels, single, iconOnly) : null),
+    [pixels, single, iconOnly, boxes.length],
+  );
+  const lit: Ring | null =
+    v.verb === "type"
+      ? { box: (boxes[hop] ?? boxes[0]) as Box, round: false }
+      : boxes.length > 1
+        ? { box: unionBox(boxes), round: false }
+        : fitted;
+  const aim = boxes.length > 1 ? unionBox(boxes) : lit?.box;
   const frame: Frame =
     establish === "whole"
       ? wholeFrame(stageIs)
       : establish === "strip"
-        ? regionFrame(stripBox(map), stageIs)
+        ? regionFrame(stripBox(map), stageIs, 0.92, opts.maxUpscale)
         : aim
-          ? frameFor(aim, stageIs)
+          ? frameFor(aim, stageIs, opts)
           : wholeFrame(stageIs);
   // Screen px per photo px at this frame: rings and padding stay the same size on screen.
   const k = size.w / (frame.w * img.w);
-  const control = map.controls.find((c) => c.id === v.targetIds[0]);
   const watch = v.watchId ? map.controls.find((c) => c.id === v.watchId) : undefined;
-  const name = v.meaning ?? control?.label ?? v.keycap;
-  const ratio = img.w / img.h;
+  const title = stepTitle(v);
+  const detail = stepDetail(map, v);
+  const name = detail.split(" · ")[0] || title;
 
   // Swipe on the photo: left = Next, right = Back.
   const down = useRef<number | null>(null);
-  const ring = (b: Box) => {
+  const ring = (b: Box, round = false) => {
     const p = PAD / k;
     const h = b.h * img.h + 2 * p;
+    const w = b.w * img.w + 2 * p;
     return {
       x: b.x * img.w - p,
       y: b.y * img.h - p,
-      width: b.w * img.w + 2 * p,
+      width: w,
       height: h,
-      rx: Math.min(16 / k, h / 2),
+      rx: round ? Math.min(w, h) / 2 : Math.min(14 / k, h / 2),
     };
   };
-  const cut = lit && !establish ? ring(lit) : null;
+  const cut = lit && !establish ? ring(lit.box, lit.round) : null;
   const last = i === n - 1;
+  const strip = stripBox(map);
+  const dot = aim ? { x: (aim.x + aim.w / 2) * img.w, y: (aim.y + aim.h / 2) * img.h } : null;
 
   return (
     <section class="guided" aria-label="Steps, one at a time">
       <div class="guided__top">
-        <span class="segments" aria-hidden="true">
-          {views.map((_, m) => (
-            <i key={m} class={m < i ? "done" : m === i ? "now" : ""} />
-          ))}
-        </span>
-        <p class="guided__count stepcount" ref={heading as never} tabIndex={-1}>
-          Step {i + 1} of {n}
-        </p>
+        <div class="guided__head">
+          <p class="guided__goal">To {goal}</p>
+          <p class="guided__count" ref={heading as never} tabIndex={-1}>
+            Step {i + 1} of {n}
+          </p>
+        </div>
         {voice ? (
           <button
             type="button"
-            class="button button--secondary button--small guided__read"
+            class="icon-button"
+            aria-label="Read aloud"
             aria-pressed={reading}
             onClick={() => {
               const on = !reading;
@@ -237,9 +354,17 @@ export function Guided({
               if (!on) stopSpeaking();
             }}
           >
-            {reading ? "Reading aloud" : "Read aloud"}
+            <Icon name="speaker" />
           </button>
         ) : null}
+        <button type="button" class="icon-button" aria-label="Show all steps" onClick={onShowAll}>
+          <Icon name="list" />
+        </button>
+        <span class="segments" aria-hidden="true">
+          {views.map((_, m) => (
+            <i key={m} class={m < i ? "done" : m === i ? "now" : ""} />
+          ))}
+        </span>
       </div>
       <div
         ref={stage}
@@ -262,7 +387,7 @@ export function Guided({
             transform: `translate(${((-frame.x / frame.w) * 100).toFixed(3)}%, ${((-frame.y / frame.w) * 100).toFixed(3)}%) scale(${(1 / frame.w).toFixed(4)})`,
           }}
         >
-          {url ? <img src={url} alt={`Photo of your panel, ${name} button highlighted`} /> : null}
+          {url ? <img src={url} alt={`Photo of your panel, ${name} highlighted`} /> : null}
           <svg
             class="spotlight"
             viewBox={`0 0 ${img.w} ${img.h}`}
@@ -310,107 +435,91 @@ export function Guided({
             ) : null}
           </svg>
         </div>
+        {/* Inset: the whole control panel, with an amber dot where this step is. */}
+        {url ? (
+          <svg
+            class="inset"
+            viewBox={`${strip.x * img.w} ${strip.y * img.h} ${strip.w * img.w} ${strip.h * img.h}`}
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <image href={url} x="0" y="0" width={img.w} height={img.h} />
+            {dot ? (
+              <circle
+                class="inset__dot"
+                cx={dot.x}
+                cy={dot.y}
+                r={(Math.max(strip.w * img.w, strip.h * img.h) / 72) * 5}
+              />
+            ) : null}
+          </svg>
+        ) : null}
       </div>
       {asks}
       <section class="guided__card" aria-labelledby={`${id}h`} aria-live="polite">
-        <div class="guided__say">
-          <VerbGlyph verb={v.verb} />
-          <h3 id={`${id}h`} class="step-card">
-            <WithKeys text={v.words} url={url} box={control?.box} ratio={ratio} />
-          </h3>
-        </div>
-        <div class="keyrow">
-          <button
-            type="button"
-            class="keycap"
-            aria-label={`Show ${name} on the photo again`}
-            onClick={() => setReplay((r) => r + 1)}
-          >
-            {v.verb === "type" ? (
-              boxes.map((b, m) => (
-                <Crop
-                  key={m}
-                  url={url}
-                  box={b}
-                  ratio={ratio}
-                  class={m === hop ? "crop--now" : ""}
-                />
-              ))
-            ) : control && v.verb !== "enter" ? (
-              <Crop url={url} box={control.box} ratio={ratio} />
-            ) : null}
-          </button>
-          <div class="keyrow__text">
-            <p
-              class={`keycap__label${v.icon ? " keycap__label--icon" : ""}`}
-              {...(v.lang ? { lang: v.lang } : {})}
-            >
-              {v.icon ? v.icon.replace(/^\[|\]$/g, "") : v.keycap}
-            </p>
-            {v.meaning ? <p class="keycap__meaning">{v.meaning}</p> : null}
-            {v.hint ? (
-              <p class="keycap__hint">
-                <Icon name="pin" />
-                {v.hint}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <Modifier v={v} key={i} />
-        <div class="step-nav" role="group" aria-label="Steps">
-          <button
-            type="button"
-            class="button button--secondary step-nav__back"
-            disabled={i === 0}
-            onClick={() => go(i - 1)}
-          >
-            <Icon name="back" />
-            Back
-          </button>
-          {last ? (
-            <button type="button" class="button button--primary step-nav__next" onClick={onShowAll}>
-              Done
-              <Icon name="check" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              class="button button--primary step-nav__next"
-              onClick={() => go(i + 1)}
-            >
-              Next
-              <Icon name="next" />
-            </button>
-          )}
-        </div>
-        <div class="guided__quiet">
-          <button type="button" class="button button--link" onClick={onShowAll}>
-            Show all steps
-          </button>
-        </div>
+        <h3 id={`${id}h`} class="step-card">
+          {title}
+        </h3>
+        {detail ? (
+          <p class="guided__detail" {...(v.lang ? { lang: "en" } : {})}>
+            <Icon name="pin" />
+            {detail}
+          </p>
+        ) : null}
+        <StepControl v={v} key={i} />
+        {i === safeAt ? (
+          <p class="note">
+            <Icon name="info" />
+            {safety}
+          </p>
+        ) : null}
         {footer}
       </section>
+      <div class="step-nav" role="group" aria-label="Steps">
+        <button
+          type="button"
+          class="button button--secondary step-nav__back"
+          disabled={i === 0}
+          onClick={() => go(i - 1)}
+        >
+          <Icon name="back" />
+          Back
+        </button>
+        {last ? (
+          <button
+            type="button"
+            class="button button--primary step-nav__next"
+            onClick={() => {
+              tick(20);
+              onShowAll();
+            }}
+          >
+            Done
+            <Icon name="check" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            class="button button--primary step-nav__next"
+            onClick={() => go(i + 1)}
+          >
+            Next
+            <Icon name="next" />
+          </button>
+        )}
+      </div>
     </section>
   );
 }
 
-/** The card's extra row: "3×" with tap-to-count pips, a hold countdown, the light to watch. */
-function Modifier({ v }: { v: StepView }) {
+/** The step's own control: tap-to-count pips, a hold button to practise with, the light to watch. */
+function StepControl({ v }: { v: StepView }) {
   const [count, setCount] = useState(0);
-  const [left, setLeft] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
-  );
   if (v.verb === "pressN" && v.times)
     return (
       <div class="modifier">
-        <span class="counter" aria-hidden="true">
-          {v.times}×
-        </span>
+        <span>Count:</span>
         <span class="pips" role="group" aria-label={`Count your presses: ${count} of ${v.times}`}>
           {Array.from({ length: v.times }, (_, m) => (
             <button
@@ -428,48 +537,7 @@ function Modifier({ v }: { v: StepView }) {
         </span>
       </div>
     );
-  if (v.verb === "hold" && v.holdSeconds) {
-    const secs = v.holdSeconds;
-    const start = () => {
-      if (timer.current) clearInterval(timer.current);
-      setLeft(secs);
-      timer.current = setInterval(() => {
-        setLeft((l) => {
-          const next = (l ?? secs) - 1;
-          tick();
-          if (next <= 0 && timer.current) clearInterval(timer.current);
-          return Math.max(0, next);
-        });
-      }, 1000);
-    };
-    const stop = () => {
-      if (timer.current) clearInterval(timer.current);
-      setLeft((l) => (l === 0 ? 0 : null));
-    };
-    return (
-      <div class="modifier modifier--hold">
-        <span class="counter" aria-hidden="true">
-          {left === null ? `${secs} s` : left === 0 ? "Done" : `0:0${left}`}
-        </span>
-        <button
-          type="button"
-          class="button button--secondary hold-assist"
-          onPointerDown={start}
-          onPointerUp={stop}
-          onPointerLeave={stop}
-          onKeyDown={(e) => {
-            if ((e.key === " " || e.key === "Enter") && !e.repeat) start();
-          }}
-          onKeyUp={stop}
-        >
-          Practise: hold here for {secs} seconds
-        </button>
-        <span class="visually-hidden" aria-live="polite">
-          {left === 0 ? `That's ${secs} seconds.` : ""}
-        </span>
-      </div>
-    );
-  }
+  if (v.verb === "hold" && v.holdSeconds) return <HoldToTry secs={v.holdSeconds} />;
   if (v.verb === "untilLit" && v.until && !/^\d/.test(v.until))
     return (
       <div class="modifier">
@@ -482,42 +550,64 @@ function Modifier({ v }: { v: StepView }) {
   return null;
 }
 
-/** A 48 px line glyph for the verb (decorative: the words carry it). */
-function VerbGlyph({ verb }: { verb: StepView["verb"] }) {
-  const holdish = verb === "hold";
+/** One round hold button: amber fills it over the hold time while pressed; a tick at the end. */
+function HoldToTry({ secs }: { secs: number }) {
+  const [p, setP] = useState(0);
+  const [done, setDone] = useState(false);
+  const raf = useRef<number | null>(null);
+  const t0 = useRef(0);
+  const stopLoop = () => {
+    if (raf.current !== null) cancelAnimationFrame(raf.current);
+    raf.current = null;
+  };
+  useEffect(() => stopLoop, []);
+  const start = () => {
+    if (raf.current !== null || typeof requestAnimationFrame === "undefined") return;
+    setDone(false);
+    t0.current = performance.now();
+    const step = (now: number) => {
+      const f = Math.min(1, (now - t0.current) / (secs * 1000));
+      setP(f);
+      if (f >= 1) {
+        raf.current = null;
+        setDone(true);
+        tick(30);
+        return;
+      }
+      raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+  };
+  const stop = () => {
+    stopLoop();
+    if (!done) setP(0);
+  };
+  const label = `Hold to try (${secs} s)`;
   return (
-    <svg class={`verb verb--${verb}`} viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      {verb === "turn" ? (
-        <>
-          <circle cx="24" cy="26" r="13" />
-          <path d="M24 13v8" class="verb__accent" />
-          <path d="M33 8a19 19 0 0 1 8 10M41 18l-6-1M41 18l1-6" />
-        </>
-      ) : verb === "type" || verb === "enter" ? (
-        <>
-          {[0, 1, 2].map((r) =>
-            [0, 1, 2].map((c) => (
-              <rect
-                key={`${r}${c}`}
-                x={9 + c * 11}
-                y={8 + r * 11}
-                width="8"
-                height="8"
-                rx="2"
-                class={r === 1 && c === 1 ? "verb__accent" : ""}
-              />
-            )),
-          )}
-        </>
-      ) : (
-        <>
-          <rect x="8" y="28" width="32" height="12" rx="4" class="verb__key" />
-          <path d="M24 6v16M18 16l6 6 6-6" class="verb__accent" />
-          {holdish ? <circle cx="38" cy="12" r="7" class="verb__hold" /> : null}
-          {verb === "untilLit" ? <circle cx="40" cy="12" r="4" class="verb__lamp" /> : null}
-          {verb === "pressN" ? <path d="M36 8v8M40 8v8" class="verb__accent" /> : null}
-        </>
-      )}
-    </svg>
+    <div class="modifier">
+      <button
+        type="button"
+        class={`hold${done ? " hold--done" : ""}`}
+        style={{ "--p": String(done ? 1 : p) } as Record<string, string>}
+        aria-label={label}
+        onPointerDown={start}
+        onPointerUp={stop}
+        onPointerLeave={stop}
+        onPointerCancel={stop}
+        onKeyDown={(e) => {
+          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+            e.preventDefault();
+            start();
+          }
+        }}
+        onKeyUp={stop}
+      >
+        <Icon name={done ? "check" : "hold"} />
+      </button>
+      <span aria-hidden="true">{done ? `Held for ${secs} s` : label}</span>
+      <span class="visually-hidden" aria-live="polite">
+        {done ? `Held for ${secs} seconds.` : ""}
+      </span>
+    </div>
   );
 }

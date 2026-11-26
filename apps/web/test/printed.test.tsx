@@ -84,7 +84,9 @@ describe("printed text in another language", () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/What do you want to do/), "heat for 1:30");
     await user.click(screen.getByRole("button", { name: "Ask" }));
-    expect(await screen.findByText("Press 加热 (Heat)")).toBeTruthy();
+    // One headline as printed; the meaning and where to look on the line below.
+    expect(await screen.findByRole("heading", { name: "Press 加热" })).toBeTruthy();
+    expect(screen.getByText(/^Heat · /)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Show all steps" }));
     expect(screen.getByText("Press 开始 (Start)")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Read all steps" }));

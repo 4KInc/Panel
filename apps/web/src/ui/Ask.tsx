@@ -236,7 +236,9 @@ export function Ask({
     : [];
 
   return (
-    <section class={`ask${result ? " ask--answered" : ""}`}>
+    <section
+      class={`ask${result ? " ask--answered" : ""}${result && stepMode && result.answer.steps.length ? " ask--guided" : ""}`}
+    >
       <button type="button" class="button button--link ask__back" onClick={onBack}>
         <Icon name="back" />
         My panels
@@ -466,18 +468,23 @@ function Result(props: {
   const spoken = questions.map((q) =>
     q.choices?.length ? `${q.text} Choices: ${q.choices.join(", ")}.` : q.text,
   );
-  const footer = (
+  const notesAndWhere = (
     <>
       {notes.map((f) => (
         <p key={f}>{f}</p>
       ))}
       {result.answer.mode === "fallback" ? <p class="label label--warn">{FALLBACK_LABEL}</p> : null}
-      <p class="safety">
-        <Icon name="check" />
-        {SAFETY_LINE}
-      </p>
       {/* The hybrid chip: where this answer was worked out; open it for where it came from. */}
       <WhereSheet panel={panel} result={result} where={where} />
+    </>
+  );
+  const footer = (
+    <>
+      <p class="safety note">
+        <Icon name="info" />
+        {SAFETY_LINE}
+      </p>
+      {notesAndWhere}
     </>
   );
   const toggle =
@@ -500,9 +507,11 @@ function Result(props: {
           url={url}
           steps={steps}
           groupDigits={Boolean(props.groupDigits)}
+          goal={props.goal}
           heading={props.heading}
           asks={asks}
-          footer={footer}
+          safety={SAFETY_LINE}
+          footer={notesAndWhere}
           onShowAll={() => props.setStepMode(false)}
         />
       </div>

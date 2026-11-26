@@ -118,6 +118,8 @@ describe("Ask screen (4a)", () => {
     const user = open(ask);
     await askFor(user, "warm up some snacks");
     expect(await screen.findByText("Suggested steps — check the display.")).toBeTruthy();
+    // The safety note is on the step that presses Start.
+    await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
     expect(
       knownSteps(panel(), [
@@ -303,12 +305,14 @@ describe("Ask result (4b): highlights, step mode, read-aloud", () => {
     expect(screen.getByText("Step 2 of 5")).toBeTruthy();
     for (let n = 0; n < 3; n++) await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("heading", { name: "Press Start" })).toBeTruthy();
+    // The safety note sits on the step that presses Start.
+    expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
     // The last step says Done instead of Next.
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
     expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByText("Step 4 of 5")).toBeTruthy();
-    expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
+    expect(screen.queryByText("Check the display before pressing Start.")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Show all steps" }));
     expect(screen.getByRole("heading", { name: /5 steps/ })).toBeTruthy();
   });
