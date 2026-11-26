@@ -57,6 +57,27 @@
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   };
   const ctrl = (p, id) => p.controls.find((c) => c.id === id);
+  // Reveal outlines: controls in one group share one size, shrunk together until none overlap.
+  function tidy(p, pad = 0.006, gap = 0.004) {
+    const out = {}, groups = {};
+    p.controls.forEach((c) => (groups[c.group || c.id] ||= []).push(c));
+    const med = (xs) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+    for (const g of Object.values(groups)) {
+      const w0 = med(g.map((c) => c.box.w)), h0 = med(g.map((c) => c.box.h));
+      const at = (c, f) => {
+        const cx = c.box.x + c.box.w / 2, cy = c.box.y + c.box.h / 2, w = w0 * f, h = h0 * f;
+        return { x: cx - w / 2, y: cy - h / 2, w, h };
+      };
+      const hit = (a, b) => {
+        const px = pad + gap / 2, py = (pad + gap / 2) * p.aspect;
+        return a.x - px < b.x + b.w + px && b.x - px < a.x + a.w + px && a.y - py < b.y + b.h + py && b.y - py < a.y + a.h + py;
+      };
+      let f = 1;
+      while (f > 0.4 && g.some((a, i) => g.some((b, j) => j > i && hit(at(a, f), at(b, f))))) f *= 0.95;
+      g.forEach((c) => (out[c.id] = g.length > 1 ? at(c, f) : c.box));
+    }
+    return out;
+  }
 
   function plateHtml(p, shapes = "") {
     const H = 1000 / p.aspect;
@@ -123,7 +144,10 @@
   };
   const key = (text, lang) => `<span class="keycap"${lang ? ` lang="${lang}"` : ""}>${text}</span>`;
   const recap = (goal) => `<div class="recap"><span class="muted small">You asked</span><q>${goal}</q></div>`;
-  const ready = () => `<span class="ready">${icon(device === "phone" ? "device" : "laptop")}Ready on this device</span>`;
+  const ready = (short) =>
+    short
+      ? `<span class="ready" aria-label="Ready on this device">${icon(device === "phone" ? "device" : "laptop")}Ready · on device</span>`
+      : `<span class="ready">${icon(device === "phone" ? "device" : "laptop")}Ready on this device</span>`;
 
   async function settle(fn) {
     await document.fonts.ready;
@@ -142,13 +166,12 @@
         return `<article class="card" aria-labelledby="n-${k}">
           <div class="crop" data-k="${k}">${plateHtml(p)}</div>
           <div class="body">
-            <h2 id="n-${k}">${p.name}</h2>
-            ${p.note ? `<p class="note">${p.note}</p>` : ""}
-            <p class="last">Last asked: “${LAST[k]}”</p>
-            <div class="actions">
-              <button class="btn btn-primary" aria-label="Ask again: ${LAST[k]}">Ask again</button>
-              <button class="btn btn-secondary">Open</button>
+            <div class="text">
+              <h2 id="n-${k}"><a class="open" href="#">${p.name}</a></h2>
+              ${p.note ? `<p class="note">${p.note}</p>` : ""}
+              <p class="last">Last: “${LAST[k]}”</p>
             </div>
+            <button class="btn btn-primary ask" aria-label="Ask again: ${LAST[k]}">Ask again</button>
           </div></article>`;
       })
       .join("");
@@ -182,11 +205,13 @@
     const p = P.sim;
     const all = p.controls;
     const shown = f === 1 ? [] : f === 2 ? all.slice(0, 13) : all;
+    const tidied = tidy(p);
     const shapes = shown
       .map((c, i) => {
         const landing = f === 2 && i === shown.length - 1;
         const delay = shot || reduced ? 0 : i * 70;
-        const r = rect(p, c.box, "found-halo") + rect(p, c.box, "found");
+        const b = tidied[c.id];
+        const r = rect(p, b, "found-halo") + rect(p, b, "found");
         return `<g class="${landing ? "landing" : ""} ${shot || reduced ? "" : "pop"}" style="animation-delay:${delay}ms">${r}</g>`;
       })
       .join("");
@@ -212,7 +237,10 @@
           <div><label class="small muted" for="nm">Name</label>
           <div class="field"><input id="nm" value="${p.name}"></div></div>
           <p class="small"><strong>Note shown under the name:</strong> ${p.note}</p>
-          <p class="muted">Checking what it read is optional.</p>
+          <ol class="flow" aria-label="What happens now">
+            <li>${icon("cloud")}<span>Read once in the cloud</span></li>
+            <li class="arrow" aria-hidden="true">${icon("next")}</li>
+            <li>${icon(device === "phone" ? "device" : "laptop")}<span>Answers now run on this device, even offline</span></li></ol>
           <button class="btn btn-primary btn-block btn-huge">Skip</button>
           <button class="btn btn-quiet">Check the buttons</button></section>`;
     }
@@ -241,16 +269,18 @@
     frame(`<div class="stage">${plateHtml(p)}<div class="topscrim"></div></div>${photobar(p)}
       <section class="tray" aria-labelledby="ah">
         <h2 id="ah">What do you want to do?</h2>
-        <div class="field focused"><input aria-labelledby="ah" placeholder="For example, heat for 1:30">
+        <div class="field focused"><input aria-labelledby="ah" placeholder="e.g. heat for 1:30">
           <button class="mic" aria-label="Say it">${icon("mic")}</button></div>
         <div class="chips" aria-label="Suggestions">
           <button class="chip">Heat for 1:30</button><button class="chip">Defrost</button>
-          <button class="chip">Popcorn</button><button class="chip">Reheat</button><button class="chip">Quick 30 seconds</button></div>
-        <div class="row">${ready()}<span class="grow"></span><button class="btn btn-quiet">Answer settings</button></div>
+          <button class="chip">Popcorn</button><button class="chip">Reheat</button></div>
+        <div class="row">${ready(true)}<span class="grow"></span><button class="btn btn-quiet">Answer settings</button></div>
       </section>`);
     settle(() => {
       const stage = document.querySelector(".stage");
-      place(stage, p, openArea(stage), union(p.controls.map((c) => c.box), 0.03), 1);
+      // frame the buttons, not the display: on a phone, the keypad and the keys below it
+      const keys = device === "phone" ? p.controls.filter((c) => ["keypad", "time", "cancel", "start"].includes(c.group)) : p.controls;
+      place(stage, p, openArea(stage), union(keys.map((c) => c.box), 0.02), 1);
     });
   }
 
@@ -268,8 +298,7 @@
     const s = STEPS[n - 1], c = ctrl(p, s.id);
     const meaning = c.meaning[0].toUpperCase() + c.meaning.slice(1);
     const last = n === STEPS.length;
-    const shapes =
-      rect(p, c.box, "ring-halo", 0.012) + rect(p, c.box, "ring", 0.012) + (shot || reduced ? "" : rect(p, c.box, "pulse", 0.012));
+    const shapes = "";
     const progress = STEPS.map((_, i) => `<i class="${i + 1 < n ? "done" : i + 1 === n ? "now" : ""}"></i>`).join("");
     frame(`<div class="stage glide">${plateHtml(p, shapes)}<div class="topscrim"></div></div>${photobar(p)}
       <section class="tray" aria-labelledby="sh">
@@ -293,7 +322,14 @@
       const stage = document.querySelector(".stage");
       const area = openArea(stage);
       const v = place(stage, p, area, inflate(c.box, 1, 0.34, 0.2), 1);
-      tag(stage, v.at(c.box), n);
+      // the ring: the control's own map box plus a fixed 7 px, centred; never bigger
+      const b = v.at(c.box), PAD = 7, BORDER = 5;
+      const ring = document.createElement("div");
+      ring.className = "ringbox";
+      ring.setAttribute("aria-hidden", "true");
+      Object.assign(ring.style, { left: b.x - PAD - BORDER + "px", top: b.y - PAD - BORDER + "px", width: b.w + 2 * (PAD + BORDER) + "px", height: b.h + 2 * (PAD + BORDER) + "px" });
+      stage.appendChild(ring);
+      tag(stage, { x: b.x - PAD - BORDER, y: b.y, w: b.w + 2 * (PAD + BORDER), h: b.h }, n);
     });
   }
 

@@ -230,3 +230,43 @@ svg.i { width: 26px; height: 26px; flex: none; fill: none; stroke: currentColor;
 .device.phone { width: 412px; height: 892px; }
 .device.laptop { width: 1280px; height: 800px; }
 body { overflow: hidden; }
+
+/* ---------- approved fixes (round 2) ---------- */
+/* 1. one-line title and note over the photo, on a scrim that keeps them AA on any photo */
+.topscrim { background: linear-gradient(rgba(10, 12, 14, .9), rgba(10, 12, 14, .86) 64%, transparent); }
+.phone .topscrim { height: 168px; }
+.laptop .topscrim { height: 140px; }
+.photobar .titles { flex: 1; min-width: 0; padding-top: 4px; }
+.photobar h1 { font: 700 24px/30px var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
+.photobar .note { font: 700 18px/24px var(--font); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
+/* 2. the ring hugs the control: map box + 7 px, centred */
+.ringbox { position: absolute; z-index: 3; border: 5px solid var(--c-press); border-radius: 14px; box-shadow: 0 0 0 4px var(--c-press-halo), inset 0 0 0 2px var(--c-press-halo); pointer-events: none; }
+.ringbox::after { content: ""; position: absolute; inset: -5px; border: 4px solid var(--c-press); border-radius: 16px; animation: ringpulse var(--m-pulse) var(--ease-standard) infinite; }
+@keyframes ringpulse { 0% { transform: scale(1); opacity: .9; } 70% { transform: scale(1.22); opacity: 0; } 100% { opacity: 0; } }
+.shot .ringbox::after { animation-delay: -.45s; animation-play-state: paused; }
+/* 3. status chip on one line */
+.ready { white-space: nowrap; }
+/* 4. compact cards: 140 px crop, one-line name/note/last, Ask again; the whole card opens */
+.phone .home h1 { margin: 16px 0 14px; }
+.phone .shelf { gap: 14px; }
+.card { position: relative; }
+.phone .crop { height: 140px; }
+.laptop .crop { height: 170px; }
+.card .body { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px 14px 18px; }
+.card .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.card h2, .card .note, .card .last { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card h2 { font: 700 24px/30px var(--font); }
+.card .last { margin: 0; display: block; }
+.card a.open { color: inherit; text-decoration: none; }
+.card a.open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.card a.open:focus-visible { outline: none; }
+.card:has(a.open:focus-visible) { outline: 3px solid var(--c-focus); outline-offset: 3px; }
+.card .ask { position: relative; z-index: 1; min-height: 52px; padding: 0 18px; flex: none; }
+/* 5. cloud once → device from now on */
+.flow { list-style: none; margin: 0; padding: 12px 14px; border-radius: var(--r-control); background: var(--c-surface-sunken); display: flex; align-items: center; gap: 10px; font: var(--t-caption); font-weight: 700; }
+.flow li { display: flex; align-items: center; gap: 8px; flex: 1; }
+.flow li:last-child { flex: 1.5; }
+.flow li.arrow { flex: none; color: var(--c-ink-muted); }
+@media (prefers-reduced-motion: reduce) { .ringbox::after { display: none; } }
+.phone .tray h2#ah { font: 800 26px/32px var(--font); }
+.phone .chips .chip { min-height: 48px; }

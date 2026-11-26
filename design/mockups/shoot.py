@@ -163,6 +163,8 @@ def shoot():
     SHOTS.mkdir(exist_ok=True)
     made = []
     for name, page, q in PAGES:
+        if ONLY and name not in ONLY:
+            continue
         for dev, (w, h) in DEVICES.items():
             for theme in ("light", "dark"):
                 qs = "&".join(f"{k}={v}" for k, v in {**q, "device": dev, "theme": theme, "shot": "1"}.items())
@@ -176,6 +178,8 @@ def shoot():
                 made.append(out)
     return made
 
+
+ONLY = [a for a in sys.argv[1:] if not a.startswith("--")]
 
 if __name__ == "__main__":
     t = json.loads((ROOT / "design/tokens.json").read_text())
