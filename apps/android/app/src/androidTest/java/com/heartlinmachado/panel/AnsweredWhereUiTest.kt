@@ -55,7 +55,7 @@ class AnsweredWhereUiTest {
     private fun show(source: RanOn) {
         val r = runBlocking { askPanel(env(source)) { json -> answerGoal(map, "start cooking", json) } }
         assertEquals(AskPath.DEVICE, r.path)
-        compose.setContent { PanelTheme { AnswerView("Test microwave", map, null, AskUi.Done("start cooking", r)) { _, _ -> } } }
+        compose.setContent { PanelTheme { AnswerView("Test microwave", map, null, AskUi.Done("start cooking", r), onChoose = { _, _ -> }) } }
     }
 
     @Test

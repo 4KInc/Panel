@@ -3,13 +3,14 @@ package com.heartlinmachado.panel.ui
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,37 +19,33 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -61,32 +58,31 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.Placeholder
-import androidx.compose.ui.text.PlaceholderVerticalAlign
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.intl.LocaleList
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.heartlinmachado.panel.R
 import com.heartlinmachado.panel.core.Box as CBox
 import com.heartlinmachado.panel.core.Frame
+import com.heartlinmachado.panel.core.FrameOpts
 import com.heartlinmachado.panel.core.PanelMap
 import com.heartlinmachado.panel.core.Stage
 import com.heartlinmachado.panel.core.Step
@@ -95,12 +91,16 @@ import com.heartlinmachado.panel.core.frameFor
 import com.heartlinmachado.panel.core.guidedSteps
 import com.heartlinmachado.panel.core.keycapBox
 import com.heartlinmachado.panel.core.regionFrame
+import com.heartlinmachado.panel.core.safetyIndex
+import com.heartlinmachado.panel.core.stepDetail
+import com.heartlinmachado.panel.core.stepTitle
 import com.heartlinmachado.panel.core.stepUtterance
 import com.heartlinmachado.panel.core.stripBox
 import com.heartlinmachado.panel.core.unionBox
 import com.heartlinmachado.panel.core.wholeFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.min
 
 /** Haptics: rich, short ticks (no permission needed; platform fallbacks). */
@@ -129,7 +129,7 @@ internal fun DrawScope.photoWindow(photo: ImageBitmap, f: Frame) {
     )
 }
 
-/** The real button, cropped (its box plus 15% each side), as a keycap face. */
+/** The real button, cropped (its box plus 15% each side), as a keycap face (the All steps list). */
 @Composable
 fun KeyCrop(photo: ImageBitmap, box: CBox, modifier: Modifier = Modifier, now: Boolean = false) {
     val b = keycapBox(box)
@@ -141,41 +141,80 @@ fun KeyCrop(photo: ImageBitmap, box: CBox, modifier: Modifier = Modifier, now: B
     ) { photoWindow(photo, Frame(b.x, b.y, b.w, b.h)) }
 }
 
-/** The stage window for a card, and the box to light. */
 private fun boxesOf(map: PanelMap, v: StepView): List<CBox> = v.targetIds.mapNotNull { id -> map.controls.find { it.id == id }?.box }
 
+/** Where the ring goes: a box, drawn as a rounded rectangle or (round = true) a circle. */
+private data class Ring(val box: CBox, val round: Boolean)
+
 /**
- * Guided steps ("Pilot Light"), the default answer screen: the photo zoomed to one control,
- * everything else dimmed, one amber ring, and a step card with a crop of the real key.
+ * Ring fit for an icon-only key whose map box is much bigger than the icon (a glass touch panel):
+ * the bounding box of the pixels that stand out from the box's own background. Falls back to a
+ * circle centred on the box when nothing stands out. Display only; the map is unchanged.
+ */
+private fun ringFor(photo: ImageBitmap?, box: CBox, iconOnly: Boolean): Ring {
+    if (!iconOnly || photo == null) return Ring(box, false)
+    val x0 = (box.x * photo.width).toInt().coerceIn(0, photo.width - 1)
+    val y0 = (box.y * photo.height).toInt().coerceIn(0, photo.height - 1)
+    val w = (box.w * photo.width).toInt().coerceIn(1, photo.width - x0)
+    val h = (box.h * photo.height).toInt().coerceIn(1, photo.height - y0)
+    val px = IntArray(w * h)
+    runCatching { photo.readPixels(px, x0, y0, w, h) }.onFailure { return circle(box, photo) }
+    val lum = IntArray(px.size) { k -> val p = px[k]; ((p shr 16 and 255) * 299 + (p shr 8 and 255) * 587 + (p and 255) * 114) / 1000 }
+    val median = lum.sorted()[lum.size / 2]
+    var minX = w; var minY = h; var maxX = -1; var maxY = -1; var n = 0
+    for (yy in 0 until h) for (xx in 0 until w) {
+        if (abs(lum[yy * w + xx] - median) > 48) {
+            n++; if (xx < minX) minX = xx; if (xx > maxX) maxX = xx; if (yy < minY) minY = yy; if (yy > maxY) maxY = yy
+        }
+    }
+    if (n < 12 || maxX < minX) return circle(box, photo)
+    val fit = CBox((x0 + minX).toDouble() / photo.width, (y0 + minY).toDouble() / photo.height, (maxX - minX + 1).toDouble() / photo.width, (maxY - minY + 1).toDouble() / photo.height)
+    // Only when the icon really is much smaller than the box.
+    return if (fit.w * fit.h < 0.6 * box.w * box.h) Ring(fit, false) else Ring(box, false)
+}
+
+private fun circle(box: CBox, photo: ImageBitmap): Ring {
+    val sidePx = min(box.w * photo.width, box.h * photo.height)
+    val w = sidePx / photo.width; val h = sidePx / photo.height
+    return Ring(CBox(box.x + (box.w - w) / 2, box.y + (box.h - h) / 2, w, h), true)
+}
+
+/**
+ * Guided steps ("Pilot Light"), the default answer screen, filling the screen: the goal and
+ * progress on top, the photo framed on the control and its neighbours (~45% of the height) with a
+ * small inset of the whole panel, one headline and one secondary line, and Back / Next pinned to
+ * the bottom. The card scrolls only when the text is very large.
  */
 @Composable
 fun GuidedSteps(
     map: PanelMap,
     photo: ImageBitmap?,
     steps: List<Step>,
-    groupDigits: Boolean,
+    goal: String,
     reader: ReadAloud,
+    safetyLine: String,
     onShowAll: () -> Unit,
-    footer: @Composable () -> Unit,
+    notes: @Composable () -> Unit,
 ) {
-    val views = remember(map, steps, groupDigits) { guidedSteps(map, steps, groupDigits) }
+    val views = remember(map, steps) { guidedSteps(map, steps, false) }
     if (views.isEmpty()) return
     var i by rememberSaveable(views) { mutableIntStateOf(0) }
     var replay by remember { mutableIntStateOf(0) }
     var reading by rememberSaveable { mutableStateOf(false) }
     var establish by remember(views) { mutableStateOf<String?>(null) }
-    var hop by remember { mutableIntStateOf(0) }
     val n = views.size
     val v = views[i.coerceIn(0, n - 1)]
     val view = LocalView.current
     val reduced = reducedMotion()
     val c = panelColors
-    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current.density
+    val safeAt = remember(views) { safetyIndex(map, views) }
     fun go(to: Int) {
         if (to < 0 || to >= n || to == i) return
         i = to
         PanelHaptics.step(view)
     }
+    BackHandler { onShowAll() }
 
     // A whole-appliance photo: whole, then the control strip, then the key (once per answer).
     LaunchedEffect(views) {
@@ -183,185 +222,187 @@ fun GuidedSteps(
         if (reduced || photo == null || s.w * s.h > 0.35) return@LaunchedEffect
         establish = "whole"; delay(650); establish = "strip"; delay(700); establish = null
     }
-    // A typed number lights each key in turn.
-    LaunchedEffect(i, v.verb) {
-        hop = 0
-        if (v.verb != "type" || reduced) return@LaunchedEffect
-        while (true) { delay(Tokens.Motion.digitHop.toLong()); hop = (hop + 1) % v.targetIds.size; PanelHaptics.tick(view) }
-    }
     LaunchedEffect(i, reading) { if (reading) reader.say(listOf(stepUtterance(v, i, n))) }
 
-    val screenH = LocalConfiguration.current.screenHeightDp
-    val stageH = (screenH * 0.36f).coerceIn(220f, 460f).dp
     val boxes = boxesOf(map, v)
-    val lit: CBox? = if (v.verb == "type") boxes.getOrNull(hop) ?: boxes.firstOrNull() else if (boxes.size > 1) unionBox(boxes) else boxes.firstOrNull()
-    val aim: CBox? = if (boxes.size > 1) unionBox(boxes) else lit
     val control = map.controls.find { it.id == v.targetIds.firstOrNull() }
+    val iconOnly = control?.label?.trim()?.let { it.startsWith("[") && it.endsWith("]") } == true
+    val ring: Ring? = when {
+        boxes.isEmpty() -> null
+        boxes.size > 1 -> Ring(unionBox(boxes), false)
+        else -> remember(photo, boxes.first()) { ringFor(photo, boxes.first(), iconOnly) }
+    }
     val watch = v.watchId?.let { id -> map.controls.find { it.id == id } }
-    val name = v.meaning ?: control?.label ?: v.keycap
+    val title = stepTitle(v)
+    val detail = stepDetail(map, v)
 
-    Column {
-        // Top: segmented progress, "Step 2 of 5" (Mono), read-aloud toggle.
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (k in 0 until n)
-                Box(Modifier.weight(1f).height(6.dp).background(if (k <= i) c.press else c.outline, RoundedCornerShape(3.dp)))
-        }
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Step ${i + 1} of $n", style = PanelType.counter.copy(fontSize = Tokens.Type.title.fontSize), modifier = Modifier.weight(1f))
-            if (reader.ready)
-                TextButton(
-                    onClick = { reading = !reading; if (!reading) reader.stop() },
-                    modifier = Modifier.heightIn(min = 48.dp).semantics { stateDescription = if (reading) "On" else "Off" }.testTag("readStep"),
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val stageH = maxHeight * 0.45f
+        Column(Modifier.fillMaxSize()) {
+            // Header: the goal and "Step 1 of 5", Read aloud and All steps, then segmented progress.
+            Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
+                        Text("To $goal", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Step ${i + 1} of $n", style = MaterialTheme.typography.bodyLarge, color = c.muted)
+                    }
+                    if (reader.ready)
+                        IconButton(
+                            onClick = { reading = !reading; if (!reading) reader.stop() },
+                            modifier = Modifier.size(48.dp).semantics { contentDescription = "Read aloud"; stateDescription = if (reading) "On" else "Off" }.testTag("readStep"),
+                        ) { Icon(painterResource(R.drawable.ic_speaker), contentDescription = null, tint = if (reading) c.press else MaterialTheme.colorScheme.onBackground) }
+                    IconButton(onClick = onShowAll, modifier = Modifier.size(48.dp).semantics { contentDescription = "Show all steps" }.testTag("showAll")) {
+                        Icon(painterResource(R.drawable.ic_list), contentDescription = null)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    for (k in 0 until n)
+                        Box(Modifier.weight(1f).height(6.dp).background(if (k <= i) c.press else c.outline, RoundedCornerShape(3.dp)))
+                }
+            }
+
+            if (photo != null)
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().height(stageH).background(Color.Black)
+                        .semantics { contentDescription = "Photo of your panel, ${detail.substringBefore(" · ").ifEmpty { title }} highlighted" }
+                        .pointerInput(i, n) {
+                            var dx = 0f
+                            detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+                                if (dx < -120) go(i + 1) else if (dx > 120) go(i - 1)
+                            }) { _, d -> dx += d }
+                        },
                 ) {
-                    Icon(painterResource(R.drawable.ic_speaker), contentDescription = null)
-                    Text(if (reading) "  Reading aloud" else "  Read aloud", style = MaterialTheme.typography.labelLarge)
-                }
-        }
-
-        if (photo != null) {
-            BoxWithConstraints(
-                Modifier.fillMaxWidth().height(stageH).clip(RoundedCornerShape(Tokens.Radius.photo)).background(Color.Black)
-                    .semantics { contentDescription = "Photo of your panel, $name button highlighted" }
-                    .pointerInput(i, n) {
-                        var dx = 0f
-                        detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
-                            if (dx < -120) go(i + 1) else if (dx > 120) go(i - 1)
-                        }) { _, d -> dx += d }
-                    },
-            ) {
-                val wDp = maxWidth.value.toDouble(); val hDp = maxHeight.value.toDouble()
-                val stage = Stage(photo.width.toDouble(), photo.height.toDouble(), wDp, hDp)
-                val target: Frame = when {
-                    establish == "whole" -> wholeFrame(stage)
-                    establish == "strip" -> regionFrame(stripBox(map), stage)
-                    aim != null -> frameFor(aim, stage)
-                    else -> wholeFrame(stage)
-                }
-                val fx = remember { Animatable(target.x.toFloat()) }
-                val fy = remember { Animatable(target.y.toFloat()) }
-                val fw = remember { Animatable(target.w.toFloat()) }
-                val fh = remember { Animatable(target.h.toFloat()) }
-                LaunchedEffect(target, replay) {
-                    val (damping, stiffness) = if (establish != null) Tokens.Spring.slowSpatial else Tokens.Spring.defaultSpatial
-                    val spec = spring<Float>(dampingRatio = damping, stiffness = stiffness)
-                    if (reduced) {
-                        fx.snapTo(target.x.toFloat()); fy.snapTo(target.y.toFloat()); fw.snapTo(target.w.toFloat()); fh.snapTo(target.h.toFloat())
-                    } else {
-                        launch { fx.animateTo(target.x.toFloat(), spec) }
-                        launch { fy.animateTo(target.y.toFloat(), spec) }
-                        launch { fh.animateTo(target.h.toFloat(), spec) }
-                        fw.animateTo(target.w.toFloat(), spec)
+                    val stage = Stage(photo.width.toDouble(), photo.height.toDouble(), maxWidth.value.toDouble(), maxHeight.value.toDouble())
+                    // Never more than one photo pixel per screen pixel: a tiny key zooms less.
+                    val opts = FrameOpts(maxUpscale = (Tokens.Spotlight.maxSourceScale / density).toDouble(),
+                        widthMin = Tokens.Spotlight.widthMin.toDouble(), widthMax = Tokens.Spotlight.widthMax.toDouble())
+                    val target: Frame = when {
+                        establish == "whole" -> wholeFrame(stage)
+                        establish == "strip" -> regionFrame(stripBox(map), stage, maxUpscale = opts.maxUpscale)
+                        ring != null -> frameFor(ring.box, stage, opts)
+                        else -> wholeFrame(stage)
                     }
-                }
-                // The pulse: an outer halo grows and fades, 3 times, then stops (restarts per step).
-                val pulse = remember { Animatable(0f) }
-                LaunchedEffect(i, replay) {
-                    pulse.snapTo(0f)
-                    if (reduced) return@LaunchedEffect
-                    repeat(Tokens.Motion.pulseCycles) { pulse.snapTo(0f); pulse.animateTo(1f, tween(Tokens.Motion.pulse)) }
-                    pulse.snapTo(0f)
-                }
-                val frame = Frame(fx.value.toDouble(), fy.value.toDouble(), fw.value.toDouble(), fh.value.toDouble())
-                Canvas(Modifier.matchParentSize()) { photoWindow(photo, frame) }
-                Canvas(Modifier.matchParentSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
-                    fun rectOf(b: CBox): Pair<Offset, Size> {
-                        val pad = Tokens.Spotlight.padding.toPx()
-                        val x = ((b.x - frame.x) / frame.w * size.width).toFloat() - pad
-                        val y = ((b.y - frame.y) / frame.h * size.height).toFloat() - pad
-                        return Offset(x, y) to Size((b.w / frame.w * size.width).toFloat() + 2 * pad, (b.h / frame.h * size.height).toFloat() + 2 * pad)
-                    }
-                    drawRect(c.spotlight)
-                    if (lit == null || establish != null) return@Canvas
-                    val (tl, sz) = rectOf(lit)
-                    val r = CornerRadius(min(16.dp.toPx(), sz.height / 2))
-                    // The cutout, with a soft 12 dp edge: rings of decreasing clearing.
-                    val feather = Tokens.Spotlight.feather.toPx()
-                    for (k in 3 downTo 1) {
-                        val g = feather * k / 3f
-                        drawRoundRect(Color.Black.copy(alpha = 0.34f), tl - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(r.x + g), blendMode = BlendMode.DstOut)
-                    }
-                    drawRoundRect(Color.Black, tl, sz, r, blendMode = BlendMode.Clear)
-                    drawRoundRect(c.halo, tl, sz, r, style = Stroke(Tokens.Size.haloStroke.toPx()))
-                    drawRoundRect(c.press, tl, sz, r, style = Stroke(Tokens.Size.ringStroke.toPx(),
-                        pathEffect = if (v.verb == "enter") PathEffect.dashPathEffect(floatArrayOf(28f, 16f)) else null))
-                    if (pulse.value > 0f) {
-                        val grow = 1f + (Tokens.Spotlight.pulseScale - 1f) * pulse.value
-                        val gw = sz.width * grow; val gh = sz.height * grow
-                        drawRoundRect(c.press.copy(alpha = 0.6f * (1f - pulse.value)), Offset(tl.x - (gw - sz.width) / 2, tl.y - (gh - sz.height) / 2), Size(gw, gh), CornerRadius(r.x * grow), style = Stroke(6.dp.toPx()))
-                    }
-                    if (watch != null) {
-                        val (wtl, wsz) = rectOf(watch.box)
-                        drawRoundRect(c.press, wtl, wsz, CornerRadius(12.dp.toPx()), style = Stroke(3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 18f))))
-                    }
-                }
-            }
-        }
-
-        // The step card: overlaps the photo; the one place to read.
-        Column(
-            Modifier.fillMaxWidth().offset(y = if (photo != null) (-24).dp else 0.dp)
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = Tokens.Radius.sheet, topEnd = Tokens.Radius.sheet, bottomStart = 16.dp, bottomEnd = 16.dp))
-                .padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            val said = stepUtterance(v, i, n)
-            Column(
-                Modifier.semantics(mergeDescendants = true) {
-                    heading()
-                    contentDescription = said
-                    stateDescription = "Step ${i + 1} of $n"
-                    liveRegion = LiveRegionMode.Polite
-                    customActions = listOf(
-                        CustomAccessibilityAction("Next step") { go(i + 1); true },
-                        CustomAccessibilityAction("Previous step") { go(i - 1); true },
-                    )
-                },
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                    Icon(
-                        painterResource(when (v.verb) { "hold" -> R.drawable.ic_hold; "turn" -> R.drawable.ic_turn; "type", "enter" -> R.drawable.ic_keypad; else -> R.drawable.ic_press }),
-                        contentDescription = null, tint = if (v.verb == "hold") c.hold else c.accentText, modifier = Modifier.size(44.dp).padding(top = 4.dp),
-                    )
-                    StepWords(v.words, photo, control?.box, Modifier.testTag("stepWords"))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (photo != null && v.verb != "enter" && boxes.isNotEmpty())
-                        Row(
-                            Modifier.heightIn(min = 96.dp).widthIn(max = 200.dp)
-                                .drawBehind {
-                                    drawRoundRect(c.keycapLip, Offset(0f, 3.dp.toPx()), size, CornerRadius(Tokens.Radius.key.toPx()))
-                                    drawRoundRect(c.sunken, Offset.Zero, Size(size.width, size.height - 3.dp.toPx()), CornerRadius(Tokens.Radius.key.toPx()))
-                                }
-                                .clip(RoundedCornerShape(Tokens.Radius.key))
-                                .clickable(onClickLabel = "Show it on the photo again") { replay++; PanelHaptics.key(view) }
-                                .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 11.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if (v.verb == "type") boxes.forEachIndexed { k, b -> KeyCrop(photo, b, Modifier.height(56.dp), now = k == hop) }
-                            else KeyCrop(photo, boxes.first(), Modifier.height(78.dp))
+                    val fx = remember { Animatable(target.x.toFloat()) }
+                    val fy = remember { Animatable(target.y.toFloat()) }
+                    val fw = remember { Animatable(target.w.toFloat()) }
+                    val fh = remember { Animatable(target.h.toFloat()) }
+                    LaunchedEffect(target, replay) {
+                        val (damping, stiffness) = if (establish != null) Tokens.Spring.slowSpatial else Tokens.Spring.defaultSpatial
+                        val spec = spring<Float>(dampingRatio = damping, stiffness = stiffness)
+                        if (reduced) {
+                            fx.snapTo(target.x.toFloat()); fy.snapTo(target.y.toFloat()); fw.snapTo(target.w.toFloat()); fh.snapTo(target.h.toFloat())
+                        } else {
+                            launch { fx.animateTo(target.x.toFloat(), spec) }
+                            launch { fy.animateTo(target.y.toFloat(), spec) }
+                            launch { fh.animateTo(target.h.toFloat(), spec) }
+                            fw.animateTo(target.w.toFloat(), spec)
                         }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        // An icon-only key reads as words ("refrigerator icon"), not a bracketed token.
-                        val label = v.icon?.trim()?.removePrefix("[")?.removeSuffix("]") ?: v.keycap
-                        Text(
-                            buildAnnotatedString {
-                                if (v.lang != null) withStyle(SpanStyle(localeList = LocaleList(v.lang!!))) { append(label) } else append(label)
-                            },
-                            style = if (v.icon != null) PanelType.meaning else PanelType.keycapLabel,
-                        )
-                        v.meaning?.let { Text(it, style = PanelType.meaning) }
-                        if (v.hint.isNotEmpty())
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Icon(painterResource(R.drawable.ic_pin), contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
-                                Text(v.hint, style = MaterialTheme.typography.bodyMedium, color = c.muted)
-                            }
+                    }
+                    val pulse = remember { Animatable(0f) }
+                    LaunchedEffect(i, replay) {
+                        pulse.snapTo(0f)
+                        if (reduced) return@LaunchedEffect
+                        repeat(Tokens.Motion.pulseCycles) { pulse.snapTo(0f); pulse.animateTo(1f, tween(Tokens.Motion.pulse)) }
+                        pulse.snapTo(0f)
+                    }
+                    val frame = Frame(fx.value.toDouble(), fy.value.toDouble(), fw.value.toDouble(), fh.value.toDouble())
+                    Canvas(Modifier.matchParentSize()) { photoWindow(photo, frame) }
+                    Canvas(Modifier.matchParentSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
+                        fun rectOf(b: CBox, pad: Float): Pair<Offset, Size> {
+                            val x = ((b.x - frame.x) / frame.w * size.width).toFloat() - pad
+                            val y = ((b.y - frame.y) / frame.h * size.height).toFloat() - pad
+                            return Offset(x, y) to Size((b.w / frame.w * size.width).toFloat() + 2 * pad, (b.h / frame.h * size.height).toFloat() + 2 * pad)
+                        }
+                        drawRect(c.spotlight)
+                        if (ring == null || establish != null) return@Canvas
+                        val (tl, sz) = rectOf(ring.box, Tokens.Spotlight.padding.toPx())
+                        val r = if (ring.round) CornerRadius(sz.minDimension / 2) else CornerRadius(min(14.dp.toPx(), sz.minDimension / 2))
+                        val feather = Tokens.Spotlight.feather.toPx()
+                        for (k in 3 downTo 1) {
+                            val g = feather * k / 3f
+                            drawRoundRect(Color.Black.copy(alpha = 0.34f), tl - Offset(g, g), Size(sz.width + 2 * g, sz.height + 2 * g), CornerRadius(r.x + g), blendMode = BlendMode.DstOut)
+                        }
+                        drawRoundRect(Color.Black, tl, sz, r, blendMode = BlendMode.Clear)
+                        drawRoundRect(c.halo, tl, sz, r, style = Stroke(Tokens.Size.haloStroke.toPx()))
+                        drawRoundRect(c.press, tl, sz, r, style = Stroke(Tokens.Size.ringStroke.toPx(),
+                            pathEffect = if (v.verb == "enter") PathEffect.dashPathEffect(floatArrayOf(28f, 16f)) else null))
+                        if (pulse.value > 0f) {
+                            val grow = 1f + (Tokens.Spotlight.pulseScale - 1f) * pulse.value
+                            val gw = sz.width * grow; val gh = sz.height * grow
+                            drawRoundRect(c.press.copy(alpha = 0.6f * (1f - pulse.value)), Offset(tl.x - (gw - sz.width) / 2, tl.y - (gh - sz.height) / 2), Size(gw, gh), CornerRadius(r.x * grow), style = Stroke(6.dp.toPx()))
+                        }
+                        if (watch != null) {
+                            val (wtl, wsz) = rectOf(watch.box, 6.dp.toPx())
+                            drawRoundRect(c.press, wtl, wsz, CornerRadius(12.dp.toPx()), style = Stroke(3.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 18f))))
+                        }
+                    }
+                    // Inset: the whole control panel, with an amber dot where this step is.
+                    val strip = remember(map) { stripBox(map) }
+                    Canvas(
+                        Modifier.align(Alignment.TopEnd).padding(10.dp).size(Tokens.Spotlight.insetSize)
+                            .clip(RoundedCornerShape(12.dp)).background(Color.Black)
+                            .border(2.dp, Color.White.copy(alpha = 0.7f), RoundedCornerShape(12.dp)),
+                    ) {
+                        val f = regionFrame(strip, Stage(photo.width.toDouble(), photo.height.toDouble(), size.width.toDouble(), size.height.toDouble()), fill = 1.0)
+                        photoWindow(photo, f)
+                        ring?.let { rg ->
+                            val cx = ((rg.box.x + rg.box.w / 2 - f.x) / f.w * size.width).toFloat()
+                            val cy = ((rg.box.y + rg.box.h / 2 - f.y) / f.h * size.height).toFloat()
+                            drawCircle(Color.Black, 7.dp.toPx(), Offset(cx, cy))
+                            drawCircle(c.press, 5.dp.toPx(), Offset(cx, cy))
+                        }
                     }
                 }
+
+            // The card: one headline, one secondary line, the step's own control (pips, hold), notes.
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(
+                    Modifier.semantics(mergeDescendants = true) {
+                        heading()
+                        contentDescription = stepUtterance(v, i, n)
+                        stateDescription = "Step ${i + 1} of $n"
+                        liveRegion = LiveRegionMode.Polite
+                        customActions = listOf(
+                            CustomAccessibilityAction("Next step") { go(i + 1); true },
+                            CustomAccessibilityAction("Previous step") { go(i - 1); true },
+                            CustomAccessibilityAction("Show it on the photo again") { replay++; true },
+                        )
+                    },
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (title.length > 24) 28.sp else 34.sp, lineHeight = if (title.length > 24) 34.sp else 40.sp, fontWeight = FontWeight.ExtraBold),
+                        modifier = Modifier.testTag("stepWords"),
+                    )
+                    if (detail.isNotEmpty())
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(painterResource(R.drawable.ic_pin), contentDescription = null, tint = c.muted, modifier = Modifier.size(20.dp))
+                            Text(detail, style = MaterialTheme.typography.bodyLarge, color = c.muted)
+                        }
+                }
+                StepControl(v, view)
+                if (i == safeAt)
+                    Row(
+                        Modifier.fillMaxWidth().background(c.sunken, RoundedCornerShape(Tokens.Radius.card)).padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = c.accentText)
+                        Text(safetyLine, style = MaterialTheme.typography.bodyMedium)
+                    }
+                notes()
             }
-            Modifiers(v, view)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+
+            // Back / Next, pinned.
+            Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 FilledTonalButton(
                     onClick = { go(i - 1) }, enabled = i > 0, shape = RoundedCornerShape(Tokens.Radius.control),
                     modifier = Modifier.weight(1f).heightIn(min = Tokens.Size.targetMain),
@@ -372,89 +413,79 @@ fun GuidedSteps(
                     modifier = Modifier.weight(2f).heightIn(min = Tokens.Size.targetHero).testTag(if (i == n - 1) "done" else "next"),
                 ) { Text(if (i == n - 1) "Done" else "Next", style = MaterialTheme.typography.titleLarge) }
             }
-            TextButton(onClick = onShowAll, modifier = Modifier.heightIn(min = 48.dp).testTag("showAll")) { Text("Show all steps") }
-            footer()
         }
     }
 }
 
-/** Step words with each "[refrigerator icon]" drawn as a small crop of that button. */
+/** The step's own control: press N× pips, a hold button to practise with, the light to watch. */
 @Composable
-private fun StepWords(words: String, photo: ImageBitmap?, box: CBox?, modifier: Modifier = Modifier) {
-    val parts = Regex("\\[([^\\]]+)]").findAll(words).toList()
-    // Long instructions drop to the headline size so Back / Next stay on screen.
-    val style = if (words.length > 22) MaterialTheme.typography.headlineMedium else PanelType.verb
-    if (photo == null || box == null || parts.isEmpty()) {
-        Text(words, style = style, modifier = modifier)
-        return
-    }
-    val text: AnnotatedString = buildAnnotatedString {
-        var at = 0
-        parts.forEachIndexed { k, m ->
-            append(words.substring(at, m.range.first))
-            appendInlineContent("key$k", "${m.groupValues[1]} button")
-            at = m.range.last + 1
-        }
-        append(words.substring(at))
-    }
-    // The placeholder follows the crop's own shape, so there is no gap beside a tall key.
-    val kb = keycapBox(box)
-    val ratio = ((kb.w * photo.width) / (kb.h * photo.height).coerceAtLeast(1.0)).toFloat().coerceIn(0.5f, 2.4f)
-    val inline = parts.indices.associate { k ->
-        "key$k" to InlineTextContent(Placeholder((1.1f * ratio).em, 1.1.em, PlaceholderVerticalAlign.TextCenter)) {
-            KeyCrop(photo, box, Modifier.height(36.dp).border(2.dp, panelColors.press, RoundedCornerShape(10.dp)))
-        }
-    }
-    Text(text, inlineContent = inline, style = style, modifier = modifier)
-}
-
-/** Press N× pips, a hold countdown to practise with, the light to watch. */
-@Composable
-private fun Modifiers(v: StepView, view: View) {
+private fun StepControl(v: StepView, view: View) {
     val c = panelColors
     when {
         v.verb == "pressN" && v.times != null -> {
             var count by remember(v) { mutableIntStateOf(0) }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${v.times}×", style = PanelType.counter, modifier = Modifier.semantics { contentDescription = "${v.times} times" })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Count:", style = MaterialTheme.typography.bodyLarge)
                 for (k in 0 until v.times!!)
                     Box(
                         Modifier.size(48.dp).clip(CircleShape)
-                            .clickable(onClickLabel = "Count press ${k + 1}") { count = if (k < count) k else k + 1; PanelHaptics.key(view) }
-                            .semantics { stateDescription = if (k < count) "Counted" else "Not yet" },
+                            .pointerInput(v, k) { detectTapGestures { count = if (k < count) k else k + 1; PanelHaptics.key(view) } }
+                            .semantics { contentDescription = "Press ${k + 1} of ${v.times}"; stateDescription = if (k < count) "Counted" else "Not yet"; role = Role.Button },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(28.dp).background(if (k < count) c.press else Color.Transparent, CircleShape).border(3.dp, if (k < count) c.press else c.line, CircleShape))
                     }
             }
         }
-        v.verb == "hold" && v.holdSeconds != null -> {
-            val secs = v.holdSeconds!!.toInt().coerceAtLeast(1)
-            var left by remember(v) { mutableStateOf<Int?>(null) }
-            var holding by remember(v) { mutableStateOf(false) }
-            LaunchedEffect(holding) {
-                if (!holding) { if (left != 0) left = null; return@LaunchedEffect }
-                left = secs
-                while (left!! > 0) { delay(1000); left = left!! - 1; PanelHaptics.tick(view) }
-                PanelHaptics.confirm(view)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(when (left) { null -> "$secs s"; 0 -> "Done"; else -> "0:0$left" }, style = PanelType.counter, color = c.hold)
-                Box(
-                    Modifier.weight(1f).heightIn(min = 56.dp).background(c.sunken, RoundedCornerShape(Tokens.Radius.control))
-                        .pointerInput(v) {
-                            detectTapGestures(onPress = { holding = true; tryAwaitRelease(); holding = false })
-                        }
-                        .semantics { contentDescription = "Practise: touch and hold for $secs seconds" }
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.CenterStart,
-                ) { Text("Practise: hold here for $secs s", style = MaterialTheme.typography.labelLarge) }
-            }
-        }
+        v.verb == "hold" && v.holdSeconds != null -> HoldToTry(v, view)
         v.verb == "untilLit" && !v.until.isNullOrEmpty() && !v.until!![0].isDigit() ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(20.dp).background(c.press, CircleShape).border(3.dp, c.halo, CircleShape))
                 Text("Watch for the ${v.until} light.", style = MaterialTheme.typography.bodyLarge)
             }
+    }
+}
+
+/** One round hold button: amber fills it over the hold time while pressed; a tick at the end. */
+@Composable
+private fun HoldToTry(v: StepView, view: View) {
+    val c = panelColors
+    val secs = v.holdSeconds!!.toInt().coerceAtLeast(1)
+    val fill = remember(v) { Animatable(0f) }
+    var holding by remember(v) { mutableStateOf(false) }
+    var done by remember(v) { mutableStateOf(false) }
+    LaunchedEffect(holding) {
+        if (holding) {
+            done = false
+            fill.snapTo(0f)
+            fill.animateTo(1f, tween(secs * 1000, easing = LinearEasing))
+            done = true
+            PanelHaptics.confirm(view)
+        } else if (!done) fill.animateTo(0f, tween(200))
+    }
+    val label = "Hold to try ($secs s)"
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(
+            Modifier.size(64.dp).clip(CircleShape).background(c.sunken)
+                .pointerInput(v) { detectTapGestures(onPress = { holding = true; tryAwaitRelease(); holding = false }) }
+                .semantics {
+                    contentDescription = label
+                    role = Role.Button
+                    stateDescription = if (done) "Held for $secs seconds" else "Not held"
+                    onClick(label = "Practise the hold") { holding = !holding; true }
+                }
+                .testTag("holdToTry"),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.matchParentSize()) {
+                val stroke = 6.dp.toPx()
+                drawCircle(c.outline, size.minDimension / 2 - stroke / 2, style = Stroke(stroke))
+                drawArc(c.press, -90f, 360f * fill.value, false, Offset(stroke / 2, stroke / 2), Size(size.width - stroke, size.height - stroke), style = Stroke(stroke))
+                drawCircle(c.press.copy(alpha = 0.35f * fill.value), size.minDimension / 2 - stroke)
+            }
+            if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = c.accentText, modifier = Modifier.size(28.dp))
+            else Icon(painterResource(R.drawable.ic_hold), contentDescription = null, modifier = Modifier.size(28.dp))
+        }
+        Text(if (done) "Held for $secs s" else label, style = MaterialTheme.typography.titleMedium)
     }
 }

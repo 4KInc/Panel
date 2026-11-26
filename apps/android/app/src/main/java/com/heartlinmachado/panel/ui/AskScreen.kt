@@ -154,6 +154,23 @@ fun AskScreen(
         )
     var goal by rememberSaveable { mutableStateOf("") }
     var settings by remember { mutableStateOf(false) }
+    // A new answer opens as guided steps, full screen; "Show all steps" (or Back) returns here.
+    val doneUi = ui as? AskUi.Done
+    var guided by remember(doneUi) { mutableStateOf(true) }
+    val reader = rememberReadAloud()
+    if (doneUi != null && guided) {
+        val ids = map.controls.map { it.id }.toSet()
+        val gSteps = doneUi.result.answer.steps.filter { it.controlId in ids }
+        if (gSteps.isNotEmpty() && doneUi.result.answer.questions.isNullOrEmpty()) {
+            val where = "${answeredWhere(doneUi.result.ranOn)} · ${String.format(Locale.US, "%.1f", doneUi.result.latencyMs / 1000.0)} s"
+            GuidedSteps(map, photo, gSteps, doneUi.goal, reader, SAFETY_LINE, onShowAll = { reader.stop(); guided = false }) {
+                if (doneUi.result.answer.mode == "fallback")
+                    Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
+                HybridChip(doneUi.result.ranOn, where, map, createdAt, doneUi.result.latencyMs)
+            }
+            return
+        }
+    }
     Column(
         Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -208,19 +225,17 @@ fun AskScreen(
                     if (ui.kind == AskProblemKind.WARMING) R.drawable.ic_clock else if (ui.kind == AskProblemKind.CLOUD_REFUSED) R.drawable.ic_cloud_off else R.drawable.ic_minus,
                     problemHeading(ui.kind), ASK_PROBLEM_COPY.getValue(ui.kind),
                 )
-            is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt)
+            is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, onGuided = { guided = true })
         }
     }
 }
 
 @Composable
-fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Done, onChoose: (Int, String) -> Unit, createdAt: Long = 0L) {
+fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Done, onChoose: (Int, String) -> Unit, createdAt: Long = 0L, onGuided: () -> Unit = {}) {
     val a = done.result.answer
     val ids = map.controls.map { it.id }.toSet()
     val steps = a.steps.filter { it.controlId in ids }
     val where = "${answeredWhere(done.result.ranOn)} · ${String.format(Locale.US, "%.1f", done.result.latencyMs / 1000.0)} s"
-    // Guided steps are the default answer screen; "Show all steps" opens the list.
-    var stepMode by rememberSaveable(done) { mutableStateOf(true) }
     // A new answer scrolls into view (the guided step starts at the top of the screen).
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     LaunchedEffect(done) { kotlinx.coroutines.delay(150); bring.bringIntoView() }
@@ -254,14 +269,12 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
             if (a.mode == "fallback")
                 Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.ic_check), contentDescription = null)
+                Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = panelColors.accentText)
                 Text(SAFETY_LINE, style = MaterialTheme.typography.titleMedium)
             }
             HybridChip(done.result.ranOn, where, map, createdAt, done.result.latencyMs)
         }
-        if (stepMode && steps.isNotEmpty()) {
-            GuidedSteps(map, photo, steps, groupDigits = false, reader = reader, onShowAll = { stepMode = false }, footer = footer)
-        } else {
+        run {
             words.forEachIndexed { n, w ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val b = map.controls.find { it.id == steps[n].controlId }?.box
@@ -272,7 +285,7 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
             }
             if (photo != null && steps.isNotEmpty()) PhotoBoxes(photo, photoMarks(map, steps), "Photo of the $name with the steps numbered")
             if (steps.isNotEmpty())
-                TextButton(onClick = { stepMode = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("oneStep")) {
+                TextButton(onClick = onGuided, modifier = Modifier.heightIn(min = 48.dp).testTag("oneStep")) {
                     Text("One step at a time")
                 }
             if (reader.ready && (steps.isNotEmpty() || a.noAnswer != null))
