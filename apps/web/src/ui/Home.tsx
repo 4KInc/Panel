@@ -55,20 +55,22 @@ function PanelCard({
             </button>
           </h3>
           {panel.note ? <p class="card__note">{panel.note}</p> : null}
-          <p class="card__status" aria-live="polite">
-            {last && panel.recipes === "ready" ? `Last: “${last}”` : status}
-          </p>
+          <div class="card__foot">
+            <p class="card__status" aria-live="polite">
+              {last && panel.recipes === "ready" ? `Last: “${last}”` : status}
+            </p>
+            {last ? (
+              <button
+                type="button"
+                class="button button--link card__again"
+                aria-label={`Ask again: ${last}`}
+                onClick={() => onAskAgain(last)}
+              >
+                Ask again
+              </button>
+            ) : null}
+          </div>
         </div>
-        {last ? (
-          <button
-            type="button"
-            class="button button--link card__again"
-            aria-label={`Ask again: ${last}`}
-            onClick={() => onAskAgain(last)}
-          >
-            Ask again
-          </button>
-        ) : null}
       </div>
     </li>
   );
@@ -129,7 +131,6 @@ export function Home({
             <span>
               <Icon name="cloud" />
               Read once online
-              <Icon name="next" />
             </span>
             <span>
               <Icon name="device" />

@@ -11,9 +11,12 @@ interface Props {
 export function StatusChip({ state, onGetDeviceAi }: Props) {
   const canDownload = state.kind === "downloadable" || state.kind === "error";
   const progress = state.kind === "downloading" ? state.progress : null;
+  const busy =
+    state.kind === "checking" || state.kind === "warming" || state.kind === "downloading";
+  // Plain text, no pill: a small spinner while it's getting ready, else a quiet dot.
   return (
-    <div class={`chip chip--${state.kind}`} role="status" aria-live="polite">
-      <span class="chip__dot" aria-hidden="true" />
+    <div class={`chip chip--plain chip--${state.kind}`} role="status" aria-live="polite">
+      <span class={busy ? "spinner" : "chip__dot"} aria-hidden="true" />
       <span class="chip__text">{chipText(state)}</span>
       {progress !== null && (
         <progress class="chip__progress" max={1} value={progress} aria-label="Download progress">
