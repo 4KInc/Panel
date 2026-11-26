@@ -185,7 +185,7 @@ fun AskScreen(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { onAsk(goal) }),
             shape = RoundedCornerShape(Tokens.Radius.control),
-            modifier = Modifier.fillMaxWidth().testTag("goal"),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("goal"),
         )
         Button(
             onClick = { onAsk(goal) },
@@ -226,6 +226,9 @@ fun AnswerView(name: String, map: PanelMap, photo: ImageBitmap?, done: AskUi.Don
     LaunchedEffect(done) { kotlinx.coroutines.delay(150); bring.bringIntoView() }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.bringIntoViewRequester(bring).semantics { liveRegion = LiveRegionMode.Polite }) {
         if (steps.isEmpty()) {
+            // Can't do it: one gentle "no" buzz, then the calm card.
+            val v = androidx.compose.ui.platform.LocalView.current
+            LaunchedEffect(done) { if (a.noAnswer == "cant") PanelHaptics.reject(v) }
             Calm(R.drawable.ic_minus, if (a.noAnswer == "cant") CANT_LINE else UNCLEAR_LINE, "You asked: “${done.goal}”")
         } else {
             Text("To ${done.goal}:", style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
