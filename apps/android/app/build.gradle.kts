@@ -55,7 +55,9 @@ android {
         // registered for the judging window (revoked after it).
         create("judge") {
             initWith(getByName("release"))
-            isDebuggable = false
+            // -PdebuggableJudge: a local, debuggable copy with the same key, installed over the judge
+            // app to read its own maps (run-as) and log answer traces. Never for the release.
+            isDebuggable = project.hasProperty("debuggableJudge")
             isMinifyEnabled = false
             signingConfigs.findByName("judge")?.let { signingConfig = it }
             matchingFallbacks += listOf("release")

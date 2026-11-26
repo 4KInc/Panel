@@ -237,10 +237,24 @@ export const RAW_ARROW_FRYER: Raw = {
   ],
 };
 
+/** The same thermostat as a second Scan saw it: the dial called a selection dial (navigation). */
+export const RAW_THERMOSTAT_NAV: Raw = {
+  ...RAW_THERMOSTAT,
+  controls: [
+    ...RAW_THERMOSTAT.controls.slice(0, 2),
+    c("dial", "", "selection dial and push button", {
+      kind: "dial",
+      group: "navigation",
+      language: "English",
+    }),
+  ],
+};
+
 export const zhMicrowave: PanelMap = fromRawMap(RAW_ZH_MICROWAVE);
 export const nlDryer: PanelMap = fromRawMap(RAW_NL_DRYER);
 export const nlWasher: PanelMap = fromRawMap(RAW_NL_WASHER);
 export const thermostat: PanelMap = fromRawMap(RAW_THERMOSTAT);
+export const thermostatNav: PanelMap = fromRawMap(RAW_THERMOSTAT_NAV);
 export const iconOven: PanelMap = fromRawMap(RAW_ICON_OVEN);
 export const arrowFryer: PanelMap = fromRawMap(RAW_ARROW_FRYER);
 export const jaWasher: PanelMap = fromRawMap(RAW_JA_WASHER);

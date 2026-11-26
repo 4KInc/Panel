@@ -74,6 +74,12 @@ class AskController(private val app: PanelApp) {
                     "modelMs=${r.latencyMs} totalMs=${(System.nanoTime() - t) / 1_000_000} mode=${r.answer.mode} " +
                     "steps=${r.answer.words.joinToString(" | ")}",
             )
+            // Debuggable builds only (never the released judge APK): the answer trace, to compare with web.
+            if (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                val a = r.answer
+                fun st(s: List<com.heartlinmachado.panel.core.Step>) = s.joinToString(" ; ") { "${it.controlId}/${it.action}/${it.until ?: ""}" }
+                Log.i(TAG, "TRACE n=$n mode=${a.mode} recipe=${a.recipeId} fill=${a.fill} raw=[${st(a.rawSteps)}] steps=[${st(a.steps)}] questions=${a.questions?.map { it.text }}")
+            }
             _ui.value = AskUi.Done(g, r)
         } catch (c: kotlinx.coroutines.CancellationException) {
             // Left the screen mid-Ask: never leave "Working it out…" behind.

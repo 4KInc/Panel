@@ -115,6 +115,7 @@ private fun usesApplianceVerb(map: PanelMap, goal: String): Boolean {
 private val TIME_WORDS = Js.re("\\b(\\d+\\s*(mins?|secs?|hours?|hrs?)|\\d{1,2}:\\d{2}|minutes?|seconds?|hours?|timer|delay|time)\\b", true)
 private val TEMP_WORDS = Js.re("\\b(degrees?|temp(?:erature)?)\\b|°", true)
 private val DEG_C = Js.re("°\\s*C\\b|℃", true)
+private val DEG_ANY = Js.re("°|℃|℉")
 private val DEG_F = Js.re("°\\s*F\\b|℉", true)
 
 /** The panel's temperature unit: the display's, else printed on the control, else "°". Never converted. */
@@ -182,10 +183,18 @@ private fun valuePlan(map: PanelMap, goal: String, v: Stated, steps: List<Step>,
     // A number pad enters times and amounts itself (the keypad rules); arrows set temperatures.
     if (v.kind != "temperature" && map.controls.any { it.kind == "keypad_digit" }) return null
     val mine = map.controls.filter { forKind(it, v.kind) }
+    val rings = map.controls.filter {
+        it.kind == "dial" && it.options.isEmpty() && it.statusLight != true &&
+            it.group in listOf("navigation", "other", "mode")
+    }
     fun until(x: Control) = Step(x.id, "press_until", until = v.text(map, x))
     // 1. A dial for this value with no printed settings: turn it.
     val dials = mine.filter { it.kind == "dial" && it.options.isEmpty() }
     if (dials.size == 1) return Plan(null, until(dials[0]), listOf(dials[0].id))
+    // Nothing on the panel is made for a temperature, but its display shows one (°C/°F) and it has one
+    // plain dial (a thermostat whose dial the Scan called a selection dial): that dial sets it.
+    if (v.kind == "temperature" && mine.isEmpty() && DEG_ANY.containsMatchIn(map.display?.unit ?: "") && rings.size == 1)
+        return Plan(null, until(rings[0]), listOf(rings[0].id))
     // 2. Up/down arrows for it (a stepper), when the display rule didn't already set them.
     val up = mine.firstOrNull { it.kind == "arrow_up" }
     if (up != null) {
@@ -201,10 +210,6 @@ private fun valuePlan(map: PanelMap, goal: String, v: Stated, steps: List<Step>,
     val fn = if (buttons.size == 1) buttons[0] else if (named.size == 1) named[0] else return null
     // With one plain ring or dial on the panel (no printed settings), the button picks the job and the
     // ring sets the value; otherwise the button itself steps until the display shows it.
-    val rings = map.controls.filter {
-        it.kind == "dial" && it.options.isEmpty() && it.statusLight != true &&
-            it.group in listOf("navigation", "other", "mode")
-    }
     if (rings.size == 1) return Plan(fn.id, until(rings[0]), listOf(fn.id, rings[0].id))
     // A time or amount on a button alone is R7's ("press until the time shows", in the goal's words).
     if (v.kind != "temperature") return null

@@ -26,6 +26,7 @@ import {
   nlWasher,
   RAW_OLD,
   thermostat,
+  thermostatNav,
   iconOven,
   arrowFryer,
   zhHeater,
@@ -308,6 +309,17 @@ describe("stated values: a time, temperature or amount on a ring, dial or steppe
       st("m_up", "press_until", "15:00"),
       st("go"),
     ]);
+  });
+  it("a thermostat whose only dial the Scan called a selection dial: the dial sets it", () => {
+    const r = applyRules(thermostatNav, "set it to 20 degrees", [
+      st("right"),
+      st("dial"),
+      st("dial"),
+    ]);
+    expect(r.steps).toEqual([st("dial", "press_until", "20°C")]);
+    expect(stepWords(thermostatNav, r.steps[0] as Step)).toBe(
+      "Turn the dial until the display shows 20°C",
+    );
   });
   it("a temperature on the thermostat dial even when the answer had no steps", () => {
     expect(applyRules(thermostat, "set it to 20 degrees", []).steps).toEqual([

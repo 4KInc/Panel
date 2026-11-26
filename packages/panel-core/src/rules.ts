@@ -248,6 +248,13 @@ function valuePlan(
   // A number pad enters times and amounts itself (the keypad rules); arrows set temperatures.
   if (v.kind !== "temperature" && map.controls.some((x) => x.kind === "keypad_digit")) return null;
   const mine = map.controls.filter((x) => forKind(x, v.kind));
+  const rings = map.controls.filter(
+    (x) =>
+      x.kind === "dial" &&
+      x.options.length === 0 &&
+      !x.statusLight &&
+      ["navigation", "other", "mode"].includes(x.group),
+  );
   const until = (x: Control): Step => ({
     controlId: x.id,
     action: "press_until",
@@ -256,6 +263,16 @@ function valuePlan(
   // 1. A dial for this value with no printed settings: turn it.
   const dials = mine.filter((x) => x.kind === "dial" && x.options.length === 0);
   if (dials.length === 1 && dials[0]) return { set: until(dials[0]), ids: [dials[0].id] };
+  // Nothing on the panel is made for a temperature, but its display shows one (°C/°F) and it has one
+  // plain dial (a thermostat whose dial the Scan called a selection dial): that dial sets it.
+  if (
+    v.kind === "temperature" &&
+    mine.length === 0 &&
+    /°|℃|℉/.test(map.display?.unit ?? "") &&
+    rings.length === 1 &&
+    rings[0]
+  )
+    return { set: until(rings[0]), ids: [rings[0].id] };
   // 2. Up/down arrows for it (a stepper), when the display rule didn't already set them.
   const up = mine.find((x) => x.kind === "arrow_up");
   if (up) {
@@ -277,13 +294,6 @@ function valuePlan(
   if (!fn) return null;
   // With one plain ring or dial on the panel (no printed settings), the button picks the job and the
   // ring sets the value; otherwise the button itself steps until the display shows it.
-  const rings = map.controls.filter(
-    (x) =>
-      x.kind === "dial" &&
-      x.options.length === 0 &&
-      !x.statusLight &&
-      ["navigation", "other", "mode"].includes(x.group),
-  );
   if (rings.length === 1 && rings[0])
     return { fn: fn.id, set: until(rings[0]), ids: [fn.id, rings[0].id] };
   // A time or amount on a button alone is R7's ("press until the time shows", in the goal's words).

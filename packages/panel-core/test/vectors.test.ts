@@ -58,6 +58,8 @@ import {
   thermostat,
   iconOven,
   arrowFryer,
+  thermostatNav,
+  RAW_THERMOSTAT_NAV,
   RAW_ICON_OVEN,
   RAW_ARROW_FRYER,
   RAW_NL_DRYER,
@@ -936,6 +938,7 @@ function build() {
         thermostat,
         iconOven,
         arrowFryer,
+        thermostatNav,
       };
       const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
         until === undefined ? { controlId, action } : { controlId, action, until };
@@ -979,6 +982,7 @@ function build() {
           RAW_THERMOSTAT,
           RAW_ICON_OVEN,
           RAW_ARROW_FRYER,
+          RAW_THERMOSTAT_NAV,
         ].map((raw) => ({
           raw,
           expected: fromRawMap(raw),
@@ -1019,6 +1023,13 @@ function build() {
           },
           { map: "thermostat", goal: "set it to 20 degrees", steps: [] },
           { map: "thermostat", goal: "set it to 20 degrees", steps: [st("dial", "turn_to", "20")] },
+          // The Pixel's thermostat read: its answer (a mode recipe) turned the dial with no target.
+          {
+            map: "thermostatNav",
+            goal: "set it to 20 degrees",
+            steps: [st("right"), st("dial"), st("dial")],
+          },
+          { map: "thermostatNav", goal: "set it to 20 degrees", steps: [] },
           { map: "iconOven", goal: "set a 10 minute timer", steps: [st("power"), st("timer")] },
           {
             map: "iconOven",
