@@ -153,11 +153,13 @@ this device"; every online one "Answered online". `AnsweredWhereUiTest` (instrum
 
 The owner scanned their microwave with the Pixel camera, Quick check skipped, named "Microwave":
 map **29 controls in 27.9 s**; recipes in the background, **11 recipes in 23.4 s** (3 parts). Then
-"heat for 1:30", 3 runs: all on device, saved recipe, one call, 0.92–1.23 s total (the first while
-nano was still warming). Answer: **Press 1 → 3 → 0 → Start Pause**. The earlier map of the same
-microwave, imported from the web, answered with Cook Time first (Cook Time → 1 → 3 → 0 → Start
-Pause); this read's recipe types the time straight away. Whether this microwave starts from the
-keypad without Cook Time is for the owner to check on the real panel.
+"heat for 1:30", 3 runs: all on device, saved recipe, one call, 0.92–1.23 s, but **0/3 right**:
+"Press 1 → 3 → 0 → Start Pause". The owner checked the real microwave: **Cook Time must be pressed
+first.** The saved recipe had Cook Time; rule R2 dropped it, because R2 drops a time-group button
+unless the goal has a time word, and its list missed the clock form "1:30" (it knew "1 minute 30
+seconds"). Fixed in panel-core (TS and Kotlin): a clock-style time counts as a time word. New unit
+tests and 2 vector cases; no existing vector changed. Re-run, 3 runs: **3/3 right**, "Press Cook
+Time → 1 → 3 → 0 → Start Pause", on device, 0.96–1.16 s.
 
 ## Dryer on the Pixel (2026-11-26, not a demo flow, no tuning)
 

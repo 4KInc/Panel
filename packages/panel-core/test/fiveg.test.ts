@@ -126,3 +126,24 @@ describe("5g: unasked setting steps", () => {
     expect(r.steps.map((s) => s.controlId)).toEqual(["power_level"]);
   });
 });
+
+describe("live microwave scan: a clock-style time keeps the time button (R2)", () => {
+  it.each(["heat for 1:30", "cook for 1:30", "cook for 0:45"])("%s keeps Cook Time", (goal) => {
+    const steps = [
+      { controlId: "cook_time", action: "press" as const },
+      { controlId: "digit_1", action: "press" as const },
+      { controlId: "start", action: "press" as const },
+    ];
+    const r = applyRules(freshMicrowave, goal, steps);
+    expect(r.steps[0]?.controlId).toBe("cook_time");
+    expect(r.fired.some((f) => f.startsWith("R2"))).toBe(false);
+  });
+
+  it("a goal with no time still drops the unasked time button", () => {
+    const r = applyRules(freshMicrowave, "make popcorn", [
+      { controlId: "cook_time", action: "press" },
+      { controlId: "start", action: "press" },
+    ]);
+    expect(r.steps.map((s) => s.controlId)).toEqual(["start"]);
+  });
+});

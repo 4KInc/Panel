@@ -205,6 +205,18 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
       steps: [P("timer"), P("up")],
     },
     {
+      name: "R2 clock-style time keeps Cook Time",
+      map: "microwave",
+      goal: "heat for 1:30",
+      steps: [P("cook_time"), P("digit_1"), P("digit_3"), P("digit_0"), P("start_pause")],
+    },
+    {
+      name: "R2 clock-style time, no time word, still drops an unasked timer button",
+      map: "microwave",
+      goal: "make popcorn",
+      steps: [P("cook_time"), P("start_pause")],
+    },
+    {
       name: "R2 asked timer kept",
       map: "heater",
       goal: "set a timer for 10 minutes",

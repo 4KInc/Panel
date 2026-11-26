@@ -95,7 +95,8 @@ private fun usesApplianceVerb(map: PanelMap, goal: String): Boolean {
     return contentWords(goal).any { w -> w.length >= 3 && verb.any { it != w && it.startsWith(w) } }
 }
 
-private val TIME_WORDS = Js.re("\\b(\\d+\\s*(mins?|secs?|hours?|hrs?)|minutes?|seconds?|hours?|timer|delay|time)\\b", true)
+// A clock-style time ("1:30", "0:45") is a time too: "heat for 1:30" keeps Cook Time.
+private val TIME_WORDS = Js.re("\\b(\\d+\\s*(mins?|secs?|hours?|hrs?)|\\d{1,2}:\\d{2}|minutes?|seconds?|hours?|timer|delay|time)\\b", true)
 private val RUN_WORDS = Js.re("\\b(run|start|begin|go)\\b", true)
 private val CANCEL_WORDS = Js.re("\\b(reset|cancel|clear|stop|off|turn off)\\b", true)
 private val ARROWS = listOf("arrow_up", "arrow_down")

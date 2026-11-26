@@ -1875,6 +1875,84 @@
       }
     },
     {
+      "name": "R2 clock-style time keeps Cook Time",
+      "map": "microwave",
+      "goal": "heat for 1:30",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_3",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_0",
+          "action": "press"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cook_time",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_1",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_3",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "press"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": []
+      }
+    },
+    {
+      "name": "R2 clock-style time, no time word, still drops an unasked timer button",
+      "map": "microwave",
+      "goal": "make popcorn",
+      "steps": [
+        {
+          "controlId": "cook_time",
+          "action": "press"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R2 unasked timed/cancel/setting/unknown dropped"
+        ]
+      }
+    },
+    {
       "name": "R2 asked timer kept",
       "map": "heater",
       "goal": "set a timer for 10 minutes",

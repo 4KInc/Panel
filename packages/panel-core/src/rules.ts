@@ -133,8 +133,9 @@ function usesApplianceVerb(map: PanelMap, goal: string): boolean {
   );
 }
 
+// A clock-style time ("1:30", "0:45") is a time too: "heat for 1:30" keeps Cook Time.
 const TIME_WORDS =
-  /\b(\d+\s*(mins?|secs?|hours?|hrs?)|minutes?|seconds?|hours?|timer|delay|time)\b/i;
+  /\b(\d+\s*(mins?|secs?|hours?|hrs?)|\d{1,2}:\d{2}|minutes?|seconds?|hours?|timer|delay|time)\b/i;
 /** Goals that mean "and start it": run a wash, start a cycle, begin drying. */
 const RUN_WORDS = /\b(run|start|begin|go)\b/i;
 const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
