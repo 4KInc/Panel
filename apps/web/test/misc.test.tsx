@@ -146,7 +146,7 @@ describe("bootstrapFirebase", () => {
 describe("copy, settings and shell", () => {
   it("says where an answer came from, and always has the safety line", () => {
     expect(answeredWhere("cloud")).toBe("Answered online");
-    expect(answeredWhere("device")).toBe("Answered on this device");
+    expect(answeredWhere("device")).toBe("Instant · offline-ready");
     expect(SAFETY_LINE).toBe("Check the display before pressing Start.");
   });
 
@@ -223,7 +223,7 @@ describe("copy, settings and shell", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "Panel" })).toBeTruthy();
-    expect(await screen.findByText("This computer can't run on-device AI")).toBeTruthy();
+    expect(await screen.findByText("This browser answers online")).toBeTruthy();
   });
 });
 

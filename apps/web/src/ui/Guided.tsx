@@ -4,6 +4,8 @@
  * panel, one headline and one secondary line. On a phone it fills the screen with Back / Next
  * pinned. Presentation only: it reads the answer's steps and the saved map.
  */
+import { Rich } from "./Rich";
+import { t } from "./strings";
 import {
   frameFor,
   guidedSteps,
@@ -334,19 +336,19 @@ export function Guided({
   const dot = aim ? { x: (aim.x + aim.w / 2) * img.w, y: (aim.y + aim.h / 2) * img.h } : null;
 
   return (
-    <section class="guided" aria-label="Steps, one at a time">
+    <section class="guided" aria-label={t("guided.label")}>
       <div class="guided__top">
         <div class="guided__head">
-          <p class="guided__goal">To {goal}</p>
+          <p class="guided__goal">{t("guided.goal", { goal })}</p>
           <p class="guided__count" ref={heading as never} tabIndex={-1}>
-            Step {i + 1} of {n}
+            {t("guided.count", { i: i + 1, n })}
           </p>
         </div>
         {voice ? (
           <button
             type="button"
             class="icon-button"
-            aria-label="Read aloud"
+            aria-label={t("guided.read")}
             aria-pressed={reading}
             onClick={() => {
               const on = !reading;
@@ -357,7 +359,12 @@ export function Guided({
             <Icon name="speaker" />
           </button>
         ) : null}
-        <button type="button" class="icon-button" aria-label="Show all steps" onClick={onShowAll}>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label={t("result.showAll")}
+          onClick={onShowAll}
+        >
           <Icon name="list" />
         </button>
         <span class="segments" aria-hidden="true">
@@ -387,7 +394,7 @@ export function Guided({
             transform: `translate(${((-frame.x / frame.w) * 100).toFixed(3)}%, ${((-frame.y / frame.w) * 100).toFixed(3)}%) scale(${(1 / frame.w).toFixed(4)})`,
           }}
         >
-          {url ? <img src={url} alt={`Photo of your panel, ${name} highlighted`} /> : null}
+          {url ? <img src={url} alt={t("guided.photoAlt", { name })} /> : null}
           <svg
             class="spotlight"
             viewBox={`0 0 ${img.w} ${img.h}`}
@@ -476,7 +483,7 @@ export function Guided({
         ) : null}
         {footer}
       </section>
-      <div class="step-nav" role="group" aria-label="Steps">
+      <div class="step-nav" role="group" aria-label={t("guided.nav")}>
         <button
           type="button"
           class="button button--secondary step-nav__back"
@@ -484,7 +491,7 @@ export function Guided({
           onClick={() => go(i - 1)}
         >
           <Icon name="back" />
-          Back
+          {t("guided.back")}
         </button>
         {last ? (
           <button
@@ -495,7 +502,7 @@ export function Guided({
               onShowAll();
             }}
           >
-            Done
+            {t("guided.done")}
             <Icon name="check" />
           </button>
         ) : (
@@ -504,7 +511,7 @@ export function Guided({
             class="button button--primary step-nav__next"
             onClick={() => go(i + 1)}
           >
-            Next
+            {t("guided.next")}
             <Icon name="next" />
           </button>
         )}
@@ -519,14 +526,14 @@ function StepControl({ v }: { v: StepView }) {
   if (v.verb === "pressN" && v.times)
     return (
       <div class="modifier">
-        <span>Count:</span>
-        <span class="pips" role="group" aria-label={`Count your presses: ${count} of ${v.times}`}>
+        <span>{t("guided.countLabel")}</span>
+        <span class="pips" role="group" aria-label={t("guided.pips", { count, times: v.times })}>
           {Array.from({ length: v.times }, (_, m) => (
             <button
               key={m}
               type="button"
               class={`pip${m < count ? " pip--on" : ""}`}
-              aria-label={`Press ${m + 1}`}
+              aria-label={t("guided.press", { n: m + 1 })}
               aria-pressed={m < count}
               onClick={() => {
                 setCount(m < count ? m : m + 1);
@@ -543,7 +550,7 @@ function StepControl({ v }: { v: StepView }) {
       <div class="modifier">
         <span class="lamp" aria-hidden="true" />
         <p>
-          Watch for the <strong>{v.until}</strong> light.
+          <Rich text={t("guided.watch", { light: v.until })} />
         </p>
       </div>
     );
@@ -582,7 +589,7 @@ function HoldToTry({ secs }: { secs: number }) {
     stopLoop();
     if (!done) setP(0);
   };
-  const label = `Hold to try (${secs} s)`;
+  const label = t("guided.hold", { s: secs });
   return (
     <div class="modifier">
       <button
@@ -604,9 +611,9 @@ function HoldToTry({ secs }: { secs: number }) {
       >
         <Icon name={done ? "check" : "hold"} />
       </button>
-      <span aria-hidden="true">{done ? `Held for ${secs} s` : label}</span>
+      <span aria-hidden="true">{done ? t("guided.held", { s: secs }) : label}</span>
       <span class="visually-hidden" aria-live="polite">
-        {done ? `Held for ${secs} seconds.` : ""}
+        {done ? t("guided.heldSpoken", { s: secs }) : ""}
       </span>
     </div>
   );

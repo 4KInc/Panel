@@ -50,7 +50,7 @@ describe("Ask states", () => {
   it("on-device AI + offline: answers fully and says 'Works offline'", async () => {
     await ask(fakeAsk({ device: true, online: false, answers: [{ recipeId: "on" }] }));
     expect(screen.getByText("Works offline")).toBeTruthy();
-    expect((await screen.findByTestId("where")).textContent).toMatch(/^Answered on this device/);
+    expect((await screen.findByTestId("where")).textContent).toBe("Instant · offline-ready");
     expect(screen.getByText("Press Power")).toBeTruthy();
   });
 
@@ -65,7 +65,7 @@ describe("Ask states", () => {
     await ask(deps);
     expect(
       await screen.findByText(
-        "Panel needs on-device AI or an internet connection to answer. Your saved panel is safe.",
+        "To answer, this needs the internet or offline answers set up. Your saved appliance is safe.",
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("listitem", { name: /Power/ })).toBeNull();
@@ -74,7 +74,7 @@ describe("Ask states", () => {
 
   it("kill switch off: on-device Ask still answers", async () => {
     await ask(fakeAsk({ device: true, cloud: false, answers: [{ recipeId: "on" }] }));
-    expect((await screen.findByTestId("where")).textContent).toMatch(/^Answered on this device/);
+    expect((await screen.findByTestId("where")).textContent).toBe("Instant · offline-ready");
   });
 });
 

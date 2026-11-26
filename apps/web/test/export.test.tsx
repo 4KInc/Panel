@@ -1,4 +1,4 @@
-// 6c: "Export panel" — one saved panel as JSON with the photo embedded, for the Android importer.
+// 6c: "Save as a file" — one saved panel as JSON with the photo embedded, for the Android importer.
 import { cleanup, render, screen } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -59,7 +59,7 @@ describe("export panel", () => {
     expect(exportFileName("   ")).toBe("panel.panel.json");
   });
 
-  it("the Ask screen's Export panel button downloads the file", async () => {
+  it("the Ask screen's Save as a file button downloads the file", async () => {
     const urls: Blob[] = [];
     vi.spyOn(URL, "createObjectURL").mockImplementation((b) => {
       urls.push(b as Blob);
@@ -81,7 +81,7 @@ describe("export panel", () => {
         onDelete={() => undefined}
       />,
     );
-    await userEvent.setup().click(screen.getByRole("button", { name: "Export panel" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Save as a file" }));
     await vi.waitFor(() => expect(clicked).toEqual(["kitchen-microwave.panel.json"]));
     const file = urls.find((b) => b.type === "application/json");
     expect(file).toBeDefined();

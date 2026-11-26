@@ -122,7 +122,7 @@ describe("warm-up (first Ask latency)", () => {
     let t = 0;
     const warming = ai.warmUp(() => (t += 400));
     expect(ai.current.kind).toBe("warming");
-    expect(chipText(ai.current)).toBe("Getting ready…");
+    expect(chipText(ai.current)).toBe("Warming up… (first time only)");
     // Not ready while the model loads: Ask goes online meanwhile (5f), no stall wait.
     expect(ai.isReady).toBe(false);
     expect(ai.isLoading).toBe(true);

@@ -1,5 +1,6 @@
 import type { DeviceAiState } from "../ai/availability";
 import { chipText } from "./copy";
+import { t } from "./strings";
 
 interface Props {
   readonly state: DeviceAiState;
@@ -7,7 +8,7 @@ interface Props {
   readonly onGetDeviceAi: () => void;
 }
 
-/** Always-visible on-device model status. Plain words, no jargon. */
+/** Always-visible status: warming up, works offline, or answers online. Plain words, no jargon. */
 export function StatusChip({ state, onGetDeviceAi }: Props) {
   const canDownload = state.kind === "downloadable" || state.kind === "error";
   const progress = state.kind === "downloading" ? state.progress : null;
@@ -19,13 +20,13 @@ export function StatusChip({ state, onGetDeviceAi }: Props) {
       <span class={busy ? "spinner" : "chip__dot"} aria-hidden="true" />
       <span class="chip__text">{chipText(state)}</span>
       {progress !== null && (
-        <progress class="chip__progress" max={1} value={progress} aria-label="Download progress">
+        <progress class="chip__progress" max={1} value={progress} aria-label={t("status.progress")}>
           {Math.round(progress * 100)}%
         </progress>
       )}
       {canDownload && (
         <button type="button" class="button button--small" onClick={onGetDeviceAi}>
-          {state.kind === "error" ? "Try again" : "Get on-device AI"}
+          {state.kind === "error" ? t("status.retry") : t("status.get")}
         </button>
       )}
     </div>

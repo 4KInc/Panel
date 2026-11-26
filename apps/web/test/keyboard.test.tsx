@@ -42,7 +42,7 @@ describe("keyboard only", () => {
       />,
     );
     const user = userEvent.setup();
-    await tabTo(user, await screen.findByRole("button", { name: "Scan a new appliance" }));
+    await tabTo(user, await screen.findByRole("button", { name: "Add an appliance" }));
     await user.keyboard("{Enter}");
     // The file input is reachable by Tab (Enter would open the system picker).
     const input = screen.getByTestId("photo-input");
@@ -58,7 +58,7 @@ describe("keyboard only", () => {
     await tabTo(user, name);
     await user.keyboard("Timer{Enter}");
 
-    await tabTo(user, await screen.findByRole("button", { name: "Check the buttons" }));
+    await tabTo(user, await screen.findByRole("button", { name: "Check each button" }));
     await user.keyboard("{Enter}");
     await tabTo(
       user,

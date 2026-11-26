@@ -110,13 +110,13 @@ describe("Quick check (optional)", () => {
       />,
     );
     const user = userEvent.setup();
-    await user.click(await screen.findByRole("button", { name: "Scan a new appliance" }));
+    await user.click(await screen.findByRole("button", { name: "Add an appliance" }));
     await user.upload(
       screen.getByTestId("photo-input"),
       new File([new Uint8Array([1, 2, 3])], "panel.jpg", { type: "image/jpeg" }),
     );
-    expect(await screen.findByRole("heading", { name: "Quick check (optional)" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Skip" }));
+    expect(await screen.findByRole("heading", { name: /^Got it:/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Looks good" }));
     expect(await screen.findByLabelText(/^Name \(for example/)).toBeTruthy();
   });
 });

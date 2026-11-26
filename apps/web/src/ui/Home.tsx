@@ -1,9 +1,10 @@
-import { useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { languageName, printedDiffers } from "@panel/core";
 import type { DeviceAiState } from "../ai/availability";
 import type { SavedPanel } from "../store/panels";
 import { DeviceNote } from "./DeviceHelp";
 import { Icon } from "./icons";
+import { t } from "./strings";
 import { useObjectUrl } from "./useObjectUrl";
 
 /** A close crop of the panel's own buttons: centre on them and zoom in (display only). */
@@ -19,10 +20,10 @@ export function cropStyle(panel: SavedPanel): Record<string, string> {
   return { objectPosition: at, transformOrigin: at, transform: `scale(${zoom.toFixed(2)})` };
 }
 
-/** "Chinese → English" when the panel's buttons are printed in another language, else null. */
+/** "Chinese → English" when the appliance's buttons are printed in another language, else null. */
 export function languageTag(panel: SavedPanel): string | null {
   const c = panel.map.controls.find((x) => printedDiffers(x) && x.language);
-  return c ? `${languageName(c.language)} → English` : null;
+  return c ? t("home.language", { language: languageName(c.language) }) : null;
 }
 
 function PanelCard({
@@ -37,10 +38,10 @@ function PanelCard({
   const url = useObjectUrl(panel.photo);
   const status =
     panel.recipes === "writing"
-      ? "Writing how-tos…"
+      ? t("card.writing")
       : panel.recipes === "failed"
-        ? "Panel saved. Some answers will be slower until setup finishes."
-        : `${panel.map.controls.length} buttons`;
+        ? t("card.failed")
+        : t("home.buttons", { n: panel.map.controls.length });
   const last = panel.lastGoal;
   return (
     <li class="card">
@@ -55,20 +56,20 @@ function PanelCard({
               {panel.name}
             </button>
           </h3>
-          {panel.sample ? <p class="card__sample">Sample</p> : null}
+          {panel.sample ? <p class="card__sample">{t("card.sample")}</p> : null}
           {panel.note ? <p class="card__note">{panel.note}</p> : null}
           <div class="card__foot">
             <p class="card__status" aria-live="polite">
-              {last && panel.recipes === "ready" ? `Last: “${last}”` : status}
+              {last && panel.recipes === "ready" ? t("home.last", { goal: last }) : status}
             </p>
             {last ? (
               <button
                 type="button"
                 class="button button--link card__again"
-                aria-label={`Ask again: ${last}`}
+                aria-label={t("home.againLabel", { goal: last })}
                 onClick={() => onAskAgain(last)}
               >
-                Ask again
+                {t("home.again")}
               </button>
             ) : null}
           </div>
@@ -78,7 +79,7 @@ function PanelCard({
   );
 }
 
-/** "Try a sample panel": adds the demo panels; says calmly when they can't load. */
+/** "Try a sample": adds the demo appliances; says calmly when they can't load. */
 function TrySamples({ onTry }: { onTry: () => Promise<boolean> }) {
   const [state, setState] = useState<"idle" | "adding" | "failed">("idle");
   return (
@@ -92,14 +93,59 @@ function TrySamples({ onTry }: { onTry: () => Promise<boolean> }) {
           void onTry().then((ok) => setState(ok ? "idle" : "failed"));
         }}
       >
-        {state === "adding" ? "Adding sample panels…" : "Try a sample panel"}
+        {state === "adding" ? t("empty.adding") : t("empty.sample")}
       </button>
       <p class="muted" aria-live="polite">
-        {state === "failed"
-          ? "The sample panels couldn't load. Scan your own appliance instead."
-          : "Real panels: a Dutch dryer and dishwasher, a microwave, a fridge and a dishwasher, plus a simulated Chinese-label microwave. Delete them any time."}
+        {state === "failed" ? t("empty.failed") : t("empty.samplesNote")}
       </p>
     </div>
+  );
+}
+
+/** The ⓘ on Home: the one place that says how it works (Gemini reads once; Nano answers). */
+export function HowItWorks() {
+  const [open, setOpen] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const was = useRef(false);
+  useEffect(() => {
+    if (open) heading.current?.focus();
+    else if (was.current) opener.current?.focus();
+    was.current = open;
+  }, [open]);
+  return (
+    <>
+      <button
+        ref={opener}
+        type="button"
+        class="icon-button how__open"
+        aria-label={t("how.open")}
+        aria-expanded={open}
+        aria-controls="how-it-works"
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="info" />
+      </button>
+      {open ? (
+        <section id="how-it-works" class="sheet how" aria-labelledby="how-h">
+          <h3 id="how-h" tabIndex={-1} ref={heading}>
+            {t("how.title")}
+          </h3>
+          {(["snap", "ask", "never"] as const).map((k) => (
+            <p key={k}>
+              <strong>{t(`how.${k}.lead`)}</strong> {t(`how.${k}`)}
+            </p>
+          ))}
+          <button
+            type="button"
+            class="button button--secondary button--small"
+            onClick={() => setOpen(false)}
+          >
+            {t("how.close")}
+          </button>
+        </section>
+      ) : null}
+    </>
   );
 }
 
@@ -124,8 +170,14 @@ export function Home({
   const scan = (
     <button type="button" class="button button--primary button--big home__scan" onClick={onTeach}>
       <Icon name="camera" />
-      Scan a new appliance
+      {t("home.add")}
     </button>
+  );
+  const title = (
+    <div class="home__title">
+      <h2 id="your-panels">{t("home.title")}</h2>
+      <HowItWorks />
+    </div>
   );
   return (
     <section class="home" aria-labelledby="your-panels">
@@ -146,30 +198,15 @@ export function Home({
               <b />
             </span>
           </div>
-          <h2 id="your-panels">Your panels</h2>
-          <p class="empty__lead">Scan your first appliance.</p>
-          <p class="muted">
-            Take one photo of its buttons. Panel reads them once online, then answers your questions
-            on this device.
-          </p>
+          {title}
+          <p class="empty__lead">{t("empty.lead")}</p>
           {scan}
           {onTrySamples ? <TrySamples onTry={onTrySamples} /> : null}
         </div>
       ) : (
         <>
-          {/* The hybrid story, once: read once online → answers on this device. */}
-          <p class="hybrid-line">
-            <span>
-              <Icon name="cloud" />
-              Read once online
-            </span>
-            <span>
-              <Icon name="device" />
-              Answers on this device
-            </span>
-          </p>
           <div class="home__head">
-            <h2 id="your-panels">Your panels</h2>
+            {title}
             {scan}
           </div>
           <ul class="cards">

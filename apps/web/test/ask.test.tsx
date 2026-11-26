@@ -100,7 +100,11 @@ describe("Ask screen (4a)", () => {
     );
     expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
     expect(screen.queryByText(/Suggested steps/)).toBeNull();
-    expect(screen.getByTestId("where").textContent).toBe("Answered on this device · 0.9 s");
+    expect(screen.getByTestId("where").textContent).toBe("Instant · offline-ready");
+    // Tap the chip: what it means, with the time it took.
+    expect(
+      screen.getByText("Answered on your device in 0.9 s. Nothing was sent anywhere."),
+    ).toBeTruthy();
   });
 
   it("a compose answer carries the fallback label; invented ids are never shown", async () => {
@@ -135,7 +139,7 @@ describe("Ask screen (4a)", () => {
     await askFor(user, "fly to the moon");
     expect(
       await screen.findByRole("heading", {
-        name: "I couldn't work that out for this panel. Try saying it another way, or pick one of the suggestions.",
+        name: "I couldn't work that out. Try saying it another way, or tap a suggestion.",
       }),
     ).toBeTruthy();
     expect(screen.getByText("You asked: “fly to the moon”")).toBeTruthy();
@@ -147,8 +151,14 @@ describe("Ask screen (4a)", () => {
     const ask = fakeAsk({ answers: [{ recipeId: "none" }, { steps: [] }] });
     const user = open(ask);
     await askFor(user, "make toast");
-    expect(await screen.findByRole("heading", { name: "This panel can't do that." })).toBeTruthy();
+    // "This microwave can't make toast." plus up to 3 things it can do, one tap each.
+    expect(
+      await screen.findByRole("heading", { name: /^This .+ can't make toast\.$/ }),
+    ).toBeTruthy();
     expect(document.querySelector("ol.steps")).toBeNull();
+    const tries = screen.getByRole("group", { name: "Try:" });
+    expect(tries.querySelectorAll("button").length).toBeGreaterThan(0);
+    expect(tries.querySelectorAll("button").length).toBeLessThanOrEqual(3);
   });
 
   it("no steps left after the rules never shows a blank answer", async () => {

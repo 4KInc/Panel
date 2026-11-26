@@ -1,5 +1,5 @@
 // The stall fallback's cloud request carries text only (goal + saved map), never the photo; and
-// "Only answer on this device" turns the cloud off completely.
+// "Keep my questions on this device" turns the cloud off completely.
 import type * as FirebaseAi from "firebase/ai";
 import { render, screen } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
@@ -86,7 +86,7 @@ describe("stall fallback payload", () => {
   });
 });
 
-describe('"Only answer on this device"', () => {
+describe('"Keep my questions on this device"', () => {
   it('on: a stall never goes to the cloud; one fresh device try, then "That took too long"', async () => {
     const err = await askPanel(map, "make popcorn", env({ deviceOnly: () => true }), limits).catch(
       (e: unknown) => e,
@@ -123,10 +123,10 @@ describe('"Only answer on this device"', () => {
     const user = userEvent.setup();
     expect(loadDeviceOnly()).toBe(false);
     await user.click(screen.getByRole("button", { name: "Answer settings" }));
-    const box = screen.getByRole("checkbox", { name: "Only answer on this device" });
+    const box = screen.getByRole("checkbox", { name: "Keep my questions on this device" });
     expect((box as HTMLInputElement).checked).toBe(false);
     expect(
-      screen.getByText(/the question text \(never the photo\) is answered online/),
+      screen.getByText("If your device is busy, you'll be asked to try again instead."),
     ).toBeTruthy();
     await user.click(box);
     expect(loadDeviceOnly()).toBe(true);

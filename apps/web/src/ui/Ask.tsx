@@ -1,12 +1,9 @@
-/** Ask: a saved panel, a goal, and the answer in plain words (on the device when it can be). */
+/** Ask: a saved appliance, a goal, and the answer in plain words (on the device when it can be). */
 import { downloadBlob, exportFileName, exportPanel } from "../store/exportPanel";
 import {
   chooseAnswer,
-  CANT_LINE,
-  FALLBACK_LABEL,
   safetyLine,
   stepWords,
-  UNCLEAR_LINE,
   type Control,
   type PanelMap,
   type Step,
@@ -22,7 +19,8 @@ import {
 } from "../ask/pipeline";
 import { installVoiceInput, listenOnce, voiceStatus, type VoiceStatus } from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
-import { answeredWhere } from "./copy";
+import { answeredDetail, answeredWhere, cantLine } from "./copy";
+import { t } from "./strings";
 import { Icon } from "./icons";
 import { Crop, useImageSize, WithKeys } from "./crop";
 import { Guided } from "./Guided";
@@ -241,7 +239,7 @@ export function Ask({
     >
       <button type="button" class="button button--link ask__back" onClick={onBack}>
         <Icon name="back" />
-        My panels
+        {t("ask.back")}
       </button>
       <h2 class="ask__name">{panel.name}</h2>
       {panel.note ? <p class="panel-note">{panel.note}</p> : null}
@@ -252,7 +250,7 @@ export function Ask({
         onDelete={onDelete}
         onExport={async () => downloadBlob(await exportPanel(panel), exportFileName(panel.name))}
       />
-      {offline ? <p class="chip chip--ready">Works offline</p> : null}
+      {offline ? <p class="chip chip--ready">{t("status.ready")}</p> : null}
       <button
         type="button"
         class="button button--secondary button--small"
@@ -260,11 +258,11 @@ export function Ask({
         aria-controls="answer-settings"
         onClick={() => setSheet(!sheet)}
       >
-        Answer settings
+        {t("ask.settings")}
       </button>
       {sheet ? (
         <section id="answer-settings" class="sheet" aria-labelledby="answer-settings-h">
-          <h3 id="answer-settings-h">Answer settings</h3>
+          <h3 id="answer-settings-h">{t("ask.settings")}</h3>
           <label class="switch">
             <input
               type="checkbox"
@@ -275,13 +273,9 @@ export function Ask({
                 saveDeviceOnly(on);
               }}
             />
-            Only answer on this device
+            {t("settings.local")}
           </label>
-          <p class="muted">
-            {deviceOnly
-              ? "On: questions are answered only on this device. If on-device AI stalls, Panel says so and you can try again."
-              : "Off: questions are answered on your device. If on-device AI stalls and you're online, the question text (never the photo) is answered online and labelled."}
-          </p>
+          <p class="muted">{t("settings.local.note")}</p>
           <label class="switch">
             <input
               type="checkbox"
@@ -292,17 +286,13 @@ export function Ask({
                 saveOneKeyPerStep(on);
               }}
             />
-            One key per step
+            {t("settings.oneKey")}
           </label>
-          <p class="muted">
-            {oneKey
-              ? "On: a number like 1:30 is three steps, one key each."
-              : "Off: a number is one step, “Type 1 3 0”, lighting each key in turn."}
-          </p>
+          <p class="muted">{oneKey ? t("settings.oneKey.on") : t("settings.oneKey.off")}</p>
         </section>
       ) : null}
       {url && !result ? (
-        <PhotoBoxes url={url} alt={`Photo of the ${panel.name}`} controls={[]} />
+        <PhotoBoxes url={url} alt={t("ask.photoAlt", { name: panel.name })} controls={[]} />
       ) : null}
       <form
         class="goal"
@@ -312,11 +302,11 @@ export function Ask({
         }}
       >
         <label class="field field--big">
-          What do you want to do?
+          {t("ask.question")}
           <input
             value={goal}
             onInput={(e) => setGoal(e.currentTarget.value)}
-            placeholder="e.g. heat for 1:30"
+            placeholder={t("ask.placeholder")}
           />
         </label>
         <div class="actions">
@@ -325,7 +315,7 @@ export function Ask({
             class="button button--primary button--big"
             disabled={!goal.trim() || busy}
           >
-            Ask
+            {t("ask.ask")}
           </button>
           {mic ? (
             <button
@@ -335,7 +325,7 @@ export function Ask({
               disabled={listening || busy}
             >
               <Icon name="mic" />
-              {listening ? "Listening…" : "Speak"}
+              {listening ? t("ask.listening") : t("ask.speak")}
             </button>
           ) : null}
           {voice === "downloadable" || voice === "installing" || voice === "failed" ? (
@@ -345,7 +335,7 @@ export function Ask({
               onClick={() => void getVoice()}
               disabled={voice === "installing"}
             >
-              {voice === "installing" ? "Downloading voice input…" : "Download voice input"}
+              {voice === "installing" ? t("ask.voiceGetting") : t("ask.voiceGet")}
             </button>
           ) : null}
         </div>
@@ -364,12 +354,12 @@ export function Ask({
       <p role="status" aria-live="polite" class="progress">
         {busy
           ? waiting
-            ? "Getting ready…"
-            : "Working it out…"
+            ? t("ask.waiting")
+            : t("ask.working")
           : voice === "installing"
-            ? "Downloading voice input to this device…"
+            ? t("ask.voiceGetting")
             : voice === "failed"
-              ? "Voice input couldn't download. You can still type, or try again."
+              ? t("ask.voiceFailed")
               : ""}
       </p>
       {problem ? (
@@ -379,10 +369,10 @@ export function Ask({
           </span>
           <h3 ref={heading} tabIndex={-1}>
             {problem === "needs-ai"
-              ? "Can't answer right now"
+              ? t("problem.needsAi.title")
               : problem === "warming"
-                ? "Getting ready… about 30 s"
-                : "Not this time"}
+                ? t("problem.warming.title")
+                : t("problem.other.title")}
           </h3>
           <p>{ASK_PROBLEM_COPY[problem]}</p>
         </div>
@@ -399,6 +389,10 @@ export function Ask({
           stepMode={stepMode}
           setStepMode={setStepMode}
           groupDigits={!oneKey}
+          onAsk={(g) => {
+            setGoal(g);
+            void ask(g);
+          }}
           onChoose={(index, choice) =>
             setResult({ ...result, answer: chooseAnswer(panel.map, result.answer, index, choice) })
           }
@@ -420,6 +414,8 @@ function Result(props: {
   setStepMode: (on: boolean) => void;
   groupDigits?: boolean;
   onChoose: (index: number, choice: string) => void;
+  /** A can't-do chip: ask that instead. */
+  onAsk: (goal: string) => void;
 }) {
   const { panel, result, steps, failed, url } = props;
   // A new answer (or a chosen dial position) starts the guided steps again from step 1.
@@ -434,9 +430,12 @@ function Result(props: {
   // A step the rules dropped instead of guessing comes back as one short question.
   const questions = result.answer.questions ?? [];
   // Never a blank list shown as an answer: no steps → say why, plainly, as the heading.
+  const cant = steps.length === 0 && result.answer.noAnswer === "cant";
   const noAnswer =
-    steps.length === 0 ? (result.answer.noAnswer === "cant" ? CANT_LINE : UNCLEAR_LINE) : null;
-  const where = `${answeredWhere(result.ranOn)} · ${(result.latencyMs / 1000).toFixed(1)} s`;
+    steps.length === 0 ? (cant ? cantLine(panel.name, props.goal) : t("unclear")) : null;
+  // Can't do that: up to 3 things it can do, one tap each.
+  const tries = cant ? suggestions(panel).slice(0, 3) : [];
+  const where = answeredWhere(result.ranOn);
   const stepMode = props.stepMode && steps.length > 0;
   const photo = photoTargets(panel.map, steps);
   const img = useImageSize(url);
@@ -466,16 +465,18 @@ function Result(props: {
     </div>
   ));
   const spoken = questions.map((q) =>
-    q.choices?.length ? `${q.text} Choices: ${q.choices.join(", ")}.` : q.text,
+    q.choices?.length ? t("result.choices", { q: q.text, list: q.choices.join(", ") }) : q.text,
   );
   const notesAndWhere = (
     <>
       {notes.map((f) => (
         <p key={f}>{f}</p>
       ))}
-      {result.answer.mode === "fallback" ? <p class="label label--warn">{FALLBACK_LABEL}</p> : null}
+      {result.answer.mode === "fallback" ? (
+        <p class="label label--warn">{t("result.fallback")}</p>
+      ) : null}
       {/* The hybrid chip: where this answer was worked out; open it for where it came from. */}
-      <WhereSheet panel={panel} result={result} where={where} />
+      <WhereSheet result={result} where={where} />
     </>
   );
   // Before pressing Start when a step presses Start, else that the display shows the change.
@@ -496,7 +497,7 @@ function Result(props: {
         class="button button--link"
         onClick={() => props.setStepMode(!props.stepMode)}
       >
-        {stepMode ? "Show all steps" : "One step at a time"}
+        {stepMode ? t("result.showAll") : t("result.oneAtATime")}
       </button>
     ) : null;
 
@@ -524,19 +525,44 @@ function Result(props: {
     <div class="result">
       <h3 ref={props.heading} tabIndex={-1}>
         {noAnswer ??
-          `${steps.length === 1 ? "1 step" : `${steps.length} steps`} for “${props.goal}”`}
+          (steps.length === 1
+            ? t("result.steps.one", { goal: props.goal })
+            : t("result.steps", { n: steps.length, goal: props.goal }))}
       </h3>
-      {noAnswer ? <p class="muted">You asked: “{props.goal}”</p> : null}
+      {tries.length ? (
+        <div class="tries" role="group" aria-labelledby="tries-h">
+          <p id="tries-h">{t("cant.try")}</p>
+          <ul class="chips">
+            {tries.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  class="button button--secondary suggestion"
+                  onClick={() => props.onAsk(s)}
+                >
+                  {s}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : noAnswer ? (
+        <p class="muted">{t("result.asked", { goal: props.goal })}</p>
+      ) : null}
       {asks}
       {steps.length ? (
         <>
           <ReadAloud
-            text={[...said.map((w, n) => `Step ${n + 1}. ${w}.`), ...spoken, safety].join(" ")}
-            label="Read all steps"
+            text={[
+              ...said.map((w, n) => t("result.stepSpoken", { n: n + 1, words: w })),
+              ...spoken,
+              safety,
+            ].join(" ")}
+            label={t("result.readAll")}
           />
           <PhotoBoxes
             url={url}
-            alt={`Photo with the ${steps.length} step buttons outlined and numbered`}
+            alt={t("result.photoAlt", { n: steps.length })}
             controls={photo.controls}
             highlight={[...new Set(photo.steps.map((s) => s.controlId))]}
             numbers={stepNumbers(photo.steps)}
@@ -567,21 +593,13 @@ function Result(props: {
  * once → saved on this device → answered here), and one honest sentence.
  */
 function WhereSheet({
-  panel,
   result,
   where,
 }: {
-  panel: SavedPanel;
   result: AskResult;
   where: string;
 }) {
   const online = result.ranOn === "cloud";
-  const read = new Date(panel.createdAt).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
-  const n = panel.map.controls.length;
-  const r = panel.map.recipes.length;
   return (
     <details class={`hybrid${online ? " hybrid--cloud" : " hybrid--device"}`}>
       <summary>
@@ -590,33 +608,7 @@ function WhereSheet({
         <Icon name="info" />
       </summary>
       <div class="where">
-        <h4>Where this answer came from</h4>
-        <ol class="where__flow">
-          <li>
-            <Icon name="cloud" />
-            <span>
-              <strong>Read online once</strong> {read} · {n} {n === 1 ? "button" : "buttons"}
-            </span>
-          </li>
-          <li>
-            <Icon name="laptop" />
-            <span>
-              <strong>Saved on this device</strong> {r} {r === 1 ? "how-to" : "how-tos"}
-            </span>
-          </li>
-          <li>
-            {online ? <Icon name="cloud" /> : <span class="led" aria-hidden="true" />}
-            <span>
-              <strong>{online ? "Answered online" : "Answered on this device"}</strong>{" "}
-              {(result.latencyMs / 1000).toFixed(1)} s{online ? "" : ", works offline"}
-            </span>
-          </li>
-        </ol>
-        <p>
-          {online
-            ? "On-device AI wasn't ready, so this was answered online. Only the words were sent, never the photo."
-            : "Answered by the AI on this device. Your question didn't leave it."}
-        </p>
+        <p>{answeredDetail(result.ranOn, result.latencyMs)}</p>
       </div>
     </details>
   );
@@ -647,7 +639,7 @@ function PanelActions(props: {
         }}
       >
         <label class="field">
-          New name
+          {t("actions.newName")}
           <input
             ref={(el) => {
               focus.current = el;
@@ -658,7 +650,7 @@ function PanelActions(props: {
         </label>
         <div class="actions">
           <button type="submit" class="button button--primary" disabled={!name.trim()}>
-            Save name
+            {t("actions.saveName")}
           </button>
           <button
             type="button"
@@ -668,7 +660,7 @@ function PanelActions(props: {
               setMode("idle");
             }}
           >
-            Cancel
+            {t("actions.cancel")}
           </button>
         </div>
       </form>
@@ -683,19 +675,19 @@ function PanelActions(props: {
           }}
           tabIndex={-1}
         >
-          Delete {props.name}?
+          {t("actions.deleteQ", { name: props.name })}
         </h3>
-        <p>This removes its photo, buttons and how-tos from this device. You can't undo this.</p>
+        <p>{t("actions.deleteNote")}</p>
         <div class="actions">
           <button
             type="button"
             class="button button--danger"
             onClick={() => void props.onDelete?.()}
           >
-            Delete {props.name}
+            {t("actions.deleteYes", { name: props.name })}
           </button>
           <button type="button" class="button button--secondary" onClick={() => setMode("idle")}>
-            Keep it
+            {t("actions.keep")}
           </button>
         </div>
       </div>
@@ -708,7 +700,7 @@ function PanelActions(props: {
           class="button button--secondary button--small"
           onClick={() => setMode("rename")}
         >
-          Rename
+          {t("actions.rename")}
         </button>
       ) : null}
       {props.onTeachAgain ? (
@@ -717,7 +709,7 @@ function PanelActions(props: {
           class="button button--secondary button--small"
           onClick={props.onTeachAgain}
         >
-          Read the photo again
+          {t("actions.again")}
         </button>
       ) : null}
       {props.onExport ? (
@@ -726,7 +718,7 @@ function PanelActions(props: {
           class="button button--secondary button--small"
           onClick={() => void props.onExport?.()}
         >
-          Export panel
+          {t("actions.export")}
         </button>
       ) : null}
       {props.onDelete ? (
@@ -735,7 +727,7 @@ function PanelActions(props: {
           class="button button--secondary button--small"
           onClick={() => setMode("delete")}
         >
-          Delete
+          {t("actions.delete")}
         </button>
       ) : null}
     </div>

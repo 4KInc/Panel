@@ -2,6 +2,7 @@
  * Teach: photo → map → highlights → confirm step → name and usual tasks → save.
  * One question per screen, plain words, every question can be read aloud.
  */
+import { t } from "./strings";
 import {
   applyCorrections,
   keyCorrections,
@@ -80,9 +81,9 @@ type Stage =
   | { k: "name" };
 
 const PROGRESS: Record<LearnProgress, string> = {
-  finding: "Scanning your appliance… finding buttons",
-  retrying: "This is taking longer than usual. Trying once more…",
-  checking: "Looking again for buttons I missed…",
+  finding: t("teach.progress.finding"),
+  retrying: t("teach.progress.retrying"),
+  checking: t("teach.progress.checking"),
 };
 
 /** A box around a tapped spot, kept inside the photo. */
@@ -95,9 +96,15 @@ export function boxAround(spot: { x: number; y: number }, w = 0.1, h = 0.08): Bo
 /** A control's name read aloud: the English, and where to look for printed text in another script. */
 const stepNameSpoken = (c: Control) => spokenName(c, c.label);
 
+/** A new appliance is named by its type ("washing machine" → "Washing machine"); editable. */
+export function applianceName(type: string): string {
+  const s = type.trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
+
 function guessText(c: Control): string {
-  const hold = c.holdFunction ? ` Holding it: ${c.holdFunction}.` : "";
-  return `My guess. Pressing it: ${c.function}.${hold}`;
+  const guess = t("teach.guess", { fn: c.function });
+  return c.holdFunction ? `${guess} ${t("teach.guess.hold", { fn: c.holdFunction })}` : guess;
 }
 
 export function Teach({
@@ -126,8 +133,6 @@ export function Teach({
     { id: string; question: string; choices?: string[] }[]
   >([]);
   const [dragging, setDragging] = useState(false);
-  /** Controls the second look added (shown in the quick check). */
-  const [added, setAdded] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const url = useObjectUrl(photo?.blob);
@@ -146,7 +151,6 @@ export function Teach({
       const m = await learnPanel(deps.services, p, {
         signal: ctl.signal,
         onProgress: (progress) => setStage({ k: "mapping", progress }),
-        onAdded: setAdded,
         ...(deps.timeoutMs ? { timeoutMs: deps.timeoutMs } : {}),
       });
       if (ctl.signal.aborted) return;
@@ -217,8 +221,8 @@ export function Teach({
   if (stage.k === "pick") {
     return (
       <section class="teach">
-        {h("Take a photo of the buttons")}
-        <p>Stand in front of the appliance and fill the photo with its buttons and dials.</p>
+        {h(t("teach.photo.title"))}
+        <p>{t("teach.photo.body")}</p>
         <label
           class={`drop${dragging ? " drop--over" : ""}`}
           onDragOver={(e) => {
@@ -232,8 +236,8 @@ export function Teach({
             void usePhoto(e.dataTransfer?.files[0]);
           }}
         >
-          <span class="button button--primary button--big">Take or choose a photo</span>
-          <span class="drop__hint">On a computer you can also drop a photo here.</span>
+          <span class="button button--primary button--big">{t("teach.pick")}</span>
+          <span class="drop__hint">{t("teach.drop")}</span>
           <input
             class="visually-hidden"
             type="file"
@@ -244,7 +248,7 @@ export function Teach({
           />
         </label>
         <button type="button" class="button button--secondary" onClick={onCancel}>
-          Back to my panels
+          {t("teach.back")}
         </button>
       </section>
     );
@@ -253,20 +257,20 @@ export function Teach({
   if (stage.k === "mapping") {
     return (
       <section class="teach">
-        {h("Scanning your appliance")}
+        {h(t("teach.reading"))}
         <p class="progress" role="status" aria-live="polite">
           <span class="progress__bar" aria-hidden="true" />
           {PROGRESS[stage.progress]}
         </p>
         <button type="button" class="button button--secondary" onClick={cancel}>
-          Cancel
+          {t("teach.cancel")}
         </button>
         {url ? (
           <div class="scanning">
-            <PhotoBoxes url={url} alt="Your photo" controls={[]} />
+            <PhotoBoxes url={url} alt={t("teach.yourPhoto")} controls={[]} />
             <p class="scanning__note">
               <Icon name="cloud" />
-              Reading your panel online · this happens once
+              {t("teach.once")}
             </p>
           </div>
         ) : null}
@@ -287,10 +291,10 @@ export function Teach({
         <p>{copy.body}</p>
         {photoTips ? (
           <>
-            <p>Tips for a clearer photo:</p>
+            <p>{t("teach.tips")}</p>
             <ul class="tips">
-              {PHOTO_TIPS.map((t) => (
-                <li key={t}>{t}</li>
+              {PHOTO_TIPS.map((tip) => (
+                <li key={tip}>{tip}</li>
               ))}
             </ul>
           </>
@@ -302,7 +306,7 @@ export function Teach({
               class="button button--primary"
               onClick={() => photo && void learn(photo)}
             >
-              Try again
+              {t("teach.retry")}
             </button>
           ) : null}
           {stage.kind !== "paused" ? (
@@ -311,11 +315,11 @@ export function Teach({
               class="button button--secondary"
               onClick={() => setStage({ k: "pick" })}
             >
-              Use a clearer photo
+              {t("teach.clearer")}
             </button>
           ) : null}
           <button type="button" class="button button--secondary" onClick={onCancel}>
-            Back to my panels
+            {t("teach.back")}
           </button>
         </div>
       </section>
@@ -329,13 +333,13 @@ export function Teach({
   if (stage.k === "missing") {
     const m = missing[stage.i];
     if (!m) return null;
-    const q = `I couldn't find ${m.label} on this new read. Is it still there?`;
+    const q = t("teach.missing.q", { label: m.label });
     return (
       <section class="teach">
-        <p class="muted">{`${stage.i + 1} of ${missing.length} from your last check`}</p>
+        <p class="muted">{t("teach.missing.position", { i: stage.i + 1, n: missing.length })}</p>
         {h(q)}
         <ReadAloud text={q} />
-        <PhotoBoxes url={url} alt="Your photo with each button numbered" controls={controls} />
+        <PhotoBoxes url={url} alt={t("check.numberedAlt")} controls={controls} />
         <div class="actions">
           <button
             type="button"
@@ -345,7 +349,7 @@ export function Teach({
               setStage(m.kind === "split" ? { k: "split", id: null } : { k: "add", spot: null });
             }}
           >
-            Yes, show me where
+            {t("teach.missing.yes")}
           </button>
           <button
             type="button"
@@ -355,14 +359,14 @@ export function Teach({
               nextMissing(stage.i);
             }}
           >
-            No, it's gone
+            {t("teach.missing.gone")}
           </button>
           <button
             type="button"
             class="button button--secondary"
             onClick={() => nextMissing(stage.i)}
           >
-            Ask me next time
+            {t("teach.missing.later")}
           </button>
         </div>
       </section>
@@ -371,53 +375,46 @@ export function Teach({
 
   // ---------- confirm, screen 1 ----------
   if (stage.k === "overview") {
-    // A second look added controls: say so, and ask the person to check for more.
-    const q = added
-      ? `I found ${controls.length} controls; did I miss any?`
-      : `I found ${controls.length} buttons. Skip this, or check them: answers work either way.`;
+    const found =
+      controls.length === 1 ? t("teach.found.one") : t("teach.found", { n: controls.length });
+    const q = t("check.title");
     // Up to 8 translations, so a foreign panel reads at a glance.
     const tags = controls.filter((c) => printedDiffers(c)).slice(0, 8);
     return (
       <section class="teach">
-        {h("Quick check (optional)")}
-        <p class="found">
-          Found {controls.length} {controls.length === 1 ? "button" : "buttons"}
-        </p>
+        {h(found)}
         <p>{q}</p>
         {tags.length ? (
-          <ul class="tags" aria-label="What the buttons say">
+          <ul class="tags" aria-label={t("check.tags")}>
             {tags.map((c) => (
               <li key={c.id} class="tag">
                 <span lang={langTag(c) ?? undefined}>{printedDiffers(c)}</span>
                 <span aria-hidden="true"> → </span>
-                <span class="visually-hidden"> means </span>
+                <span class="visually-hidden"> {t("check.means")} </span>
                 {c.meaning ?? c.label}
               </li>
             ))}
           </ul>
         ) : null}
-        {added ? null : <p class="missq">Did Panel miss any buttons?</p>}
-        <ol class="flow" aria-label="What happens now">
-          <li>
-            <Icon name="cloud" />
-            Read once in the cloud
-          </li>
-          <li>
-            <Icon name="laptop" />
-            Answers now run on this device, even offline
-          </li>
-        </ol>
+        <p class="flow">
+          <Icon name="laptop" />
+          {t("check.offline")}
+        </p>
         <button
           type="button"
           class="button button--primary button--big button--skip"
           onClick={() => setStage({ k: "name" })}
         >
-          Skip
+          {t("check.ok")}
         </button>
         <ReadAloud
-          text={`Quick check, optional. ${q} ${controls.map((c, i) => `${i + 1}, ${stepNameSpoken(c)}`).join(". ")}`}
+          text={[
+            found,
+            q,
+            ...controls.map((c, i) => t("check.spoken", { n: i + 1, name: stepNameSpoken(c) })),
+          ].join(" ")}
         />
-        <PhotoBoxes url={url} alt="Your photo with each button numbered" controls={controls} />
+        <PhotoBoxes url={url} alt={t("check.numberedAlt")} controls={controls} />
         <ol class="controls">
           {controls.map((c) => (
             <li key={c.id}>
@@ -427,28 +424,28 @@ export function Teach({
         </ol>
         <div class="actions">
           <button type="button" class="button button--secondary" onClick={toQuestions}>
-            Check the buttons
+            {t("check.each")}
           </button>
           <button
             type="button"
             class="button button--secondary"
             onClick={() => setStage({ k: "add", spot: null })}
           >
-            Add a missed button
+            {t("check.add")}
           </button>
           <button
             type="button"
             class="button button--secondary"
             onClick={() => setStage({ k: "split", id: null })}
           >
-            This is 2 buttons
+            {t("check.split")}
           </button>
           <button
             type="button"
             class="button button--secondary"
             onClick={() => setStage({ k: "notButton" })}
           >
-            Not a button
+            {t("check.notButton")}
           </button>
         </div>
       </section>
@@ -521,13 +518,13 @@ export function Teach({
         />
       );
     }
-    const q = isSplit ? "Which box is really 2 buttons?" : "Which one is not a button?";
+    const q = isSplit ? t("split.q") : t("notButton.q");
     return (
       <section class="teach">
         {h(q)}
         <ReadAloud text={q} />
-        {!isSplit ? <p>For example a light that only shows a status, like Clean.</p> : null}
-        <PhotoBoxes url={url} alt="Your photo with each button numbered" controls={controls} />
+        {!isSplit ? <p>{t("notButton.example")}</p> : null}
+        <PhotoBoxes url={url} alt={t("check.numberedAlt")} controls={controls} />
         <ol class="choices">
           {controls.map((c, i) => (
             <li key={c.id}>
@@ -552,7 +549,7 @@ export function Teach({
           class="button button--secondary"
           onClick={() => setStage({ k: "overview" })}
         >
-          Back
+          {t("teach.backShort")}
         </button>
       </section>
     );
@@ -622,7 +619,7 @@ export function Teach({
   return (
     <NameAndTasks
       heading={h}
-      suggestion={again?.name ?? map.appliance}
+      suggestion={again?.name ?? applianceName(map.appliance)}
       tasks={again?.tasks}
       onSave={(name, tasks, note) =>
         onDone({
@@ -651,14 +648,14 @@ function AddButton(props: {
   onBack: () => void;
 }) {
   const [label, setLabel] = useState(props.initialLabel ?? "");
-  const q = props.spot ? "What is this button called?" : "Tap the spot of the missed button";
+  const q = props.spot ? t("add.q.name") : t("add.q.spot");
   return (
     <section class="teach">
       {props.heading(q)}
       <ReadAloud text={q} />
       <PhotoBoxes
         url={props.url}
-        alt="Your photo"
+        alt={t("teach.yourPhoto")}
         controls={props.controls}
         spot={props.spot}
         onPick={props.onSpot}
@@ -671,18 +668,18 @@ function AddButton(props: {
           }}
         >
           <label class="field">
-            Its name, as printed or what it does
+            {t("add.name")}
             <input value={label} onInput={(e) => setLabel(e.currentTarget.value)} />
           </label>
           <button type="submit" class="button button--primary" disabled={!label.trim()}>
-            Add this button
+            {t("add.save")}
           </button>
         </form>
       ) : (
-        <p>On a keyboard: focus the photo, move the marker with the arrow keys and press Enter.</p>
+        <p>{t("add.keyboard")}</p>
       )}
       <button type="button" class="button button--secondary" onClick={props.onBack}>
-        Back
+        {t("teach.backShort")}
       </button>
     </section>
   );
@@ -699,14 +696,14 @@ function SplitNames(props: {
 }) {
   const [a, setA] = useState(props.initial?.[0] ?? "");
   const [b, setB] = useState(props.initial?.[1] ?? "");
-  const q = `What are the 2 buttons in "${props.control.label}" called?`;
+  const q = t("splitNames.q", { label: props.control.label });
   return (
     <section class="teach">
       {props.heading(q)}
       <ReadAloud text={q} />
       <PhotoBoxes
         url={props.url}
-        alt="Your photo"
+        alt={t("teach.yourPhoto")}
         controls={props.controls}
         highlight={[props.control.id]}
       />
@@ -717,19 +714,19 @@ function SplitNames(props: {
         }}
       >
         <label class="field">
-          First button (left or top)
+          {t("splitNames.first")}
           <input value={a} onInput={(e) => setA(e.currentTarget.value)} />
         </label>
         <label class="field">
-          Second button (right or bottom)
+          {t("splitNames.second")}
           <input value={b} onInput={(e) => setB(e.currentTarget.value)} />
         </label>
         <button type="submit" class="button button--primary" disabled={!a.trim() || !b.trim()}>
-          Save the 2 buttons
+          {t("splitNames.save")}
         </button>
       </form>
       <button type="button" class="button button--secondary" onClick={props.onBack}>
-        Back
+        {t("teach.backShort")}
       </button>
     </section>
   );
@@ -761,30 +758,37 @@ function Question(props: {
   const [job, setJob] = useState("");
   const per = stepSeconds(c);
   const [amount, setAmount] = useState(
-    per ? (per < 60 ? `${per} seconds` : `${per / 60} min`) : "",
+    per ? (per < 60 ? t("q.seconds", { n: per }) : t("q.min", { n: per / 60 })) : "",
   );
   const q =
     props.kind === "options"
-      ? `What does ${c.label} step through?`
+      ? t("q.steps", { label: c.label })
       : props.kind === "adds"
-        ? `Each press of ${c.label} adds how much?`
+        ? t("q.adds", { label: c.label })
         : props.kind === "hold"
-          ? `What does holding ${c.label} do?`
+          ? t("q.hold", { label: c.label })
           : c.mergedOrUncertain
-            ? `Is "${c.label}" one button?`
-            : `What does the ${c.label} button do?`;
+            ? t("q.one", { label: c.label })
+            : t("q.does", { label: c.label });
   const guess =
     props.kind === "guess"
       ? guessText(c)
       : props.kind === "adds"
         ? per
-          ? `My guess: ${per < 60 ? `${per} seconds` : `${per / 60} minute${per === 60 ? "" : "s"}`}.`
-          : "For example: 30 seconds, or 1 minute."
+          ? t("q.guess", {
+              value:
+                per < 60
+                  ? t("q.seconds", { n: per })
+                  : per === 60
+                    ? t("q.minute")
+                    : t("q.minutes", { n: per / 60 }),
+            })
+          : t("q.addsExample")
         : props.kind === "hold"
           ? c.holdSeconds
-            ? `Printed: hold ${c.holdSeconds} seconds. Pressing it: ${c.function}.`
-            : `Pressing it: ${c.function}. Some buttons do a second job when held.`
-          : "For example: Heat, Cool, Off.";
+            ? t("q.holdPrinted", { s: c.holdSeconds, fn: c.function })
+            : t("q.holdMaybe", { fn: c.function })
+          : t("q.doesExample");
   return (
     <section class="teach">
       <p class="muted">{props.position}</p>
@@ -792,7 +796,7 @@ function Question(props: {
       <ReadAloud text={`${q} ${guess}`} />
       <PhotoBoxes
         url={props.url}
-        alt={`Your photo with ${c.label} outlined`}
+        alt={t("q.outlined", { label: c.label })}
         controls={props.controls}
         highlight={[c.id]}
       />
@@ -805,7 +809,7 @@ function Question(props: {
           }}
         >
           {props.choices.length ? (
-            <ul class="chips" aria-label="Printed on the panel">
+            <ul class="chips" aria-label={t("q.printed")}>
               {props.choices.map((choice) => (
                 <li key={choice}>
                   <button
@@ -820,23 +824,23 @@ function Question(props: {
             </ul>
           ) : null}
           <label class="field">
-            {props.choices.length ? "Something else" : "What holding it does"}
+            {props.choices.length ? t("q.else") : t("q.holdDoes")}
             <input
               value={job}
-              placeholder="For example: fast cool, lock"
+              placeholder={t("q.holdExample")}
               onInput={(e) => setJob(e.currentTarget.value)}
             />
           </label>
           <div class="actions">
             <button type="submit" class="button button--primary" disabled={!job.trim()}>
-              Save
+              {t("q.save")}
             </button>
             <button
               type="button"
               class="button button--secondary"
               onClick={() => props.onHold(null)}
             >
-              Nothing / not sure
+              {t("q.none")}
             </button>
           </div>
         </form>
@@ -848,7 +852,7 @@ function Question(props: {
           }}
         >
           <label class="field">
-            Time added by one press
+            {t("q.addsLabel")}
             <input value={amount} onInput={(e) => setAmount(e.currentTarget.value)} />
           </label>
           <div class="actions">
@@ -857,7 +861,7 @@ function Question(props: {
               class="button button--primary"
               disabled={secondsFromAnswer(amount) === null}
             >
-              Save
+              {t("q.save")}
             </button>
             <button
               type="button"
@@ -881,12 +885,12 @@ function Question(props: {
           }}
         >
           <label class="field">
-            List what it steps through, in order, with commas between
+            {t("q.stepsLabel")}
             <input value={options} onInput={(e) => setOptions(e.currentTarget.value)} />
           </label>
           <div class="actions">
             <button type="submit" class="button button--primary">
-              Save
+              {t("q.save")}
             </button>
             <button
               type="button"
@@ -905,32 +909,32 @@ function Question(props: {
           }}
         >
           <label class="field">
-            Its name
+            {t("q.nameLabel")}
             <input value={label} onInput={(e) => setLabel(e.currentTarget.value)} />
           </label>
           <label class="field">
-            What pressing it does
+            {t("q.doesLabel")}
             <input value={fn} onInput={(e) => setFn(e.currentTarget.value)} />
           </label>
           <button type="submit" class="button button--primary" disabled={!label.trim()}>
-            Save
+            {t("q.save")}
           </button>
         </form>
       ) : (
         <div class="actions">
           <button type="button" class="button button--primary" onClick={props.onYes}>
-            Yes
+            {t("q.yes")}
           </button>
           <button type="button" class="button button--secondary" onClick={() => setRenaming(true)}>
-            Rename
+            {t("q.rename")}
           </button>
           <button type="button" class="button button--secondary" onClick={props.onNotButton}>
-            Not a button
+            {t("q.notButton")}
           </button>
         </div>
       )}
       <button type="button" class="button button--link" onClick={props.onSkipAll}>
-        Skip the rest and keep my guesses
+        {t("q.skipRest")}
       </button>
     </section>
   );
@@ -947,34 +951,34 @@ function NameAndTasks(props: {
   );
   const [tasks, setTasks] = useState([0, 1, 2].map((i) => props.tasks?.[i] ?? ""));
   const [note, setNote] = useState("");
-  const q = "What should we call this appliance?";
+  const q = t("name.q");
   return (
     <section class="teach">
       {props.heading(q)}
-      <ReadAloud text={`${q} For example, Kitchen microwave.`} />
+      <ReadAloud text={`${q} ${t("name.example")}`} />
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim())
-            props.onSave(name.trim(), tasks.map((t) => t.trim()).filter(Boolean), note.trim());
+            props.onSave(name.trim(), tasks.map((x) => x.trim()).filter(Boolean), note.trim());
         }}
       >
         <label class="field">
-          Name (for example, Kitchen microwave)
+          {t("name.label")}
           <input value={name} onInput={(e) => setName(e.currentTarget.value)} />
         </label>
         <label class="field">
-          Note shown under the name (optional)
+          {t("name.note")}
           <input value={note} onInput={(e) => setNote(e.currentTarget.value)} />
         </label>
         <fieldset class="field">
-          <legend>What do you usually do with it? (optional, up to 3)</legend>
-          {tasks.map((t, i) => (
+          <legend>{t("name.tasks")}</legend>
+          {tasks.map((task, i) => (
             <input
               key={i}
-              aria-label={`Usual task ${i + 1}`}
-              value={t}
-              placeholder={i === 0 ? "For example, reheat a cup of coffee" : ""}
+              aria-label={t("name.task", { n: i + 1 })}
+              value={task}
+              placeholder={i === 0 ? t("name.taskExample") : ""}
               onInput={(e) => {
                 const v = e.currentTarget.value;
                 setTasks((old) => old.map((x, j) => (j === i ? v : x)));
@@ -983,7 +987,7 @@ function NameAndTasks(props: {
           ))}
         </fieldset>
         <button type="submit" class="button button--primary button--big" disabled={!name.trim()}>
-          Save this appliance
+          {t("name.save")}
         </button>
       </form>
     </section>

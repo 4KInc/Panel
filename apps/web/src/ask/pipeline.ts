@@ -10,6 +10,7 @@
  *   no on-device AI, online    → in the cloud, behind the kill switch, labelled "Answered online"
  *   no on-device AI, offline   → a calm note, no guess
  */
+import { t } from "../ui/strings";
 import { answerGoal, type Answer, type PanelMap, type RuleToggles } from "@panel/core";
 import type { RanOn } from "../ai/routing";
 
@@ -75,16 +76,12 @@ export class AskProblem extends Error {
 }
 
 export const ASK_PROBLEM_COPY: Readonly<Record<AskProblemKind, string>> = {
-  "needs-ai":
-    "Panel needs on-device AI or an internet connection to answer. Your saved panel is safe.",
-  paused:
-    "Answering online is paused right now. Your saved panel is safe. Set up on-device AI to keep asking.",
-  failed: "I couldn't work that out just now. Your saved panel is safe. Please try again.",
-  slow: "That took too long. Try again. Your saved panel is safe.",
-  "device-only":
-    "On-device AI isn't ready, and Panel is set to answer only on this device. Your saved panel is safe. Turn that setting off to answer online.",
-  warming:
-    "On-device AI is still loading, and Panel is set to answer only on this device. Ask again when it says Ready on this device. Your saved panel is safe.",
+  "needs-ai": t("problem.needsAi"),
+  paused: t("problem.paused"),
+  failed: t("problem.failed"),
+  slow: t("problem.slow"),
+  "device-only": t("problem.deviceOnly"),
+  warming: t("problem.deviceLoading"),
 };
 
 export interface AskResult {

@@ -1,3 +1,4 @@
+import { t } from "./strings";
 import type { Box, Control } from "@panel/core";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { leaderLine, placeBadges, type Leader, type Offset, type Rect } from "./badges";
@@ -122,7 +123,7 @@ export function PhotoBoxes({
         ? {
             tabIndex: 0,
             role: "application",
-            "aria-label": "Photo. Tap the button's spot, or use the arrow keys to move the marker.",
+            "aria-label": t("add.photo"),
           }
         : {})}
     >

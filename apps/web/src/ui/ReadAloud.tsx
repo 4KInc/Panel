@@ -1,3 +1,4 @@
+import { t } from "./strings";
 import { useEffect, useState } from "preact/hooks";
 import { canSpeak, localVoice, speak } from "./settings";
 
@@ -15,7 +16,7 @@ export function useLocalVoice(): boolean {
 }
 
 /** Reads text aloud with a voice on this device. Hidden when there's no local voice. */
-export function ReadAloud({ text, label = "Read aloud" }: { text: string; label?: string }) {
+export function ReadAloud({ text, label = t("guided.read") }: { text: string; label?: string }) {
   const has = useLocalVoice();
   if (!has) return null;
   return (

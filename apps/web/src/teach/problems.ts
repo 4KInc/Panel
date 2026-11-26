@@ -1,3 +1,5 @@
+import { t } from "../ui/strings";
+
 /** Calm Teach failures (ARCHITECTURE.md → "Cloud failures degrade calmly"). Never raw errors. */
 export type ProblemKind = "paused" | "appcheck" | "offline" | "timeout" | "unclear" | "other";
 
@@ -12,37 +14,20 @@ export class TeachProblem extends Error {
 }
 
 export const PROBLEM_COPY: Readonly<Record<ProblemKind, { title: string; body: string }>> = {
-  paused: {
-    title: "Scanning new appliances is paused right now",
-    body: "Your saved panels still work. Please try again later.",
-  },
-  appcheck: {
-    title: "Panel couldn't connect safely just now",
-    body: "Scanning a new appliance needs a safe connection. Your saved panels still work. Your photo is kept, so you can try again.",
-  },
-  offline: {
-    title: "You seem to be offline",
-    body: "Scanning a new appliance needs the internet. Your photo is kept, so you can try again when you're back online. Your saved panels still work.",
-  },
-  timeout: {
-    title: "Let's try another photo",
-    body: "That took too long. A clearer photo usually helps.",
-  },
-  unclear: {
-    title: "Let's try another photo",
-    body: "I couldn't find the buttons in this photo.",
-  },
-  other: {
-    title: "Something went wrong while scanning this appliance",
-    body: "Your photo is kept, so you can try again. Your saved panels still work.",
-  },
+  paused: { title: t("teach.offline"), body: t("teach.paused.body") },
+  appcheck: { title: t("teach.appcheck.title"), body: t("teach.appcheck.body") },
+  offline: { title: t("teach.noInternet.title"), body: t("teach.noInternet.body") },
+  timeout: { title: t("teach.another"), body: t("teach.slow") },
+  // The photo was too hard to read.
+  unclear: { title: t("teach.another"), body: t("teach.blurry") },
+  other: { title: t("teach.wrong.title"), body: t("teach.wrong.body") },
 };
 
 export const PHOTO_TIPS = [
-  "Stand straight in front of the buttons.",
-  "Fill the photo with the panel.",
-  "Turn on a light and avoid glare.",
-  "Hold the phone still.",
+  t("teach.tip.straight"),
+  t("teach.tip.fill"),
+  t("teach.tip.light"),
+  t("teach.tip.still"),
 ] as const;
 
 const msg = (e: unknown) =>

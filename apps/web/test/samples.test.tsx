@@ -1,4 +1,4 @@
-// "Try a sample panel": one tap on an empty Home adds the demo panels from Hosting, marked as samples.
+// "Try a sample": one tap on an empty Home adds the demo panels from Hosting, marked as samples.
 import { fireEvent, render, screen } from "@testing-library/preact";
 import { describe, expect, it } from "vitest";
 import { DeviceAi } from "../src/ai/availability";
@@ -67,7 +67,7 @@ describe("sample panels", () => {
         }}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Try a sample panel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try a sample" }));
     expect(await screen.findByRole("button", { name: "Dryer (Dutch labels)" })).toBeTruthy();
     expect(screen.getByText("Sample")).toBeTruthy();
     expect((await store.list())[0]?.sample).toBe(true);
@@ -85,9 +85,9 @@ describe("sample panels", () => {
         }}
       />,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Try a sample panel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Try a sample" }));
     expect(
-      await screen.findByText("The sample panels couldn't load. Scan your own appliance instead."),
+      await screen.findByText("The samples couldn't load. Add your own appliance instead."),
     ).toBeTruthy();
   });
 });

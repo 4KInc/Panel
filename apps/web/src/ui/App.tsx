@@ -9,6 +9,7 @@ import { markOnce } from "./marks";
 import { loadTextSize, saveTextSize, TEXT_SIZES, type TextSize } from "./settings";
 import { Mark } from "./icons";
 import { StatusChip } from "./StatusChip";
+import { t } from "./strings";
 import { Teach, type TeachDeps, type TeachResult } from "./Teach";
 
 export interface AppDeps {
@@ -22,9 +23,9 @@ export interface AppDeps {
 }
 
 const SIZE_NAMES: Record<TextSize, string> = {
-  standard: "Large",
-  large: "Larger",
-  largest: "Largest",
+  standard: t("size.standard"),
+  large: t("size.large"),
+  largest: t("size.largest"),
 };
 
 export function App({ deps }: { deps: AppDeps }) {
@@ -140,12 +141,12 @@ export function App({ deps }: { deps: AppDeps }) {
           <div>
             <h1 class="brand">
               <Mark />
-              <span class="wordmark">Panel</span>
+              <span class="wordmark">{t("app.name")}</span>
             </h1>
-            <p class="tagline">Point, ask, press.</p>
+            <p class="tagline">{t("app.tagline")}</p>
           </div>
           <label class="size">
-            Text size
+            {t("size.label")}
             <select value={size} onChange={(e) => setSize(e.currentTarget.value as TextSize)}>
               {TEXT_SIZES.map((s) => (
                 <option key={s} value={s}>

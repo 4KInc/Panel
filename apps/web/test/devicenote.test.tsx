@@ -25,13 +25,13 @@ const show = (kind: DeviceAiState["kind"]) =>
 describe("no on-device AI note", () => {
   it("shows the cloud note when the browser can't run on-device AI", () => {
     show("unsupported");
-    screen.getByText(/This browser can't run Panel's on-device AI, so answers come from the cloud/);
+    screen.getByText(/This browser can't answer offline, so your answers come online/);
     screen.getByText(/Everything else works the same/);
-    screen.getByRole("button", { name: "How to turn on on-device AI →" });
+    screen.getByRole("button", { name: "How to turn on offline answers →" });
   });
 
   it("says 'not set up yet' when it could be downloaded", () => {
-    expect(noteFor({ kind: "downloadable" })).toMatch(/isn't set up in this browser yet/);
+    expect(noteFor({ kind: "downloadable" })).toMatch(/aren't set up in this browser yet/);
   });
 
   it("is quiet when on-device AI is ready, loading or being checked", () => {
@@ -39,20 +39,20 @@ describe("no on-device AI note", () => {
       expect(noteFor({ kind } as DeviceAiState)).toBeNull();
     expect(noteFor({ kind: "downloading", progress: 0.5 })).toBeNull();
     show("ready");
-    expect(screen.queryByText(/answers come from the cloud/)).toBeNull();
+    expect(screen.queryByText(/answers come online/)).toBeNull();
   });
 
   it("opens a short help sheet: Chrome desktop, the flags, on-device-internals, the download", async () => {
     show("unsupported");
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "How to turn on on-device AI →" }));
-    const h = screen.getByRole("heading", { name: "Turn on on-device AI" });
+    await user.click(screen.getByRole("button", { name: "How to turn on offline answers →" }));
+    const h = screen.getByRole("heading", { name: "Turn on offline answers" });
     expect(document.activeElement).toBe(h);
     screen.getByText(/Chrome on a computer/);
     screen.getByText("#optimization-guide-on-device-model");
     screen.getByText("#prompt-api-for-gemini-nano");
     screen.getByText("chrome://on-device-internals");
-    screen.getByText("Get on-device AI");
+    screen.getByText("Set up offline answers");
     const r = await axe.run(document.body, {
       rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
     });
@@ -65,9 +65,9 @@ describe("no on-device AI note", () => {
     show("unsupported");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Got it" }));
-    expect(screen.queryByText(/answers come from the cloud/)).toBeNull();
+    expect(screen.queryByText(/answers come online/)).toBeNull();
     cleanup();
     show("unsupported");
-    expect(screen.queryByText(/answers come from the cloud/)).toBeNull();
+    expect(screen.queryByText(/answers come online/)).toBeNull();
   });
 });

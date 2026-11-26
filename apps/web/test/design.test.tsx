@@ -67,7 +67,7 @@ describe("Home cards", () => {
     const onAskAgain = vi.fn();
     const p = panel({ lastGoal: "heat for 1:30" });
     render(<Home panels={[p]} onTeach={() => {}} onOpen={onOpen} onAskAgain={onAskAgain} />);
-    expect(screen.getByText("Last: “heat for 1:30”")).toBeTruthy();
+    expect(screen.getByText("Last time: “heat for 1:30”")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ask again: heat for 1:30" }));
     expect(onAskAgain).toHaveBeenCalledWith(p, "heat for 1:30");
     fireEvent.click(screen.getByRole("button", { name: "Microwave" }));

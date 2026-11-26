@@ -1939,3 +1939,25 @@ h3 {
   max-width: 36rem;
   margin: 0;
 }
+/* Home title with the ⓘ for "How it works"; the sheet opens on its own line below. */
+.home__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.home__title h2 {
+  margin: var(--s-5) 0 var(--s-4);
+}
+.how {
+  flex-basis: 100%;
+  max-width: 40rem;
+}
+.how p {
+  margin: 0 0 var(--s-3);
+}
+/* Can't do that: "Try:" and up to 3 chips of what it can do. */
+.tries p {
+  margin: var(--s-3) 0 var(--s-2);
+  font-weight: 700;
+}
