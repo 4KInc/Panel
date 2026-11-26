@@ -138,7 +138,7 @@ export function App({ deps }: { deps: AppDeps }) {
           <div>
             <h1 class="brand">
               <Mark />
-              Panel
+              <span class="wordmark">Panel</span>
             </h1>
             <p class="tagline">Point, ask, press.</p>
           </div>

@@ -1,3 +1,4 @@
+import { languageName, printedDiffers } from "@panel/core";
 import type { DeviceAiState } from "../ai/availability";
 import type { SavedPanel } from "../store/panels";
 import { DeviceNote } from "./DeviceHelp";
@@ -15,6 +16,12 @@ export function cropStyle(panel: SavedPanel): Record<string, string> {
   const at = `${(((x0 + x1) / 2) * 100).toFixed(1)}% ${(((y0 + y1) / 2) * 100).toFixed(1)}%`;
   const zoom = Math.max(1, Math.min(2.2, 0.85 / Math.max(x1 - x0, 0.05)));
   return { objectPosition: at, transformOrigin: at, transform: `scale(${zoom.toFixed(2)})` };
+}
+
+/** "Chinese → English" when the panel's buttons are printed in another language, else null. */
+export function languageTag(panel: SavedPanel): string | null {
+  const c = panel.map.controls.find((x) => printedDiffers(x) && x.language);
+  return c ? `${languageName(c.language)} → English` : null;
 }
 
 function PanelCard({
@@ -48,6 +55,14 @@ function PanelCard({
             </button>
           </h3>
           {panel.note ? <p class="card__note">{panel.note}</p> : null}
+          {languageTag(panel) ? <p class="card__lang">{languageTag(panel)}</p> : null}
+          {/* The hybrid story at a glance: the cloud read it once; this device answers. */}
+          <p class="ledger">
+            <Icon name="cloud" />
+            Read online once
+            <span class="led" aria-hidden="true" />
+            Answers on this device
+          </p>
           <p class="card__status" aria-live="polite">
             {last && panel.recipes === "ready" ? `Last: “${last}”` : status}
           </p>

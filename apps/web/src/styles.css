@@ -1447,3 +1447,65 @@ h3 {
     animation: none;
   }
 }
+
+/* ---------- Pilot Light: Home, the appliance shelf ---------- */
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--t-wordmark-size);
+  font-weight: var(--t-wordmark-weight);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+}
+.card {
+  flex-direction: row;
+  align-items: stretch;
+  min-height: 120px;
+  border-radius: var(--r-card);
+  border: 1px solid var(--c-outline);
+}
+.card__crop {
+  flex: none;
+  width: 112px;
+  height: auto;
+  min-height: 112px;
+  margin: 8px 0 8px 8px;
+  border-radius: calc(var(--r-card) - 6px);
+}
+.card__body {
+  flex: 1;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: var(--s-3) var(--s-4);
+}
+.card__text {
+  flex: 1 1 12rem;
+}
+.card__name {
+  font-size: var(--t-title-size);
+}
+.card__lang {
+  margin: 0;
+  font-size: var(--t-caption-size);
+  font-weight: 700;
+}
+.ledger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s-2);
+  margin: var(--s-1) 0 0;
+  font-size: var(--t-caption-size);
+  color: var(--c-ink-muted);
+}
+.ledger .icon {
+  color: var(--c-cloud);
+}
+.ledger .led {
+  margin-left: var(--s-2);
+}
+.home__scan {
+  min-height: 64px;
+}
