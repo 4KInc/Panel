@@ -39,8 +39,9 @@ private fun typeDigits(map: PanelMap, digits: String): List<Step>? {
 
 /** Set a number with arrows: count from the display, or "press until" when it's unknown. */
 fun setNumber(map: PanelMap, upId: String?, downId: String?, target: Double): List<Step> {
-    val cur = map.display.currentValue
-    if (cur != null && !cur.isNaN() && !cur.isInfinite()) {
+    // Read from the display's printed text too ("２２℃"), so R6 counts on any panel.
+    val cur = displayValue(map)
+    if (cur != null) {
         val diff = Math.round(target - cur)
         if (diff == 0L) return emptyList()
         val id = if (diff > 0) upId else downId

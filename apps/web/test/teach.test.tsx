@@ -25,15 +25,15 @@ function setup(teach: FakeTeach = fakeTeach(), store: PanelStore = memoryStore()
 }
 
 async function startTeach(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Teach a new appliance" }));
+  await user.click(await screen.findByRole("button", { name: "Scan a new appliance" }));
   await user.upload(screen.getByTestId("photo-input"), photo());
 }
 
 describe("Home", () => {
   it("shows the empty state and the big Teach button", async () => {
     setup();
-    expect(await screen.findByText("Teach Panel your first appliance.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Teach a new appliance" })).toBeTruthy();
+    expect(await screen.findByText("Scan your first appliance.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Scan a new appliance" })).toBeTruthy();
   });
 });
 
@@ -41,11 +41,7 @@ describe("Stage 2a: photo → map → highlights", () => {
   it("numbers every box as soon as the map arrives and lists every control", async () => {
     const { user } = setup();
     await startTeach(user);
-    expect(
-      await screen.findByRole("heading", {
-        name: "I found 5 buttons. Did I miss any, or count two as one?",
-      }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Quick check (optional)" })).toBeTruthy();
     for (const id of ["start", "stop", "light", "mode", "clean"])
       expect(screen.getByTestId(`box-${id}`)).toBeTruthy();
     expect(within(screen.getByTestId("box-mode")).getByText("4")).toBeTruthy();
@@ -59,7 +55,7 @@ describe("Stage 2a: photo → map → highlights", () => {
     const { user } = setup(teach);
     await startTeach(user);
     expect(
-      await screen.findByRole("heading", { name: "Learning new appliances is paused right now" }),
+      await screen.findByRole("heading", { name: "Scanning new appliances is paused right now" }),
     ).toBeTruthy();
     expect(screen.getByText(/Your saved panels still work/)).toBeTruthy();
     expect(teach.calls.map).toBe(0);
@@ -84,7 +80,7 @@ describe("Stage 2a: photo → map → highlights", () => {
     const teach = fakeTeach({ map: () => new Promise<PanelMap>(() => undefined) });
     const { user } = setup(teach);
     await startTeach(user);
-    expect(await screen.findByText("Learning your appliance… finding buttons")).toBeTruthy();
+    expect(await screen.findByText("Scanning your appliance… finding buttons")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Let's try another photo" })).toBeTruthy();
     expect(teach.calls.map).toBe(2);
     expect(screen.getByText("Hold the phone still.")).toBeTruthy();
@@ -148,7 +144,7 @@ describe("Stage 2b: confirm step", () => {
     expect(screen.getByTestId("spot")).toBeTruthy();
     await user.type(screen.getByLabelText(/Its name/), "Delay Start");
     await user.click(screen.getByRole("button", { name: "Add this button" }));
-    expect(await screen.findByRole("heading", { name: /I found 6 buttons/ })).toBeTruthy();
+    expect(await screen.findByText(/I found 6 buttons/)).toBeTruthy();
     expect(screen.getByTestId("box-delay_start")).toBeTruthy();
     expect(boxAround({ x: 0.99, y: 0.01 })).toEqual({ x: 0.9, y: 0, w: 0.1, h: 0.08 });
   });
@@ -163,7 +159,7 @@ describe("Stage 2b: confirm step", () => {
     await user.click(screen.getByRole("button", { name: "Save the 2 buttons" }));
     await user.click(await screen.findByRole("button", { name: "Not a button" }));
     await user.click(screen.getByRole("button", { name: "6. Clean" }));
-    expect(await screen.findByRole("heading", { name: /I found 5 buttons/ })).toBeTruthy();
+    expect(await screen.findByText(/I found 5 buttons/)).toBeTruthy();
     // 5b.4: the 2 buttons get ids from their names.
     expect(screen.getByTestId("box-stop")).toBeTruthy();
     expect(screen.getByTestId("box-clear")).toBeTruthy();
@@ -180,7 +176,7 @@ describe("Stage 2b: confirm step", () => {
     const store = memoryStore();
     const { user } = setup(teach, store);
     await startTeach(user);
-    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(await screen.findByRole("button", { name: "Check the buttons" }));
 
     // Mode has no options → "What does Mode step through?"
     expect(
@@ -250,7 +246,7 @@ describe("Stage 2b: confirm step", () => {
     const store = memoryStore();
     const { user } = setup(teach, store);
     await startTeach(user);
-    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(await screen.findByRole("button", { name: "Check the buttons" }));
     await user.click(
       await screen.findByRole("button", { name: "Skip the rest and keep my guesses" }),
     );
@@ -271,7 +267,7 @@ describe("Stage 2b: confirm step", () => {
     const store = memoryStore();
     const { user } = setup(teach, store);
     await startTeach(user);
-    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(await screen.findByRole("button", { name: "Check the buttons" }));
     await user.click(
       await screen.findByRole("button", { name: "Skip the rest and keep my guesses" }),
     );
@@ -303,9 +299,9 @@ describe("Stage 2b: confirm step", () => {
     await startTeach(user);
     await user.click(await screen.findByRole("button", { name: "Read aloud" }));
     expect((speakSpy.mock.calls[0]?.[0] as { text: string }).text).toMatch(
-      /^I found 5 buttons.*1, Start/,
+      /^Quick check, optional\. I found 5 buttons.*1, Start/,
     );
-    await user.click(screen.getByRole("button", { name: "Looks right" }));
+    await user.click(screen.getByRole("button", { name: "Check the buttons" }));
     expect(await screen.findByRole("button", { name: "Read aloud" })).toBeTruthy();
   });
 });
@@ -325,7 +321,7 @@ describe("5a.1 confirm step: time added per press", () => {
     const store = memoryStore();
     const { user } = setup(fakeTeach({ map: withAdd() }), store);
     await startTeach(user);
-    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(await screen.findByRole("button", { name: "Check the buttons" }));
     expect(
       await screen.findByRole("heading", { name: "Each press of Add Time adds how much?" }),
     ).toBeTruthy();
@@ -344,7 +340,7 @@ describe("5a.1 confirm step: time added per press", () => {
     const store = memoryStore();
     const { user } = setup(fakeTeach({ map: withAdd() }), store);
     await startTeach(user);
-    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(await screen.findByRole("button", { name: "Check the buttons" }));
     await user.click(await screen.findByRole("button", { name: "I don't know" }));
     await user.click(await screen.findByRole("button", { name: "Save this appliance" }));
     await waitFor(async () => expect((await store.list()).length).toBe(1));
@@ -397,7 +393,7 @@ describe("re-Teach keeps the owner's corrections (matched by printed label)", ()
     // The other corrections are already back: renamed light, Clean left out.
     expect(await screen.findByText("Light")).toBeTruthy();
     expect(screen.queryByText("Clean")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Looks right" }));
+    await user.click(screen.getByRole("button", { name: "Check the buttons" }));
     const skip = screen.queryByRole("button", { name: "Skip the rest and keep my guesses" });
     if (skip) await user.click(skip);
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe("Kitchen microwave");

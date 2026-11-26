@@ -4,7 +4,7 @@
 > after that is answered on the device, privately, even offline.
 
 Panel is an accessibility-first appliance assistant for low-vision users, older adults and anyone
-facing an unfamiliar appliance. You photograph a control panel once ("Teach"); from then on you ask
+facing an unfamiliar appliance. You photograph a control panel once ("Scan"); from then on you ask
 for a task ("cook for 1 minute 30") and Panel highlights the buttons to press, in order, on your
 own photo, with large-text steps you can have read aloud ("Ask").
 
@@ -16,10 +16,10 @@ spike results stay there for the README's "what we tried" section.
 
 | Step                            | Input                                                                                                                                    | Runs where                                                              | Firebase AI Logic mode                                                                                                                                                     | Why                                                                                |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **Teach 1** Fast map            | One photo of the panel                                                                                                                   | Cloud, once per appliance                                               | `ONLY_IN_CLOUD`, `gemini-3.8-flash`, thinking LOW, `box_2d`, ~5 tasks                                                                                                      | Reading a whole panel needs a large vision model; ~10 s to highlights              |
-| **Teach 2** Tasks               | The fast map's control list (text, no photo)                                                                                             | Cloud, background                                                       | `ONLY_IN_CLOUD`, default thinking, ids constrained to the map                                                                                                              | Careful example tasks make on-device answers right; nobody waits for it            |
-| **Teach 3** Clean map           | Map                                                                                                                                      | Device, plain code                                                      | —                                                                                                                                                                          | `canonicalizeMap`: stable ids (`digit_N`, `power`, `start`)                        |
-| **Teach 4** Save                | Map + photo                                                                                                                              | Device only                                                             | —                                                                                                                                                                          | Ask must work offline; the photo never leaves the device after Teach 1             |
+| **Scan 1** Fast map             | One photo of the panel                                                                                                                   | Cloud, once per appliance                                               | `ONLY_IN_CLOUD`, `gemini-3.8-flash`, thinking LOW, `box_2d`, ~5 tasks                                                                                                      | Reading a whole panel needs a large vision model; ~10 s to highlights              |
+| **Scan 2** Tasks                | The fast map's control list (text, no photo)                                                                                             | Cloud, background                                                       | `ONLY_IN_CLOUD`, default thinking, ids constrained to the map                                                                                                              | Careful example tasks make on-device answers right; nobody waits for it            |
+| **Scan 3** Clean map            | Map                                                                                                                                      | Device, plain code                                                      | —                                                                                                                                                                          | `canonicalizeMap`: stable ids (`digit_N`, `power`, `start`)                        |
+| **Scan 4** Save                 | Map + photo                                                                                                                              | Device only                                                             | —                                                                                                                                                                          | Ask must work offline; the photo never leaves the device after Scan 1              |
 | **Ask 1** Compose steps         | Goal (typed/spoken) + saved map                                                                                                          | Device                                                                  | `PREFER_ON_DEVICE`, `responseConstraint` = map ids enum (see privacy note)                                                                                                 | Private, instant, offline                                                          |
 | **Ask 1b** Hang fallback        | Same goal + saved map, after an on-device call hangs (10 s), or at once while on-device AI isn't "Ready" (5f); the online call gets 20 s | Cloud if online and the kill switch is on; else one fresh on-device try | `PREFER_IN_CLOUD`, labelled "Answered online"; the hung call is aborted (the signal also goes into Chrome's on-device session and prompt options; the SDK doesn't pass it) | Every Ask produces an answer; offline it says "That took too long" after the retry |
 | **Ask 2** Code checks           | Steps + map + goal                                                                                                                       | Device, plain code                                                      | —                                                                                                                                                                          | Round-5 `postCheck` fixes the on-device model's known mistakes                     |
@@ -29,7 +29,7 @@ spike results stay there for the README's "what we tried" section.
 The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps` move from
 `tools/vision-spike/src/flipped.ts` into a shared package (`packages/panel-core`) with their tests.
 
-### Teach (once, online)
+### Scan (once, online)
 
 1. Take or pick a photo. Rotate upright from EXIF; downscale to 1536 px long side; JPEG.
 2. **Fast map** call. When it returns (~10 s median in round 3), show the photo with every control
@@ -61,7 +61,7 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
 
 ### Privacy promises (and where the request had conflicts)
 
-- **The photo goes to the cloud once, at Teach.** Voice stays on the device.
+- **The photo goes to the cloud once, at Scan.** Voice stays on the device.
 - **Questions:** Questions are answered on your device. If on-device AI stalls and you're online, the question text (never the photo) is answered online and labelled. You can turn this off. The stall fallback (Ask 1b) sends the goal text and the saved map as
   text (control names, kinds, recipes), never the photo or its bytes (pinned by
   `apps/web/test/privacy.test.tsx`). "Only answer on this device" (Ask screen → Answer settings,
@@ -79,7 +79,7 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
   guaranteed on a device, the mic button is hidden there. Read-aloud uses only voices with
   `localService === true` on web.
 - **Conflict 3 — a manual check "against the official manual" needs the question to check the
-  steps.** Recommended: fetch the manual digest **goal-agnostically at Teach time** (appliance name
+  steps.** Recommended: fetch the manual digest **goal-agnostically at Scan time** (appliance name
   - model text only), show it as labelled reference ("From the manual, found online"), and never
     feed it into the answer — the spike's round 2 showed it made answers worse (A+manual 7/9 vs 9/9),
     and grounding found a manual only when the brand was visible.
@@ -93,7 +93,7 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
 - Panel never invents controls: every highlighted id exists in the saved map.
 - No temperatures, times or settings beyond what the person asked; no advice on food safety, gas or
   electrical repairs. Panel guides button presses only.
-- When the map is unsure (blurry, glare, cut-off), Teach says so and asks for another photo.
+- When the map is unsure (blurry, glare, cut-off), Scan says so and asks for another photo.
 
 ## Accessibility (requirements, not nice-to-haves)
 
@@ -109,16 +109,16 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
 
 | Parameter              | Type    | Default            | What                                                                                   |
 | ---------------------- | ------- | ------------------ | -------------------------------------------------------------------------------------- |
-| `cloud_checks_enabled` | BOOLEAN | `true`             | **Kill switch** for every cloud call (Teach, Tasks, Manual). Key kept.                 |
-| `map_model`            | STRING  | `gemini-3.8-flash` | Teach 1 model                                                                          |
-| `map_thinking_level`   | STRING  | `LOW`              | Teach 1 thinking level (the speed lever)                                               |
+| `cloud_checks_enabled` | BOOLEAN | `true`             | **Kill switch** for every cloud call (Scan, Tasks, Manual). Key kept.                  |
+| `map_model`            | STRING  | `gemini-3.8-flash` | Scan 1 model                                                                           |
+| `map_thinking_level`   | STRING  | `LOW`              | Scan 1 thinking level (the speed lever)                                                |
 | `map_task_count`       | NUMBER  | `5`                | Example tasks in the fast map                                                          |
-| `tasks_model`          | STRING  | `gemini-3.8-flash` | Teach 2 model                                                                          |
+| `tasks_model`          | STRING  | `gemini-3.8-flash` | Scan 2 model                                                                           |
 | `tasks_enabled`        | BOOLEAN | `true`             | Background tasks call on/off                                                           |
 | `manual_enabled`       | BOOLEAN | `false`            | Grounded manual reference on/off                                                       |
 | `code_checks`          | JSON    | all `true`         | `{canonicalIds, powerFirst, dropUnaskedTimed, dropReset, lockHoldToPress, timeDigits}` |
 
-Kill switch off → Teach shows "Learning new appliances is paused right now"; Ask on saved panels
+Kill switch off → Scan shows "Scanning new appliances is paused right now"; Ask on saved panels
 keeps working. Second Look's `scam_pattern_hints`, `warning_banner`, `cloud_check_model` and
 `wording_model` are removed.
 
@@ -131,20 +131,20 @@ keeps working. Second Look's `scam_pattern_hints`, `warning_banner`, `cloud_chec
   1. reCAPTCHA Enterprise for Android, if verified to work with AI Logic and sideloaded APKs;
   2. a custom provider backed by a small rate-limited Cloud Function behind the kill switch;
   3. never fixed secrets in the debug provider's storage.
-- App Check failure degrades calmly: Teach can't run, saved panels still work, no raw errors.
+- App Check failure degrades calmly: Scan can't run, saved panels still work, no raw errors.
 
 ## Cloud failures degrade calmly
 
-| What failed                                            | Teach                                                                                                                                           | Ask on a saved panel                                                                    |
+| What failed                                            | Scan                                                                                                                                            | Ask on a saved panel                                                                    |
 | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Kill switch off / App Check / offline                  | Calm note, photo kept to retry later                                                                                                            | Unaffected                                                                              |
 | Fast map errors or times out (> 45 s)                  | One retry, then "Let's try another photo" with photo tips                                                                                       | Unaffected                                                                              |
 | Tasks call fails (60 s per call, retried once)         | Map saved without them ("Panel saved. Some answers will be slower until setup finishes"); retried in the background next time the app opens     | Works (fewer tasks)                                                                     |
 | Ask online fails (no Nano, or fallback; 20 s per call) | —                                                                                                                                               | Calm note; no guess                                                                     |
 | On-device Ask call hangs (> 10 s)                      | —                                                                                                                                               | Cloud answer if online (labelled), else one fresh device try, then "That took too long" |
-| Re-Teach reads the photo differently                   | Owner corrections re-applied by printed label, then by position on the photo; any that match nothing are asked about ("I couldn't find Sound…") | Unaffected                                                                              |
+| Re-Scan reads the photo differently                    | Owner corrections re-applied by printed label, then by position on the photo; any that match nothing are asked about ("I couldn't find Sound…") | Unaffected                                                                              |
 
-The spike saw 503 "deadline expired" on slow photos (75–160 s); Teach shows progress text and a
+The spike saw 503 "deadline expired" on slow photos (75–160 s); Scan shows progress text and a
 cancel button, never a spinner alone.
 
 ## Verified API surface (docs read 2026-11-23, still current for Panel)
@@ -182,7 +182,7 @@ cancel button, never a spinner alone.
 
 ### Models
 
-`gemini-3.8-flash` for Teach and Manual (Remote Config can change it without a release).
+`gemini-3.8-flash` for Scan and Manual (Remote Config can change it without a release).
 
 ## Identifiers and repository
 

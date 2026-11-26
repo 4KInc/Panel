@@ -9,9 +9,9 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 
 ## The design being built (v2, from `tools/vision-spike/src/panel2.ts`)
 
-1. **Teach 1, fast map** (cloud, photo, thinking LOW, `box_2d`). Each control has kind, group, pressMode, holdSeconds, holdFunction, options, isIconOnly, confidence and mergedOrUncertain. The map also records the display's current value. Highlights show at about 10 s with "Learning your <appliance>…".
-2. **Teach 2, confirm step** (UI, below). Corrections are stored in the map.
-3. **Teach 3, recipes** (cloud, text, background): 10–15 parameterised recipes, plus one for each task the person says they usually do ("What do you usually do with this?").
+1. **Scan 1, fast map** (cloud, photo, thinking LOW, `box_2d`). Each control has kind, group, pressMode, holdSeconds, holdFunction, options, isIconOnly, confidence and mergedOrUncertain. The map also records the display's current value. Highlights show at about 10 s with "Learning your <appliance>…".
+2. **Scan 2, confirm step** (UI, below). Corrections are stored in the map.
+3. **Scan 3, recipes** (cloud, text, background): 10–15 parameterised recipes, plus one for each task the person says they usually do ("What do you usually do with this?").
 4. **Ask** (device):
    1. Match-and-fill: pick a recipe id from an enum and fill its parameters; validated, with one re-ask.
    2. Code expands the recipe into presses.
@@ -59,11 +59,11 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 - **Fold in the four fixes the holdout found.** Each one is general and needs a synthetic-map test:
   1. A dial's printed positions become its `options`, and a `turn_to <position>` step is added.
   2. Recipe-mismatch guard: if expansion drops a cycle the goal didn't name, or misses one it did, fall back to compose.
-  3. Reject a `set_number` recipe without arrow ids at Teach time and re-ask once.
+  3. Reject a `set_number` recipe without arrow ids at Scan time and re-ask once.
   4. `validateFill` rejects unknown keys.
 - **Export JSON test vectors** (map, goal, steps → expected steps) to `shared/panel-vectors/` for the Kotlin port.
 
-### 2. Teach flow (3 h)
+### 2. Scan flow (3 h)
 
 - **Photo input:** camera or file, EXIF-upright, 1536 px.
 - **Fast map:** kill-switch guard, then `mapModel`. Show highlights and "Learning your <appliance>…".
@@ -86,9 +86,9 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 
 ### 4. Accessibility pass and tests (1.5 h)
 
-- **Accessibility:** axe on Teach, Confirm, Ask and Result; keyboard-only; 200 % zoom; three text sizes; screen-reader order.
+- **Accessibility:** axe on Scan, Confirm, Ask and Result; keyboard-only; 200 % zoom; three text sizes; screen-reader order.
 - **Tests:**
-  - kill switch off → Teach paused, Ask works;
+  - kill switch off → Scan paused, Ask works;
   - App Check failure → calm screen;
   - an invented id is never rendered;
   - the safety line is always present;
@@ -110,8 +110,8 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
 - **Measure Nano first:** before building any UI, run match-and-fill for the 16 holdout goals on the Pixel (8 from the first set, 8 from the second) and record the strict score. Android on-device quality has never been measured.
 - **Structured output:** on-device structured output needs `@Generable`, so there's no per-map enum. Instead: JSON in the prompt, then `validateFill` / `validateCompose` in Kotlin, with one re-ask. Inputs must stay under 4,000 tokens, so trim the recipe list to ids plus goals.
 - **Port the logic:** `expandRecipe`, `applyRules` and validation go to Kotlin, checked against the same JSON vectors.
-- **Storage and flows:** Room for maps, files for photos, DataStore for settings. Teach and Confirm reuse the cloud prompts.
-- **App Check:** try reCAPTCHA Enterprise for Android on a sideloaded APK. Otherwise, a custom provider, which needs a Function deploy and the owner's OK. Otherwise, ship Android as "Ask on saved panels + Teach on the web" and say so.
+- **Storage and flows:** Room for maps, files for photos, DataStore for settings. Scan and Confirm reuse the cloud prompts.
+- **App Check:** try reCAPTCHA Enterprise for Android on a sideloaded APK. Otherwise, a custom provider, which needs a Function deploy and the owner's OK. Otherwise, ship Android as "Ask on saved panels + Scan on the web" and say so.
 - **Accessibility:** TalkBack, 200 % font scale, one-handed reach.
 
 ### 2. Draft submission (3 h)
@@ -123,7 +123,7 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
   - the evidence table (holdout rounds 1 and 2);
   - "What we tried": Second Look, Under the Sink, on-device vision. Generic names only.
 - **Video:**
-  1. Teach a microwave: highlights at ~10 s, then the confirm step.
+  1. Scan a microwave: highlights at ~10 s, then the confirm step.
   2. Turn on airplane mode.
   3. Ask "cook for 1 minute 30" and get highlights plus read-aloud.
   4. Ask "fast cool" on the fridge: "Hold Fridge for 3 seconds".

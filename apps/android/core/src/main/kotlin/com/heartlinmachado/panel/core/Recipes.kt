@@ -59,7 +59,7 @@ fun recipesPrompt(map: PanelMap, userTasks: List<String> = emptyList(), part: Re
     for (c in map.controls) {
         val hs = c.holdSeconds
         lines.add(
-            "${c.id} | ${c.label} | ${c.kind} | ${c.group} | ${c.function} | ${c.pressMode}" +
+            "${c.id} | ${nameForModel(c)} | ${c.kind} | ${c.group} | ${c.function} | ${c.pressMode}" +
                 (if (hs != null && hs != 0.0 && !hs.isNaN()) " ${Js.num(hs)}s" else "") +
                 " | ${c.holdFunction ?: "-"} | ${c.options.joinToString(", ").ifEmpty { "-" }}",
         )

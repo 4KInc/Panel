@@ -1,4 +1,5 @@
 /** Teach 3 (cloud, text): parameterised recipes written from the corrected map. */
+import { nameForModel } from "./printed";
 import { PARAMS, RECIPE_ACTIONS, type Control, type PanelMap, type Recipe } from "./types";
 
 /**
@@ -63,7 +64,7 @@ export function recipesPrompt(
     "Controls (id | label | kind | group | function | press/hold | hold function | options):",
     ...map.controls.map(
       (c) =>
-        `${c.id} | ${c.label} | ${c.kind} | ${c.group} | ${c.function} | ${c.pressMode}${c.holdSeconds ? ` ${c.holdSeconds}s` : ""} | ${c.holdFunction ?? "-"} | ${c.options.join(", ") || "-"}`,
+        `${c.id} | ${nameForModel(c)} | ${c.kind} | ${c.group} | ${c.function} | ${c.pressMode}${c.holdSeconds ? ` ${c.holdSeconds}s` : ""} | ${c.holdFunction ?? "-"} | ${c.options.join(", ") || "-"}`,
     ),
     "",
     part

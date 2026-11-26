@@ -1,0 +1,150 @@
+/**
+ * Synthetic foreign-language panels (no brands), as the Scan model writes them: a microwave
+ * labelled in Chinese and a washer labelled in Japanese, plus an English panel and an icon-only
+ * button in the new schema, and an old-style raw control with `label`.
+ */
+import { fromRawMap, type PanelMap } from "../src";
+
+type Raw = Parameters<typeof fromRawMap>[0];
+type RawC = Raw["controls"][number];
+
+const base = {
+  pressMode: "press" as const,
+  holdSeconds: null,
+  holdFunction: null,
+  options: [] as string[],
+  printedOptions: [] as string[],
+  isIconOnly: false,
+  confidence: 0.9,
+  mergedOrUncertain: false,
+  icon: null,
+};
+
+function c(
+  id: string,
+  printedText: string,
+  meaning: string,
+  more: Partial<RawC> & { box_2d?: number[] } = {},
+): RawC {
+  return {
+    ...base,
+    id,
+    printedText,
+    language: "Chinese",
+    meaning,
+    kind: "button",
+    group: "other",
+    function: meaning.toLowerCase(),
+    box_2d: [100, 100, 200, 200],
+    ...more,
+  } as RawC;
+}
+
+const zhDigits = "1234567890".split("").map((d) =>
+  c(`digit_${d}`, String.fromCharCode(0xff10 + Number(d)), d, {
+    kind: "keypad_digit",
+    group: "keypad",
+    language: "English",
+    function: `digit ${d}`,
+  }),
+);
+
+export const RAW_ZH_MICROWAVE: Raw = {
+  appliance: "microwave",
+  display: { currentValue: null, unit: null, text: "０：００" },
+  controls: [
+    c("heat", "加热", "Heat", { group: "time", function: "set the cooking time and heat" }),
+    c("defrost", "解冻", "Defrost", { group: "cycle", function: "defrost food by weight" }),
+    c("power", "火力", "Power Level", {
+      group: "option",
+      function: "select the cooking power",
+      options: ["High", "Medium", "Low"],
+      printedOptions: ["高", "中", "低"],
+    }),
+    c("add30", "快速30秒", "+30 Sec", {
+      group: "time",
+      function: "add 30 seconds of cooking time",
+    }),
+    ...zhDigits,
+    c("start", "开始", "Start", { group: "start", function: "start cooking" }),
+    c("stop", "停止/取消", "Stop/Cancel", { group: "cancel", function: "stop or cancel" }),
+  ],
+};
+
+const ja = (id: string, printedText: string, meaning: string, more: Partial<RawC> = {}) =>
+  c(id, printedText, meaning, { language: "Japanese", ...more });
+
+export const RAW_JA_WASHER: Raw = {
+  appliance: "top-load washer",
+  display: { currentValue: null, unit: null, text: "35分" },
+  controls: [
+    ja("power", "電源", "Power", { group: "power", function: "turn the washer on or off" }),
+    ja("course", "コース", "Course", {
+      group: "cycle",
+      function: "selects the wash course",
+      options: ["Normal", "Quick", "Blanket", "Hand Wash"],
+      printedOptions: ["標準", "お急ぎ", "毛布", "手洗い"],
+    }),
+    ja("rinse", "すすぎ", "Rinse", {
+      group: "option",
+      function: "selects how many rinses",
+      options: ["1 time", "2 times"],
+      printedOptions: ["1回", "2回"],
+    }),
+    ja("start", "スタート/一時停止", "Start/Pause", { group: "start", function: "start or pause" }),
+  ],
+};
+
+export const RAW_EN_NEW: Raw = {
+  appliance: "dishwasher",
+  display: { currentValue: null, unit: null, text: null },
+  controls: [
+    c("cycles", "Cycles", "Cycles", {
+      language: "English",
+      group: "cycle",
+      options: ["Heavy", "Normal", "Quick"],
+      printedOptions: ["Heavy", "Normal", "Quick"],
+    }),
+    c("start", "Start", "Start", { language: "English", group: "start" }),
+    c("fastcool", "", "Fast Cool", {
+      language: "English",
+      icon: "snowflake icon",
+      isIconOnly: true,
+    }),
+    c("auftauen", "Auftauen", "Defrost", { language: "German", group: "cycle" }),
+  ],
+};
+
+/** A raw control as read before printed text existed: only `label`. */
+export const RAW_OLD = {
+  appliance: "heater",
+  display: { currentValue: 20, unit: "°C" },
+  controls: [
+    {
+      ...base,
+      icon: undefined,
+      printedOptions: undefined,
+      id: "power",
+      label: "Power",
+      kind: "button",
+      group: "power",
+      function: "turn on or off",
+      box_2d: [0, 0, 100, 100],
+    },
+  ],
+} as unknown as Raw;
+
+/** A heater whose display reads "２２℃" (no number from the model): R6 must still count. */
+export const RAW_ZH_HEATER: Raw = {
+  appliance: "heater",
+  display: { currentValue: null, unit: null, text: "温度 ２２℃" },
+  controls: [
+    c("up", "▲", "Up", { kind: "arrow_up", group: "temperature", language: "English" }),
+    c("down", "▼", "Down", { kind: "arrow_down", group: "temperature", language: "English" }),
+  ],
+};
+
+export const zhMicrowave: PanelMap = fromRawMap(RAW_ZH_MICROWAVE);
+export const jaWasher: PanelMap = fromRawMap(RAW_JA_WASHER);
+export const enNew: PanelMap = fromRawMap(RAW_EN_NEW);
+export const zhHeater: PanelMap = fromRawMap(RAW_ZH_HEATER);

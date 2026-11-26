@@ -80,16 +80,16 @@ const photo = () => new File([new Uint8Array([1])], "p.jpg", { type: "image/jpeg
 describe("axe: 0 serious or critical on every screen", () => {
   it("Home (empty and with panels)", async () => {
     app();
-    await screen.findByText("Teach Panel your first appliance.");
+    await screen.findByText("Scan your first appliance.");
     await noSerious("home, empty");
   });
 
   it("Teach: photo, overview, add, split, not a button, questions, name", async () => {
     const user = app();
-    await user.click(await screen.findByRole("button", { name: "Teach a new appliance" }));
+    await user.click(await screen.findByRole("button", { name: "Scan a new appliance" }));
     await noSerious("teach: photo");
     await user.upload(screen.getByTestId("photo-input"), photo());
-    await screen.findByRole("button", { name: "Looks right" });
+    await screen.findByRole("button", { name: "Check the buttons" });
     await noSerious("teach: overview");
     await user.click(screen.getByRole("button", { name: "Add a missed button" }));
     await noSerious("teach: add");
@@ -102,7 +102,7 @@ describe("axe: 0 serious or critical on every screen", () => {
     await user.click(await screen.findByRole("button", { name: "Not a button" }));
     await noSerious("teach: not a button");
     await user.click(screen.getByRole("button", { name: "Back" }));
-    await user.click(await screen.findByRole("button", { name: "Looks right" }));
+    await user.click(await screen.findByRole("button", { name: "Check the buttons" }));
     await screen.findByText(/Question 1 of/);
     await noSerious("teach: question (options)");
     await user.click(screen.getByRole("button", { name: "I don't know" }));
@@ -120,7 +120,7 @@ describe("axe: 0 serious or critical on every screen", () => {
 
   it("Teach: a problem (paused)", async () => {
     const user = app({}, [], { enabled: false });
-    await user.click(await screen.findByRole("button", { name: "Teach a new appliance" }));
+    await user.click(await screen.findByRole("button", { name: "Scan a new appliance" }));
     await user.upload(screen.getByTestId("photo-input"), photo());
     await screen.findByRole("alert");
     await noSerious("teach: problem");

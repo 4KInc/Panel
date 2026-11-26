@@ -5,10 +5,16 @@
 **Panel. Point, ask, press.** An accessibility-first appliance assistant for low-vision users,
 older adults and anyone facing an unfamiliar appliance.
 
-- **Teach (once, online):** photo → cloud map (controls, labels, kinds, boxes) shown as highlights at
+- **Scan (once, online):** photo → cloud map (controls, labels, kinds, boxes) shown as highlights at
   ~10 s with "Learning your <appliance>…", example tasks written in the background; the person
   confirms the appliance name. The map is saved on the device (IndexedDB on web, Room/DataStore on
   Android) only. No Firestore sync and no sign-in; Firestore rules deny all.
+- **Any appliance, any language:** the map keeps, per control, `printedText` (exactly as printed, any
+  script), `language`, `meaning` (short English) and `icon` (icon-only). `label` stays the English
+  working name the rules use (printed text when English, else the meaning; old maps: meaning = label).
+  Answers are English and show both ("Press 加热 (Heat)"); read-aloud says the English plus "the
+  button marked with Chinese characters". The Quick check after a Scan is optional (Skip). Demo hook:
+  "a microwave in a language you can't read" (labels taped on, disclosed).
 - **Ask (anytime, offline):** typed or spoken goal → on-device Nano (`PREFER_ON_DEVICE`) picks a saved
   recipe and fills its numbers (compose-from-controls fallback, labelled) → rules R0–R8 → numbered
   highlights on the saved photo, large-text steps and read-aloud. Online answers say "Answered online".

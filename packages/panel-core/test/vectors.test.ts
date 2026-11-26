@@ -39,6 +39,18 @@ import {
   type Step,
 } from "../src";
 import { buttonDryer, ctl, map, microwave } from "./helpers";
+import { displayFromText, isLatinScript, languageName, nameForModel, spokenWords } from "../src";
+import {
+  enNew,
+  jaWasher,
+  RAW_EN_NEW,
+  RAW_JA_WASHER,
+  RAW_OLD,
+  RAW_ZH_HEATER,
+  RAW_ZH_MICROWAVE,
+  zhHeater,
+  zhMicrowave,
+} from "./printed-fixtures";
 
 const OUT = resolve(__dirname, "../../../shared/panel-vectors/vectors.json");
 
@@ -886,6 +898,73 @@ function build() {
         expected: expandRecipe(dishwasher, recipe, { recipeId: recipe.id, option }, goal),
       })),
     ),
+    // Any appliance, any language: printed text, meaning and icon; both names on screen, the
+    // English and where to look when read aloud; display text in any script (R6).
+    printed: (() => {
+      const maps = { zhMicrowave, jaWasher, enNew, zhHeater };
+      const st = (controlId: string, action: Step["action"] = "press", until?: string): Step =>
+        until === undefined ? { controlId, action } : { controlId, action, until };
+      const words: { map: keyof typeof maps; step: Step }[] = [
+        { map: "zhMicrowave", step: st("heat") },
+        { map: "zhMicrowave", step: st("digit_3") },
+        { map: "zhMicrowave", step: st("power", "press_until", "Medium") },
+        { map: "zhMicrowave", step: st("add30", "press", undefined) },
+        { map: "jaWasher", step: st("course", "press_until", "Quick") },
+        { map: "jaWasher", step: st("start", "hold") },
+        { map: "enNew", step: st("auftauen") },
+        { map: "enNew", step: st("cycles", "press_until", "Quick") },
+        { map: "enNew", step: st("fastcool") },
+      ];
+      const spokenAnswer = {
+        steps: [st("heat"), st("digit_1"), st("start")],
+        words: [
+          "Press 加热 (Heat)",
+          "Press 1",
+          "Press 开始 (Start)",
+          "Check the display before pressing Start.",
+        ],
+      };
+      return {
+        maps,
+        fromRaw: [RAW_ZH_MICROWAVE, RAW_JA_WASHER, RAW_EN_NEW, RAW_OLD, RAW_ZH_HEATER].map(
+          (raw) => ({
+            raw,
+            expected: fromRawMap(raw),
+          }),
+        ),
+        words: words.map((w) => ({
+          ...w,
+          screen: stepWords(maps[w.map], w.step),
+          speech: stepWords(maps[w.map], w.step, "speech"),
+        })),
+        spoken: {
+          map: "zhMicrowave",
+          answer: spokenAnswer,
+          expected: spokenWords(zhMicrowave, spokenAnswer),
+        },
+        display: ["２２℃", "温度 18度", "35分", "１：３０", "解凍", "70 °F", "", null].map(
+          (text) => ({
+            text,
+            expected: displayFromText(text),
+          }),
+        ),
+        rules: [
+          { goal: "set it to 25", steps: [st("up")] },
+          { goal: "set it to 20", steps: [st("up")] },
+        ].map((r) => ({ map: "zhHeater", ...r, expected: applyRules(zhHeater, r.goal, r.steps) })),
+        names: (["zhMicrowave", "enNew"] as const).flatMap((m) =>
+          maps[m].controls.map((c) => ({ map: m, id: c.id, expected: nameForModel(c) })),
+        ),
+        languages: ["zh", "japanese", "Chinese (Simplified)", "", "Korean"].map((l) => ({
+          language: l,
+          expected: languageName(l || undefined),
+        })),
+        latin: ["Start Pause", "加热", "スタート", "°C/°F", "Auftauen"].map((text) => ({
+          text,
+          expected: isLatinScript(text),
+        })),
+      };
+    })(),
     comboPick: [
       "run a quick wash with heat dry",
       "run a quick cycle with heat dry",

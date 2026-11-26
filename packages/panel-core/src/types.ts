@@ -64,6 +64,16 @@ export interface Control {
   statusLight?: boolean;
   /** A button that adds time ("Add 30 Sec"): seconds added per press; null when unknown. */
   addsSeconds?: number | null;
+  /** From a Scan: the text exactly as printed, in any script ("加热"). `label` is the English name. */
+  printedText?: string;
+  /** From a Scan: the printed text's language, in English words ("Chinese"). */
+  language?: string;
+  /** From a Scan: a short English meaning ("Heat"). Older maps: the label (see meaningOf). */
+  meaning?: string;
+  /** From a Scan, icon-only controls: the icon ("snowflake icon"). */
+  icon?: string;
+  /** From a Scan: `options` exactly as printed, same order, when printed in another language. */
+  printedOptions?: string[];
 }
 
 export type RecipeAction =
@@ -104,7 +114,8 @@ export interface Recipe {
 
 export interface PanelMap {
   appliance: string;
-  display: { currentValue: number | null; unit: string | null };
+  /** `text`: what the display shows, exactly as printed (any script), when the Scan read it. */
+  display: { currentValue: number | null; unit: string | null; text?: string | null };
   controls: Control[];
   recipes: Recipe[];
 }

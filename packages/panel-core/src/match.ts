@@ -1,4 +1,5 @@
 /** Ask (device): match-and-fill first, compose-from-controls as the labelled fallback. Both validated in code. */
+import { nameForModel } from "./printed";
 import {
   countFromGoal,
   goalDigitStrings,
@@ -188,7 +189,7 @@ export function composePrompt(map: PanelMap, goal: string): string {
     "Controls (id | label | kind | function | hold function):",
     ...map.controls.map(
       (c) =>
-        `${c.id} | ${c.label} | ${c.kind} | ${c.function} | ${c.holdFunction ? `hold ${c.holdSeconds ?? ""}s: ${c.holdFunction}` : "-"}`,
+        `${c.id} | ${nameForModel(c)} | ${c.kind} | ${c.function} | ${c.holdFunction ? `hold ${c.holdSeconds ?? ""}s: ${c.holdFunction}` : "-"}`,
     ),
     "",
     `Goal: "${goal}"`,

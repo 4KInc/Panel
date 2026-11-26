@@ -1,0 +1,192 @@
+// Any appliance, any language: printed text, meaning, icon; answers show both; read-aloud says the
+// English and where to look; R6 reads non-Latin display text. Synthetic panels, no brands.
+import { describe, expect, it } from "vitest";
+import {
+  answerGoal,
+  applyRules,
+  displayFromText,
+  displayValue,
+  fromRawMap,
+  isLatinScript,
+  languageName,
+  MAP_SCHEMA,
+  meaningOf,
+  nameForModel,
+  spokenWords,
+  stepWords,
+  workingLabel,
+  type AskJson,
+  type Step,
+} from "../src";
+import { enNew, jaWasher, RAW_OLD, zhHeater, zhMicrowave } from "./printed-fixtures";
+
+const byId = <T extends { id: string }>(m: { controls: T[] }, id: string): T | undefined =>
+  m.controls.find((c) => c.id === id);
+
+function fakeAsk(answers: unknown[]): AskJson {
+  return async () => {
+    const next = answers.shift();
+    if (next === undefined) throw new Error("no more fake answers");
+    return JSON.stringify(next);
+  };
+}
+
+describe("map schema and parsing", () => {
+  it("asks for printedText, language, meaning, icon and printedOptions for each control", () => {
+    const item = (MAP_SCHEMA.properties.controls as { items: { required: string[] } }).items;
+    for (const f of ["printedText", "language", "meaning", "icon", "printedOptions"])
+      expect(item.required).toContain(f);
+    expect(item.required).not.toContain("label");
+  });
+
+  it("a Chinese control keeps its printed text; the working name is the English meaning", () => {
+    const heat = byId(zhMicrowave, "heat");
+    expect(heat).toMatchObject({
+      label: "Heat",
+      printedText: "加热",
+      language: "Chinese",
+      meaning: "Heat",
+    });
+    const power = byId(zhMicrowave, "power");
+    expect(power).toMatchObject({
+      options: ["High", "Medium", "Low"],
+      printedOptions: ["高", "中", "低"],
+    });
+  });
+
+  it("full-width digits become plain digit names", () => {
+    expect(byId(zhMicrowave, "digit_3")?.label).toBe("3");
+    expect(stepWords(zhMicrowave, { controlId: "digit_3", action: "press" })).toBe("Press 3");
+  });
+
+  it("English printed text is the name; an icon is named in brackets; German uses the meaning", () => {
+    expect(byId(enNew, "cycles")?.label).toBe("Cycles");
+    expect(byId(enNew, "cycles")?.printedOptions).toBeUndefined(); // same as options: not stored
+    expect(byId(enNew, "fastcool")?.label).toBe("[snowflake icon]");
+    expect(byId(enNew, "auftauen")?.label).toBe("Defrost");
+  });
+
+  it("old saved maps still load: label is the name, meaning falls back to it", () => {
+    const m = fromRawMap(RAW_OLD);
+    const p = m.controls[0];
+    expect(p?.label).toBe("Power");
+    expect(p?.printedText).toBeUndefined();
+    expect(p && meaningOf(p)).toBe("Power");
+    expect(workingLabel({ label: "Cook Time" })).toBe("Cook Time");
+    expect(workingLabel({ printedText: "", id: "x" })).toBe("x");
+  });
+});
+
+describe("answers show both; read-aloud says the English", () => {
+  const press = (id: string): Step => ({ controlId: id, action: "press" });
+
+  it("Press 加热 (Heat) on screen; spoken with where to look", () => {
+    expect(stepWords(zhMicrowave, press("heat"))).toBe("Press 加热 (Heat)");
+    expect(stepWords(zhMicrowave, press("heat"), "speech")).toBe(
+      "Press Heat (the button marked with Chinese characters)",
+    );
+    expect(stepWords(jaWasher, press("start"), "speech")).toBe(
+      "Press Start/Pause (the button marked with Japanese characters)",
+    );
+  });
+
+  it("a Latin-script name in another language is spoken as printed", () => {
+    expect(stepWords(enNew, press("auftauen"))).toBe("Press Auftauen (Defrost)");
+    expect(stepWords(enNew, press("auftauen"), "speech")).toBe(
+      "Press Defrost (the button marked Auftauen)",
+    );
+  });
+
+  it("English and icon-only controls are unchanged", () => {
+    expect(stepWords(enNew, press("cycles"))).toBe("Press Cycles");
+    expect(stepWords(enNew, press("cycles"), "speech")).toBe("Press Cycles");
+    expect(stepWords(enNew, press("fastcool"))).toBe("Press [snowflake icon]");
+  });
+
+  it("printed options are shown next to the English option", () => {
+    const s: Step = { controlId: "power", action: "press_until", until: "Medium" };
+    expect(stepWords(zhMicrowave, s)).toBe("Press 火力 (Power Level) until 中 (Medium) is lit");
+    expect(stepWords(zhMicrowave, s, "speech")).toBe(
+      "Press Power Level (the button marked with Chinese characters) until Medium is lit",
+    );
+    const course: Step = { controlId: "course", action: "press_until", until: "Quick" };
+    expect(stepWords(jaWasher, course)).toBe("Press コース (Course) until お急ぎ (Quick) is lit");
+  });
+
+  it("heat for 1:30 on the Chinese microwave, composed, end to end", async () => {
+    const a = await answerGoal(
+      zhMicrowave,
+      "heat for 1:30",
+      fakeAsk([
+        { recipeId: "none" },
+        {
+          steps: [
+            press("heat"),
+            press("digit_1"),
+            press("digit_3"),
+            press("digit_0"),
+            press("start"),
+          ],
+        },
+      ]),
+    );
+    expect(a.words.slice(0, 5)).toEqual([
+      "Press 加热 (Heat)",
+      "Press 1",
+      "Press 3",
+      "Press 0",
+      "Press 开始 (Start)",
+    ]);
+    const spoken = spokenWords(zhMicrowave, a);
+    expect(spoken[0]).toBe("Press Heat (the button marked with Chinese characters)");
+    expect(spoken[1]).toBe("Press 1");
+    expect(spoken.at(-1)).toBe("Check the display before pressing Start.");
+  });
+});
+
+describe("display text in any script (R6)", () => {
+  it("reads numbers and units from printed text", () => {
+    expect(displayFromText("２２℃")).toEqual({ currentValue: 22, unit: "°C" });
+    expect(displayFromText("温度 18度")).toEqual({ currentValue: 18, unit: "°C" });
+    expect(displayFromText("35分")).toEqual({ currentValue: 35, unit: "min" });
+    expect(displayFromText("１：３０")).toEqual({ currentValue: 90, unit: "time" });
+    expect(displayFromText("解凍")).toEqual({ currentValue: null, unit: null });
+    expect(displayFromText(null)).toEqual({ currentValue: null, unit: null });
+  });
+
+  it("the parsed map keeps the text and the number; a clock stays text only", () => {
+    expect(zhHeater.display).toEqual({ currentValue: 22, unit: "°C", text: "温度 ２２℃" });
+    expect(zhMicrowave.display).toEqual({ currentValue: null, unit: null, text: "０：００" });
+    expect(displayValue(zhMicrowave)).toBeNull();
+  });
+
+  it("R6 counts presses from a non-Latin display", () => {
+    const r = applyRules(zhHeater, "set it to 25", [{ controlId: "up", action: "press" }]);
+    expect(r.steps).toEqual([{ controlId: "up", action: "press", times: 3 }]);
+    // A saved map with only the text (no number) is read at answer time too.
+    const textOnly = { ...zhHeater, display: { currentValue: null, unit: null, text: "２２℃" } };
+    const r2 = applyRules(textOnly, "set it to 20", [{ controlId: "up", action: "press" }]);
+    expect(r2.steps).toEqual([{ controlId: "down", action: "press", times: 2 }]);
+  });
+});
+
+describe("helpers", () => {
+  it("script and language names", () => {
+    expect(isLatinScript("Start Pause 30 Sec °C")).toBe(true);
+    expect(isLatinScript("加热")).toBe(false);
+    expect(isLatinScript("スタート")).toBe(false);
+    expect(languageName("zh")).toBe("Chinese");
+    expect(languageName("japanese")).toBe("Japanese");
+    expect(languageName("Chinese (Simplified)")).toBe("Chinese");
+    expect(languageName(undefined)).toBe("other");
+  });
+
+  it("the model sees the meaning, the printed text and the icon", () => {
+    const heat = byId(zhMicrowave, "heat");
+    const fast = byId(enNew, "fastcool");
+    expect(heat && nameForModel(heat)).toBe("Heat (printed: 加热)");
+    expect(fast && nameForModel(fast)).toBe("[snowflake icon]");
+    const cyc = byId(enNew, "cycles");
+    expect(cyc && nameForModel(cyc)).toBe("Cycles");
+  });
+});

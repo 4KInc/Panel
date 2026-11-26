@@ -12,6 +12,8 @@ import {
   stepSeconds,
   confirmQuestions,
   holdPatch,
+  shownName,
+  spokenName,
   type Box,
   type Control,
   type Corrections,
@@ -73,7 +75,7 @@ type Stage =
   | { k: "name" };
 
 const PROGRESS: Record<LearnProgress, string> = {
-  finding: "Learning your appliance… finding buttons",
+  finding: "Scanning your appliance… finding buttons",
   retrying: "This is taking longer than usual. Trying once more…",
 };
 
@@ -83,6 +85,9 @@ export function boxAround(spot: { x: number; y: number }, w = 0.1, h = 0.08): Bo
   const y = Math.max(0, Math.min(1 - h, spot.y - h / 2));
   return { x, y, w, h };
 }
+
+/** A control's name read aloud: the English, and where to look for printed text in another script. */
+const stepNameSpoken = (c: Control) => spokenName(c, c.label);
 
 function guessText(c: Control): string {
   const hold = c.holdFunction ? ` Holding it: ${c.holdFunction}.` : "";
@@ -239,7 +244,7 @@ export function Teach({
   if (stage.k === "mapping") {
     return (
       <section class="teach">
-        {h("Learning your appliance")}
+        {h("Scanning your appliance")}
         <p class="progress" role="status" aria-live="polite">
           <span class="progress__bar" aria-hidden="true" />
           {PROGRESS[stage.progress]}
@@ -346,22 +351,32 @@ export function Teach({
 
   // ---------- confirm, screen 1 ----------
   if (stage.k === "overview") {
-    const q = `I found ${controls.length} buttons. Did I miss any, or count two as one?`;
+    const q = `I found ${controls.length} buttons. Skip this, or check them: answers work either way.`;
     return (
       <section class="teach">
-        {h(q)}
-        <ReadAloud text={`${q} ${controls.map((c, i) => `${i + 1}, ${c.label}`).join(". ")}`} />
+        {h("Quick check (optional)")}
+        <p>{q}</p>
+        <button
+          type="button"
+          class="button button--primary button--big button--skip"
+          onClick={() => setStage({ k: "name" })}
+        >
+          Skip
+        </button>
+        <ReadAloud
+          text={`Quick check, optional. ${q} ${controls.map((c, i) => `${i + 1}, ${stepNameSpoken(c)}`).join(". ")}`}
+        />
         <PhotoBoxes url={url} alt="Your photo with each button numbered" controls={controls} />
         <ol class="controls">
           {controls.map((c) => (
             <li key={c.id}>
-              <strong>{c.label}</strong> <span class="muted">{c.function}</span>
+              <strong>{shownName(c, c.label)}</strong> <span class="muted">{c.function}</span>
             </li>
           ))}
         </ol>
         <div class="actions">
-          <button type="button" class="button button--primary" onClick={toQuestions}>
-            Looks right
+          <button type="button" class="button button--secondary" onClick={toQuestions}>
+            Check the buttons
           </button>
           <button
             type="button"

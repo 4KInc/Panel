@@ -1,6 +1,7 @@
 /** Recipe + filled parameters → presses. Deterministic. */
 import { goalMentions, goalNamesOption, numberTarget, powerFromGoal, timeDigitsOf } from "./goal";
 import type { Fill } from "./match";
+import { displayValue } from "./printed";
 import type { PanelMap, Recipe, Step } from "./types";
 
 export const byId = (map: PanelMap, id: string | undefined) =>
@@ -39,8 +40,9 @@ export function setNumber(
   downId: string | undefined,
   target: number,
 ): Step[] {
-  const cur = map.display.currentValue;
-  if (cur !== null && Number.isFinite(cur)) {
+  // Read from the display's printed text too ("２２℃"), so R6 counts on any panel.
+  const cur = displayValue(map);
+  if (cur !== null) {
     const diff = Math.round(target - cur);
     if (diff === 0) return [];
     const id = diff > 0 ? upId : downId;

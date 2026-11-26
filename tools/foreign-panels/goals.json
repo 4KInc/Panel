@@ -1,0 +1,37 @@
+{
+  "_about": "Foreign-language test panels (synthetic, rendered by render.py; no brands). Written before any run. A goal is right when the answer presses exactly the `expect` controls in order (by printed text), with the given option where one is named; `optional` controls may also appear; `cant` means the answer must say the panel can't do it. Not part of the holdout set.",
+  "microwave-zh": [
+    { "goal": "heat for 1:30", "expect": ["加热", "1", "3", "0", "开始"] },
+    { "goal": "defrost", "expect": ["解冻", "开始"], "optional": ["enter on the number pad"] },
+    {
+      "goal": "heat on medium power for 2 minutes",
+      "expect": ["加热", "2", "0", "0", "火力 until 中", "开始"],
+      "anyOrder": ["加热 2 0 0", "火力 until 中"]
+    },
+    { "goal": "add 30 seconds", "expect": ["快速30秒"] },
+    { "goal": "make toast", "cant": true }
+  ],
+  "washer-ja": [
+    {
+      "goal": "start a quick wash",
+      "expect": ["コース until お急ぎ", "スタート/一時停止"],
+      "optional": ["電源"]
+    },
+    {
+      "goal": "normal wash with 2 rinses",
+      "expect": ["コース until 標準", "すすぎ until 2回", "スタート/一時停止"],
+      "optional": ["電源"]
+    },
+    {
+      "goal": "wash a blanket",
+      "expect": ["コース until 毛布", "スタート/一時停止"],
+      "optional": ["電源"]
+    },
+    { "goal": "turn it on", "expect": ["電源"] },
+    {
+      "goal": "spin only for 5 minutes",
+      "expect": ["脱水 until 5分", "スタート/一時停止"],
+      "optional": ["電源"]
+    }
+  ]
+}

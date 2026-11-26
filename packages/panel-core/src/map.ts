@@ -1,23 +1,29 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
 import { addsTime, holdOnly, stepSeconds } from "./goal";
+import { displayFromText, halfWidth, isLatinScript } from "./printed";
 import type { Box, Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
 
 export const MAP_PROMPT = [
   "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
   "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
-  "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one.",
+  "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
+  "The panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.",
   "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
   "- id: short unique snake_case id.",
-  "- label: the text printed on or next to it, verbatim. If it has only an icon, describe the icon in brackets, e.g. [speaker icon], [two tall doors icon].",
+  "- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.",
+  "- language: the language of printedText in English words (English, Chinese, Japanese, …). English if it has no words.",
+  "- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.",
+  "- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.",
   "- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
   "- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.",
   "- function: what pressing it does, plain words, at most 10 words.",
-  '- label: never include printed hold text ("Hold 3 Sec") or a second printed name in the label; those go in holdSeconds and holdFunction.',
+  '- printedText: never include printed hold text ("Hold 3 Sec") or a second printed name; those go in holdSeconds and holdFunction.',
   '- pressMode: hold if the control must be held to do its main job (e.g. "Hold to Start"), or if "Hold N Sec" is printed on or under it and no second name is printed for the hold; otherwise press.',
   '- holdSeconds: seconds printed on, under or next to it ("Hold 3 Sec" → 3); otherwise null. Printed "Hold N Sec" text always sets this.',
   '- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. "Lock Control" printed under "Set Clock" → "lock control panel"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.',
-  "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise [].",
+  "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.",
+  "- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.",
   "- isIconOnly: true if no printed word on or next to it says what it is.",
   "- confidence: 0–1, how sure you are of its label and function.",
   "- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.",
@@ -35,8 +41,9 @@ export const MAP_SCHEMA = {
       properties: {
         currentValue: { type: ["number", "null"] },
         unit: { type: ["string", "null"] },
+        text: { type: ["string", "null"] },
       },
-      required: ["currentValue", "unit"],
+      required: ["currentValue", "unit", "text"],
     },
     controls: {
       type: "array",
@@ -44,7 +51,10 @@ export const MAP_SCHEMA = {
         type: "object",
         properties: {
           id: { type: "string" },
-          label: { type: "string" },
+          printedText: { type: "string" },
+          language: { type: "string" },
+          meaning: { type: "string" },
+          icon: { type: ["string", "null"] },
           kind: { type: "string", enum: [...KINDS] },
           group: { type: "string", enum: [...GROUPS] },
           function: { type: "string" },
@@ -52,6 +62,7 @@ export const MAP_SCHEMA = {
           holdSeconds: { type: ["integer", "null"] },
           holdFunction: { type: ["string", "null"] },
           options: { type: "array", items: { type: "string" } },
+          printedOptions: { type: "array", items: { type: "string" } },
           isIconOnly: { type: "boolean" },
           confidence: { type: "number" },
           mergedOrUncertain: { type: "boolean" },
@@ -60,7 +71,10 @@ export const MAP_SCHEMA = {
         },
         required: [
           "id",
-          "label",
+          "printedText",
+          "language",
+          "meaning",
+          "icon",
           "kind",
           "group",
           "function",
@@ -68,6 +82,7 @@ export const MAP_SCHEMA = {
           "holdSeconds",
           "holdFunction",
           "options",
+          "printedOptions",
           "isIconOnly",
           "confidence",
           "mergedOrUncertain",
@@ -79,7 +94,53 @@ export const MAP_SCHEMA = {
   required: ["appliance", "display", "controls"],
 };
 
-type RawControl = Omit<Control, "box"> & { box_2d: number[] };
+/** A control as the Scan model writes it; maps read before printed text existed have `label`. */
+type RawControl = Omit<Control, "box" | "label" | "icon"> & {
+  box_2d: number[];
+  label?: string;
+  icon?: string | null;
+};
+
+const ENGLISH = /^(english|en)\b/i;
+
+/**
+ * The English working name the rules use: the printed text when it's English, else its English
+ * meaning; icon-only controls: the icon in brackets ("[snowflake icon]"), as before.
+ */
+export function workingLabel(c: {
+  label?: string;
+  printedText?: string;
+  language?: string;
+  meaning?: string;
+  icon?: string | null;
+  isIconOnly?: boolean;
+  id?: string;
+}): string {
+  if (c.label !== undefined) return c.label;
+  const printed = halfWidth(c.printedText ?? "").trim();
+  const icon = c.icon?.trim().replace(/^\[|\]$/g, "");
+  if (icon && (!printed || c.isIconOnly)) return `[${icon}]`;
+  const english = !c.language || ENGLISH.test(c.language.trim());
+  if (printed && english && isLatinScript(printed)) return printed;
+  return c.meaning?.trim() || printed || c.id || "control";
+}
+
+/** The printed-text fields a Scan adds, kept only when the model gave them. */
+function printedFields(c: Omit<RawControl, "box_2d">): Partial<Control> {
+  const out: Partial<Control> = {};
+  if (c.printedText !== undefined) out.printedText = c.printedText;
+  if (c.language) out.language = c.language;
+  if (c.meaning) out.meaning = c.meaning;
+  if (c.icon) out.icon = c.icon;
+  const po = c.printedOptions ?? [];
+  const opts = c.options ?? [];
+  if (
+    po.length &&
+    po.some((p, i) => p.trim().toLowerCase() !== (opts[i] ?? "").trim().toLowerCase())
+  )
+    out.printedOptions = po;
+  return out;
+}
 
 /** "Hold 3 sec" / "hold 5 seconds" in a label → 3 / 5. */
 export function holdSecondsFromLabel(label: string): number | null {
@@ -90,11 +151,15 @@ export function holdSecondsFromLabel(label: string): number | null {
 /** Parse the cloud's raw map: box_2d → 0–1 boxes, hold seconds re-read from labels by code, unique ids. */
 export function fromRawMap(raw: {
   appliance: string;
-  display?: { currentValue: number | null; unit: string | null } | null;
+  display?: { currentValue: number | null; unit: string | null; text?: string | null } | null;
   controls: RawControl[];
 }): PanelMap {
   const seen = new Set<string>();
-  const controls = raw.controls.map(({ box_2d, ...c }) => {
+  const controls = raw.controls.map(({ box_2d, ...rc }) => {
+    // The printed-text fields are added back below only when the model gave them.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { printedText, language, meaning, icon, printedOptions, ...rest } = rc;
+    const c = { ...rest, label: workingLabel(rc) };
     let id = c.id || "control";
     for (let n = 2; seen.has(id); n++) id = `${c.id}_${n}`;
     seen.add(id);
@@ -109,6 +174,7 @@ export function fromRawMap(raw: {
       : {};
     return {
       ...c,
+      ...printedFields(rc),
       ...adds,
       id,
       options: c.options ?? [],
@@ -127,10 +193,25 @@ export function fromRawMap(raw: {
   });
   return {
     appliance: raw.appliance,
-    display: raw.display ?? { currentValue: null, unit: null },
+    display: readDisplay(raw.display),
     controls: withPositions,
     recipes: [],
   };
+}
+
+/** The display as read: a number the model gave, else one read from the printed text (any script). */
+function readDisplay(
+  d: { currentValue: number | null; unit: string | null; text?: string | null } | null | undefined,
+): PanelMap["display"] {
+  if (!d) return { currentValue: null, unit: null };
+  const text = d.text?.trim() ? d.text : null;
+  if (d.currentValue !== null || !text)
+    return { currentValue: d.currentValue, unit: d.unit, ...(text ? { text } : {}) };
+  const read = displayFromText(text);
+  // A clock ("1:30") is not a setting the arrows count to: keep it as text only.
+  return read.unit === "time"
+    ? { currentValue: null, unit: d.unit, text }
+    : { currentValue: read.currentValue, unit: d.unit ?? read.unit, text };
 }
 
 /** Keypad digits get stable ids digit_0…digit_9 (the expansion code relies on them). */

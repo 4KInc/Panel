@@ -385,6 +385,8 @@ function Result(props: {
   const [i, setI] = useState(0);
   useEffect(() => setI(0), [result]);
   const words = steps.map((s) => stepWords(panel.map, s));
+  // Read aloud: the English name and, for printed text in another script, where to look.
+  const said = steps.map((s) => stepWords(panel.map, s, "speech"));
   const notes = failed;
   // A step the rules dropped instead of guessing comes back as one short question.
   const questions = result.answer.questions ?? [];
@@ -455,7 +457,7 @@ function Result(props: {
         <h3 class="step-card" aria-live="polite">
           {words[i]}
         </h3>
-        <ReadAloud text={`Step ${i + 1}. ${words[i]}`} label="Read this step" />
+        <ReadAloud text={`Step ${i + 1}. ${said[i]}`} label="Read this step" />
         <PhotoBoxes
           url={url}
           alt={`Photo with ${words[i]} outlined`}
@@ -498,9 +500,7 @@ function Result(props: {
       {steps.length ? (
         <>
           <ReadAloud
-            text={[...words.map((w, n) => `Step ${n + 1}. ${w}.`), ...spoken, SAFETY_LINE].join(
-              " ",
-            )}
+            text={[...said.map((w, n) => `Step ${n + 1}. ${w}.`), ...spoken, SAFETY_LINE].join(" ")}
             label="Read all steps"
           />
           <PhotoBoxes

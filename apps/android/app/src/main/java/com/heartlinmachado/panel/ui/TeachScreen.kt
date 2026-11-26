@@ -56,6 +56,7 @@ import com.heartlinmachado.panel.core.applyCorrections
 import com.heartlinmachado.panel.core.confirmQuestions
 import com.heartlinmachado.panel.core.holdPatch
 import com.heartlinmachado.panel.core.jo
+import com.heartlinmachado.panel.core.shownName
 import com.heartlinmachado.panel.teach.PHOTO_TIPS
 import com.heartlinmachado.panel.teach.PROBLEM_COPY
 import com.heartlinmachado.panel.teach.ProblemKind
@@ -142,7 +143,7 @@ fun TeachScreen(
         when (val s = stage) {
             Stage.Camera -> CameraStage(onPhoto = ::start, onFile = { uri -> scope.launch { readUri(ctx, uri)?.let(::start) } })
             is Stage.Learning -> {
-                Heading(if (s.retry) "Trying once more…" else "Learning your appliance…")
+                Heading(if (s.retry) "Trying once more…" else "Scanning your appliance…")
                 Text("This takes about 10–30 seconds. Only this photo is sent; nothing else.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 photo?.let { PhotoBoxes(it, emptyList(), "Your photo") }
             }
@@ -158,10 +159,15 @@ fun TeachScreen(
             }
             Stage.Overview -> {
                 val m = map ?: return@Column
-                Heading("I found ${m.controls.size} buttons")
-                Text(m.controls.mapIndexed { i, c -> "${i + 1}. ${c.label}" }.joinToString("\n"))
+                Heading("Quick check (optional)")
+                Text("I found ${m.controls.size} buttons. Skip this, or check them: answers work either way.")
+                Button(
+                    onClick = { stage = Stage.Name },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).testTag("skip"),
+                ) { Text("Skip", style = MaterialTheme.typography.headlineSmall) }
+                Text(m.controls.mapIndexed { i, c -> "${i + 1}. ${shownName(c, c.label)}" }.joinToString("\n"))
                 photo?.let { p -> PhotoBoxes(p, m.controls.mapIndexed { i, c -> BoxMark(c.box.x.toFloat(), c.box.y.toFloat(), c.box.w.toFloat(), c.box.h.toFloat(), "${i + 1}") }, "Your photo with ${m.controls.size} buttons numbered") }
-                Button(onClick = ::toQuestions, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Looks right") }
+                OutlinedButton(onClick = ::toQuestions, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Check the buttons") }
                 OutlinedButton(onClick = { stage = Stage.Add(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Add a missed button") }
             }
             is Stage.Add -> {

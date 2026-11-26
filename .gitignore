@@ -63,3 +63,4 @@ apps/android/keystore.properties
 
 # Panel export files embed the photo: never commit them.
 *.panel.json
+tools/foreign-panels/out/

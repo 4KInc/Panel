@@ -367,6 +367,13 @@ private fun panelSpeaks(map: PanelMap, goal: String): Boolean {
     return map.controls.any { printedName(it.label).lowercase() in words }
 }
 
+/**
+ * The answer as read aloud: each step says the English name and, when the printed text is in
+ * another language or script, where to look. The other lines are read as shown.
+ */
+fun spokenWords(map: PanelMap, steps: List<Step>, words: List<String>): List<String> =
+    words.mapIndexed { i, w -> steps.getOrNull(i)?.let { stepWords(map, it, "speech") } ?: w }
+
 /** Plain-word steps, then the fallback label or the no-answer line, then the safety line. */
 private fun answerWords(
     map: PanelMap,

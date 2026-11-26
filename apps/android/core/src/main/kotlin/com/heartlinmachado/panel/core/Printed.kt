@@ -1,0 +1,168 @@
+// Port of packages/panel-core/src/printed.ts: any appliance, any language. A control keeps an
+// English working name (`label`) and, from a Scan, the text as printed, its language, its English
+// meaning and the icon. Answers show both when they differ; read-aloud says the English.
+package com.heartlinmachado.panel.core
+
+private val LATIN = Regex("^[\\p{IsLatin}\\p{N}\\p{P}\\p{S}\\p{Z}\\t\\n\\x0B\\f\\r\\uFEFF]*\\z")
+
+/** Latin letters, digits, punctuation, symbols and spaces only (English, Spanish, German, …). */
+fun isLatinScript(s: String): Boolean = LATIN.matches(s)
+
+/** Full-width digits and colons ("１：３０") → "1:30". */
+fun halfWidth(s: String): String {
+    val sb = StringBuilder(s.length)
+    for (ch in s) sb.append(
+        when (ch) {
+            in '０'..'９' -> '0' + (ch - '０')
+            '：' -> ':'
+            '．' -> '.'
+            '　' -> ' '
+            else -> ch
+        },
+    )
+    return sb.toString()
+}
+
+/** The control's English meaning; maps saved before Scan recorded meanings use the name. */
+fun meaningOf(c: Control): String = c.meaning ?: c.label
+
+private fun norm(s: String) = Js.trim(s).lowercase()
+
+/** The printed text when it says something the English name doesn't (another language). */
+fun printedDiffers(c: Control): String? {
+    val p = c.printedText?.let(Js::trim)
+    if (p.isNullOrEmpty() || c.isIconOnly) return null
+    return if (norm(halfWidth(p)) == norm(c.label)) null else p
+}
+
+/** Answers are English for now; the phrases are kept in one table so another language can be added. */
+val ANSWER_LANGUAGES = listOf("en")
+
+class Phrases(
+    val press: (String, Int) -> String,
+    val hold: (String, Double?) -> String,
+    val turnTo: (String, String) -> String,
+    val turnDialTo: (String) -> String,
+    val pressUntil: (String, String?, String) -> String,
+    val displayShows: (String) -> String,
+    val modeShows: (String) -> String,
+    val isLit: (String) -> String,
+    val enter: (String?) -> String,
+    val slide: (String, String?) -> String,
+    val markedScript: (String) -> String,
+    val markedText: (String) -> String,
+)
+
+val PHRASES: Map<String, Phrases> = mapOf(
+    "en" to Phrases(
+        press = { n, t -> "Press $n${if (t > 1) " $t times" else ""}" },
+        hold = { n, s -> "Hold $n" + if (s != null && s != 0.0 && !s.isNaN()) " for ${Js.num(s)} seconds" else " until it starts" },
+        turnTo = { n, to -> "Turn $n to $to" },
+        turnDialTo = { p -> "Turn the dial to $p" },
+        pressUntil = { n, alt, u -> "Press $n${if (!alt.isNullOrEmpty()) " or $alt" else ""} until $u" },
+        displayShows = { v -> "the display shows $v" },
+        modeShows = { v -> "$v shows" },
+        isLit = { v -> "$v is lit" },
+        enter = { w -> "Enter ${w ?: "the amount"} on the number pad" },
+        slide = { n, to -> if (!to.isNullOrEmpty()) "Slide $n to $to" else "Slide $n" },
+        markedScript = { lang -> "the button marked with $lang characters" },
+        markedText = { p -> "the button marked $p" },
+    ),
+)
+
+private val LANGUAGE_NAME = mapOf(
+    "zh" to "Chinese", "ja" to "Japanese", "ko" to "Korean", "ar" to "Arabic", "he" to "Hebrew",
+    "hi" to "Hindi", "ru" to "Russian", "el" to "Greek", "th" to "Thai",
+)
+private val PAREN_TAIL = Js.re("\\s*\\(.*\\)\\s*$")
+
+/** "zh" / "chinese" / "Chinese (Simplified)" → "Chinese". */
+fun languageName(language: String?): String {
+    val l = Js.trim(language ?: "")
+    if (l.isEmpty()) return "other"
+    val code = LANGUAGE_NAME[l.lowercase().take(2)]
+    if (code != null && l.length <= 5) return code
+    val word = Js.replaceFirst(l, PAREN_TAIL, "")
+    return word.take(1).uppercase() + word.drop(1)
+}
+
+/** On screen: "加热 (Heat)" when the printed text differs, else the name. */
+fun shownName(c: Control?, name: String): String {
+    val p = c?.let(::printedDiffers)
+    return if (p != null) "$p ($name)" else name
+}
+
+/** Read aloud: the English name, then where to look when the printed text is different. */
+fun spokenName(c: Control?, name: String, lang: String = "en"): String {
+    val p = c?.let(::printedDiffers) ?: return name
+    val ph = PHRASES.getValue(lang)
+    val where = if (isLatinScript(p)) ph.markedText(p) else ph.markedScript(languageName(c.language))
+    return "$name ($where)"
+}
+
+/** A printed option on screen: "高 (High)" when printed differently, else the option. */
+fun shownOption(c: Control?, option: String): String {
+    val po = c?.printedOptions
+    if (po.isNullOrEmpty()) return option
+    val i = c.options.indexOfFirst { norm(it) == norm(option) }
+    val p = if (i >= 0) po.getOrNull(i)?.let(Js::trim) else null
+    return if (!p.isNullOrEmpty() && norm(p) != norm(option)) "$p ($option)" else option
+}
+
+private val UNITS: List<Pair<Regex, String>> = listOf(
+    Js.re("℃|度|°\\s*C\\b", ignoreCase = true) to "°C",
+    Js.re("℉|°\\s*F\\b", ignoreCase = true) to "°F",
+    Js.re("分|min", ignoreCase = true) to "min",
+    Js.re("秒|sec\\b|s\\b", ignoreCase = true) to "s",
+    Js.re("%|％") to "%",
+)
+private val CLOCK = Js.re("(\\d{1,2}):(\\d{2})")
+private val NUMBER = Js.re("-?\\d+(?:\\.\\d+)?")
+
+/** What the display shows, from its printed text (any script): "２２℃" → 22 °C, "1:30" → 90 s ("time"). */
+fun displayFromText(text: String?): Display {
+    val t = halfWidth(text ?: "")
+    CLOCK.find(t)?.let { m ->
+        return Display(Js.toNumber(m.groupValues[1]) * 60 + Js.toNumber(m.groupValues[2]), "time")
+    }
+    val n = NUMBER.find(t) ?: return Display(null, null)
+    val rest = t.substring(n.range.last + 1)
+    val unit = UNITS.firstOrNull { it.first.containsMatchIn(rest) }?.second
+    return Display(Js.toNumber(n.value), unit)
+}
+
+/** The display number the rules count from (R6): the model's number, else read from the text. */
+fun displayValue(map: PanelMap): Double? {
+    val d = map.display
+    val cur = d.currentValue
+    if (cur != null && !cur.isNaN() && !cur.isInfinite()) return cur
+    val read = displayFromText(d.text)
+    return if (read.unit == "time") null else read.currentValue
+}
+
+/** A control's name for the model: the English name, plus printed text and icon when recorded. */
+fun nameForModel(c: Control): String {
+    val p = printedDiffers(c)
+    val icon = c.icon
+    return c.label + (if (p != null) " (printed: $p)" else "") +
+        (if (!icon.isNullOrEmpty() && !c.label.contains(icon)) " (icon: $icon)" else "")
+}
+
+private val ENGLISH = Js.re("^(english|en)\\b", ignoreCase = true)
+private val BRACKETS = Js.re("^\\[|\\]$")
+
+/**
+ * The English working name: the printed text when it's English, else its English meaning;
+ * icon-only controls: the icon in brackets. A raw control with `label` (older reads) keeps it.
+ */
+fun workingLabel(o: kotlinx.serialization.json.JsonObject): String {
+    if (o.containsKey("label") && o["label"] !is kotlinx.serialization.json.JsonNull) return Js.str(o["label"])
+    val printed = Js.trim(halfWidth(o.str("printedText") ?: ""))
+    val icon = o.str("icon")?.let { Js.replaceAll(Js.trim(it), BRACKETS, "") }
+    if (!icon.isNullOrEmpty() && (printed.isEmpty() || o.bool("isIconOnly") == true)) return "[$icon]"
+    val language = o.str("language")
+    val english = language.isNullOrEmpty() || ENGLISH.containsMatchIn(Js.trim(language))
+    if (printed.isNotEmpty() && english && isLatinScript(printed)) return printed
+    val meaning = o.str("meaning")?.let(Js::trim)
+    return meaning?.ifEmpty { null } ?: printed.ifEmpty { null } ?: (o.str("id")?.ifEmpty { null } ?: "control")
+}

@@ -5172,6 +5172,2492 @@
       }
     }
   ],
+  "printed": {
+    "maps": {
+      "zhMicrowave": {
+        "appliance": "microwave",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "０：００"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "heat",
+            "kind": "button",
+            "group": "time",
+            "function": "set the cooking time and heat",
+            "label": "Heat",
+            "printedText": "加热",
+            "language": "Chinese",
+            "meaning": "Heat",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "defrost",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight",
+            "label": "Defrost",
+            "printedText": "解冻",
+            "language": "Chinese",
+            "meaning": "Defrost",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "High",
+              "Medium",
+              "Low"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "power",
+            "kind": "button",
+            "group": "option",
+            "function": "select the cooking power",
+            "label": "Power Level",
+            "printedText": "火力",
+            "language": "Chinese",
+            "meaning": "Power Level",
+            "printedOptions": [
+              "高",
+              "中",
+              "低"
+            ],
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "add30",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "label": "+30 Sec",
+            "printedText": "快速30秒",
+            "language": "Chinese",
+            "meaning": "+30 Sec",
+            "addsSeconds": 30,
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 1",
+            "label": "1",
+            "printedText": "１",
+            "language": "English",
+            "meaning": "1",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 2",
+            "label": "2",
+            "printedText": "２",
+            "language": "English",
+            "meaning": "2",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 3",
+            "label": "3",
+            "printedText": "３",
+            "language": "English",
+            "meaning": "3",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 4",
+            "label": "4",
+            "printedText": "４",
+            "language": "English",
+            "meaning": "4",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 5",
+            "label": "5",
+            "printedText": "５",
+            "language": "English",
+            "meaning": "5",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 6",
+            "label": "6",
+            "printedText": "６",
+            "language": "English",
+            "meaning": "6",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 7",
+            "label": "7",
+            "printedText": "７",
+            "language": "English",
+            "meaning": "7",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 8",
+            "label": "8",
+            "printedText": "８",
+            "language": "English",
+            "meaning": "8",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 9",
+            "label": "9",
+            "printedText": "９",
+            "language": "English",
+            "meaning": "9",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "digit_0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "digit 0",
+            "label": "0",
+            "printedText": "０",
+            "language": "English",
+            "meaning": "0",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start cooking",
+            "label": "Start",
+            "printedText": "开始",
+            "language": "Chinese",
+            "meaning": "Start",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "stop",
+            "kind": "button",
+            "group": "cancel",
+            "function": "stop or cancel",
+            "label": "Stop/Cancel",
+            "printedText": "停止/取消",
+            "language": "Chinese",
+            "meaning": "Stop/Cancel",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "jaWasher": {
+        "appliance": "top-load washer",
+        "display": {
+          "currentValue": 35,
+          "unit": "min",
+          "text": "35分"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the washer on or off",
+            "label": "Power",
+            "printedText": "電源",
+            "language": "Japanese",
+            "meaning": "Power",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Quick",
+              "Blanket",
+              "Hand Wash"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "course",
+            "kind": "button",
+            "group": "cycle",
+            "function": "selects the wash course",
+            "label": "Course",
+            "printedText": "コース",
+            "language": "Japanese",
+            "meaning": "Course",
+            "printedOptions": [
+              "標準",
+              "お急ぎ",
+              "毛布",
+              "手洗い"
+            ],
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "1 time",
+              "2 times"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "rinse",
+            "kind": "button",
+            "group": "option",
+            "function": "selects how many rinses",
+            "label": "Rinse",
+            "printedText": "すすぎ",
+            "language": "Japanese",
+            "meaning": "Rinse",
+            "printedOptions": [
+              "1回",
+              "2回"
+            ],
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause",
+            "label": "Start/Pause",
+            "printedText": "スタート/一時停止",
+            "language": "Japanese",
+            "meaning": "Start/Pause",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "enNew": {
+        "appliance": "dishwasher",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Heavy",
+              "Normal",
+              "Quick"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "cycles",
+            "kind": "button",
+            "group": "cycle",
+            "function": "cycles",
+            "label": "Cycles",
+            "printedText": "Cycles",
+            "language": "English",
+            "meaning": "Cycles",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start",
+            "label": "Start",
+            "printedText": "Start",
+            "language": "English",
+            "meaning": "Start",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": true,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "fastcool",
+            "kind": "button",
+            "group": "other",
+            "function": "fast cool",
+            "label": "[snowflake icon]",
+            "printedText": "",
+            "language": "English",
+            "meaning": "Fast Cool",
+            "icon": "snowflake icon",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "auftauen",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost",
+            "label": "Defrost",
+            "printedText": "Auftauen",
+            "language": "German",
+            "meaning": "Defrost",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "zhHeater": {
+        "appliance": "heater",
+        "display": {
+          "currentValue": 22,
+          "unit": "°C",
+          "text": "温度 ２２℃"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "up",
+            "label": "▲",
+            "printedText": "▲",
+            "language": "English",
+            "meaning": "Up",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "down",
+            "label": "▼",
+            "printedText": "▼",
+            "language": "English",
+            "meaning": "Down",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      }
+    },
+    "fromRaw": [
+      {
+        "raw": {
+          "appliance": "microwave",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "０：００"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "heat",
+              "printedText": "加热",
+              "language": "Chinese",
+              "meaning": "Heat",
+              "kind": "button",
+              "group": "time",
+              "function": "set the cooking time and heat",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "defrost",
+              "printedText": "解冻",
+              "language": "Chinese",
+              "meaning": "Defrost",
+              "kind": "button",
+              "group": "cycle",
+              "function": "defrost food by weight",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "High",
+                "Medium",
+                "Low"
+              ],
+              "printedOptions": [
+                "高",
+                "中",
+                "低"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "power",
+              "printedText": "火力",
+              "language": "Chinese",
+              "meaning": "Power Level",
+              "kind": "button",
+              "group": "option",
+              "function": "select the cooking power",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "add30",
+              "printedText": "快速30秒",
+              "language": "Chinese",
+              "meaning": "+30 Sec",
+              "kind": "button",
+              "group": "time",
+              "function": "add 30 seconds of cooking time",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_1",
+              "printedText": "１",
+              "language": "English",
+              "meaning": "1",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 1",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_2",
+              "printedText": "２",
+              "language": "English",
+              "meaning": "2",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 2",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_3",
+              "printedText": "３",
+              "language": "English",
+              "meaning": "3",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 3",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_4",
+              "printedText": "４",
+              "language": "English",
+              "meaning": "4",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 4",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_5",
+              "printedText": "５",
+              "language": "English",
+              "meaning": "5",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 5",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_6",
+              "printedText": "６",
+              "language": "English",
+              "meaning": "6",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 6",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_7",
+              "printedText": "７",
+              "language": "English",
+              "meaning": "7",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 7",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_8",
+              "printedText": "８",
+              "language": "English",
+              "meaning": "8",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 8",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_9",
+              "printedText": "９",
+              "language": "English",
+              "meaning": "9",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 9",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "digit_0",
+              "printedText": "０",
+              "language": "English",
+              "meaning": "0",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 0",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "start",
+              "printedText": "开始",
+              "language": "Chinese",
+              "meaning": "Start",
+              "kind": "button",
+              "group": "start",
+              "function": "start cooking",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "stop",
+              "printedText": "停止/取消",
+              "language": "Chinese",
+              "meaning": "Stop/Cancel",
+              "kind": "button",
+              "group": "cancel",
+              "function": "stop or cancel",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "microwave",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "０：００"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "heat",
+              "kind": "button",
+              "group": "time",
+              "function": "set the cooking time and heat",
+              "label": "Heat",
+              "printedText": "加热",
+              "language": "Chinese",
+              "meaning": "Heat",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "defrost",
+              "kind": "button",
+              "group": "cycle",
+              "function": "defrost food by weight",
+              "label": "Defrost",
+              "printedText": "解冻",
+              "language": "Chinese",
+              "meaning": "Defrost",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "High",
+                "Medium",
+                "Low"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "power",
+              "kind": "button",
+              "group": "option",
+              "function": "select the cooking power",
+              "label": "Power Level",
+              "printedText": "火力",
+              "language": "Chinese",
+              "meaning": "Power Level",
+              "printedOptions": [
+                "高",
+                "中",
+                "低"
+              ],
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "add30",
+              "kind": "button",
+              "group": "time",
+              "function": "add 30 seconds of cooking time",
+              "label": "+30 Sec",
+              "printedText": "快速30秒",
+              "language": "Chinese",
+              "meaning": "+30 Sec",
+              "addsSeconds": 30,
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_1",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 1",
+              "label": "1",
+              "printedText": "１",
+              "language": "English",
+              "meaning": "1",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_2",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 2",
+              "label": "2",
+              "printedText": "２",
+              "language": "English",
+              "meaning": "2",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_3",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 3",
+              "label": "3",
+              "printedText": "３",
+              "language": "English",
+              "meaning": "3",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_4",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 4",
+              "label": "4",
+              "printedText": "４",
+              "language": "English",
+              "meaning": "4",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_5",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 5",
+              "label": "5",
+              "printedText": "５",
+              "language": "English",
+              "meaning": "5",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_6",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 6",
+              "label": "6",
+              "printedText": "６",
+              "language": "English",
+              "meaning": "6",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_7",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 7",
+              "label": "7",
+              "printedText": "７",
+              "language": "English",
+              "meaning": "7",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_8",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 8",
+              "label": "8",
+              "printedText": "８",
+              "language": "English",
+              "meaning": "8",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_9",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 9",
+              "label": "9",
+              "printedText": "９",
+              "language": "English",
+              "meaning": "9",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "digit_0",
+              "kind": "keypad_digit",
+              "group": "keypad",
+              "function": "digit 0",
+              "label": "0",
+              "printedText": "０",
+              "language": "English",
+              "meaning": "0",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start cooking",
+              "label": "Start",
+              "printedText": "开始",
+              "language": "Chinese",
+              "meaning": "Start",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "stop",
+              "kind": "button",
+              "group": "cancel",
+              "function": "stop or cancel",
+              "label": "Stop/Cancel",
+              "printedText": "停止/取消",
+              "language": "Chinese",
+              "meaning": "Stop/Cancel",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      },
+      {
+        "raw": {
+          "appliance": "top-load washer",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "35分"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "power",
+              "printedText": "電源",
+              "language": "Japanese",
+              "meaning": "Power",
+              "kind": "button",
+              "group": "power",
+              "function": "turn the washer on or off",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Normal",
+                "Quick",
+                "Blanket",
+                "Hand Wash"
+              ],
+              "printedOptions": [
+                "標準",
+                "お急ぎ",
+                "毛布",
+                "手洗い"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "course",
+              "printedText": "コース",
+              "language": "Japanese",
+              "meaning": "Course",
+              "kind": "button",
+              "group": "cycle",
+              "function": "selects the wash course",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "1 time",
+                "2 times"
+              ],
+              "printedOptions": [
+                "1回",
+                "2回"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "rinse",
+              "printedText": "すすぎ",
+              "language": "Japanese",
+              "meaning": "Rinse",
+              "kind": "button",
+              "group": "option",
+              "function": "selects how many rinses",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "start",
+              "printedText": "スタート/一時停止",
+              "language": "Japanese",
+              "meaning": "Start/Pause",
+              "kind": "button",
+              "group": "start",
+              "function": "start or pause",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "top-load washer",
+          "display": {
+            "currentValue": 35,
+            "unit": "min",
+            "text": "35分"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "power",
+              "kind": "button",
+              "group": "power",
+              "function": "turn the washer on or off",
+              "label": "Power",
+              "printedText": "電源",
+              "language": "Japanese",
+              "meaning": "Power",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Normal",
+                "Quick",
+                "Blanket",
+                "Hand Wash"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "course",
+              "kind": "button",
+              "group": "cycle",
+              "function": "selects the wash course",
+              "label": "Course",
+              "printedText": "コース",
+              "language": "Japanese",
+              "meaning": "Course",
+              "printedOptions": [
+                "標準",
+                "お急ぎ",
+                "毛布",
+                "手洗い"
+              ],
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "1 time",
+                "2 times"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "rinse",
+              "kind": "button",
+              "group": "option",
+              "function": "selects how many rinses",
+              "label": "Rinse",
+              "printedText": "すすぎ",
+              "language": "Japanese",
+              "meaning": "Rinse",
+              "printedOptions": [
+                "1回",
+                "2回"
+              ],
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start or pause",
+              "label": "Start/Pause",
+              "printedText": "スタート/一時停止",
+              "language": "Japanese",
+              "meaning": "Start/Pause",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      },
+      {
+        "raw": {
+          "appliance": "dishwasher",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": null
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Heavy",
+                "Normal",
+                "Quick"
+              ],
+              "printedOptions": [
+                "Heavy",
+                "Normal",
+                "Quick"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "cycles",
+              "printedText": "Cycles",
+              "language": "English",
+              "meaning": "Cycles",
+              "kind": "button",
+              "group": "cycle",
+              "function": "cycles",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "start",
+              "printedText": "Start",
+              "language": "English",
+              "meaning": "Start",
+              "kind": "button",
+              "group": "start",
+              "function": "start",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": true,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": "snowflake icon",
+              "id": "fastcool",
+              "printedText": "",
+              "language": "English",
+              "meaning": "Fast Cool",
+              "kind": "button",
+              "group": "other",
+              "function": "fast cool",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "auftauen",
+              "printedText": "Auftauen",
+              "language": "German",
+              "meaning": "Defrost",
+              "kind": "button",
+              "group": "cycle",
+              "function": "defrost",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "dishwasher",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Heavy",
+                "Normal",
+                "Quick"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "cycles",
+              "kind": "button",
+              "group": "cycle",
+              "function": "cycles",
+              "label": "Cycles",
+              "printedText": "Cycles",
+              "language": "English",
+              "meaning": "Cycles",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "start",
+              "kind": "button",
+              "group": "start",
+              "function": "start",
+              "label": "Start",
+              "printedText": "Start",
+              "language": "English",
+              "meaning": "Start",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": true,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "fastcool",
+              "kind": "button",
+              "group": "other",
+              "function": "fast cool",
+              "label": "[snowflake icon]",
+              "printedText": "",
+              "language": "English",
+              "meaning": "Fast Cool",
+              "icon": "snowflake icon",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "auftauen",
+              "kind": "button",
+              "group": "cycle",
+              "function": "defrost",
+              "label": "Defrost",
+              "printedText": "Auftauen",
+              "language": "German",
+              "meaning": "Defrost",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      },
+      {
+        "raw": {
+          "appliance": "heater",
+          "display": {
+            "currentValue": 20,
+            "unit": "°C"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "power",
+              "label": "Power",
+              "kind": "button",
+              "group": "power",
+              "function": "turn on or off",
+              "box_2d": [
+                0,
+                0,
+                100,
+                100
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "heater",
+          "display": {
+            "currentValue": 20,
+            "unit": "°C"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "power",
+              "label": "Power",
+              "kind": "button",
+              "group": "power",
+              "function": "turn on or off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      },
+      {
+        "raw": {
+          "appliance": "heater",
+          "display": {
+            "currentValue": null,
+            "unit": null,
+            "text": "温度 ２２℃"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "up",
+              "printedText": "▲",
+              "language": "English",
+              "meaning": "Up",
+              "kind": "arrow_up",
+              "group": "temperature",
+              "function": "up",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "printedOptions": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "icon": null,
+              "id": "down",
+              "printedText": "▼",
+              "language": "English",
+              "meaning": "Down",
+              "kind": "arrow_down",
+              "group": "temperature",
+              "function": "down",
+              "box_2d": [
+                100,
+                100,
+                200,
+                200
+              ]
+            }
+          ]
+        },
+        "expected": {
+          "appliance": "heater",
+          "display": {
+            "currentValue": 22,
+            "unit": "°C",
+            "text": "温度 ２２℃"
+          },
+          "controls": [
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "up",
+              "kind": "arrow_up",
+              "group": "temperature",
+              "function": "up",
+              "label": "▲",
+              "printedText": "▲",
+              "language": "English",
+              "meaning": "Up",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            },
+            {
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "id": "down",
+              "kind": "arrow_down",
+              "group": "temperature",
+              "function": "down",
+              "label": "▼",
+              "printedText": "▼",
+              "language": "English",
+              "meaning": "Down",
+              "box": {
+                "x": 0.1,
+                "y": 0.1,
+                "w": 0.1,
+                "h": 0.1
+              }
+            }
+          ],
+          "recipes": []
+        }
+      }
+    ],
+    "words": [
+      {
+        "map": "zhMicrowave",
+        "step": {
+          "controlId": "heat",
+          "action": "press"
+        },
+        "screen": "Press 加热 (Heat)",
+        "speech": "Press Heat (the button marked with Chinese characters)"
+      },
+      {
+        "map": "zhMicrowave",
+        "step": {
+          "controlId": "digit_3",
+          "action": "press"
+        },
+        "screen": "Press 3",
+        "speech": "Press 3"
+      },
+      {
+        "map": "zhMicrowave",
+        "step": {
+          "controlId": "power",
+          "action": "press_until",
+          "until": "Medium"
+        },
+        "screen": "Press 火力 (Power Level) until 中 (Medium) is lit",
+        "speech": "Press Power Level (the button marked with Chinese characters) until Medium is lit"
+      },
+      {
+        "map": "zhMicrowave",
+        "step": {
+          "controlId": "add30",
+          "action": "press"
+        },
+        "screen": "Press 快速30秒 (+30 Sec)",
+        "speech": "Press +30 Sec (the button marked with Chinese characters)"
+      },
+      {
+        "map": "jaWasher",
+        "step": {
+          "controlId": "course",
+          "action": "press_until",
+          "until": "Quick"
+        },
+        "screen": "Press コース (Course) until お急ぎ (Quick) is lit",
+        "speech": "Press Course (the button marked with Japanese characters) until Quick is lit"
+      },
+      {
+        "map": "jaWasher",
+        "step": {
+          "controlId": "start",
+          "action": "hold"
+        },
+        "screen": "Hold スタート/一時停止 (Start/Pause) until it starts",
+        "speech": "Hold Start/Pause (the button marked with Japanese characters) until it starts"
+      },
+      {
+        "map": "enNew",
+        "step": {
+          "controlId": "auftauen",
+          "action": "press"
+        },
+        "screen": "Press Auftauen (Defrost)",
+        "speech": "Press Defrost (the button marked Auftauen)"
+      },
+      {
+        "map": "enNew",
+        "step": {
+          "controlId": "cycles",
+          "action": "press_until",
+          "until": "Quick"
+        },
+        "screen": "Press Cycles until Quick is lit",
+        "speech": "Press Cycles until Quick is lit"
+      },
+      {
+        "map": "enNew",
+        "step": {
+          "controlId": "fastcool",
+          "action": "press"
+        },
+        "screen": "Press [snowflake icon]",
+        "speech": "Press [snowflake icon]"
+      }
+    ],
+    "spoken": {
+      "map": "zhMicrowave",
+      "answer": {
+        "steps": [
+          {
+            "controlId": "heat",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_1",
+            "action": "press"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "words": [
+          "Press 加热 (Heat)",
+          "Press 1",
+          "Press 开始 (Start)",
+          "Check the display before pressing Start."
+        ]
+      },
+      "expected": [
+        "Press Heat (the button marked with Chinese characters)",
+        "Press 1",
+        "Press Start (the button marked with Chinese characters)",
+        "Check the display before pressing Start."
+      ]
+    },
+    "display": [
+      {
+        "text": "２２℃",
+        "expected": {
+          "currentValue": 22,
+          "unit": "°C"
+        }
+      },
+      {
+        "text": "温度 18度",
+        "expected": {
+          "currentValue": 18,
+          "unit": "°C"
+        }
+      },
+      {
+        "text": "35分",
+        "expected": {
+          "currentValue": 35,
+          "unit": "min"
+        }
+      },
+      {
+        "text": "１：３０",
+        "expected": {
+          "currentValue": 90,
+          "unit": "time"
+        }
+      },
+      {
+        "text": "解凍",
+        "expected": {
+          "currentValue": null,
+          "unit": null
+        }
+      },
+      {
+        "text": "70 °F",
+        "expected": {
+          "currentValue": 70,
+          "unit": "°F"
+        }
+      },
+      {
+        "text": "",
+        "expected": {
+          "currentValue": null,
+          "unit": null
+        }
+      },
+      {
+        "text": null,
+        "expected": {
+          "currentValue": null,
+          "unit": null
+        }
+      }
+    ],
+    "rules": [
+      {
+        "map": "zhHeater",
+        "goal": "set it to 25",
+        "steps": [
+          {
+            "controlId": "up",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "up",
+              "action": "press",
+              "times": 3
+            }
+          ],
+          "fired": [
+            "R6 direction and count from the display"
+          ]
+        }
+      },
+      {
+        "map": "zhHeater",
+        "goal": "set it to 20",
+        "steps": [
+          {
+            "controlId": "up",
+            "action": "press"
+          }
+        ],
+        "expected": {
+          "steps": [
+            {
+              "controlId": "down",
+              "action": "press",
+              "times": 2
+            }
+          ],
+          "fired": [
+            "R6 direction and count from the display"
+          ]
+        }
+      }
+    ],
+    "names": [
+      {
+        "map": "zhMicrowave",
+        "id": "heat",
+        "expected": "Heat (printed: 加热)"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "defrost",
+        "expected": "Defrost (printed: 解冻)"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "power",
+        "expected": "Power Level (printed: 火力)"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "add30",
+        "expected": "+30 Sec (printed: 快速30秒)"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_1",
+        "expected": "1"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_2",
+        "expected": "2"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_3",
+        "expected": "3"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_4",
+        "expected": "4"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_5",
+        "expected": "5"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_6",
+        "expected": "6"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_7",
+        "expected": "7"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_8",
+        "expected": "8"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_9",
+        "expected": "9"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "digit_0",
+        "expected": "0"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "start",
+        "expected": "Start (printed: 开始)"
+      },
+      {
+        "map": "zhMicrowave",
+        "id": "stop",
+        "expected": "Stop/Cancel (printed: 停止/取消)"
+      },
+      {
+        "map": "enNew",
+        "id": "cycles",
+        "expected": "Cycles"
+      },
+      {
+        "map": "enNew",
+        "id": "start",
+        "expected": "Start"
+      },
+      {
+        "map": "enNew",
+        "id": "fastcool",
+        "expected": "[snowflake icon]"
+      },
+      {
+        "map": "enNew",
+        "id": "auftauen",
+        "expected": "Defrost (printed: Auftauen)"
+      }
+    ],
+    "languages": [
+      {
+        "language": "zh",
+        "expected": "Chinese"
+      },
+      {
+        "language": "japanese",
+        "expected": "Japanese"
+      },
+      {
+        "language": "Chinese (Simplified)",
+        "expected": "Chinese"
+      },
+      {
+        "language": "",
+        "expected": "other"
+      },
+      {
+        "language": "Korean",
+        "expected": "Korean"
+      }
+    ],
+    "latin": [
+      {
+        "text": "Start Pause",
+        "expected": true
+      },
+      {
+        "text": "加热",
+        "expected": false
+      },
+      {
+        "text": "スタート",
+        "expected": false
+      },
+      {
+        "text": "°C/°F",
+        "expected": true
+      },
+      {
+        "text": "Auftauen",
+        "expected": true
+      }
+    ]
+  },
   "comboPick": [
     {
       "map": "dishwasher",

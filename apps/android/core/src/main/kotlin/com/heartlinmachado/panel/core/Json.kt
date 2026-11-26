@@ -88,6 +88,11 @@ fun Control.toJson(): JsonObject = jo(
     "holdUnknown" to opt(holdUnknown),
     "statusLight" to opt(statusLight),
     "addsSeconds" to (if (hasAddsSeconds) addsSeconds else Omit),
+    "printedText" to opt(printedText),
+    "language" to opt(language),
+    "meaning" to opt(meaning),
+    "icon" to opt(icon),
+    "printedOptions" to opt(printedOptions),
 )
 
 fun controlFromJson(e: JsonElement): Control {
@@ -112,6 +117,11 @@ fun controlFromJson(e: JsonElement): Control {
         statusLight = o.bool("statusLight"),
         addsSeconds = o.num("addsSeconds"),
         hasAddsSeconds = o.containsKey("addsSeconds"),
+        printedText = o.str("printedText"),
+        language = o.str("language"),
+        meaning = o.str("meaning"),
+        icon = o.str("icon"),
+        printedOptions = o.strings("printedOptions"),
     )
 }
 
@@ -171,9 +181,11 @@ fun recipeFromJson(e: JsonElement): Recipe {
 
 // ---------- PanelMap ----------
 
+fun Display.toJson(): JsonObject = jo("currentValue" to currentValue, "unit" to unit, "text" to opt(text))
+
 fun PanelMap.toJson(): JsonObject = jo(
     "appliance" to appliance,
-    "display" to jo("currentValue" to display.currentValue, "unit" to display.unit),
+    "display" to display.toJson(),
     "controls" to controls.map { it.toJson() },
     "recipes" to recipes.map { it.toJson() },
 )
@@ -183,7 +195,7 @@ fun panelMapFromJson(e: JsonElement): PanelMap {
     val d = o["display"].obj()
     return PanelMap(
         appliance = o.str("appliance") ?: "",
-        display = Display(d?.num("currentValue"), d?.str("unit")),
+        display = Display(d?.num("currentValue"), d?.str("unit"), d?.str("text")),
         controls = (o.arr("controls") ?: JsonArray(emptyList())).map(::controlFromJson),
         recipes = (o.arr("recipes") ?: JsonArray(emptyList())).map(::recipeFromJson),
     )

@@ -13,16 +13,16 @@ export class TeachProblem extends Error {
 
 export const PROBLEM_COPY: Readonly<Record<ProblemKind, { title: string; body: string }>> = {
   paused: {
-    title: "Learning new appliances is paused right now",
+    title: "Scanning new appliances is paused right now",
     body: "Your saved panels still work. Please try again later.",
   },
   appcheck: {
     title: "Panel couldn't connect safely just now",
-    body: "Learning a new appliance needs a safe connection. Your saved panels still work. Your photo is kept, so you can try again.",
+    body: "Scanning a new appliance needs a safe connection. Your saved panels still work. Your photo is kept, so you can try again.",
   },
   offline: {
     title: "You seem to be offline",
-    body: "Learning a new appliance needs the internet. Your photo is kept, so you can try again when you're back online. Your saved panels still work.",
+    body: "Scanning a new appliance needs the internet. Your photo is kept, so you can try again when you're back online. Your saved panels still work.",
   },
   timeout: {
     title: "Let's try another photo",
@@ -33,7 +33,7 @@ export const PROBLEM_COPY: Readonly<Record<ProblemKind, { title: string; body: s
     body: "I couldn't find the buttons in this photo.",
   },
   other: {
-    title: "Something went wrong while learning this appliance",
+    title: "Something went wrong while scanning this appliance",
     body: "Your photo is kept, so you can try again. Your saved panels still work.",
   },
 };

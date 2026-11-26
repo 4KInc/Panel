@@ -134,6 +134,51 @@ class VectorsTest {
             val parts = merge["parts"]!!.jsonArray.map { l -> l.jsonArray.map(::recipeFromJson) }
             toJsonValue(mergeRecipeParts(mapOf(merge["map"]), parts).recipes.map { it.id })
         }
+        // Any appliance, any language.
+        val pr = root["printed"]!!.jsonObject
+        val pmaps = pr["maps"]!!.jsonObject.mapValues { panelMapFromJson(it.value) }
+        fun pm(e: JsonElement?) = if (e is JsonPrimitive) pmaps.getValue(e.content) else panelMapFromJson(e!!)
+        pr["fromRaw"]!!.jsonArray.forEachIndexed { i, e ->
+            val c = e.jsonObject
+            add("printed.fromRaw", "raw $i", c["expected"]) { fromRawMap(c["raw"]!!.jsonObject).toJson() }
+        }
+        for (e in pr["words"]!!.jsonArray) {
+            val c = e.jsonObject
+            val st = stepFromJson(c["step"]!!)
+            add("printed.words", "${c.s("map")} ${st.controlId} screen", c["screen"]) { JsonPrimitive(stepWords(pm(c["map"]), st)) }
+            add("printed.words", "${c.s("map")} ${st.controlId} speech", c["speech"]) { JsonPrimitive(stepWords(pm(c["map"]), st, "speech")) }
+        }
+        val sp = pr["spoken"]!!.jsonObject
+        add("printed.spoken", "spokenWords", sp["expected"]) {
+            val a = sp["answer"]!!.jsonObject
+            toJsonValue(spokenWords(pm(sp["map"]), steps(a["steps"]), a["words"]!!.jsonArray.map { it.jsonPrimitive.content }))
+        }
+        for (e in pr["display"]!!.jsonArray) {
+            val c = e.jsonObject
+            val t = (c["text"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            add("printed.display", t ?: "null", c["expected"]) {
+                val d = displayFromText(t)
+                jo("currentValue" to d.currentValue, "unit" to d.unit)
+            }
+        }
+        for (e in pr["rules"]!!.jsonArray) {
+            val c = e.jsonObject
+            add("printed.rules", c.s("goal"), c["expected"]) { applyRules(pm(c["map"]), c.s("goal"), steps(c["steps"])).toJson() }
+        }
+        for (e in pr["names"]!!.jsonArray) {
+            val c = e.jsonObject
+            add("printed.names", "${c.s("map")} ${c.s("id")}", c["expected"]) {
+                JsonPrimitive(nameForModel(pm(c["map"]).controls.first { it.id == c.s("id") }))
+            }
+        }
+        for (e in pr["languages"]!!.jsonArray) {
+            val c = e.jsonObject
+            add("printed.languages", c.s("language"), c["expected"]) { JsonPrimitive(languageName(c.s("language").ifEmpty { null })) }
+        }
+        for (e in pr["latin"]!!.jsonArray) {
+            val c = e.jsonObject
+            add("printed.latin", c.s("text"), c["expected"]) { JsonPrimitive(isLatinScript(c.s("text"))) }
+        }
         for (c in list("comboPick")) add("comboPick", c.s("goal"), c["expected"]) {
             comboPick(mapOf(c["map"]), c.s("goal"))?.toJson() ?: JsonNull
         }

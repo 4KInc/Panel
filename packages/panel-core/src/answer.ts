@@ -411,6 +411,18 @@ function panelSpeaks(map: PanelMap, goal: string): boolean {
   return map.controls.some((c) => words.has(printedName(c.label).toLowerCase()));
 }
 
+/**
+ * The answer as read aloud: each step says the English name and, when the printed text is in
+ * another language or script, where to look ("Press Heat (the button marked with Chinese
+ * characters)"). The other lines are read as shown.
+ */
+export function spokenWords(map: PanelMap, a: Pick<Answer, "steps" | "words">): string[] {
+  return a.words.map((w, i) => {
+    const s = a.steps[i];
+    return s ? stepWords(map, s, "speech") : w;
+  });
+}
+
 /** Plain-word steps, then the fallback label or the no-answer line, then the safety line. */
 function answerWords(
   map: PanelMap,

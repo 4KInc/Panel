@@ -35,7 +35,7 @@ points at an unrelated project).
 The demo APK is **sideloaded** (GitHub Releases, `adb install`), not installed from Google Play, so
 **Play Integrity can't attest it**. The demo build uses the App Check **debug provider**: on first
 launch the SDK makes a debug token and writes it to logcat; that token is added once in the Firebase
-console, and the app's cloud calls (Teach, recipes, the online fallback) then pass App Check.
+console, and the app's cloud calls (Scan, recipes, the online fallback) then pass App Check.
 
 - Panel never logs, stores or commits the token itself; only the SDK prints it, once, to logcat.
 - **Production** would ship through Google Play and use the **Play Integrity** provider instead.
@@ -56,7 +56,7 @@ press to cook for 1 minute 30 seconds"), `Spike.kt`, logged under `PANEL`:
 
 So `firebase-ai-ondevice` 16.0.0-beta08 works with ML Kit `genai-prompt` 1.0.0-beta5 and nano-v4 on
 this phone. **Decision: Ask uses Firebase AI Logic hybrid (PREFER_ON_DEVICE)**, the same routing as
-the web app; Teach and the stall fallback use the same SDK in the cloud.
+the web app; Scan and the stall fallback use the same SDK in the cloud.
 
 Things learned on the way:
 
@@ -133,7 +133,7 @@ this device"; every online one "Answered online". `AnsweredWhereUiTest` (instrum
   recipe (7.4–22.8 s), Android 3/3 recipe (7.3–9.0 s, one call instead of two). The cloud model
   still says "none"; the code pick supplies the recipe.
 
-## Teach with the camera (6d)
+## Scan with the camera (6d)
 
 - **Photo:** CameraX (`LifecycleCameraController`, image capture only), or "Choose a photo instead".
   The JPEG is turned upright from its EXIF orientation, scaled to at most 1536 px and saved at
@@ -171,7 +171,7 @@ behind `BuildConfig.DEV_HOOKS`, true only in a plain debug build. Release builds
 ## Open
 
 - **Judges' installs:** every install makes its own debug token, so a judge's sideloaded APK fails
-  App Check on cloud calls (Teach, the online fallback) until its token is added. On-device Ask on
+  App Check on cloud calls (Scan, the online fallback) until its token is added. On-device Ask on
   imported panels doesn't need App Check. Options are the ones in the console checklist (reCAPTCHA
   Enterprise for Android, or a custom provider); not decided.
 - **Plan for 6e (owner, 2026-11-25): a judge build.** One App Check debug token, made and registered
@@ -179,4 +179,4 @@ behind `BuildConfig.DEV_HOOKS`, true only in a plain debug build. Release builds
   never printed), so every judge's install passes App Check. It is revoked after judging (Dec 16,
   2026), and the README says plainly that the judge APK carries a debug token for the judging window.
   **Fallback** if that doesn't work: Ask works on device with demo panels bundled in the APK, and
-  Teach shows a calm "cloud features unavailable" message instead of failing.
+  Scan shows a calm "cloud features unavailable" message instead of failing.

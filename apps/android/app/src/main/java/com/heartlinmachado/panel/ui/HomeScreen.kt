@@ -66,7 +66,7 @@ fun HomeScreen(
             }
         }
         Button(onClick = onTeach, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text("Teach a new appliance")
+            Text("Scan a new appliance")
         }
         OutlinedButton(onClick = onImport, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text("Import a panel file")

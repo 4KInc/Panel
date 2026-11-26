@@ -12,18 +12,23 @@ import kotlinx.serialization.json.JsonPrimitive
 val MAP_PROMPT: String = listOf(
     "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
     "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
-    "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one.",
+    "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
+    "The panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.",
     "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
     "- id: short unique snake_case id.",
-    "- label: the text printed on or next to it, verbatim. If it has only an icon, describe the icon in brackets, e.g. [speaker icon], [two tall doors icon].",
+    "- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.",
+    "- language: the language of printedText in English words (English, Chinese, Japanese, …). English if it has no words.",
+    "- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.",
+    "- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.",
     "- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
     "- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.",
     "- function: what pressing it does, plain words, at most 10 words.",
-    "- label: never include printed hold text (\"Hold 3 Sec\") or a second printed name in the label; those go in holdSeconds and holdFunction.",
+    "- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.",
     "- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.",
     "- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.",
     "- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.",
-    "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise [].",
+    "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.",
+    "- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.",
     "- isIconOnly: true if no printed word on or next to it says what it is.",
     "- confidence: 0–1, how sure you are of its label and function.",
     "- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.",
@@ -41,8 +46,9 @@ val MAP_SCHEMA: JsonObject = jo(
             "properties" to jo(
                 "currentValue" to jo("type" to listOf("number", "null")),
                 "unit" to jo("type" to listOf("string", "null")),
+                "text" to jo("type" to listOf("string", "null")),
             ),
-            "required" to listOf("currentValue", "unit"),
+            "required" to listOf("currentValue", "unit", "text"),
         ),
         "controls" to jo(
             "type" to "array",
@@ -50,7 +56,10 @@ val MAP_SCHEMA: JsonObject = jo(
                 "type" to "object",
                 "properties" to jo(
                     "id" to jo("type" to "string"),
-                    "label" to jo("type" to "string"),
+                    "printedText" to jo("type" to "string"),
+                    "language" to jo("type" to "string"),
+                    "meaning" to jo("type" to "string"),
+                    "icon" to jo("type" to listOf("string", "null")),
                     "kind" to jo("type" to "string", "enum" to KINDS),
                     "group" to jo("type" to "string", "enum" to GROUPS),
                     "function" to jo("type" to "string"),
@@ -58,6 +67,7 @@ val MAP_SCHEMA: JsonObject = jo(
                     "holdSeconds" to jo("type" to listOf("integer", "null")),
                     "holdFunction" to jo("type" to listOf("string", "null")),
                     "options" to jo("type" to "array", "items" to jo("type" to "string")),
+                    "printedOptions" to jo("type" to "array", "items" to jo("type" to "string")),
                     "isIconOnly" to jo("type" to "boolean"),
                     "confidence" to jo("type" to "number"),
                     "mergedOrUncertain" to jo("type" to "boolean"),
@@ -65,8 +75,9 @@ val MAP_SCHEMA: JsonObject = jo(
                     "box_2d" to BOX2D,
                 ),
                 "required" to listOf(
-                    "id", "label", "kind", "group", "function", "pressMode", "holdSeconds", "holdFunction",
-                    "options", "isIconOnly", "confidence", "mergedOrUncertain", "box_2d",
+                    "id", "printedText", "language", "meaning", "icon", "kind", "group", "function", "pressMode",
+                    "holdSeconds", "holdFunction", "options", "printedOptions", "isIconOnly", "confidence",
+                    "mergedOrUncertain", "box_2d",
                 ),
             ),
         ),
@@ -87,8 +98,8 @@ fun fromRawMap(raw: JsonObject): PanelMap {
     val controls = (raw.arr("controls") ?: JsonArray(emptyList())).map { e ->
         val o = e.obj() ?: JsonObject(emptyMap())
         val box2d = o.arr("box_2d")?.map { Js.number(it) } ?: emptyList()
-        val rest = JsonObject(LinkedHashMap(o.filterKeys { it != "box_2d" }))
-        val c0 = controlFromJson(rest)
+        val rest = JsonObject(LinkedHashMap(o.filterKeys { it != "box_2d" && it !in PRINTED_KEYS }))
+        val c0 = printedFields(controlFromJson(rest).copy(label = workingLabel(o)), o)
         val rawId = o["id"]
         var id = if (Js.truthy(rawId)) Js.str(rawId) else "control"
         var n = 2
@@ -122,10 +133,38 @@ fun fromRawMap(raw: JsonObject): PanelMap {
     val d = raw["display"].obj()
     return PanelMap(
         appliance = raw.str("appliance") ?: "",
-        display = if (d == null) Display(null, null) else Display(d.num("currentValue"), d.str("unit")),
+        display = readDisplay(d),
         controls = withPositions,
         recipes = emptyList(),
     )
+}
+
+private val PRINTED_KEYS = setOf("printedText", "language", "meaning", "icon", "printedOptions", "label")
+
+/** The printed-text fields a Scan adds, kept only when the model gave them (as in TS). */
+private fun printedFields(c: Control, o: JsonObject): Control {
+    val po = o.strings("printedOptions") ?: emptyList()
+    val opts = o.strings("options") ?: emptyList()
+    val differs = po.withIndex().any { (i, p) -> Js.trim(p).lowercase() != Js.trim(opts.getOrNull(i) ?: "").lowercase() }
+    return c.copy(
+        printedText = if (o.containsKey("printedText")) o.str("printedText") else null,
+        language = o.str("language")?.ifEmpty { null },
+        meaning = o.str("meaning")?.ifEmpty { null },
+        icon = o.str("icon")?.ifEmpty { null },
+        printedOptions = if (po.isNotEmpty() && differs) po else null,
+    )
+}
+
+/** The display as read: a number the model gave, else one read from the printed text (any script). */
+private fun readDisplay(d: JsonObject?): Display {
+    if (d == null) return Display(null, null)
+    val raw = d.str("text")
+    val text = if (raw != null && Js.trim(raw).isNotEmpty()) raw else null
+    val cur = d.num("currentValue")
+    val unit = d.str("unit")
+    if (cur != null || text == null) return Display(cur, unit, text)
+    val read = displayFromText(text)
+    return if (read.unit == "time") Display(null, unit, text) else Display(read.currentValue, unit ?: read.unit, text)
 }
 
 private fun JsonObject.filterKeys(keep: (String) -> Boolean): Map<String, JsonElement> = filter { keep(it.key) }

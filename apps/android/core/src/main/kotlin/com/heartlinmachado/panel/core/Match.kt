@@ -202,7 +202,7 @@ fun composePrompt(map: PanelMap, goal: String): String = listOf(
         if (!map.display.unit.isNullOrEmpty()) " ${map.display.unit}" else "",
     "Controls (id | label | kind | function | hold function):",
     *map.controls.map { c ->
-        "${c.id} | ${c.label} | ${c.kind} | ${c.function} | " +
+        "${c.id} | ${nameForModel(c)} | ${c.kind} | ${c.function} | " +
             if (!c.holdFunction.isNullOrEmpty()) "hold ${c.holdSeconds?.let { Js.num(it) } ?: ""}s: ${c.holdFunction}" else "-"
     }.toTypedArray(),
     "",

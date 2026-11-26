@@ -110,7 +110,7 @@ total). They came in clusters and stopped after a page reload. What I checked:
 ## 2. The three demo flows (saved maps only, 5 runs each, on device)
 
 The dishwasher, microwave and fridge answers use the maps **already saved** on the device. The
-fridge had no saved panel, so it was taught once (front photo, 8.9 s map + 21.5 s recipes) and saved;
+fridge had no saved panel, so it was scanned once (front photo, 8.9 s map + 21.5 s recipes) and saved;
 all its runs use that saved map.
 
 | Flow                                                               | First try (before fixes)                                                                        | After the fixes                                           |
@@ -125,12 +125,12 @@ all its runs use that saved map.
   button means fast cool, so Panel couldn't know it.
 - **5e: the confirm step now asks about hold functions.** For a control with printed hold text, or an
   icon button on a panel that prints a hold time, it asks "What does holding <name> do?" with the
-  printed choices plus "Nothing / not sure", and saves the answer. The fridge was re-taught from the
+  printed choices plus "Nothing / not sure", and saves the answer. The fridge was re-scanned from the
   front photo through the confirm step with the owner's facts (hold fridge = fast cool, hold freezer =
   fast freeze, hold °C/°F = lock, speaker unknown). **"turn on fast cool": 5/5, all on device,
   0.8–1.3 s** (hold the fridge button 3 s), and 9/9 more in the soak test. **Fast cool is back in the
   demo.**
-- Fahrenheit after the re-teach: 5/5 on device, 1.0–1.1 s, now **"press °C/°F"** (5d said "hold
+- Fahrenheit after the re-scan: 5/5 on device, 1.0–1.1 s, now **"press °C/°F"** (5d said "hold
   °C/°F 3 s"; the owner's facts make the hold "lock", so a press switches the units).
 - **Bug fixed:** a recipe step "press until {temperature}" with no temperature in the goal showed the
   placeholder to the user. Any unfilled slot now counts as a missing value (the recipe is skipped),
@@ -230,16 +230,16 @@ in 5e (both had failed 60 s + 60 s):
 | Check                              | Main Chrome (on-device AI)        | Fresh Chrome profile, no flags, no model                                  |
 | ---------------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
 | Status chip / note                 | "Ready on this device"; no note   | "On-device AI is not set up yet"; the "isn't set up yet" note; help opens |
-| App Check (reCAPTCHA Enterprise)   | Token exchange 200; map call 200  | Teach and Ask worked (cloud calls need the token)                         |
+| App Check (reCAPTCHA Enterprise)   | Token exchange 200; map call 200  | Scan and Ask worked (cloud calls need the token)                          |
 | CSP errors                         | None from Panel                   | None                                                                      |
-| Teach: photo → highlights          | 17.5 s (map call 20.1 s)          | 30.3 s                                                                    |
+| Scan: photo → highlights           | 17.5 s (map call 20.1 s)          | 30.3 s                                                                    |
 | Recipes after saving (3 parts)     | 37.6 s                            | 21.1 s                                                                    |
 | Ask "cook for 1 minute 30 seconds" | **On device**, 3.5 s then 1.2 s   | **Answered online**, 2.5 s then 4.7 s, right (5 steps)                    |
 | Ask "make toast"                   | "can't do that", on device, 1.9 s | "can't do that", online, 5.5 s                                            |
 
 - The fresh profile is on this Mac, whose Chrome can run on-device AI, so it shows the "isn't set up
   yet" note, not "This browser can't run…" (that one is for unsupported browsers; covered by tests).
-- **Answer quality, main Chrome:** the live microwave was taught fresh with the confirm questions
+- **Answer quality, main Chrome:** the live microwave was scanned fresh with the confirm questions
   skipped, and its "cook for 1:30" answer added "Power Level → enter the power level" (7 steps). The
   fresh profile's read of the same photo gave the right 5 steps. The demo uses the saved,
   confirmed map (5 steps, section 2).
@@ -278,7 +278,68 @@ main Chrome on the live site:
 **Not now (owner, 5g):** the dryer's recipe part that hangs on both tries (sections 6 and 8). Left as
 is; its other recipes are usable from 6.4 s.
 
-## 8. Still unreliable
+## 8. Foreign-language panels (2026-11-26; NOT part of the holdout numbers above)
+
+Separate from the 17-photo holdout set and never added to it. Goals and expected answers were written
+before any run (`tools/foreign-panels/goals.json`).
+
+**The map prompt changed for this** (`label` became `printedText` + `language` + `meaning` + `icon`,
+plus `printedOptions` and the display's `text`). The holdout numbers in section 1 were measured with
+the old prompt; the 17 holdout photos have **not** been re-read with the new one. The cached holdout
+outputs replay unchanged through the new code (`REPLAY=1`, 3/3), and every existing vector is
+unchanged, so English panels parse and answer as before, but a fresh read of those photos is still to
+be measured.
+
+### Synthetic panels (rendered, no brands)
+
+Two made-up panels drawn by `tools/foreign-panels/render.py` (the images stay git-ignored): a
+microwave labelled in Chinese and a top-load washer labelled in Japanese. Each was scanned once on
+the web app (local dev server, cloud map), **the Quick check skipped**, recipes written in the
+background, then 5 goals asked once each in Chrome. Every answer came from the on-device model.
+
+**Accuracy: 7/10** (microwave 4/5, washer 3/5).
+
+| Panel          | Goal                                 | Right? | Answer (as shown)                                                                                            | Time   |
+| -------------- | ------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------ | ------ |
+| Microwave (zh) | "heat for 1:30"                      | yes    | Press 加热 (Heat) · 1 · 3 · 0 · 开始 (Start)                                                                 | 1.1 s  |
+| Microwave (zh) | "defrost"                            | yes    | Press 解冻 (Defrost) · Enter the time on the number pad · 开始 (Start)                                       | 1.2 s  |
+| Microwave (zh) | "heat on medium power for 2 minutes" | **no** | 火力 (Power Level) until 中 (Medium) · 开始 (Start): the 2 minutes are missing; composed ("Suggested steps") | 5.8 s  |
+| Microwave (zh) | "add 30 seconds"                     | yes    | Press 快速30秒 (Quick 30 Sec)                                                                                | 2.2 s  |
+| Microwave (zh) | "make toast"                         | yes    | "This panel can't do that."                                                                                  | 3.7 s  |
+| Washer (ja)    | "start a quick wash"                 | yes    | コース (Cycle) until お急ぎ (Speedy) · スタート/一時停止 (Start / Pause)                                     | 1.4 s  |
+| Washer (ja)    | "normal wash with 2 rinses"          | **no** | No answer: "That took too long. Try again." (on-device stall, 36.7 s)                                        | 36.7 s |
+| Washer (ja)    | "wash a blanket"                     | yes    | コース (Cycle) until 毛布 (Blanket) · スタート/一時停止 (Start / Pause)                                      | 1.1 s  |
+| Washer (ja)    | "turn it on"                         | yes    | Press 電源 (Power)                                                                                           | 1.0 s  |
+| Washer (ja)    | "spin only for 5 minutes"            | **no** | コース (Cycle) · 脱水 (Spin) until the display shows 3 minutes; composed                                     | 4.1 s  |
+
+What the Scan read (printedText → meaning; options as printed → English). Every control on both
+panels was found, one entry per button; the language was detected for each.
+
+| Panel     | printedText         | language | meaning       | Options (printed → English)                                             |
+| --------- | ------------------- | -------- | ------------- | ----------------------------------------------------------------------- |
+| Microwave | 加热                | Chinese  | Heat          |                                                                         |
+| Microwave | 解冻                | Chinese  | Defrost       |                                                                         |
+| Microwave | 火力                | Chinese  | Power Level   | 高 / 中 / 低 → High / Medium / Low                                      |
+| Microwave | 快速30秒            | Chinese  | Quick 30 Sec  |                                                                         |
+| Microwave | 时钟                | Chinese  | Clock         |                                                                         |
+| Microwave | 0–9                 | English  | 0–9           | keypad digits                                                           |
+| Microwave | 开始                | Chinese  | Start         |                                                                         |
+| Microwave | 停止/取消           | Chinese  | Stop/Cancel   |                                                                         |
+| Washer    | 電源                | Japanese | Power         |                                                                         |
+| Washer    | 予約                | Japanese | Delay Start   |                                                                         |
+| Washer    | コース              | Japanese | Cycle         | 標準 / お急ぎ / 毛布 / 手洗い → Standard / Speedy / Blanket / Hand Wash |
+| Washer    | すすぎ              | Japanese | Rinse         | 1回 / 2回 → 1 time / 2 times                                            |
+| Washer    | 脱水                | Japanese | Spin          | 1分 / 3分 / 5分 → 1 minute / 3 minutes / 5 minutes                      |
+| Washer    | スタート / 一時停止 | Japanese | Start / Pause |                                                                         |
+
+Display text: microwave "0:00" (read as 0), washer "35分" (35, unit 分). Map time: 15.5 s
+(microwave) and 10.5 s (washer) to the Quick check.
+
+### Real panel: a microwave with printed Chinese labels taped over its buttons
+
+Pending: the owner photographs it with the Pixel; then "heat for 1:30", "defrost" and "make toast".
+
+## 9. Still unreliable
 
 1. On-device stalls (cause unknown; see above): 2 in 100 in the soak, both the dishwasher, 33–40 s.
    The fallback answers online, labelled.

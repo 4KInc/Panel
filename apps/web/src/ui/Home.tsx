@@ -43,7 +43,7 @@ export function Home({
       {device ? <DeviceNote state={device} /> : null}
       <h2 id="your-panels">Your panels</h2>
       {panels.length === 0 ? (
-        <p class="empty">Teach Panel your first appliance.</p>
+        <p class="empty">Scan your first appliance.</p>
       ) : (
         <ul class="cards">
           {panels.map((p) => (
@@ -52,7 +52,7 @@ export function Home({
         </ul>
       )}
       <button type="button" class="button button--primary button--big" onClick={onTeach}>
-        Teach a new appliance
+        Scan a new appliance
       </button>
     </section>
   );

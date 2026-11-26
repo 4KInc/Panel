@@ -45,6 +45,16 @@ data class Control(
     val addsSeconds: Double? = null,
     /** TS `addsSeconds: null` (present but unknown) vs absent. */
     val hasAddsSeconds: Boolean = addsSeconds != null,
+    /** From a Scan: the text exactly as printed, in any script ("加热"). `label` is the English name. */
+    val printedText: String? = null,
+    /** From a Scan: the printed text's language, in English words ("Chinese"). */
+    val language: String? = null,
+    /** From a Scan: a short English meaning ("Heat"). Older maps: the label (see meaningOf). */
+    val meaning: String? = null,
+    /** From a Scan, icon-only controls: the icon ("snowflake icon"). */
+    val icon: String? = null,
+    /** From a Scan: `options` exactly as printed, same order, when printed in another language. */
+    val printedOptions: List<String>? = null,
 )
 
 data class RecipeStep(
@@ -73,7 +83,8 @@ data class Recipe(
     val steps: List<RecipeStep>,
 )
 
-data class Display(val currentValue: Double?, val unit: String?)
+/** `text`: what the display shows, exactly as printed (any script), when the Scan read it. */
+data class Display(val currentValue: Double?, val unit: String?, val text: String? = null)
 
 data class PanelMap(
     val appliance: String,

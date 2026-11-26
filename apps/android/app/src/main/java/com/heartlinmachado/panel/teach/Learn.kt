@@ -42,12 +42,12 @@ class TeachProblem(val kind: ProblemKind, cause: Throwable? = null) : Exception(
 
 val PROBLEM_COPY: Map<ProblemKind, Pair<String, String>> =
     mapOf(
-        ProblemKind.PAUSED to ("Learning new appliances is paused right now" to "Your saved panels still work. Please try again later."),
-        ProblemKind.APPCHECK to ("Panel couldn't connect safely just now" to "Learning a new appliance needs a safe connection. Your saved panels still work. Your photo is kept, so you can try again."),
-        ProblemKind.OFFLINE to ("You seem to be offline" to "Learning a new appliance needs the internet. Your photo is kept, so you can try again when you're back online. Your saved panels still work."),
+        ProblemKind.PAUSED to ("Scanning new appliances is paused right now" to "Your saved panels still work. Please try again later."),
+        ProblemKind.APPCHECK to ("Panel couldn't connect safely just now" to "Scanning a new appliance needs a safe connection. Your saved panels still work. Your photo is kept, so you can try again."),
+        ProblemKind.OFFLINE to ("You seem to be offline" to "Scanning a new appliance needs the internet. Your photo is kept, so you can try again when you're back online. Your saved panels still work."),
         ProblemKind.TIMEOUT to ("Let's try another photo" to "That took too long. A clearer photo usually helps."),
         ProblemKind.UNCLEAR to ("Let's try another photo" to "I couldn't find the buttons in this photo."),
-        ProblemKind.OTHER to ("Something went wrong while learning this appliance" to "Your photo is kept, so you can try again. Your saved panels still work."),
+        ProblemKind.OTHER to ("Something went wrong while scanning this appliance" to "Your photo is kept, so you can try again. Your saved panels still work."),
     )
 
 val PHOTO_TIPS = listOf(

@@ -1,0 +1,165 @@
+/**
+ * Any appliance, any language. A control keeps an English working name (`label`, what the rules
+ * and matching use) and, from a Scan, the text exactly as printed, its language, its English
+ * meaning and, for icon-only controls, the icon. Answers show both when they differ
+ * ("Press 加热 (Heat)"); read-aloud says the English and where to look.
+ */
+import type { Control, PanelMap } from "./types";
+
+/** Latin letters, digits, punctuation, symbols and spaces only (English, Spanish, German, …). */
+export function isLatinScript(s: string): boolean {
+  return /^[\p{Script=Latin}\p{N}\p{P}\p{S}\s]*$/u.test(s);
+}
+
+/** Full-width digits and colons ("１：３０", common on East Asian panels) → "1:30". */
+export function halfWidth(s: string): string {
+  return s
+    .replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xff10 + 48))
+    .replace(/：/g, ":")
+    .replace(/．/g, ".")
+    .replace(/\u3000/g, " ");
+}
+
+/** The control's English meaning; maps saved before Scan recorded meanings use the name. */
+export function meaningOf(c: Control): string {
+  return c.meaning ?? c.label;
+}
+
+const norm = (s: string) => s.trim().toLowerCase();
+
+/** The printed text when it says something the English name doesn't (another language). */
+export function printedDiffers(c: Control): string | null {
+  const p = c.printedText?.trim();
+  if (!p || c.isIconOnly) return null;
+  return norm(halfWidth(p)) === norm(c.label) ? null : p;
+}
+
+/** Answers are English for now; the phrases are kept in one table so another language can be added. */
+export const ANSWER_LANGUAGES = ["en"] as const;
+export type AnswerLanguage = (typeof ANSWER_LANGUAGES)[number];
+
+export interface Phrases {
+  press: (name: string, times: number) => string;
+  hold: (name: string, seconds: number | null | undefined) => string;
+  turnTo: (name: string, to: string) => string;
+  turnDialTo: (position: string) => string;
+  pressUntil: (name: string, alt: string | null, until: string) => string;
+  displayShows: (v: string) => string;
+  modeShows: (v: string) => string;
+  isLit: (v: string) => string;
+  enter: (what: string | undefined) => string;
+  slide: (name: string, to: string | undefined) => string;
+  /** Spoken: where to look for a control whose printed text isn't English. */
+  markedScript: (language: string) => string;
+  markedText: (printed: string) => string;
+}
+
+export const PHRASES: Readonly<Record<AnswerLanguage, Phrases>> = {
+  en: {
+    press: (n, t) => `Press ${n}${t > 1 ? ` ${t} times` : ""}`,
+    hold: (n, s) => `Hold ${n}${s ? ` for ${s} seconds` : " until it starts"}`,
+    turnTo: (n, to) => `Turn ${n} to ${to}`,
+    turnDialTo: (p) => `Turn the dial to ${p}`,
+    pressUntil: (n, alt, u) => `Press ${n}${alt ? ` or ${alt}` : ""} until ${u}`,
+    displayShows: (v) => `the display shows ${v}`,
+    modeShows: (v) => `${v} shows`,
+    isLit: (v) => `${v} is lit`,
+    enter: (w) => `Enter ${w ?? "the amount"} on the number pad`,
+    slide: (n, to) => (to ? `Slide ${n} to ${to}` : `Slide ${n}`),
+    markedScript: (lang) => `the button marked with ${lang} characters`,
+    markedText: (p) => `the button marked ${p}`,
+  },
+};
+
+const LANGUAGE_NAME: Readonly<Record<string, string>> = {
+  zh: "Chinese",
+  ja: "Japanese",
+  ko: "Korean",
+  ar: "Arabic",
+  he: "Hebrew",
+  hi: "Hindi",
+  ru: "Russian",
+  el: "Greek",
+  th: "Thai",
+};
+
+/** "zh" / "chinese" / "Chinese (Simplified)" → "Chinese". */
+export function languageName(language: string | undefined): string {
+  const l = (language ?? "").trim();
+  if (!l) return "other";
+  const code = LANGUAGE_NAME[l.toLowerCase().slice(0, 2)];
+  if (code && l.length <= 5) return code;
+  const word = l.replace(/\s*\(.*\)\s*$/, "");
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+/** On screen: "加热 (Heat)" when the printed text differs, else the name. */
+export function shownName(c: Control | undefined, name: string): string {
+  const p = c && printedDiffers(c);
+  return p ? `${p} (${name})` : name;
+}
+
+/** Read aloud: the English name, then where to look when the printed text is different. */
+export function spokenName(
+  c: Control | undefined,
+  name: string,
+  lang: AnswerLanguage = "en",
+): string {
+  const p = c && printedDiffers(c);
+  if (!p || !c) return name;
+  const where = isLatinScript(p)
+    ? PHRASES[lang].markedText(p)
+    : PHRASES[lang].markedScript(languageName(c.language));
+  return `${name} (${where})`;
+}
+
+/** A printed option on screen: "高 (High)" when printed differently, else the option. */
+export function shownOption(c: Control | undefined, option: string): string {
+  if (!c?.printedOptions?.length) return option;
+  const i = c.options.findIndex((o) => norm(o) === norm(option));
+  const p = i >= 0 ? c.printedOptions[i]?.trim() : undefined;
+  return p && norm(p) !== norm(option) ? `${p} (${option})` : option;
+}
+
+const UNITS: readonly [RegExp, string][] = [
+  [/℃|度|°\s*C\b/i, "°C"],
+  [/℉|°\s*F\b/i, "°F"],
+  [/分|min/i, "min"],
+  [/秒|sec\b|s\b/i, "s"],
+  [/%|％/, "%"],
+];
+
+/**
+ * What the display shows, from its printed text when the model gave no number (any script):
+ * "２２℃" → 22 °C, "温度 18度" → 18 °C, "1:30" → 1:30 (90 s, unit "time").
+ */
+export function displayFromText(text: string | null | undefined): {
+  currentValue: number | null;
+  unit: string | null;
+} {
+  const t = halfWidth(text ?? "");
+  const clock = /(\d{1,2}):(\d{2})/.exec(t);
+  if (clock) return { currentValue: Number(clock[1]) * 60 + Number(clock[2]), unit: "time" };
+  const n = /-?\d+(?:\.\d+)?/.exec(t);
+  if (!n) return { currentValue: null, unit: null };
+  const rest = t.slice(n.index + n[0].length);
+  const unit = UNITS.find(([re]) => re.test(rest))?.[1] ?? null;
+  return { currentValue: Number(n[0]), unit };
+}
+
+/** The display number the rules count from (R6): the model's number, else read from the text. */
+export function displayValue(map: PanelMap): number | null {
+  const d = map.display;
+  if (d.currentValue !== null && Number.isFinite(d.currentValue)) return d.currentValue;
+  const fromText = displayFromText(d.text);
+  return fromText.unit === "time" ? null : fromText.currentValue;
+}
+
+/**
+ * A control's name for the model: the English name, plus the printed text and the icon when the
+ * Scan recorded them, so matching can use meaning, printed text and icon ("Heat (printed: 加热)").
+ */
+export function nameForModel(c: Control): string {
+  const p = printedDiffers(c);
+  return `${c.label}${p ? ` (printed: ${p})` : ""}${c.icon && !c.label.includes(c.icon) ? ` (icon: ${c.icon})` : ""}`;
+}

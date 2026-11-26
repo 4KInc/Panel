@@ -6,31 +6,42 @@ const val SAFETY_LINE = "Check the display before pressing Start."
 private val HOLD_TO = Js.re("\\bhold to\\s+", ignoreCase = true)
 private val STARTS_DIGIT = Js.re("^\\d")
 
-fun stepWords(map: PanelMap, s: Step): String {
+/**
+ * One step in plain words. "screen" shows printed text that isn't English next to the English
+ * ("Press 加热 (Heat)"); "speech" says the English and where to look.
+ */
+fun stepWords(map: PanelMap, s: Step, voice: String = "screen", lang: String = "en"): String {
+    val p = PHRASES.getValue(lang)
     val x = byId(map, s.controlId)
+    fun named(id: String?, name: String): String {
+        val c = byId(map, id)
+        return if (voice == "speech") spokenName(c, name, lang) else shownName(c, name)
+    }
+    fun opt(v: String) = if (voice == "speech") v else shownOption(x, v)
     // Printed hints are not part of the name: "°C/°F Hold 3 sec" → "°C/°F".
     val label = x?.label ?: s.controlId
-    val name = printedName(label)
+    val plain = printedName(label)
+    val name = named(s.controlId, plain)
     return when (s.action) {
         "hold" -> {
             // "Hold to Start" → "Hold Start …".
-            val what = Js.trim(Js.replaceFirst(name, HOLD_TO, "")).ifEmpty { name }
-            val secs = s.seconds
-            "Hold $what" + if (secs != null && secs != 0.0 && !secs.isNaN()) " for ${Js.num(secs)} seconds" else " until it starts"
+            val what = Js.trim(Js.replaceFirst(plain, HOLD_TO, "")).ifEmpty { plain }
+            p.hold(named(s.controlId, what), s.seconds)
         }
-        "turn_to" -> if (!s.until.isNullOrEmpty()) "Turn $name to ${s.until}" else "Turn the dial to $name"
+        "turn_to" -> if (!s.until.isNullOrEmpty()) p.turnTo(name, opt(s.until)) else p.turnDialTo(name)
         "press_until" -> {
-            val alt = if (!s.altId.isNullOrEmpty()) byId(map, s.altId)?.label else null
-            val u = s.until ?: "undefined"
+            val altC = if (!s.altId.isNullOrEmpty()) byId(map, s.altId) else null
+            val alt = altC?.let { named(it.id, it.label) }
+            val u = s.until ?: ""
             val until = when {
-                STARTS_DIGIT.containsMatchIn(s.until ?: "") -> "the display shows $u"
-                x?.group == "mode" -> "$u shows"
-                else -> "$u is lit"
+                STARTS_DIGIT.containsMatchIn(u) -> p.displayShows(u)
+                x?.group == "mode" -> p.modeShows(opt(u))
+                else -> p.isLit(opt(u))
             }
-            "Press $name${if (!alt.isNullOrEmpty()) " or $alt" else ""} until $until"
+            p.pressUntil(name, alt, until)
         }
-        "enter" -> "Enter ${s.until ?: "the amount"} on the number pad"
-        "slide" -> if (!s.until.isNullOrEmpty()) "Slide $name to ${s.until}" else "Slide $name"
-        else -> "Press $name${if ((s.times ?: 1) > 1) " ${s.times} times" else ""}"
+        "enter" -> p.enter(s.until)
+        "slide" -> p.slide(name, if (!s.until.isNullOrEmpty()) opt(s.until) else null)
+        else -> p.press(name, s.times ?: 1)
     }
 }
