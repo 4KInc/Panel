@@ -51,6 +51,8 @@ tools/vision-spike/out/
 
 # Hosting deploy copy of apps/web/dist (made by the deploy command)
 firebase/public/
+# Web sample panels (blurred photos embedded), made by tools/judge-panels/bundle.py --web; deployed, never committed.
+apps/web/public/samples/
 
 # Android: Firebase config (fetched with the CLI), signing, local SDK path, build output
 apps/android/app/google-services.json

@@ -1921,3 +1921,21 @@ h3 {
 .card__foot .card__status {
   min-width: 0;
 }
+/* "Sample": a plain word under the name (never colour alone); samples are deletable like any panel. */
+.card__sample {
+  margin: 0;
+  font-size: var(--t-caption-size);
+  font-weight: 700;
+  color: var(--c-ink-muted);
+}
+/* "Try a sample panel" under Scan on an empty Home. */
+.samples {
+  display: grid;
+  gap: var(--s-2);
+  justify-items: start;
+  margin-top: var(--s-4);
+}
+.samples p {
+  max-width: 36rem;
+  margin: 0;
+}

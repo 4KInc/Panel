@@ -17,6 +17,8 @@ export interface AppDeps {
   readonly teach: TeachDeps;
   readonly ask: AskDeps;
   readonly now?: () => number;
+  /** "Try a sample panel": the demo panels from Hosting. */
+  readonly samples?: () => Promise<SavedPanel[]>;
 }
 
 const SIZE_NAMES: Record<TextSize, string> = {
@@ -205,6 +207,20 @@ export function App({ deps }: { deps: AppDeps }) {
         <Home
           panels={panels}
           device={state}
+          {...(deps.samples
+            ? {
+                onTrySamples: async () => {
+                  try {
+                    const list = await (deps.samples as () => Promise<SavedPanel[]>)();
+                    for (const p of list) await deps.store.put(p);
+                    await refresh();
+                    return true;
+                  } catch {
+                    return false;
+                  }
+                },
+              }
+            : {})}
           onTeach={() => setScreen("teach")}
           onOpen={(p) => {
             setAgain(null);

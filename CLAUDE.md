@@ -81,7 +81,11 @@ Hosting deploy (only with the owner's OK; Firebase deploys only folders inside `
 build is copied to the git-ignored `firebase/public`; `GOOGLE_APPLICATION_CREDENTIALS` must be unset,
 it belongs to an unrelated project):
 
+The sample panels ("Try a sample panel") are git-ignored and must be in `apps/web/public/samples/`
+before the build: the same blurred files as the judge APK.
+
 ```sh
+python3 -I tools/judge-panels/bundle.py --web apps/android/app/src/judge/assets/panels apps/web/public/samples
 pnpm --filter web build && rm -rf firebase/public && cp -R apps/web/dist firebase/public
 cd firebase && env -u GOOGLE_APPLICATION_CREDENTIALS npx firebase-tools deploy --only hosting --project second-look-3ed8c
 ```

@@ -18,6 +18,8 @@ export interface SavedPanel {
   readonly note?: string;
   /** The last goal asked on this device, for "Ask again" on Home. Never leaves the device. */
   readonly lastGoal?: string;
+  /** Added with "Try a sample panel" (shown as a sample; deletable like any panel). */
+  readonly sample?: boolean;
 }
 
 export interface PanelStore {

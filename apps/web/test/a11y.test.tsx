@@ -70,6 +70,8 @@ const app = (
         store: memoryStore(panels),
         teach: fakeTeach(teachOpts),
         ask: fakeAsk(opts),
+        // Empty Home shows "Try a sample panel" too.
+        samples: async () => [],
       }}
     />,
   );

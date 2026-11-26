@@ -6,7 +6,11 @@ blurred areas are away from every button, so the saved button boxes still line u
 Real EU panels (Dutch labels) come from Panel export files of the web Scan (git-ignored), in
 <exports dir>; they are blurred the same way and renamed.
 
-Usage: python3 -I tools/judge-panels/bundle.py <backup dir> <out dir> [<exports dir>]"""
+Web "Try a sample panel": --web copies the same blurred files to apps/web/public/samples/ (also
+git-ignored; deployed to Hosting) with an index.json in the order Home shows them.
+
+Usage: python3 -I tools/judge-panels/bundle.py <backup dir> <out dir> [<exports dir>]
+       python3 -I tools/judge-panels/bundle.py --web <judge panels dir> <web samples dir>"""
 import base64
 import io
 import json
@@ -104,7 +108,36 @@ def main_eu(exports: str, out_dir: str) -> None:
         print(file, len(e["map"]["controls"]), "controls,", len(e["map"]["recipes"]), "recipes")
 
 
+# Web samples, in the order Home shows them (top first).
+WEB_SAMPLES = [
+    "0-dryer-dutch",
+    "5-dishwasher-dutch",
+    "1-microwave-simulated",
+    "2-microwave",
+    "3-fridge",
+    "4-dishwasher",
+]
+
+
+def main_web(panels_dir: str, web_dir: str) -> None:
+    src, out = Path(panels_dir), Path(web_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    files = []
+    for name in WEB_SAMPLES:
+        p = src / f"{name}.panel.json"
+        if not p.exists():
+            print("skip", name)
+            continue
+        (out / p.name).write_bytes(p.read_bytes())
+        files.append(p.name)
+    (out / "index.json").write_text(json.dumps({"samples": files}))
+    print(len(files), "web samples")
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--web":
+        main_web(sys.argv[2], sys.argv[3])
+        sys.exit(0)
     main(sys.argv[1], sys.argv[2])
     if len(sys.argv) > 3:
         main_eu(sys.argv[3], sys.argv[2])

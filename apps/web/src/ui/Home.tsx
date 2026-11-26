@@ -1,3 +1,4 @@
+import { useState } from "preact/hooks";
 import { languageName, printedDiffers } from "@panel/core";
 import type { DeviceAiState } from "../ai/availability";
 import type { SavedPanel } from "../store/panels";
@@ -54,6 +55,7 @@ function PanelCard({
               {panel.name}
             </button>
           </h3>
+          {panel.sample ? <p class="card__sample">Sample</p> : null}
           {panel.note ? <p class="card__note">{panel.note}</p> : null}
           <div class="card__foot">
             <p class="card__status" aria-live="polite">
@@ -76,14 +78,42 @@ function PanelCard({
   );
 }
 
+/** "Try a sample panel": adds the demo panels; says calmly when they can't load. */
+function TrySamples({ onTry }: { onTry: () => Promise<boolean> }) {
+  const [state, setState] = useState<"idle" | "adding" | "failed">("idle");
+  return (
+    <div class="samples">
+      <button
+        type="button"
+        class="button button--secondary button--big"
+        disabled={state === "adding"}
+        onClick={() => {
+          setState("adding");
+          void onTry().then((ok) => setState(ok ? "idle" : "failed"));
+        }}
+      >
+        {state === "adding" ? "Adding sample panels…" : "Try a sample panel"}
+      </button>
+      <p class="muted" aria-live="polite">
+        {state === "failed"
+          ? "The sample panels couldn't load. Scan your own appliance instead."
+          : "Real panels: a Dutch dryer and dishwasher, a microwave, a fridge and a dishwasher, plus a simulated Chinese-label microwave. Delete them any time."}
+      </p>
+    </div>
+  );
+}
+
 export function Home({
   panels,
   onTeach,
   onOpen,
   onAskAgain,
   device,
+  onTrySamples,
 }: {
   panels: readonly SavedPanel[];
+  /** One tap: add the sample panels (empty Home only). Resolves false if they couldn't load. */
+  onTrySamples?: () => Promise<boolean>;
   /** On-device AI state: with none, a calm note says answers come from the cloud. */
   device?: DeviceAiState;
   onTeach: () => void;
@@ -123,6 +153,7 @@ export function Home({
             on this device.
           </p>
           {scan}
+          {onTrySamples ? <TrySamples onTry={onTrySamples} /> : null}
         </div>
       ) : (
         <>

@@ -4,6 +4,7 @@ import { createRemoteSettings } from "./ai/remote";
 import { createAskCall } from "./ask/services";
 import { bootstrapFirebase } from "./firebase/app";
 import { idbStore } from "./store/panels";
+import { loadSamples } from "./store/samples";
 import { preparePhoto, reusePhoto } from "./teach/photo";
 import { createTeachServices } from "./teach/services";
 import "@fontsource/atkinson-hyperlegible-next/400.css";
@@ -31,6 +32,7 @@ if (root) {
       deps={{
         deviceAi,
         store: idbStore(),
+        samples: () => loadSamples(),
         teach: { services, prepare: (f) => preparePhoto(f), reuse: (f) => reusePhoto(f) },
         ask: {
           env: {
