@@ -1,5 +1,5 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
-import { addsTime, holdOnly, stepSeconds } from "./goal";
+import { addsTime, holdOnly, ownHoldJob, stepSeconds } from "./goal";
 import { linkHoldPairs } from "./holds";
 import { uprightOf } from "./orient";
 import { displayFromText, halfWidth, iconName, isLatinScript } from "./printed";
@@ -208,8 +208,13 @@ export function fromRawMap(raw: {
       id,
       options: c.options ?? [],
       holdSeconds,
+      // A separate printed hold job ("Hold 3 Sec To Cancel" on Start): the main job is a press.
       pressMode:
-        /^\s*hold to\b/i.test(c.label) || printedHoldOnly ? ("hold" as const) : c.pressMode,
+        /^\s*hold to\b/i.test(c.label) || printedHoldOnly
+          ? ("hold" as const)
+          : ownHoldJob({ ...c, holdSeconds } as Control)
+            ? ("press" as const)
+            : c.pressMode,
       box: { x: x0 / 1000, y: y0 / 1000, w: (x1 - x0) / 1000, h: (y1 - y0) / 1000 },
     };
   });

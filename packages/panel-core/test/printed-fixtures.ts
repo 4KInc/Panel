@@ -299,6 +299,34 @@ export const RAW_NL_WASHER_LOCK: Raw = {
   ],
 };
 
+/**
+ * A dishwasher whose Start has "Hold 3 Sec To Cancel" printed over it (synthetic). The Scan called
+ * Start hold-to-use and wrote the hold into its function; pressing still starts it.
+ */
+export const RAW_US_DISHWASHER_CANCEL: Raw = {
+  appliance: "dishwasher",
+  display: null,
+  controls: [
+    c("start", "Start", "Start", {
+      language: "English",
+      group: "start",
+      function: "Starts the cycle or hold to cancel",
+      pressMode: "hold",
+      holdSeconds: 3,
+      holdFunction: "Cancel",
+      box_2d: [500, 180, 540, 230],
+    }),
+    c("cycle_select", "Cycle Select", "Cycle Select", {
+      language: "English",
+      group: "cycle",
+      function: "Selects wash cycle",
+      options: ["Heavy", "AutoSense", "Light"],
+      printedOptions: ["Heavy", "AutoSense", "Light"],
+      box_2d: [500, 730, 535, 775],
+    }),
+  ],
+};
+
 export const zhMicrowave: PanelMap = fromRawMap(RAW_ZH_MICROWAVE);
 export const nlDryer: PanelMap = fromRawMap(RAW_NL_DRYER);
 export const nlWasher: PanelMap = fromRawMap(RAW_NL_WASHER);
@@ -311,3 +339,4 @@ export const jaWasher: PanelMap = fromRawMap(RAW_JA_WASHER);
 export const enNew: PanelMap = fromRawMap(RAW_EN_NEW);
 export const zhHeater: PanelMap = fromRawMap(RAW_ZH_HEATER);
 export const nlWasherLock: PanelMap = fromRawMap(RAW_NL_WASHER_LOCK);
+export const usDishwasherCancel: PanelMap = fromRawMap(RAW_US_DISHWASHER_CANCEL);

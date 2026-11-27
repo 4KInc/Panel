@@ -57,6 +57,8 @@ import {
   rotateBox,
   rotateMap,
   uprightOf,
+  goalWantsHold,
+  holdOnly,
   shownOption,
   photoStats,
   photoIssue,
@@ -89,6 +91,7 @@ import {
   RAW_NL_WASHER,
   RAW_THERMOSTAT,
   RAW_NL_WASHER_LOCK,
+  RAW_US_DISHWASHER_CANCEL,
   nlWasherLock,
 } from "./printed-fixtures";
 import { QUALITY_IMAGES } from "./quality-fixtures";
@@ -1443,6 +1446,24 @@ function build() {
             (x) => x.label,
           ),
         })),
+        // A separate printed hold job keeps the main job a press (Start / Hold 3 Sec To Cancel).
+        holdJob: [
+          {
+            raw: RAW_US_DISHWASHER_CANCEL,
+            goals: ["cancel the wash", "light wash", "start the dishwasher"],
+            expected: (() => {
+              const m = fromRawMap(RAW_US_DISHWASHER_CANCEL);
+              const s = m.controls[0];
+              return {
+                pressMode: s?.pressMode,
+                holdOnly: s ? holdOnly(s) : null,
+                wantsHold: ["cancel the wash", "light wash", "start the dishwasher"].map((g) =>
+                  s ? goalWantsHold(g, s) : null,
+                ),
+              };
+            })(),
+          },
+        ],
         // Photo quality (2b).
         photoQuality: QUALITY_IMAGES.map((q) => {
           const stats = photoStats(q.gray, q.width, q.height);

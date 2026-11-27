@@ -173,11 +173,25 @@ fun goalDigitStrings(goal: String): Set<String> {
 /** A printed hold with no separate hold job: holding IS how this control does its main job. */
 fun holdOnly(c: Control): Boolean {
     if (c.holdUnknown == true) return false
-    if (c.pressMode == "hold") return true
+    // A separate printed hold job means the main job is a press; only "Hold to …" says otherwise.
+    if (c.pressMode == "hold") return !ownHoldJob(c) || HOLD_TO_NAME.containsMatchIn(c.label)
     if (c.holdSeconds == null) return false
     if (c.holdFunction.isNullOrEmpty()) return true
-    val own = contentWords(c.function)
-    return contentWords(c.holdFunction).all { it in own }
+    return !ownHoldJob(c)
+}
+
+private val HOLD_TO_NAME = Regex("^\\s*hold to\\b", RegexOption.IGNORE_CASE)
+private val HOLD_CLAUSE = Regex("\\b(?:or\\s+|and\\s+|;\\s*)?(?:press\\s+and\\s+)?hold\\b.*$", RegexOption.IGNORE_CASE)
+
+/** What pressing does, without any hold clause the Scan wrote into the function. */
+fun pressJobWords(c: Control): Set<String> = contentWords(c.function.replaceFirst(HOLD_CLAUSE, ""))
+
+/** Holding does something pressing doesn't (a word of the hold job the press job lacks). */
+fun ownHoldJob(c: Control): Boolean {
+    val h = c.holdFunction
+    if (h.isNullOrBlank()) return false
+    val own = pressJobWords(c)
+    return contentWords(h).any { it !in own }
 }
 
 /** Does the goal ask for what holding this control does? */
@@ -185,7 +199,7 @@ fun goalWantsHold(goal: String, c: Control): Boolean {
     if (c.holdUnknown == true) return false
     if (holdOnly(c)) return true
     if (c.holdFunction.isNullOrEmpty()) return false
-    val own = contentWords(c.function)
+    val own = pressJobWords(c)
     val g = contentWords(goal)
     return contentWords(c.holdFunction).any { it !in own && it in g }
 }

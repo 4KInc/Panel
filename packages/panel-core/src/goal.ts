@@ -178,13 +178,33 @@ export function goalDigitStrings(goal: string): Set<string> {
  */
 export function holdOnly(c: Control): boolean {
   if (c.holdUnknown) return false;
-  if (c.pressMode === "hold") return true;
+  // A separate printed hold job ("Start", "Hold 3 Sec To Cancel") means the main job is a press,
+  // even when the Scan called it hold-to-use; only "Hold to …" in the name says otherwise.
+  if (c.pressMode === "hold") return !ownHoldJob(c) || HOLD_TO.test(c.label);
   if (c.holdSeconds === null || c.holdSeconds === undefined) return false;
   if (!c.holdFunction) return true;
+  return !ownHoldJob(c);
+}
+
+const HOLD_TO = /^\s*hold to\b/i;
+
+/**
+ * What pressing does, without any hold clause the Scan wrote into the function ("Starts the cycle
+ * or hold to cancel" → "Starts the cycle"), so the hold job is compared with the press job only.
+ */
+export function pressJobWords(c: Control): Set<string> {
+  return contentWords(
+    c.function.replace(/\b(?:or\s+|and\s+|;\s*)?(?:press\s+and\s+)?hold\b.*$/i, ""),
+  );
+}
+
+/** Holding does something pressing doesn't (a word of the hold job the press job lacks). */
+export function ownHoldJob(c: Control): boolean {
+  if (!c.holdFunction?.trim()) return false;
   // Compared with the press job only: a label may carry the second printed name
   // ("Set Clock Lock Control Hold 3 Sec").
-  const own = contentWords(c.function);
-  return [...contentWords(c.holdFunction)].every((w) => own.has(w));
+  const own = pressJobWords(c);
+  return [...contentWords(c.holdFunction)].some((w) => !own.has(w));
 }
 
 /**
@@ -196,7 +216,7 @@ export function goalWantsHold(goal: string, c: Control): boolean {
   if (c.holdUnknown) return false;
   if (holdOnly(c)) return true;
   if (!c.holdFunction) return false;
-  const own = contentWords(c.function);
+  const own = pressJobWords(c);
   const g = contentWords(goal);
   return [...contentWords(c.holdFunction)].some((w) => !own.has(w) && g.has(w));
 }

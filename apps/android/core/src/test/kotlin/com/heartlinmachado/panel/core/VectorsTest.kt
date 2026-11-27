@@ -264,6 +264,14 @@ class VectorsTest {
         for ((i, c) in list("blankName").withIndex()) add("blankName", "case ${i + 1}", c["expected"]) {
             JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { JsonPrimitive(it.label) })
         }
+        for ((i, c) in list("holdJob").withIndex()) add("holdJob", "case ${i + 1}", c["expected"]) {
+            val s = fromRawMap(c["raw"]!!.jsonObject).controls[0]
+            jo(
+                "pressMode" to s.pressMode,
+                "holdOnly" to holdOnly(s),
+                "wantsHold" to JsonArray(c["goals"]!!.jsonArray.map { JsonPrimitive(goalWantsHold(it.jsonPrimitive.content, s)) }),
+            )
+        }
         // Photo quality (2b).
         for (c in list("photoQuality")) add("photoQuality", c.s("name"), c["expected"]) {
             val gray = c["gray"]!!.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray()

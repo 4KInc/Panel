@@ -123,7 +123,9 @@ fun fromRawMap(raw: JsonObject): PanelMap {
         c0.copy(
             id = id,
             holdSeconds = holdSeconds,
-            pressMode = if (HOLD_TO_LABEL.containsMatchIn(c0.label) || printedHoldOnly) "hold" else c0.pressMode,
+            // A separate printed hold job ("Hold 3 Sec To Cancel" on Start): the main job is a press.
+            pressMode = if (HOLD_TO_LABEL.containsMatchIn(c0.label) || printedHoldOnly) "hold"
+                else if (ownHoldJob(c0.copy(holdSeconds = holdSeconds))) "press" else c0.pressMode,
             box = Box(x0 / 1000, y0 / 1000, (x1 - x0) / 1000, (y1 - y0) / 1000),
             addsSeconds = if (adds) stepSeconds(c0) else c0.addsSeconds,
             hasAddsSeconds = adds || c0.hasAddsSeconds,
