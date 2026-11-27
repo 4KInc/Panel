@@ -81,7 +81,9 @@ describe("export panel", () => {
         onDelete={() => undefined}
       />,
     );
-    await userEvent.setup().click(screen.getByRole("button", { name: "Save as a file" }));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await user.click(screen.getByRole("button", { name: "Save as a file" }));
     await vi.waitFor(() => expect(clicked).toEqual(["kitchen-microwave.panel.json"]));
     const file = urls.find((b) => b.type === "application/json");
     expect(file).toBeDefined();

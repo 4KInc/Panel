@@ -89,7 +89,7 @@ describe("printed text in another language", () => {
     expect(screen.getByText(/^Heat · /)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Show all steps" }));
     expect(screen.getByText("Press 开始 (Start)")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Read all steps" }));
+    await user.click(screen.getByRole("button", { name: "Read aloud" }));
     const said = (speak.mock.calls[0]?.[0] as { text: string }).text;
     expect(said).toMatch(/^Step 1\. Press Heat \(the button marked with Chinese characters\)\./);
     expect(said).not.toMatch(/加热/);

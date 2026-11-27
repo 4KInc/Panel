@@ -49,7 +49,7 @@ Notes:
   first Ask; asked sooner, the answer comes from the cloud (labelled "Answered online").
 - Show real timings. Don't speed up the Ask beats; if the Scan wait is cut, put the real time on
   screen.
-- Every answer ends with a safety line: "Check the display before pressing Start." when a step
+- Every answer with steps ends with a safety line: "Check the display before pressing Start." when a step
   presses Start, else "Check the display shows the change." Keep it in frame once.
 - The Dutch dryer hook is a real appliance: the answer and the real dial can share the frame.
 - The US dryer isn't a demo flow (answers take 5–9 s; see DEMO-NOTES.md); it appears only for

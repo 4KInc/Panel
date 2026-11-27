@@ -31,16 +31,22 @@ PANELS = {
         "Simulated foreign-language panel (labels added digitally)",
     ),
     "Microwave": ("2-microwave", None),
-    "Fridge": ("3-fridge", None),
 }
 # The name shown in the app, where it differs from the backup's.
 SHOWN = {"Microwave (simulated Chinese labels)": "Microwave (Chinese labels)"}
 # Panels from export files (path in <exports dir>) → (bundle file name, name shown, note).
 EU = {
-    "eu/dryer-eu.panel.json": ("0-dryer-dutch", "Dryer (Dutch labels)", None),
-    "eu/dishwasher-eu.panel.json": ("5-dishwasher-dutch", "Dishwasher (Dutch labels)", None),
+    "eu/dryer-eu.panel.json": ("0-dryer-dutch", "Dryer (Dutch)", None),
+    "eu/dishwasher-eu.panel.json": ("5-dishwasher-dutch", "Dishwasher (Dutch)", None),
+    "eu/washer-eu.panel.json": ("6-washer-dutch", "Washer (Dutch)", None),
+    "eu/oven-eu.panel.json": ("7-oven-dutch", "Oven (Dutch)", None),
+    "eu/air-fryer-eu-2nd-look-keep-warm.panel.json": ("8-air-fryer-dutch", "Air fryer (Dutch)", None),
+    "eu/thermostat-eu.panel.json": ("9-thermostat-dutch", "Thermostat (Dutch)", None),
     # The owner's own dishwasher (a sideways photo, turned upright by the Scan).
     "us/dishwasher-home.panel.json": ("4-dishwasher", "Dishwasher", None),
+    # The owner's own fridge, saved as a file on the Pixel. It keeps the old sample's file name, so a
+    # phone that already had that sample doesn't import this one again.
+    "us/refrigerator.panel.json": ("3-fridge", "Refrigerator", None),
 }
 # Areas to blur, as fractions of the photo (x0, y0, x1, y1). Checked by eye on each photo.
 BLUR = {
@@ -49,6 +55,16 @@ BLUR = {
     "us/dishwasher-home.panel.json": [(0.41, 0.50, 0.49, 0.60), (0.17, 0.30, 0.235, 0.42)],
     # Badge and series name; badge, door stickers and rating label, series name. Away from buttons.
     "eu/dryer-eu.panel.json": [(0.02, 0.38, 0.14, 0.47), (0.17, 0.39, 0.27, 0.46)],
+    # Maker's name and sensor name; series name, feature names and model badge. Away from the dial
+    # labels and the display.
+    "eu/washer-eu.panel.json": [(0.02, 0.39, 0.17, 0.53), (0.57, 0.31, 0.885, 0.355), (0.575, 0.33, 0.665, 0.372)],
+    # No maker's name or badge in these photos (checked by eye).
+    "eu/oven-eu.panel.json": [],
+    "us/refrigerator.panel.json": [],
+    # Maker's name above the display.
+    "eu/air-fryer-eu-2nd-look-keep-warm.panel.json": [(0.33, 0.23, 0.51, 0.33)],
+    # Maker's logo and product name under the buttons.
+    "eu/thermostat-eu.panel.json": [(0.08, 0.79, 0.21, 0.90)],
     "eu/dishwasher-eu.panel.json": [
         (0.06, 0.60, 0.17, 0.69), (0.10, 0.50, 0.23, 0.60), (0.23, 0.49, 0.47, 0.56), (0.89, 0.59, 1.0, 0.67),
     ],
@@ -138,6 +154,10 @@ WEB_SAMPLES = [
     "2-microwave",
     "3-fridge",
     "4-dishwasher",
+    "6-washer-dutch",
+    "7-oven-dutch",
+    "8-air-fryer-dutch",
+    "9-thermostat-dutch",
 ]
 
 

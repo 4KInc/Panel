@@ -62,7 +62,7 @@ export const STRINGS = {
   "empty.adding": "Adding samples…",
   "empty.failed": "The samples couldn't load. Add your own appliance instead.",
   "empty.samplesNote":
-    "Real appliances: a Dutch dryer and dishwasher, a microwave, a fridge and a dishwasher, plus a microwave with Chinese labels added digitally. Delete them any time.",
+    "Real appliances: a microwave, fridge and dishwasher, and a Dutch dryer, washer, dishwasher, oven, air fryer and thermostat, plus a microwave with Chinese labels added digitally. Delete them any time.",
 
   // How it works (the only place that says how it works)
   "how.open": "How it works",
@@ -78,8 +78,7 @@ export const STRINGS = {
 
   // Add an appliance
   "teach.photo.title": "Take a photo of the buttons",
-  "teach.photo.body":
-    "Stand in front of the appliance and fill the photo with its buttons and dials.",
+  "teach.photo.tip": "Fill the frame with the buttons, straight on.",
   "teach.back": "Back to your appliances",
   "teach.pick": "Take or choose a photo",
   "teach.drop": "On a computer you can also drop a photo here.",
@@ -198,6 +197,7 @@ export const STRINGS = {
   // Ask
   "ask.back": "Your appliances",
   "ask.settings": "Answer settings",
+  "ask.more": "More options",
   "settings.local": "Keep my questions on this device",
   "settings.local.note": "If your device is busy, you'll be asked to try again instead.",
   "settings.oneKey": "One key per step",
@@ -231,12 +231,11 @@ export const STRINGS = {
   "result.steps": "{n} steps for “{goal}”",
   "result.steps.one": "1 step for “{goal}”",
   "result.asked": "You asked: “{goal}”",
-  "result.readAll": "Read all steps",
+  "question.pick": "Pick one and I'll show you the steps.",
   "result.photoAlt": "Photo with the {n} step buttons outlined and numbered",
   "result.stepSpoken": "Step {n}. {words}.",
   "result.choices": "{q} Choices: {list}.",
   "result.showAll": "Show all steps",
-  "result.oneAtATime": "One step at a time",
   "result.fallback": "Suggested steps — check the display.",
   "cant.verb": "This {appliance} can't {goal}.",
   "cant.do": "This {appliance} can't do “{goal}”.",

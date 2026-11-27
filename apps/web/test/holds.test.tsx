@@ -51,6 +51,6 @@ describe("two-button holds (2c)", () => {
     expect(deps.prompts).toHaveLength(0);
     expect(
       stepNumbers([{ controlId: "spin", action: "hold", withId: "ready_in", seconds: 3 }]),
-    ).toEqual({ spin: "1", ready_in: "1" });
+    ).toEqual({ spin: "1", ready_in: "" }); // one badge per step, both buttons ringed
   });
 });

@@ -43,7 +43,7 @@ const panel: SavedPanel = {
 async function ask(deps: FakeAsk) {
   render(<Ask panel={panel} deps={deps} onBack={() => undefined} />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "turn it on" }));
+  await user.click(screen.getByRole("button", { name: "Turn it on" }));
 }
 
 describe("Ask states", () => {

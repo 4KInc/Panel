@@ -57,7 +57,7 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
 4. Ids validated against the map; unknown ids dropped. Nothing left → "I couldn't work that out for
    this panel. Try saying it another way." Never a guessed button.
 5. Show numbered highlights on the saved photo, large-text steps ("1. Press **Cook Time**"), and a
-   **Read aloud** button. Always end with the safety line (below).
+   **Read aloud** button. End steps with the safety line (below); a question or a can't-do has none.
 
 ### Privacy promises (and where the request had conflicts)
 

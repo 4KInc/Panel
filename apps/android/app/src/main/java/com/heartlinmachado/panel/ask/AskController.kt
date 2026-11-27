@@ -18,7 +18,8 @@ sealed interface AskUi {
     data object Working : AskUi
     /** Waiting up to 3 s for on-device AI that is still loading. */
     data object Waiting : AskUi
-    data class Done(val goal: String, val result: AskResult<Answer>) : AskUi
+    /** [shown] is the person's own words for it (a chip's plain words); [goal] is what was asked. */
+    data class Done(val goal: String, val result: AskResult<Answer>, val shown: String = goal) : AskUi
     data class Problem(val kind: AskProblemKind) : AskUi
 }
 
@@ -54,7 +55,7 @@ class AskController(private val app: PanelApp) {
             override suspend fun cloudEnabled() = app.remote.cloudEnabled()
         }
 
-    suspend fun ask(map: PanelMap, goal: String, limits: AskLimits = AskLimits()) {
+    suspend fun ask(map: PanelMap, goal: String, shown: String = goal, limits: AskLimits = AskLimits()) {
         val g = goal.trim()
         if (g.isEmpty()) return
         _ui.value = AskUi.Working
@@ -80,7 +81,7 @@ class AskController(private val app: PanelApp) {
                 fun st(s: List<com.heartlinmachado.panel.core.Step>) = s.joinToString(" ; ") { "${it.controlId}/${it.action}/${it.until ?: ""}" }
                 Log.i(TAG, "TRACE n=$n mode=${a.mode} recipe=${a.recipeId} fill=${a.fill} raw=[${st(a.rawSteps)}] steps=[${st(a.steps)}] questions=${a.questions?.map { it.text }}")
             }
-            _ui.value = AskUi.Done(g, r)
+            _ui.value = AskUi.Done(g, r, shown.trim().ifEmpty { g })
         } catch (c: kotlinx.coroutines.CancellationException) {
             // Left the screen mid-Ask: never leave "Working it out…" behind.
             _ui.value = AskUi.Idle

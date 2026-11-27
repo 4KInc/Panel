@@ -122,6 +122,7 @@ describe('"Keep my questions on this device"', () => {
     render(<Ask panel={panel} deps={fakeAsk()} onBack={() => undefined} />);
     const user = userEvent.setup();
     expect(loadDeviceOnly()).toBe(false);
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Answer settings" }));
     const box = screen.getByRole("checkbox", { name: "Keep my questions on this device" });
     expect((box as HTMLInputElement).checked).toBe(false);

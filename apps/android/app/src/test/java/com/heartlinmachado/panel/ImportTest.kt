@@ -1,6 +1,9 @@
 package com.heartlinmachado.panel
 
 import com.heartlinmachado.panel.data.NotAPanelFile
+import com.heartlinmachado.panel.data.PanelEntity
+import com.heartlinmachado.panel.data.exportFileName
+import com.heartlinmachado.panel.data.exportPanelJson
 import com.heartlinmachado.panel.data.parsePanelExport
 import java.util.Base64
 import org.junit.Assert.assertArrayEquals
@@ -47,5 +50,23 @@ class ImportTest {
     @Test(expected = NotAPanelFile::class)
     fun rejectsNonJson() {
         parsePanelExport("not json")
+    }
+
+    /** "Save as a file" writes what the web and this importer read back; "Last time" stays behind. */
+    @Test
+    fun exportReadsBackTheSame() {
+        val p = PanelEntity(
+            id = "x", name = "Kitchen microwave", mapJson = """{"appliance":"microwave","controls":[],"recipes":[]}""",
+            photoPath = "", photoType = "image/jpeg", tasksJson = """["reheat coffee"]""", recipes = "ready",
+            correctionsJson = null, createdAt = 1, updatedAt = 2, note = "A note", lastGoal = "reheat coffee",
+        )
+        val text = exportPanelJson(p, bytes)
+        val e = parsePanelExport(text)
+        assertEquals("Kitchen microwave", e.name)
+        assertEquals("A note", e.note)
+        assertEquals(1, e.tasks.size)
+        assertArrayEquals(bytes, e.photo)
+        assertEquals(false, text.contains("lastGoal"))
+        assertEquals("kitchen-microwave.panel.json", exportFileName("Kitchen microwave"))
     }
 }

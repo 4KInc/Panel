@@ -52,13 +52,16 @@ describe("vague goals ask one question (2h)", () => {
         ],
       },
     ]);
-    expect(await screen.findByText("Which cycle?")).toBeTruthy();
+    // Only the question: no "I couldn't work that out", no safety line.
+    expect(await screen.findByRole("heading", { name: "Which cycle?" })).toBeTruthy();
+    expect(screen.getByText("Pick one and I'll show you the steps.")).toBeTruthy();
+    expect(screen.queryByText(/couldn't work/)).toBeNull();
+    expect(screen.queryByText(/^Check the display/)).toBeNull();
     expect(deps.prompts).toHaveLength(0); // asked in code, no model call
     expect(screen.queryByText(/Press/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Delicates" }));
-    expect((screen.getByLabelText(/What do you want to do/) as HTMLInputElement).value).toBe(
-      "dry my clothes, Delicates",
-    );
+    // The echo is the person's words plus the choice.
+    expect(await screen.findByText("To dry my clothes, Delicates")).toBeTruthy();
     expect(await screen.findByText(/Press Delicates/)).toBeTruthy();
     expect(deps.prompts[0]).toMatch(/dry my clothes, Delicates/);
   });

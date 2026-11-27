@@ -56,7 +56,8 @@ describe('"Enter …" outlines the number pad, never one key', () => {
       stepNumbers([
         { controlId: "fridge_up", action: "press_until", until: "36°F", altId: "fridge_down" },
       ]),
-    ).toEqual({ fridge_up: "1", fridge_down: "1" });
+      // One badge per step: both arrows ringed, the number on the first.
+    ).toEqual({ fridge_up: "1", fridge_down: "" });
   });
 
   it("draws the pad dashed with one badge, and no box on the 1 key", () => {

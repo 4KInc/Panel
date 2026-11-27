@@ -33,8 +33,9 @@ Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-sp
 
 - **Never invent controls.** Every highlighted or spoken control id must exist in the saved map;
   validate in code, drop unknown ids, and say "I couldn't work that out" rather than guess.
-- **Every answer ends with a safety line:** "Check the display before pressing Start." when a step
-  presses a Start-type control (or there are no steps), else "Check the display shows the change."
+- **Every answer with steps ends with a safety line:** "Check the display before pressing Start."
+  when a step presses a Start-type control, else "Check the display shows the change." A question
+  ("Which cycle?") or a can't-do shows no safety line: there is nothing to press.
 - Accessibility is a requirement: text ≥ 18 px, high contrast, read-aloud, tap targets ≥ 48 px,
   one-handed use, plain words (no appliance jargon), never colour alone.
 - **Every cloud AI call goes through the `cloud_checks_enabled` kill switch.** No other path.
