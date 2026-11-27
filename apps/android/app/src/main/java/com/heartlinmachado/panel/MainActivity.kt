@@ -155,11 +155,14 @@ class MainActivity : ComponentActivity() {
         if (teaching) {
             BackHandler { teaching = false }
             TeachScreen(
-                learn = { jpeg, onRetry, onChecking, onAdded ->
+                learn = { jpeg, onRetry, onChecking, onAdded, onRotated ->
                     val t = System.nanoTime()
                     learnPanel(app.teach, jpeg, onRetry = onRetry, onChecking = onChecking, onAdded = {
                         Log.i(TAG, "TEACH second look added=$it")
                         onAdded(it)
+                    }, onRotated = {
+                        Log.i(TAG, "TEACH turned upright")
+                        onRotated(it)
                     }).also {
                         Log.i(TAG, "TEACH map controls=${it.controls.size} ms=${(System.nanoTime() - t) / 1_000_000}")
                     }

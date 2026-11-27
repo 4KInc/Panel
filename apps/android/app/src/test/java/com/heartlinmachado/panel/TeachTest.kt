@@ -91,6 +91,24 @@ class TeachTest {
     }
 
     @Test
+    fun aSidewaysPhotoIsTurnedUprightWithItsBoxes() {
+        val side = raw.replace("\"appliance\":\"microwave\"", "\"appliance\":\"microwave\",\"upright\":90")
+        val up = byteArrayOf(9, 9)
+        var shown: ByteArray? = null
+        val turned = ArrayList<Int>()
+        val m = runBlocking {
+            learnPanel(services(map = { side }), ByteArray(1), onRotated = { shown = it }, rotate = { _, d -> turned.add(d); up })
+        }
+        assertEquals(listOf(90), turned)
+        assertTrue(shown === up)
+        assertEquals(null, m.upright)
+        // box_2d [100,100,200,300] → x 0.1 y 0.1 w 0.2 h 0.1; turned clockwise → x 0.8 y 0.1 w 0.1 h 0.2.
+        assertEquals(com.heartlinmachado.panel.core.Box(0.8, 0.1, 0.1, 0.2), m.controls[0].box)
+        // An upright photo is left alone.
+        runBlocking { learnPanel(services(), ByteArray(1), rotate = { _, _ -> fail(); up }) }
+    }
+
+    @Test
     fun mapReadsTheRawMap() {
         val m = runBlocking { learnPanel(services(), ByteArray(1)) }
         assertEquals(listOf("start"), m.controls.map { it.id })

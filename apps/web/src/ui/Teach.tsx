@@ -151,6 +151,10 @@ export function Teach({
       const m = await learnPanel(deps.services, p, {
         signal: ctl.signal,
         onProgress: (progress) => setStage({ k: "mapping", progress }),
+        // A sideways photo turned upright: the upright one is shown and saved.
+        onRotated: (up) => {
+          if (!ctl.signal.aborted) setPhoto(up);
+        },
         ...(deps.timeoutMs ? { timeoutMs: deps.timeoutMs } : {}),
       });
       if (ctl.signal.aborted) return;

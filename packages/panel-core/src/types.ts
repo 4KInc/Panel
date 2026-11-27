@@ -123,6 +123,11 @@ export interface PanelMap {
   display: { currentValue: number | null; unit: string | null; text?: string | null };
   controls: Control[];
   recipes: Recipe[];
+  /**
+   * From a Scan only, never saved: degrees clockwise the photo must turn for its printed text to
+   * read normally. The app turns the photo and the boxes (rotateMap) and drops it.
+   */
+  upright?: 90 | 180 | 270;
 }
 
 /** enter: type a value the goal didn't give on the number pad ("Enter the weight"); `until` says what. */

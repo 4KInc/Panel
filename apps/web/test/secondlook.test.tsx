@@ -61,3 +61,45 @@ describe("second look for missed controls", () => {
     expect(calls).toBe(0);
   });
 });
+
+describe("sideways photos (2a)", () => {
+  it("turns the photo upright and the boxes with it, before the second look", async () => {
+    const side: PanelMap = { ...iconPanel, upright: 90 };
+    const turned: number[] = [];
+    let shown: unknown = null;
+    let lookedAt: unknown = null;
+    const services = {
+      ...fakeTeach({ map: side }).services,
+      findMissing: async (p: unknown) => {
+        lookedAt = p;
+        return { ...iconPanel, controls: [] };
+      },
+    };
+    const up = { blob: new Blob(["up"]), base64: "", width: 1, height: 2 };
+    const m = await learnPanel(services, photo, {
+      signal: new AbortController().signal,
+      rotate: async (_p, deg) => {
+        turned.push(deg);
+        return up;
+      },
+      onRotated: (p) => (shown = p),
+    });
+    expect(turned).toEqual([90]);
+    expect(shown).toBe(up);
+    expect(lookedAt).toBe(up);
+    expect(m.upright).toBeUndefined();
+    // The up arrow at the top left (x 0.1, y 0.1) is at the top right once turned clockwise.
+    expect(m.controls[0]?.box).toEqual({ x: 0.8, y: 0.1, w: 0.1, h: 0.1 });
+  });
+  it("leaves an upright photo alone", async () => {
+    let turned = false;
+    await learnPanel(fakeTeach({ map: iconPanel }).services, photo, {
+      signal: new AbortController().signal,
+      rotate: async (p) => {
+        turned = true;
+        return p;
+      },
+    });
+    expect(turned).toBe(false);
+  });
+});

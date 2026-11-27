@@ -20,6 +20,7 @@ import com.heartlinmachado.panel.core.mergeRecipeParts
 import com.heartlinmachado.panel.core.missingPrompt
 import com.heartlinmachado.panel.core.needsSecondPass
 import com.heartlinmachado.panel.core.parseJson
+import com.heartlinmachado.panel.core.rotateMap
 import com.heartlinmachado.panel.core.tasksForPart
 import com.heartlinmachado.panel.core.writeRecipes
 import java.io.ByteArrayInputStream
@@ -95,6 +96,9 @@ suspend fun learnPanel(
     onRetry: () -> Unit = {},
     onChecking: () -> Unit = {},
     onAdded: (Int) -> Unit = {},
+    /** A sideways or upside-down photo was turned upright: keep and show this one instead. */
+    onRotated: (ByteArray) -> Unit = {},
+    rotate: (ByteArray, Int) -> ByteArray = ::rotateJpeg,
 ): PanelMap {
     if (!s.cloudEnabled()) throw TeachProblem(ProblemKind.PAUSED)
     var last: Throwable? = null
@@ -104,6 +108,13 @@ suspend fun learnPanel(
             val text = withTimeout(timeoutMs) { s.mapPhoto(jpeg, MAP_PROMPT, MAP_SCHEMA) }
             val map = fromRawMap(parseJson(text.replace(strip, "")) as JsonObject)
             if (map.controls.isEmpty()) throw TeachProblem(ProblemKind.UNCLEAR)
+            // A sideways or upside-down photo: turn it upright, boxes with it, before the second look.
+            val deg = map.upright
+            if (deg != null) {
+                val up = rotate(jpeg, deg)
+                onRotated(up)
+                return secondLook(s, up, rotateMap(map, deg), onChecking, onAdded)
+            }
             return secondLook(s, jpeg, map, onChecking, onAdded)
         } catch (e: TimeoutCancellationException) {
             last = e
@@ -116,6 +127,16 @@ suspend fun learnPanel(
         }
     }
     throw last as? TeachProblem ?: TeachProblem(classifyProblem(last, s.online()), last)
+}
+
+/** The JPEG turned [deg] clockwise (a sideways photo made upright). */
+fun rotateJpeg(jpeg: ByteArray, deg: Int): ByteArray {
+    val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return jpeg
+    val turned = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(deg.toFloat()) }, true)
+    return ByteArrayOutputStream().use { out ->
+        turned.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        out.toByteArray()
+    }
 }
 
 /**

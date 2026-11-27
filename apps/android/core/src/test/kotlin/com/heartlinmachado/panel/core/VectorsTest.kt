@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
 /** Structural JSON equality; numbers compared numerically. Returns null or a short diff. */
@@ -255,6 +256,17 @@ class VectorsTest {
         }
         for ((i, c) in list("iconLabels").withIndex()) add("iconLabels", "raw ${i + 1}", c["expected"]) {
             JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { jo("id" to it.id, "label" to it.label, "meaning" to it.meaning) })
+        }
+        // Rotated photos (2a).
+        for (c in list("uprightOf")) add("uprightOf", c["value"].toString(), c["expected"]) {
+            JsonPrimitive(uprightOf(c["value"]))
+        }
+        for (c in list("rotateBox")) add("rotateBox", "${c["deg"]} ${c["box"]}", c["expected"]) {
+            rotateBox(boxFromJson(c["box"]), c["deg"]!!.jsonPrimitive.int).toJson()
+        }
+        for (c in list("rotateMap")) add("rotateMap", "${c["raw"]!!.jsonObject["upright"]}", c["expected"]) {
+            val m = fromRawMap(c["raw"]!!.jsonObject)
+            rotateMap(m, m.upright ?: 0).toJson()
         }
         // Two-button holds (2c).
         for ((i, c) in list("holdPairs").withIndex()) add("holdPairs", "raw ${i + 1}", c["expected"]) {

@@ -101,8 +101,10 @@ export async function run(
         const blob = await (await fetch(`${server}/photo?key=${encodeURIComponent(p.key)}`)).blob();
         const prepared = await preparePhoto(blob);
         const quality = await checkPhoto(prepared.blob);
+        let rotated = 0;
         const scanned = await learnPanel(services, prepared, {
           signal: new AbortController().signal,
+          onRotated: (up) => (rotated = up.width === prepared.width ? 180 : 90),
         });
         const mapMs = Math.round(performance.now() - t0);
         // The person's own tasks: none (the harness never feeds it the goals it will be asked).
@@ -120,7 +122,7 @@ export async function run(
           controls: map.controls.length,
           recipes: map.recipes.length,
           quality,
-          rotated: (prepared as { rotated?: number }).rotated ?? 0,
+          rotated,
         });
       } catch (e) {
         progress.errors.push(`${p.key}: ${String(e)}`);

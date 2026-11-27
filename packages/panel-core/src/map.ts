@@ -1,6 +1,7 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
 import { addsTime, holdOnly, stepSeconds } from "./goal";
 import { linkHoldPairs } from "./holds";
+import { uprightOf } from "./orient";
 import { displayFromText, halfWidth, iconName, isLatinScript } from "./printed";
 import type { Box, Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
@@ -8,6 +9,7 @@ import { GROUPS, KINDS } from "./types";
 export const MAP_PROMPT = [
   "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
   "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
+  "upright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.",
   "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
   "The panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.",
   "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
@@ -38,6 +40,7 @@ export const MAP_SCHEMA = {
   type: "object",
   properties: {
     appliance: { type: "string" },
+    upright: { type: "integer", enum: [0, 90, 180, 270] },
     display: {
       type: "object",
       properties: {
@@ -95,7 +98,7 @@ export const MAP_SCHEMA = {
       },
     },
   },
-  required: ["appliance", "display", "controls"],
+  required: ["appliance", "upright", "display", "controls"],
 };
 
 /** A control as the Scan model writes it; maps read before printed text existed have `label`. */
@@ -166,6 +169,7 @@ export function holdSecondsFromLabel(label: string): number | null {
 /** Parse the cloud's raw map: box_2d → 0–1 boxes, hold seconds re-read from labels by code, unique ids. */
 export function fromRawMap(raw: {
   appliance: string;
+  upright?: number | null;
   display?: { currentValue: number | null; unit: string | null; text?: string | null } | null;
   controls: RawControl[];
 }): PanelMap {
@@ -210,11 +214,13 @@ export function fromRawMap(raw: {
     return positions.length ? { ...c, options: positions.map((p) => p.label) } : c;
   });
   const linked = linkHoldPairs(withPositions as Control[]);
+  const upright = uprightOf(raw.upright);
   return {
     appliance: raw.appliance,
     display: readDisplay(raw.display),
     controls: linked,
     recipes: [],
+    ...(upright ? { upright } : {}),
   };
 }
 

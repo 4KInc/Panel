@@ -190,6 +190,7 @@ fun PanelMap.toJson(): JsonObject = jo(
     "display" to display.toJson(),
     "controls" to controls.map { it.toJson() },
     "recipes" to recipes.map { it.toJson() },
+    "upright" to opt(upright),
 )
 
 fun panelMapFromJson(e: JsonElement): PanelMap {

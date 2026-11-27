@@ -12105,7 +12105,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- program: Uit (dial) box_2d [100,100,200,200]\n- start: Start\nStop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\nupright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- program: Uit (dial) box_2d [100,100,200,200]\n- start: Start\nStop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12165,7 +12165,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- temp: °C Temp. (button) box_2d [100,100,200,200]\n- start: Start (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\nupright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- temp: °C Temp. (button) box_2d [100,100,200,200]\n- start: Start (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12246,7 +12246,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- left: select left option (button) box_2d [100,100,200,200]\n- right: select right option (button) box_2d [100,100,200,200]\n- dial: adjust temperature (dial) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\nupright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- left: select left option (button) box_2d [100,100,200,200]\n- right: select right option (button) box_2d [100,100,200,200]\n- dial: adjust temperature (dial) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12429,7 +12429,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- power: on off (button) box_2d [100,100,200,200]\n- timer: hourglass (button) box_2d [100,100,200,200]\n- temp: thermometer (button) box_2d [100,100,200,200]\n- weight: weight symbol (button) box_2d [100,100,200,200]\n- program: programme (dial) box_2d [100,100,200,200]\n- ring: navigation ring (dial) box_2d [100,100,200,200]\n- start: start stop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\nupright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- power: on off (button) box_2d [100,100,200,200]\n- timer: hourglass (button) box_2d [100,100,200,200]\n- temp: thermometer (button) box_2d [100,100,200,200]\n- weight: weight symbol (button) box_2d [100,100,200,200]\n- program: programme (dial) box_2d [100,100,200,200]\n- ring: navigation ring (dial) box_2d [100,100,200,200]\n- start: start stop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12559,7 +12559,7 @@
         "recipes": []
       },
       "needs": true,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- t_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- t_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- m_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- m_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- go: play pause (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\nupright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it.\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- t_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- t_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- m_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- m_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- go: play pause (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     }
   ],
   "secondPassMerge": [
@@ -15853,6 +15853,558 @@
       },
       "screen": "Press Hourglass (Timer)",
       "speech": "Press Timer (the button with the hourglass icon)"
+    }
+  ],
+  "uprightOf": [
+    {
+      "value": 90,
+      "expected": 90
+    },
+    {
+      "value": 180,
+      "expected": 180
+    },
+    {
+      "value": 270,
+      "expected": 270
+    },
+    {
+      "value": 0,
+      "expected": 0
+    },
+    {
+      "value": -90,
+      "expected": 270
+    },
+    {
+      "value": 360,
+      "expected": 0
+    },
+    {
+      "value": 95,
+      "expected": 90
+    },
+    {
+      "value": "90",
+      "expected": 0
+    },
+    {
+      "value": null,
+      "expected": 0
+    }
+  ],
+  "rotateBox": [
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.2,
+        "w": 0.3,
+        "h": 0.1
+      },
+      "deg": 90,
+      "expected": {
+        "x": 0.7,
+        "y": 0.1,
+        "w": 0.1,
+        "h": 0.3
+      }
+    },
+    {
+      "box": {
+        "x": 0.62,
+        "y": 0.48,
+        "w": 0.034,
+        "h": 0.046
+      },
+      "deg": 90,
+      "expected": {
+        "x": 0.474,
+        "y": 0.62,
+        "w": 0.046,
+        "h": 0.034
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.2,
+        "w": 0.3,
+        "h": 0.1
+      },
+      "deg": 180,
+      "expected": {
+        "x": 0.6,
+        "y": 0.7,
+        "w": 0.3,
+        "h": 0.1
+      }
+    },
+    {
+      "box": {
+        "x": 0.62,
+        "y": 0.48,
+        "w": 0.034,
+        "h": 0.046
+      },
+      "deg": 180,
+      "expected": {
+        "x": 0.346,
+        "y": 0.474,
+        "w": 0.034,
+        "h": 0.046
+      }
+    },
+    {
+      "box": {
+        "x": 0.1,
+        "y": 0.2,
+        "w": 0.3,
+        "h": 0.1
+      },
+      "deg": 270,
+      "expected": {
+        "x": 0.2,
+        "y": 0.6,
+        "w": 0.1,
+        "h": 0.3
+      }
+    },
+    {
+      "box": {
+        "x": 0.62,
+        "y": 0.48,
+        "w": 0.034,
+        "h": 0.046
+      },
+      "deg": 270,
+      "expected": {
+        "x": 0.48,
+        "y": 0.346,
+        "w": 0.046,
+        "h": 0.034
+      }
+    }
+  ],
+  "rotateMap": [
+    {
+      "raw": {
+        "appliance": "front-load washer",
+        "display": null,
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "temp",
+            "printedText": "°C Temp.",
+            "language": "Dutch",
+            "meaning": "Temperature",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "box_2d": [
+              480,
+              580,
+              530,
+              620
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "child lock",
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "spin",
+            "printedText": "Centrifugeren",
+            "language": "Dutch",
+            "meaning": "Spin",
+            "kind": "button",
+            "group": "option",
+            "function": "adjust spin speed",
+            "box_2d": [
+              480,
+              620,
+              530,
+              655
+            ],
+            "holdWith": "ready_in"
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "ready_in",
+            "printedText": "Klaar in",
+            "language": "Dutch",
+            "meaning": "Ready in",
+            "kind": "button",
+            "group": "time",
+            "function": "delay start timer",
+            "box_2d": [
+              470,
+              655,
+              525,
+              695
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "start",
+            "printedText": "Start Bijvullen",
+            "language": "Dutch",
+            "meaning": "Start Reload",
+            "kind": "button",
+            "group": "start",
+            "function": "start reload",
+            "box_2d": [
+              470,
+              810,
+              520,
+              850
+            ]
+          }
+        ],
+        "upright": 90
+      },
+      "expected": {
+        "appliance": "front-load washer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "label": "Temperature",
+            "printedText": "°C Temp.",
+            "language": "Dutch",
+            "meaning": "Temperature",
+            "box": {
+              "x": 0.47,
+              "y": 0.58,
+              "w": 0.05,
+              "h": 0.04
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "child lock",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "spin",
+            "kind": "button",
+            "group": "option",
+            "function": "adjust spin speed",
+            "holdWith": "ready_in",
+            "label": "Spin",
+            "printedText": "Centrifugeren",
+            "language": "Dutch",
+            "meaning": "Spin",
+            "box": {
+              "x": 0.47,
+              "y": 0.62,
+              "w": 0.05,
+              "h": 0.035
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "child lock",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "ready_in",
+            "kind": "button",
+            "group": "time",
+            "function": "delay start timer",
+            "label": "Ready in",
+            "printedText": "Klaar in",
+            "language": "Dutch",
+            "meaning": "Ready in",
+            "box": {
+              "x": 0.475,
+              "y": 0.655,
+              "w": 0.055,
+              "h": 0.04
+            },
+            "holdWith": "spin"
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start reload",
+            "label": "Start Reload",
+            "printedText": "Start Bijvullen",
+            "language": "Dutch",
+            "meaning": "Start Reload",
+            "box": {
+              "x": 0.48,
+              "y": 0.81,
+              "w": 0.05,
+              "h": 0.04
+            }
+          }
+        ],
+        "recipes": []
+      }
+    },
+    {
+      "raw": {
+        "appliance": "front-load washer",
+        "display": null,
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "temp",
+            "printedText": "°C Temp.",
+            "language": "Dutch",
+            "meaning": "Temperature",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "box_2d": [
+              480,
+              580,
+              530,
+              620
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "child lock",
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "spin",
+            "printedText": "Centrifugeren",
+            "language": "Dutch",
+            "meaning": "Spin",
+            "kind": "button",
+            "group": "option",
+            "function": "adjust spin speed",
+            "box_2d": [
+              480,
+              620,
+              530,
+              655
+            ],
+            "holdWith": "ready_in"
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "ready_in",
+            "printedText": "Klaar in",
+            "language": "Dutch",
+            "meaning": "Ready in",
+            "kind": "button",
+            "group": "time",
+            "function": "delay start timer",
+            "box_2d": [
+              470,
+              655,
+              525,
+              695
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "start",
+            "printedText": "Start Bijvullen",
+            "language": "Dutch",
+            "meaning": "Start Reload",
+            "kind": "button",
+            "group": "start",
+            "function": "start reload",
+            "box_2d": [
+              470,
+              810,
+              520,
+              850
+            ]
+          }
+        ],
+        "upright": 270
+      },
+      "expected": {
+        "appliance": "front-load washer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "label": "Temperature",
+            "printedText": "°C Temp.",
+            "language": "Dutch",
+            "meaning": "Temperature",
+            "box": {
+              "x": 0.48,
+              "y": 0.38,
+              "w": 0.05,
+              "h": 0.04
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "child lock",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "spin",
+            "kind": "button",
+            "group": "option",
+            "function": "adjust spin speed",
+            "holdWith": "ready_in",
+            "label": "Spin",
+            "printedText": "Centrifugeren",
+            "language": "Dutch",
+            "meaning": "Spin",
+            "box": {
+              "x": 0.48,
+              "y": 0.345,
+              "w": 0.05,
+              "h": 0.035
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "child lock",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "ready_in",
+            "kind": "button",
+            "group": "time",
+            "function": "delay start timer",
+            "label": "Ready in",
+            "printedText": "Klaar in",
+            "language": "Dutch",
+            "meaning": "Ready in",
+            "box": {
+              "x": 0.47,
+              "y": 0.305,
+              "w": 0.055,
+              "h": 0.04
+            },
+            "holdWith": "spin"
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start reload",
+            "label": "Start Reload",
+            "printedText": "Start Bijvullen",
+            "language": "Dutch",
+            "meaning": "Start Reload",
+            "box": {
+              "x": 0.47,
+              "y": 0.15,
+              "w": 0.05,
+              "h": 0.04
+            }
+          }
+        ],
+        "recipes": []
+      }
     }
   ],
   "holdPairs": [

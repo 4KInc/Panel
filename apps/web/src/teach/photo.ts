@@ -79,6 +79,34 @@ export async function cropPhoto(
   return { blob, base64: await toBase64(blob), width, height };
 }
 
+/** The photo turned `deg` clockwise (a sideways photo made upright), same size limit, JPEG. */
+export async function rotatePhoto(
+  photo: PreparedPhoto,
+  deg: 90 | 180 | 270,
+): Promise<PreparedPhoto> {
+  const bitmap = await createImageBitmap(photo.blob);
+  const side = deg !== 180;
+  const width = side ? bitmap.height : bitmap.width;
+  const height = side ? bitmap.width : bitmap.height;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("This browser can't prepare photos.");
+  ctx.translate(width / 2, height / 2);
+  ctx.rotate((deg * Math.PI) / 180);
+  ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+  bitmap.close();
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error("Couldn't read the photo."))),
+      "image/jpeg",
+      0.9,
+    ),
+  );
+  return { blob, base64: await toBase64(blob), width, height };
+}
+
 /** A saved photo's size in pixels. */
 export async function photoSize(saved: Blob): Promise<{ width: number; height: number }> {
   const bitmap = await createImageBitmap(saved);

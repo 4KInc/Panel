@@ -116,7 +116,7 @@ fun renamed(c: Corrections, id: String, patch: JsonObject): Corrections {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TeachScreen(
-    learn: suspend (jpeg: ByteArray, onRetry: () -> Unit, onChecking: () -> Unit, onAdded: (Int) -> Unit) -> PanelMap,
+    learn: suspend (jpeg: ByteArray, onRetry: () -> Unit, onChecking: () -> Unit, onAdded: (Int) -> Unit, onRotated: (ByteArray) -> Unit) -> PanelMap,
     onSave: (TeachResult) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -143,7 +143,11 @@ fun TeachScreen(
                 photo = BitmapFactory.decodeByteArray(prepared, 0, prepared.size)?.asImageBitmap()
                 checking = false
                 added = 0
-                raw = learn(prepared, { stage = Stage.Learning(true) }, { checking = true }, { added = it })
+                raw = learn(prepared, { stage = Stage.Learning(true) }, { checking = true }, { added = it }) { up ->
+                    // A sideways photo turned upright: the upright one is shown and saved.
+                    jpeg = up
+                    photo = BitmapFactory.decodeByteArray(up, 0, up.size)?.asImageBitmap()
+                }
                 corr = Corrections()
                 stage = Stage.Overview
             } catch (p: TeachProblem) {

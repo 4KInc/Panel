@@ -9,12 +9,13 @@ import {
   spotPrompt,
   mergeRecipeParts,
   needsSecondPass,
+  rotateMap,
   RECIPE_PARTS,
   tasksForPart,
   type PanelMap,
   type RecipePart,
 } from "@panel/core";
-import { cropPhoto, photoSize, type PreparedPhoto } from "./photo";
+import { cropPhoto, photoSize, rotatePhoto, type PreparedPhoto } from "./photo";
 import { classifyProblem, TeachProblem } from "./problems";
 
 export interface TeachServices {
@@ -77,6 +78,10 @@ export async function learnPanel(
     timeoutMs?: number;
     /** How many controls the second look added (0 when it found none, failed or didn't run). */
     onAdded?: (n: number) => void;
+    /** A sideways or upside-down photo was turned upright: keep and show this one instead. */
+    onRotated?: (upright: PreparedPhoto) => void;
+    /** Turns a photo clockwise (default: canvas); tests replace it. */
+    rotate?: (photo: PreparedPhoto, deg: 90 | 180 | 270) => Promise<PreparedPhoto>;
   },
 ): Promise<PanelMap> {
   if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
@@ -93,6 +98,12 @@ export async function learnPanel(
         opts.signal,
       );
       if (map.controls.length === 0) throw new TeachProblem("unclear");
+      // A sideways or upside-down photo: turn it upright, boxes with it, before the second look.
+      if (map.upright) {
+        const up = await (opts.rotate ?? rotatePhoto)(photo, map.upright);
+        opts.onRotated?.(up);
+        return await secondLook(services, up, rotateMap(map, map.upright), opts);
+      }
       return await secondLook(services, photo, map, opts);
     } catch (e) {
       if (opts.signal.aborted) throw new DOMException("Cancelled", "AbortError");

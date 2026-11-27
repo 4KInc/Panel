@@ -54,6 +54,9 @@ import {
   vagueQuestion,
   pairHold,
   withPairs,
+  rotateBox,
+  rotateMap,
+  uprightOf,
 } from "../src";
 import { buttonDryer, ctl, map, microwave } from "./helpers";
 import { displayFromText, isLatinScript, languageName, nameForModel, spokenWords } from "../src";
@@ -1401,6 +1404,24 @@ function build() {
           { map: map([ctl("go", "Start", { group: "start" })]), goal: "wash my clothes" },
         ].map((c) => ({ ...c, expected: vagueQuestion(c.map, c.goal) })),
         iconWords: [icon("fastcool", enNew), icon("fc", oldIcon), icon("timer", iconOven)],
+        // Rotated photos (2a).
+        uprightOf: [90, 180, 270, 0, -90, 360, 95, "90", null].map((v) => ({
+          value: v,
+          expected: uprightOf(v),
+        })),
+        rotateBox: ([90, 180, 270] as const).flatMap((deg) =>
+          [
+            { x: 0.1, y: 0.2, w: 0.3, h: 0.1 },
+            { x: 0.62, y: 0.48, w: 0.034, h: 0.046 },
+          ].map((box) => ({ box, deg, expected: rotateBox(box, deg) })),
+        ),
+        rotateMap: [90, 270].map((deg) => ({
+          raw: { ...RAW_NL_WASHER_LOCK, upright: deg },
+          expected: (() => {
+            const m = fromRawMap({ ...RAW_NL_WASHER_LOCK, upright: deg });
+            return rotateMap(m, m.upright ?? 0);
+          })(),
+        })),
         // Two-button holds (2c).
         holdPairs: [{ raw: RAW_NL_WASHER_LOCK, expected: fromRawMap(RAW_NL_WASHER_LOCK) }],
         pairHold: ["lock the controls", "child lock", "quick wash", "spin faster"].map((goal) => ({

@@ -93,6 +93,8 @@ data class PanelMap(
     val display: Display,
     val controls: List<Control>,
     val recipes: List<Recipe>,
+    /** From a Scan only, never saved: degrees clockwise the photo must turn to read upright. */
+    val upright: Int? = null,
 )
 
 /**
