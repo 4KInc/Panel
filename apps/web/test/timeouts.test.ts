@@ -100,6 +100,53 @@ describe("recipe writing limit", () => {
     expect(calls).toBe(4); // one part failed once and was retried
   });
 
+  it("after a timeout, the retry gets a fresh signal and runs to the end", async () => {
+    // Like fetch: the call rejects with AbortError once its signal is aborted. The first attempt
+    // of each part hangs until its limit; each retry must start with a live signal and finish.
+    const teach = fakeTeach();
+    const seen: { attempt: number; abortedAtStart: boolean; signal: AbortSignal }[] = [];
+    const tries = new Map<string, number>();
+    teach.services.writeRecipes = (m, _t, opts) => {
+      const signal = opts?.signal;
+      if (!signal) throw new Error("no signal");
+      const part = opts?.part?.id ?? "none";
+      const attempt = (tries.get(part) ?? 0) + 1;
+      tries.set(part, attempt);
+      seen.push({ attempt, abortedAtStart: signal.aborted, signal });
+      return new Promise((resolve, reject) => {
+        const onAbort = () => reject(new DOMException("signal is aborted", "AbortError"));
+        if (signal.aborted) return onAbort();
+        signal.addEventListener("abort", onAbort);
+        // Attempt 1 never answers; the retry answers after 10 ms (well inside its 40 ms).
+        if (attempt === 2)
+          setTimeout(
+            () =>
+              resolve({
+                ...m,
+                recipes: [
+                  {
+                    id: `r_${part}`,
+                    goal: part,
+                    params: [],
+                    options: [],
+                    steps: [{ action: "press" as const, controlId: "start" }],
+                  },
+                ],
+              }),
+            10,
+          );
+      });
+    };
+    const m = await learnRecipes(teach.services, madeUpMap(), [], { timeoutMs: 40 });
+    const retries = seen.filter((x) => x.attempt === 2);
+    expect(retries).toHaveLength(3);
+    expect(retries.every((x) => !x.abortedAtStart)).toBe(true);
+    expect(retries.every((x) => !x.signal.aborted)).toBe(true); // never cancelled after finishing
+    const firsts = seen.filter((x) => x.attempt === 1).map((x) => x.signal);
+    expect(retries.some((x) => firsts.includes(x.signal))).toBe(false);
+    expect(m.recipes.map((r) => r.id).sort()).toEqual(["r_extras", "r_programs", "r_settings"]);
+  });
+
   it("3 parts in parallel: one slow part doesn't block the others' recipes", async () => {
     const teach = fakeTeach();
     const parts: string[] = [];

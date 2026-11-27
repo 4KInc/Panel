@@ -107,13 +107,21 @@ Two checkouts:
    4. Live check, then push.
 4. Report: audit list, what was removed, test results, commits, checkpoint numbers.
 
-Open questions:
+Owner decisions (2026-11-27):
 
-- Fix the recipe-retry instant abort on the branch: the retry reuses an aborted signal, so each
-  attempt should get a fresh controller. It's in `apps/web/src/teach/learn.ts`, `withTimeout` and
-  `learnRecipes`.
-- Waiting on the owner: whether to delete the friend's Dishwasher card on the Pixel. Don't delete
-  it.
+- **Don't delete the friend's Dishwasher card** on the Pixel. Instead, in step e, rename the other
+  one (the bundled sample) to **"Dishwasher (sample)"** using the app's own rename on the Pixel.
+  Touch nothing else on the phone.
+- **Scan retry "bug": not a bug, so nothing to cherry-pick.** The suspect log came from two parts
+  interleaving: `80895 call` was a retry starting with a fresh signal, and `80896 fail AbortError` was
+  the first attempt's own call failing once its 60 s limit cancelled it. That Scan took 141 s
+  (81 s + 60 s) because the retries ran their full limit.
+  - The test "after a timeout, the retry gets a fresh signal and runs to the end"
+    (`apps/web/test/timeouts.test.ts`) is on the branch. It fails when the retry reuses the first
+    signal and passes on the real code.
+  - It can be cherry-picked to main as a test-only commit, after the baseline is done and pushed.
+  - What remains is slowness: some recipe parts take more than 60 s on the cloud model. If judges'
+    Scans need it, that's a separate change to the timeout or the part size.
 
 ## Commands
 
