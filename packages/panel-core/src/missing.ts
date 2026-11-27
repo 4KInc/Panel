@@ -1,82 +1,35 @@
 /**
- * Never substitute a control. A goal that names a function with its own button on appliances that
- * have one (keep warm, defrost, child lock…) is answered with that button or not at all: when no
- * control's label, meaning, printed text, icon or job matches it, there is no answer ("I couldn't
+ * Never substitute a control. A goal that names one of this appliance's usual jobs (written by the
+ * Scan per appliance, e.g. "keep warm" on an air fryer) is answered with that job's own button or
+ * not at all: when no control's names, job or options cover it, there is no answer ("I couldn't
  * find a keep warm button"), never Power or Start as a stand-in. The person can then tap the button
- * on the photo (see spotPrompt / addSpotControl).
+ * on the photo (see spotPrompt / addSpotControl). No fixed list: maps without usual jobs skip this.
  */
 import type { Box, Control, PanelMap, Step } from "./types";
 import { MAP_PROMPT } from "./map";
+import { contentWords } from "./goal";
+import { controlWords, jobControls, usualJob } from "./semantics";
 
-interface NamedFunction {
-  readonly name: string;
-  /** The goal names it. */
-  readonly goal: RegExp;
-  /** A control is it. */
-  readonly on: RegExp;
-}
-
-const FUNCTIONS: readonly NamedFunction[] = [
-  { name: "keep warm", goal: /\bkeep(?:\s+\w+)?\s+warm\b|\bkeep-warm\b|\bwarming\b/, on: /warm/ },
-  { name: "defrost", goal: /\b(defrost|thaw)/, on: /defrost|thaw/ },
-  {
-    name: "child lock",
-    goal: /\b(child|kid)[\s-]?lock|\block\s+the\s+(buttons|keys|controls|panel)\b/,
-    on: /lock/,
-  },
-  { name: "popcorn", goal: /\bpopcorn\b/, on: /popcorn/ },
-  { name: "reheat", goal: /\breheat/, on: /reheat/ },
-  { name: "steam", goal: /\bsteam/, on: /steam/ },
-  { name: "grill", goal: /\b(grill|broil)/, on: /grill|broil/ },
-  { name: "dehydrate", goal: /\bdehydrat/, on: /dehydrat/ },
-  { name: "turbo", goal: /\bturbo\b/, on: /turbo|boost/ },
-];
-
-/** Everything a control is called or does, lower case. */
-function texts(c: Control): string[] {
-  return [
-    c.label,
-    c.meaning ?? "",
-    c.printedText ?? "",
-    c.icon ?? "",
-    c.function,
-    c.holdFunction ?? "",
-    ...c.options,
-  ].map((t) => t.toLowerCase());
-}
-
-/** The function the goal names ("keep warm"), if it is one of the functions with their own button. */
-export function namedFunction(goal: string): NamedFunction | null {
-  const g = goal.toLowerCase();
-  return FUNCTIONS.find((f) => f.goal.test(g)) ?? null;
-}
-
-/** The controls that are the named function (status lights never count). */
-export function functionControls(map: PanelMap, f: NamedFunction): Control[] {
-  return map.controls.filter((c) => !c.statusLight && texts(c).some((t) => f.on.test(t)));
-}
-
-/** "keep warm" when the goal names it and nothing on this appliance is it; else null. */
+/** The usual job the goal names when nothing on this appliance is it ("keep warm"); else null. */
 export function missingFunction(map: PanelMap, goal: string): string | null {
-  const f = namedFunction(goal);
-  return f && functionControls(map, f).length === 0 ? f.name : null;
+  const job = usualJob(map, goal);
+  return job && jobControls(map, job).length === 0 ? job : null;
 }
 
 /**
- * After the rules: the steps never stand in for a named function. Missing → no steps. Present but
+ * After the rules: the steps never stand in for a named usual job. Missing → no steps. Present but
  * not pressed (the answer pressed Power or Start instead) → press that one button, when there is
- * exactly one.
+ * exactly one; with two or more, the steps are kept.
  */
 export function noSubstitute(
   map: PanelMap,
   goal: string,
   steps: readonly Step[],
 ): { steps: Step[]; missing: string | null; fired: string[] } {
-  const f = namedFunction(goal);
-  if (!f) return { steps: [...steps], missing: null, fired: [] };
-  const own = functionControls(map, f);
-  if (!own.length)
-    return { steps: [], missing: f.name, fired: ["no control for the named function"] };
+  const job = usualJob(map, goal);
+  if (!job) return { steps: [...steps], missing: null, fired: [] };
+  const own = jobControls(map, job);
+  if (!own.length) return { steps: [], missing: job, fired: ["no control for the named function"] };
   if (steps.some((s) => own.some((c) => c.id === s.controlId)))
     return { steps: [...steps], missing: null, fired: [] };
   const [only] = own;
@@ -86,7 +39,7 @@ export function noSubstitute(
       missing: null,
       fired: ["named function: its own button, no substitute"],
     };
-  return { steps: [], missing: null, fired: ["named function: no step pressed it"] };
+  return { steps: [...steps], missing: null, fired: ["named function: two buttons, steps kept"] };
 }
 
 /** The one-time look at a tapped spot: only a crop of the photo is sent. */
@@ -156,13 +109,21 @@ export function addSpotControl(
   let control: Control = there
     ? { ...there, confirmed: true, confidence: 1, mergedOrUncertain: false }
     : { ...seen, id, box, confirmed: true, confidence: 1, mergedOrUncertain: false };
-  const f = fn ? namedFunction(fn) : null;
-  if (fn && f && !texts(control).some((x) => f.on.test(x)))
-    control = {
-      ...control,
-      meaning: fn,
-      label: control.label.trim() ? control.label : fn.charAt(0).toUpperCase() + fn.slice(1),
-    };
+  // The person's words for it become its meaning when the look said something else, and are
+  // always one of its everyday names, so the goal finds it next time.
+  const fw = [...contentWords(fn ?? "")];
+  if (fn && fw.length) {
+    const have = controlWords(control);
+    const aliases = [...new Set([...(control.aliases ?? []), fn])];
+    control = fw.every((w) => have.has(w))
+      ? { ...control, aliases }
+      : {
+          ...control,
+          meaning: fn,
+          aliases,
+          label: control.label.trim() ? control.label : fn.charAt(0).toUpperCase() + fn.slice(1),
+        };
+  }
   const controls = there
     ? map.controls.map((c) => (c.id === there.id ? control : c))
     : [...map.controls, control];

@@ -210,7 +210,7 @@ fun composePrompt(map: PanelMap, goal: String): String = listOf(
     "List the steps, at most 8. controlId is one of the ids above. action is press, hold, turn_to (dials only) or slide (sliders only). times is how many presses (default 1).",
     "Press a toggle once. Use hold only for a hold function or a control that must be held.",
     "Press number keys only for a number the goal gives; never make up a number.",
-    "possible: false if this appliance can't do the goal at all (a job for a different appliance, e.g. toast on a washer), with an empty steps list; otherwise true.",
+    "possible: false if this appliance can't do the goal at all (a job for a different appliance, e.g. making ice on a toaster), with an empty steps list; otherwise true.",
 ).joinToString("\n")
 
 fun composeSchema(map: PanelMap): JsonObject = jo(
@@ -271,9 +271,8 @@ private val TIME_W = Js.re("\\b(time|timer|duration)\\b")
 private val POWER_W = Js.re("\\bpower\\b")
 private val TEMP_W = Js.re("\\btemp(erature)?\\b")
 
-/** What a value typed after this control is, in plain words. */
-fun enterWhat(c: Control?): String {
-    val t = if (c != null) "${c.label} ${c.function}".lowercase() else ""
+/** What a value typed after this control is, by its words (maps without roles). */
+private fun enterWhatByWords(t: String): String {
     val weight = WEIGHT.containsMatchIn(t)
     val time = TIME_W.containsMatchIn(t)
     if (weight && time) return "the weight or time"
@@ -284,14 +283,28 @@ fun enterWhat(c: Control?): String {
     return "the amount"
 }
 
+/** What a value typed after this control is, in plain words (sets an amount and a time → either). */
+fun enterWhat(c: Control?): String {
+    if (c == null) return "the amount"
+    val r = c.roles ?: return enterWhatByWords("${c.label} ${c.function}".lowercase())
+    if ("setsAmount" in r && "setsTime" in r) return "the amount or time"
+    if ("setsPower" in r) return ENTER_WHAT["power"] ?: "the power level"
+    if ("setsTime" in r) return ENTER_WHAT["time"] ?: "the time"
+    if ("setsAmount" in r) return "the amount"
+    return enterWhatByWords("${c.label} ${c.function}".lowercase())
+}
+
 private val TIME_LABEL = Js.re("\\btime\\b", ignoreCase = true)
 private val ADD_LABEL = Js.re("\\badd\\b", ignoreCase = true)
 private val POWER_LABEL = Js.re("\\bpower\\b", ignoreCase = true)
 
 private fun setsTime(c: Control) =
-    c.kind == "button" && c.group == "time" && TIME_LABEL.containsMatchIn(c.label) && !ADD_LABEL.containsMatchIn(c.label)
+    c.kind == "button" && hasRole(c, "setsTime") { x ->
+        x.group == "time" && TIME_LABEL.containsMatchIn(x.label) && !ADD_LABEL.containsMatchIn(x.label)
+    }
 
-private fun setsPower(c: Control) = c.kind != "keypad_digit" && POWER_LABEL.containsMatchIn(c.label) && c.group != "power"
+private fun setsPower(c: Control) =
+    c.kind != "keypad_digit" && hasRole(c, "setsPower") { x -> POWER_LABEL.containsMatchIn(x.label) && x.group != "power" }
 
 data class FixedSteps(val steps: List<Step>, val fired: List<String>)
 

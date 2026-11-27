@@ -16,3 +16,4 @@ export * from "./holds";
 export * from "./steppers";
 export * from "./orient";
 export * from "./quality";
+export * from "./semantics";

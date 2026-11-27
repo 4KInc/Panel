@@ -94,6 +94,12 @@ fun Control.toJson(): JsonObject = jo(
     "meaning" to opt(meaning),
     "icon" to opt(icon),
     "printedOptions" to opt(printedOptions),
+    "roles" to opt(roles),
+    "target" to opt(target),
+    "aliases" to opt(aliases),
+    "offOptions" to opt(offOptions),
+    "optionAliases" to opt(optionAliases?.map { jo("option" to it.option, "aliases" to it.aliases) }),
+    "noun" to opt(noun),
 )
 
 fun controlFromJson(e: JsonElement): Control {
@@ -124,6 +130,13 @@ fun controlFromJson(e: JsonElement): Control {
         meaning = o.str("meaning"),
         icon = o.str("icon"),
         printedOptions = o.strings("printedOptions"),
+        roles = o.strings("roles"),
+        target = o.str("target"),
+        aliases = o.strings("aliases"),
+        offOptions = o.strings("offOptions"),
+        optionAliases = o.arr("optionAliases")?.mapNotNull { it.obj() }
+            ?.map { OptionAliases(it.str("option") ?: "", it.strings("aliases") ?: emptyList()) },
+        noun = o.str("noun"),
     )
 }
 
@@ -192,6 +205,10 @@ fun PanelMap.toJson(): JsonObject = jo(
     "recipes" to recipes.map { it.toJson() },
     "upright" to opt(upright),
     "cutOff" to opt(cutOff),
+    "programWord" to opt(programWord),
+    "usualJobs" to opt(usualJobs),
+    "genericGoals" to opt(genericGoals),
+    "semantics" to opt(semantics),
 )
 
 fun panelMapFromJson(e: JsonElement): PanelMap {
@@ -202,6 +219,10 @@ fun panelMapFromJson(e: JsonElement): PanelMap {
         display = Display(d?.num("currentValue"), d?.str("unit"), d?.str("text")),
         controls = (o.arr("controls") ?: JsonArray(emptyList())).map(::controlFromJson),
         recipes = (o.arr("recipes") ?: JsonArray(emptyList())).map(::recipeFromJson),
+        programWord = o.str("programWord"),
+        usualJobs = o.strings("usualJobs"),
+        genericGoals = o.strings("genericGoals"),
+        semantics = o.num("semantics")?.toInt(),
     )
 }
 

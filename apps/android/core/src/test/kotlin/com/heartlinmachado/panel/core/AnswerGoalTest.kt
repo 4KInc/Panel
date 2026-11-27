@@ -47,8 +47,14 @@ class AnswerGoalTest {
     /** steppers.test.ts: the model says impossible, but the goal names the fridge's own arrows. */
     @Test
     fun neverCantWhenTheGoalNamesAStepperTarget() {
+        // The Scan's target and everyday words for each arrow ("fridge" is the model's word, not a list).
         val arrow = { id: String, kind: String, t: String ->
-            ctl(id, "$t temperature ${if (kind == "arrow_up") "up" else "down"}", kind = kind, group = "temperature")
+            val words = if (t == "Refrigerator") listOf("fridge", "fresh food section") else listOf("freezer")
+            ctl(id, "$t temperature ${if (kind == "arrow_up") "up" else "down"}", kind = kind, group = "temperature").copy(
+                roles = emptyList(),
+                target = "${t.lowercase()} temperature",
+                aliases = words.map { if (kind == "arrow_up") "$it warmer" else "$it colder" },
+            )
         }
         val fridge = map(
             listOf(
@@ -69,7 +75,9 @@ class AnswerGoalTest {
     /** missing.test.ts: no matching control → no substitute, never Start/Pause, no model call. */
     @Test
     fun noMatchingControlNoSubstitute() {
+        // The usual jobs the Scan writes for this appliance (never a fixed list).
         val fryer = map(listOf(ctl("t_up", "Up", kind = "arrow_up", group = "temperature"), ctl("go", "Start Pause", group = "start")), appliance = "air fryer")
+            .copy(usualJobs = listOf("keep warm", "preheat", "dehydrate"))
         var calls = 0
         val ask: AskJson = { _, _, _ -> calls++; """{"possible":true,"steps":[{"controlId":"go","action":"press"}]}""" }
         val a = block { answerGoal(fryer, "keep warm", ask) }

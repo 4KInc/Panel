@@ -264,6 +264,34 @@ class VectorsTest {
         for ((i, c) in list("blankName").withIndex()) add("blankName", "case ${i + 1}", c["expected"]) {
             JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { JsonPrimitive(it.label) })
         }
+        // Per-appliance semantics from the Scan (aliases, target, roles), never fixed lists.
+        for ((i, c) in list("semantics").withIndex()) add("semantics", "case ${i + 1}", c["expected"]) {
+            val m = panelMapFromJson(c["map"]!!)
+            val sm = withSemantics(m, c["out"])
+            val goals = c["expected"]!!.jsonObject["goals"]!!.jsonArray.map { it.jsonObject.s("goal") }
+            val starts = sm.controls.filter { it.roles?.contains("start") == true }
+            jo(
+                "prompt" to semanticsPrompt(m),
+                "map" to sm.toJson(),
+                "unchanged" to (withSemantics(m, parseJson("""{"controls":"x"}""")) === m),
+                "goals" to JsonArray(goals.map { g ->
+                    jo(
+                        "goal" to g,
+                        "matches" to panelMatches(sm, g),
+                        "oldMatches" to panelMatches(m, g),
+                        "job" to strOrNull(usualJob(sm, g)),
+                        "missing" to strOrNull(missingFunction(sm, g)),
+                        "runs" to (goalUsesVerbOf(starts, g)?.let { JsonPrimitive(it) } ?: JsonNull),
+                        "option" to strOrNull(aliasOption(sm.controls[2], g)),
+                    )
+                }),
+                "start" to JsonArray(sm.controls.map { JsonPrimitive(isStartControl(sm, it.id)) }),
+                "oldStart" to JsonArray(m.controls.map { JsonPrimitive(isStartControl(m, it.id)) }),
+                "enter" to JsonArray(sm.controls.map { JsonPrimitive(enterWhat(it)) }),
+                "dialNoun" to JsonArray(sm.controls.map { JsonPrimitive(dialNoun(it)) }),
+                "vague" to (vagueQuestion(sm, "bake some bread")?.toJson() ?: JsonNull),
+            )
+        }
         for (c in list("steppers")) add("steppers", c["name"]!!.jsonPrimitive.content, c["expected"]) {
             val m = fromRawMap(c["raw"]!!.jsonObject)
             val named = namedArrows(m)

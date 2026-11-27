@@ -86,13 +86,31 @@ describe("units: the panel's own, converted and said (2e)", () => {
   });
 });
 
+// What a Scan writes for each appliance: its word for its programs, the requests that only say the
+// kind of job, and which dial positions mean off (model-written per map, never a fixed list).
+const dryer: PanelMap = {
+  ...buttonDryer,
+  programWord: "cycle",
+  genericGoals: ["dry my clothes", "dry a load", "do the laundry", "run the dryer"],
+};
+const nlDryerWorded: PanelMap = {
+  ...nlDryer,
+  programWord: "program",
+  genericGoals: ["dry a load", "dry my clothes"],
+  controls: nlDryer.controls.map((c) => (c.id === "program" ? { ...c, offOptions: ["Off"] } : c)),
+};
+
 describe("vague goals: one short question with tap choices (2h)", () => {
   it("a goal that only says the kind of job asks which cycle, from the panel's own", () => {
-    const q = vagueQuestion(buttonDryer, "dry my clothes");
-    expect(q).toEqual({ text: "Which cycle?", choices: cycleChoices(buttonDryer), refine: true });
+    const q = vagueQuestion(dryer, "dry my clothes");
+    expect(q).toEqual({ text: "Which cycle?", choices: cycleChoices(dryer), refine: true });
     expect(q?.choices?.length).toBeGreaterThanOrEqual(2);
-    // A dial's positions, printed text first, never "Off".
-    expect(vagueQuestion(nlDryer, "dry a load")?.choices?.[0]).not.toMatch(/^(Off|Uit)/);
+    // A dial's positions, printed text first, never the one the Scan marked off.
+    const nl = vagueQuestion(nlDryerWorded, "dry a load");
+    expect(nl?.text).toBe("Which program?");
+    expect(nl?.choices?.[0]).not.toMatch(/^(Off|Uit)/);
+    // A map whose generic requests were never written asks nothing (the model answers as usual).
+    expect(vagueQuestion(buttonDryer, "dry my clothes")).toBeNull();
   });
 
   it("anything named is not vague", () => {
@@ -103,16 +121,19 @@ describe("vague goals: one short question with tap choices (2h)", () => {
       "make toast",
       "dry delicates",
     ])
-      expect(vagueQuestion(buttonDryer, g), g).toBeNull();
+      expect(vagueQuestion(dryer, g), g).toBeNull();
     // One program: nothing to ask.
     expect(
-      vagueQuestion(map([ctl("go", "Start", { group: "start" })]), "wash my clothes"),
+      vagueQuestion(
+        { ...map([ctl("go", "Start", { group: "start" })]), genericGoals: ["wash my clothes"] },
+        "wash my clothes",
+      ),
     ).toBeNull();
   });
 
   it("asked before any model call; the tapped choice asks again with it", async () => {
     const ask = fakeAsk([]);
-    const a = await answerGoal(buttonDryer, "dry my clothes", ask);
+    const a = await answerGoal(dryer, "dry my clothes", ask);
     expect(ask.calls).toBe(0);
     expect(a.steps).toEqual([]);
     expect(a.noAnswer ?? null).toBeNull();

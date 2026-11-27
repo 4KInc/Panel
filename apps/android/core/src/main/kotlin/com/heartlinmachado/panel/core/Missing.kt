@@ -3,60 +3,29 @@ package com.heartlinmachado.panel.core
 import kotlin.math.hypot
 
 /*
- * Never substitute a control (port of missing.ts). A goal that names a function with its own button
- * (keep warm, defrost, child lock…) is answered with that button or not at all: when no control's
- * label, meaning, printed text, icon or job matches it, there is no answer, never Power or Start as
- * a stand-in. The person can then tap the button on the photo (spotPrompt / addSpotControl).
+ * Never substitute a control (port of missing.ts). A goal that names one of this appliance's usual
+ * jobs (written by the Scan per appliance) is answered with that job's own button or not at all:
+ * when no control's names, job or options cover it, there is no answer, never Power or Start as a
+ * stand-in. The person can then tap the button on the photo. No fixed list: maps without usual jobs
+ * skip this.
  */
 
-class NamedFunction(val name: String, val goal: Regex, val on: Regex)
-
-private val FUNCTIONS = listOf(
-    NamedFunction("keep warm", Regex("""\bkeep(?:\s+\w+)?\s+warm\b|\bkeep-warm\b|\bwarming\b"""), Regex("warm")),
-    NamedFunction("defrost", Regex("""\b(defrost|thaw)"""), Regex("defrost|thaw")),
-    NamedFunction(
-        "child lock",
-        Regex("""\b(child|kid)[\s-]?lock|\block\s+the\s+(buttons|keys|controls|panel)\b"""),
-        Regex("lock"),
-    ),
-    NamedFunction("popcorn", Regex("""\bpopcorn\b"""), Regex("popcorn")),
-    NamedFunction("reheat", Regex("""\breheat"""), Regex("reheat")),
-    NamedFunction("steam", Regex("""\bsteam"""), Regex("steam")),
-    NamedFunction("grill", Regex("""\b(grill|broil)"""), Regex("grill|broil")),
-    NamedFunction("dehydrate", Regex("""\bdehydrat"""), Regex("dehydrat")),
-    NamedFunction("turbo", Regex("""\bturbo\b"""), Regex("turbo|boost")),
-)
-
-private fun texts(c: Control): List<String> =
-    (listOf(c.label, c.meaning ?: "", c.printedText ?: "", c.icon ?: "", c.function, c.holdFunction ?: "") + c.options)
-        .map { it.lowercase() }
-
-/** The function the goal names ("keep warm"), if it is one of the functions with their own button. */
-fun namedFunction(goal: String): NamedFunction? {
-    val g = goal.lowercase()
-    return FUNCTIONS.firstOrNull { it.goal.containsMatchIn(g) }
-}
-
-/** The controls that are the named function (status lights never count). */
-fun functionControls(map: PanelMap, f: NamedFunction): List<Control> =
-    map.controls.filter { it.statusLight != true && texts(it).any { t -> f.on.containsMatchIn(t) } }
-
-/** "keep warm" when the goal names it and nothing on this appliance is it; else null. */
+/** The usual job the goal names when nothing on this appliance is it ("keep warm"); else null. */
 fun missingFunction(map: PanelMap, goal: String): String? {
-    val f = namedFunction(goal) ?: return null
-    return if (functionControls(map, f).isEmpty()) f.name else null
+    val job = usualJob(map, goal) ?: return null
+    return if (jobControls(map, job).isEmpty()) job else null
 }
 
 data class NoSubstitute(val steps: List<Step>, val missing: String?, val fired: List<String>)
 
 /**
- * After the rules: the steps never stand in for a named function. Missing → no steps. Present but
- * not pressed → press that one button, when there is exactly one.
+ * After the rules: the steps never stand in for a named usual job. Missing → no steps. Present but
+ * not pressed → press that one button, when there is exactly one; with two or more, steps are kept.
  */
 fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
-    val f = namedFunction(goal) ?: return NoSubstitute(steps, null, emptyList())
-    val own = functionControls(map, f)
-    if (own.isEmpty()) return NoSubstitute(emptyList(), f.name, listOf("no control for the named function"))
+    val job = usualJob(map, goal) ?: return NoSubstitute(steps, null, emptyList())
+    val own = jobControls(map, job)
+    if (own.isEmpty()) return NoSubstitute(emptyList(), job, listOf("no control for the named function"))
     if (steps.any { s -> own.any { it.id == s.controlId } }) return NoSubstitute(steps, null, emptyList())
     if (own.size == 1) {
         val only = own[0]
@@ -66,7 +35,7 @@ fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
             listOf("named function: its own button, no substitute"),
         )
     }
-    return NoSubstitute(emptyList(), null, listOf("named function: no step pressed it"))
+    return NoSubstitute(steps, null, listOf("named function: two buttons, steps kept"))
 }
 
 /** The one-time look at a tapped spot: only a crop of the photo is sent. */
@@ -111,10 +80,15 @@ fun addSpotControl(map: PanelMap, look: PanelMap, crop: Box, fn: String? = null)
         .minByOrNull { hypot(cx(it) - (box.x + box.w / 2), cy(it) - (box.y + box.h / 2)) }
     var control = there?.copy(confirmed = true, confidence = 1.0, mergedOrUncertain = false)
         ?: seen.copy(id = id, box = box, confirmed = true, confidence = 1.0, mergedOrUncertain = false)
-    // The person pointed at it as the fn button: when the look calls it something else, fn is its meaning.
-    val f = fn?.let(::namedFunction)
-    if (fn != null && f != null && texts(control).none { f.on.containsMatchIn(it) })
-        control = control.copy(meaning = fn, label = control.label.ifBlank { fn.replaceFirstChar { it.uppercase() } })
+    // The person's words for it become its meaning when the look said something else, and are
+    // always one of its everyday names, so the goal finds it next time.
+    val fw = contentWords(fn ?: "")
+    if (fn != null && fw.isNotEmpty()) {
+        val have = controlWords(control)
+        val aliases = LinkedHashSet((control.aliases ?: emptyList()) + fn).toList()
+        control = if (fw.all { it in have }) control.copy(aliases = aliases)
+        else control.copy(meaning = fn, aliases = aliases, label = control.label.ifBlank { fn.replaceFirstChar { it.uppercase() } })
+    }
     val controls = if (there != null) map.controls.map { if (it.id == there.id) control else it } else map.controls + control
     return map.copy(controls = controls) to control
 }

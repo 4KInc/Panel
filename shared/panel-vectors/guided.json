@@ -2054,8 +2054,8 @@
         {
           "verb": "hold",
           "verbWord": "Hold",
-          "words": "Hold Fridge for 3 seconds",
-          "spoken": "Hold Fridge for 3 seconds",
+          "words": "Hold Refrigerator for 3 seconds",
+          "spoken": "Hold Refrigerator for 3 seconds",
           "targetIds": [
             "fridge"
           ],
@@ -2073,13 +2073,13 @@
         }
       ],
       "said": [
-        "Step 1 of 1. Hold Fridge for 3 seconds. Far left."
+        "Step 1 of 1. Hold Refrigerator for 3 seconds. Far left."
       ],
       "titles": [
-        "Hold Fridge for 3 seconds"
+        "Hold Refrigerator for 3 seconds"
       ],
       "details": [
-        "Fridge button · far left"
+        "Refrigerator button · far left"
       ],
       "safety": 0,
       "safetyLine": "Check the display shows the change."

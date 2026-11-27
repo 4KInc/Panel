@@ -58,6 +58,16 @@ import {
   panelTempUnit,
   panelWeightUnit,
   vagueQuestion,
+  withSemantics,
+  semanticsPrompt,
+  panelMatches,
+  usualJob,
+  goalUsesVerbOf,
+  aliasOption,
+  isStartControl,
+  enterWhat,
+  dialNoun,
+  type Control,
   pairHold,
   withPairs,
   rotateBox,
@@ -235,6 +245,24 @@ const MAPS = {
   microwave,
   fridge,
   buttonDryer,
+  // The same dryer with what a Scan writes: its word for programs, requests that only say the
+  // kind of job, and everyday words for its dial positions (model-written, never a fixed list).
+  buttonDryerWorded: <PanelMap>{
+    ...buttonDryer,
+    programWord: "cycle",
+    genericGoals: ["dry my clothes", "dry a load", "do the laundry"],
+    controls: buttonDryer.controls.map((c) =>
+      c.id === "cycle_dial"
+        ? {
+            ...c,
+            optionAliases: [
+              { option: "Cottons", aliases: ["towels", "sheets", "jeans"] },
+              { option: "Delicates", aliases: ["silk", "wool", "gentle"] },
+            ],
+          }
+        : c,
+    ),
+  },
   // 5g: the same dryer after a person confirmed its Level button in the confirm step.
   buttonDryerLevelConfirmed: {
     ...buttonDryer,
@@ -396,7 +424,7 @@ const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?
     },
     {
       name: "R8 cycle dial from a fabric word, right after Power",
-      map: "buttonDryer",
+      map: "buttonDryerWorded",
       goal: "timed dry towels for 40 min on low",
       steps: [
         P("power"),
@@ -1421,12 +1449,30 @@ function build() {
           },
         ].map((c) => ({ ...c, expected: noteUnits(c.steps as Step[], c.notes) })),
         vague: [
+          { map: MAPS.buttonDryerWorded, goal: "dry my clothes" },
+          { map: MAPS.buttonDryerWorded, goal: "quick dry" },
+          { map: MAPS.buttonDryerWorded, goal: "turn it on" },
+          { map: MAPS.buttonDryerWorded, goal: "dry for 40 minutes" },
+          // No generic requests written yet (an old map): never vague.
           { map: buttonDryer, goal: "dry my clothes" },
-          { map: buttonDryer, goal: "quick dry" },
-          { map: buttonDryer, goal: "turn it on" },
-          { map: buttonDryer, goal: "dry for 40 minutes" },
-          { map: nlDryer, goal: "dry a load" },
-          { map: map([ctl("go", "Start", { group: "start" })]), goal: "wash my clothes" },
+          {
+            map: {
+              ...nlDryer,
+              programWord: "program",
+              genericGoals: ["dry a load"],
+              controls: nlDryer.controls.map((c) =>
+                c.id === "program" ? { ...c, offOptions: ["Off"] } : c,
+              ),
+            },
+            goal: "dry a load",
+          },
+          {
+            map: {
+              ...map([ctl("go", "Start", { group: "start" })]),
+              genericGoals: ["wash my clothes"],
+            },
+            goal: "wash my clothes",
+          },
         ].map((c) => ({ ...c, expected: vagueQuestion(c.map, c.goal) })),
         iconWords: [icon("fastcool", enNew), icon("fc", oldIcon), icon("timer", iconOven)],
         // Printed text that differs only by spacing is not shown twice.
@@ -1698,21 +1744,129 @@ function build() {
         };
       });
     })(),
+    // Per-appliance semantics from the Scan (aliases, target, roles), never fixed lists.
+    semantics: (() => {
+      const m = {
+        ...map([
+          ctl("go", "Begin", { group: "start" }),
+          ctl("halt", "Halt", { group: "cancel" }),
+          ctl("crust", "Crust", { options: ["Light", "Medium", "Dark", "Off"] }),
+          ctl("w", "Weight Time", { group: "time" }),
+        ]),
+        appliance: "bread maker",
+      };
+      const out = {
+        programWord: "Program",
+        usualJobs: ["keep warm", "bake", "  bake ", 7],
+        genericGoals: ["bake some bread"],
+        controls: [
+          {
+            id: "go",
+            target: " baking ",
+            aliases: ["start it", "bake now", "start it"],
+            roles: ["start", "nope"],
+            offOptions: [],
+            optionAliases: [],
+            noun: "button",
+          },
+          {
+            id: "halt",
+            target: "",
+            aliases: ["stop", "cancel baking"],
+            roles: ["cancel"],
+            offOptions: [],
+            optionAliases: [],
+            noun: "big button",
+          },
+          {
+            id: "crust",
+            target: "crust colour",
+            aliases: ["darker"],
+            roles: ["optionSelector"],
+            offOptions: ["Off", "Never"],
+            optionAliases: [
+              { option: "Dark", aliases: ["burnt", "well done"] },
+              { option: "Nope", aliases: ["x"] },
+            ],
+            noun: "Knob",
+          },
+          {
+            id: "w",
+            target: "loaf size",
+            aliases: ["bigger loaf"],
+            roles: ["setsAmount", "setsTime"],
+            offOptions: [],
+            optionAliases: [],
+            noun: "",
+          },
+          {
+            id: "ghost",
+            target: "nothing",
+            aliases: [],
+            roles: [],
+            offOptions: [],
+            optionAliases: [],
+            noun: "",
+          },
+        ],
+      };
+      const s = withSemantics(m, out);
+      const goals = [
+        "make it darker",
+        "a burnt crust",
+        "make toast",
+        "bake a loaf",
+        "stop it",
+        "start it",
+        "keep warm",
+      ];
+      return [
+        {
+          map: m,
+          out,
+          expected: {
+            prompt: semanticsPrompt(m),
+            map: s,
+            unchanged: withSemantics(m, { controls: "x" }) === m,
+            goals: goals.map((g) => ({
+              goal: g,
+              matches: panelMatches(s, g),
+              oldMatches: panelMatches(m, g),
+              job: usualJob(s, g),
+              missing: missingFunction(s, g),
+              runs: goalUsesVerbOf(
+                s.controls.filter((c) => c.roles?.includes("start")),
+                g,
+              ),
+              option: aliasOption(s.controls[2] as Control, g) ?? null,
+            })),
+            start: s.controls.map((c) => isStartControl(s, c.id)),
+            oldStart: m.controls.map((c) => isStartControl(m, c.id)),
+            enter: s.controls.map((c) => enterWhat(c)),
+            dialNoun: s.controls.map((c) => dialNoun(c)),
+            vague: vagueQuestion(s, "bake some bread"),
+          },
+        },
+      ];
+    })(),
     // No matching control → no substitute (never Power or Start as a stand-in).
     noSubstitute: (() => {
-      const warm = { ...arrowFryer, controls: [...arrowFryer.controls, ctl("warm", "Keep Warm")] };
+      // The usual jobs the Scan writes for this appliance (never a fixed list).
+      const fryer = { ...arrowFryer, usualJobs: ["keep warm", "child lock", "preheat"] };
+      const warm = { ...fryer, controls: [...fryer.controls, ctl("warm", "Keep Warm")] };
       const go = [{ controlId: "go", action: "press" as const }];
       return [
-        { name: "fryer: keep warm, no such button", map: arrowFryer, goal: "keep warm", steps: go },
-        { name: "fryer: keep it warm", map: arrowFryer, goal: "keep it warm", steps: go },
-        { name: "fryer: child lock", map: arrowFryer, goal: "child lock", steps: [] },
+        { name: "fryer: keep warm, no such button", map: fryer, goal: "keep warm", steps: go },
+        { name: "fryer: keep it warm", map: fryer, goal: "keep it warm", steps: go },
+        { name: "fryer: child lock", map: fryer, goal: "child lock", steps: [] },
         {
           name: "fryer: not a named function",
-          map: arrowFryer,
+          map: fryer,
           goal: "cook for 15 minutes",
           steps: go,
         },
         { name: "keep warm present, Start pressed", map: warm, goal: "keep warm", steps: go },
+        { name: "no usual jobs written: unchanged", map: arrowFryer, goal: "keep warm", steps: go },
         {
           name: "keep warm present and pressed",
           map: warm,

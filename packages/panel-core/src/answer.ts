@@ -12,6 +12,7 @@ import { convertGoalUnits, noteUnits, unitLine, type UnitNote } from "./units";
 import { vagueQuestion } from "./vague";
 import { pairHold, withPairs } from "./holds";
 import { namedArrows, stepperAnswer, stepperFor } from "./steppers";
+import { namesOf, panelMatches, usesWordFallback } from "./semantics";
 import {
   contentWords,
   goalMentions,
@@ -312,6 +313,8 @@ async function answerOne(
     reasks: 0,
   };
   let composedNothing = false;
+  // Controls without the Scan's roles (an old map) use word checks: said in the log.
+  if (usesWordFallback(map)) a.fired.push("word fallback: controls without roles");
   // The goal names a function no control is (keep warm on an air fryer whose presets weren't read):
   // no answer, never Power or Start as a stand-in. Decided in code, before any model call.
   const absent = missingFunction(map, goal);
@@ -454,7 +457,9 @@ async function answerOne(
     if (a.mode !== "none") a.fired.push("no steps left after the rules");
     a.mode = "none";
     // Never "can't" for a goal that names what a control sets (the fridge's own arrows).
-    a.noAnswer = composedNothing && !stepperFor(map, goal) ? "cant" : "unclear";
+    // "Can't" only when nothing on the panel is called or offers what the goal names.
+    a.noAnswer =
+      composedNothing && !panelMatches(map, goal) && !stepperFor(map, goal) ? "cant" : "unclear";
   }
   a.words = answerWords(map, a.steps, a.mode, a.noAnswer, [], a.questions);
   if (a.steps.length && noted.unplaced.length)
@@ -476,7 +481,7 @@ function panelSpeaks(map: PanelMap, goal: string): boolean {
   const g = contentWords(goal);
   const vocab = [
     map.appliance,
-    ...map.controls.flatMap((c) => [c.label, c.function, c.holdFunction ?? "", ...c.options]),
+    ...map.controls.flatMap((c) => [...namesOf(c), c.function, ...c.options]),
     ...map.recipes.map((r) => r.goal),
   ];
   if (vocab.some((t) => [...contentWords(t)].some((w) => g.has(w)))) return true;

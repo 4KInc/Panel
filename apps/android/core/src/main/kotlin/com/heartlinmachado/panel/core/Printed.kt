@@ -26,13 +26,12 @@ fun halfWidth(s: String): String {
 /** The control's English meaning; maps saved before Scan recorded meanings use the name. */
 fun meaningOf(c: Control): String = c.meaning ?: c.label
 
-private val ICON_WORDS = mapOf("refrigerator" to "Fridge")
 private fun upFirstP(s: String) = if (s.isEmpty()) s else s.substring(0, 1).uppercase() + s.substring(1)
 
-/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker"; never brackets (as printed.ts). */
+/** "[speaker icon]" → "Speaker"; never brackets (as printed.ts). */
 fun iconName(token: String): String {
     val w = token.trim().replace(Regex("^\\[|]$"), "").replace(Regex("\\s+icon$", RegexOption.IGNORE_CASE), "").trim()
-    return upFirstP(ICON_WORDS[w.lowercase()] ?: w)
+    return upFirstP(w)
 }
 
 /** Every "[x icon]" in a sentence, as the icon's plain name. */
@@ -180,9 +179,9 @@ fun dialNamedByPosition(c: Control?): Boolean {
 
 private val DIAL_NOUN = Js.re("\\b(ring|wheel|knob)\\b", true)
 
-/** What a dial with no usable name is called: "the ring", "the wheel", "the knob", else "the dial". */
+/** What a dial with no usable name is called: the Scan's word for it; old maps read its name. */
 fun dialNoun(c: Control): String =
-    DIAL_NOUN.find("${c.label} ${c.meaning ?: ""}")?.groupValues?.get(1)?.lowercase() ?: "dial"
+    c.noun?.takeIf { it.isNotEmpty() } ?: DIAL_NOUN.find("${c.label} ${c.meaning ?: ""}")?.groupValues?.get(1)?.lowercase() ?: "dial"
 
 /** A button with nothing printed on or next to it and no icon: what it does is a guess. */
 fun blankButton(c: Control): Boolean =

@@ -10,6 +10,7 @@ import {
   timeDigitsOf,
 } from "./goal";
 import { ENTER_WHAT, byId, keypadId } from "./steps";
+import { hasRole } from "./semantics";
 import { PARAMS, type Control, type PanelMap, type Recipe, type Step } from "./types";
 
 export const MATCH_SYSTEM =
@@ -196,7 +197,7 @@ export function composePrompt(map: PanelMap, goal: string): string {
     "List the steps, at most 8. controlId is one of the ids above. action is press, hold, turn_to (dials only) or slide (sliders only). times is how many presses (default 1).",
     "Press a toggle once. Use hold only for a hold function or a control that must be held.",
     "Press number keys only for a number the goal gives; never make up a number.",
-    "possible: false if this appliance can't do the goal at all (a job for a different appliance, e.g. toast on a washer), with an empty steps list; otherwise true.",
+    "possible: false if this appliance can't do the goal at all (a job for a different appliance, e.g. making ice on a toaster), with an empty steps list; otherwise true.",
   ].join("\n");
 }
 
@@ -300,9 +301,8 @@ export function timelessCompose(map: PanelMap, goal: string, out: unknown): stri
 
 const isDigit = (c: Control | undefined) => c?.kind === "keypad_digit";
 
-/** What a value typed after this control is, in plain words ("Defrost Weight/Time" → the weight or time). */
-export function enterWhat(c: Control | undefined): string {
-  const t = c ? `${c.label} ${c.function}`.toLowerCase() : "";
+/** What a value typed after this control is, by its words (maps without roles). */
+function enterWhatByWords(t: string): string {
   const weight = /\bweight\b/.test(t);
   const time = /\b(time|timer|duration)\b/.test(t);
   if (weight && time) return "the weight or time";
@@ -313,15 +313,30 @@ export function enterWhat(c: Control | undefined): string {
   return "the amount";
 }
 
+/** What a value typed after this control is, in plain words (sets an amount and a time → either). */
+export function enterWhat(c: Control | undefined): string {
+  if (!c) return "the amount";
+  if (!c.roles) return enterWhatByWords(`${c.label} ${c.function}`.toLowerCase());
+  const r = new Set(c.roles);
+  if (r.has("setsAmount") && r.has("setsTime")) return "the amount or time";
+  if (r.has("setsPower")) return ENTER_WHAT["power"] ?? "the power level";
+  if (r.has("setsTime")) return ENTER_WHAT["time"] ?? "the time";
+  if (r.has("setsAmount")) return "the amount";
+  return enterWhatByWords(`${c.label} ${c.function}`.toLowerCase());
+}
+
 /** A button that sets the cooking or running time, followed by digits (Cook Time; not Add 30 Sec, not a timer toggle). */
 const setsTime = (c: Control) =>
   c.kind === "button" &&
-  c.group === "time" &&
-  /\btime\b/i.test(c.label) &&
-  !/\badd\b/i.test(c.label);
+  hasRole(
+    c,
+    "setsTime",
+    (x) => x.group === "time" && /\btime\b/i.test(x.label) && !/\badd\b/i.test(x.label),
+  );
 /** A button that sets the power level, followed by a digit. */
 const setsPower = (c: Control) =>
-  c.kind !== "keypad_digit" && /\bpower\b/i.test(c.label) && c.group !== "power";
+  c.kind !== "keypad_digit" &&
+  hasRole(c, "setsPower", (x) => /\bpower\b/i.test(x.label) && x.group !== "power");
 
 /**
  * Composed steps (fallback), checked in code:

@@ -52,14 +52,17 @@ const look = fromRawMap({
   ],
 });
 const crop = { x: 0.4, y: 0.6, w: 0.2, h: 0.3 };
+// The usual jobs a Scan writes for each appliance (model-written per map, never a fixed list).
+const fryer = { ...arrowFryer, usualJobs: ["keep warm", "preheat", "dehydrate", "reheat"] };
+const mw = { ...microwave, usualJobs: ["defrost", "reheat", "keep warm", "child lock"] };
 
 describe("no matching control → no substitute", () => {
   it("names the missing function and never asks the model", async () => {
-    expect(missingFunction(arrowFryer, "keep warm")).toBe("keep warm");
-    expect(missingFunction(arrowFryer, "keep it warm")).toBe("keep warm");
+    expect(missingFunction(fryer, "keep warm")).toBe("keep warm");
+    expect(missingFunction(fryer, "keep it warm")).toBe("keep warm");
     // The model would press Start/Pause as a stand-in; it is never asked.
     const ask = fakeAsk([{ possible: true, steps: [{ controlId: "go", action: "press" }] }]);
-    const a = await answerGoal(arrowFryer, "keep warm", ask);
+    const a = await answerGoal(fryer, "keep warm", ask);
     expect(a.steps).toEqual([]);
     expect(a.noAnswer).toBe("missing");
     expect(a.missingFunction).toBe("keep warm");
@@ -68,13 +71,15 @@ describe("no matching control → no substitute", () => {
   });
 
   it("a function the panel has is answered as usual", () => {
-    expect(missingFunction(microwave, "defrost chicken")).toBeNull();
-    expect(missingFunction(arrowFryer, "cook for 15 minutes")).toBeNull();
-    expect(missingFunction(arrowFryer, "make toast")).toBeNull();
+    expect(missingFunction(mw, "defrost chicken")).toBeNull();
+    expect(missingFunction(fryer, "cook for 15 minutes")).toBeNull();
+    expect(missingFunction(fryer, "make toast")).toBeNull();
+    // A map without usual jobs (not written yet) never says a button is missing.
+    expect(missingFunction(arrowFryer, "keep warm")).toBeNull();
   });
 
   it("present but not pressed: its own button, not Power or Start", () => {
-    const m = { ...microwave, controls: [...microwave.controls, ctl("warm", "Keep Warm")] };
+    const m = { ...mw, controls: [...mw.controls, ctl("warm", "Keep Warm")] };
     const start = microwave.controls.find((c) => c.group === "start")?.id ?? "start";
     const r = noSubstitute(m, "keep warm", [{ controlId: start, action: "press" }]);
     expect(r.steps).toEqual([{ controlId: "warm", action: "press" }]);
@@ -89,14 +94,14 @@ describe("no matching control → no substitute", () => {
 
   it("a tapped spot becomes a confirmed control, and the answer uses it", async () => {
     expect(spotPrompt("keep warm", "air fryer")).toMatch(/"keep warm" button/);
-    const added = addSpotControl(arrowFryer, look, crop);
+    const added = addSpotControl(fryer, look, crop);
     // The crop's middle 40% (box_2d 300–700), placed back in the whole photo.
     expect(added?.control).toMatchObject({ id: "keep_warm", confirmed: true });
     const b = added?.control.box;
     expect([b?.x, b?.y, b?.w, b?.h].map((n) => Number(n?.toFixed(3)))).toEqual([
       0.46, 0.69, 0.08, 0.12,
     ]);
-    const m = added?.map ?? arrowFryer;
+    const m = added?.map ?? fryer;
     expect(missingFunction(m, "keep warm")).toBeNull();
     // Even if the model still picks Start/Pause, the named button is the answer.
     const ask = fakeAsk([{ possible: true, steps: [{ controlId: "go", action: "press" }] }]);
@@ -110,26 +115,26 @@ describe("no matching control → no substitute", () => {
       ...look,
       controls: look.controls.map((c) => ({ ...c, meaning: "airflow", function: "fan mode" })),
     };
-    const added = addSpotControl(arrowFryer, other, crop, "keep warm");
+    const added = addSpotControl(fryer, other, crop, "keep warm");
     expect(added?.control).toMatchObject({
       meaning: "keep warm",
       function: "fan mode",
       confirmed: true,
     });
-    expect(missingFunction(added?.map ?? arrowFryer, "keep warm")).toBeNull();
+    expect(missingFunction(added?.map ?? fryer, "keep warm")).toBeNull();
     // Without the person's word, the look is kept as it is.
-    expect(addSpotControl(arrowFryer, other, crop)?.control.meaning).toBe("airflow");
+    expect(addSpotControl(fryer, other, crop)?.control.meaning).toBe("airflow");
   });
 
   it("tapping a button already on the map updates it, never doubles it", () => {
-    const first = addSpotControl(arrowFryer, look, crop)?.map ?? arrowFryer;
+    const first = addSpotControl(fryer, look, crop)?.map ?? fryer;
     const again = addSpotControl(first, look, crop, "keep warm");
     expect(again?.map.controls).toHaveLength(first.controls.length);
     expect(again?.control.id).toBe("keep_warm");
   });
 
   it("a look that found no button adds nothing", () => {
-    expect(addSpotControl(arrowFryer, { ...look, controls: [] }, crop)).toBeNull();
+    expect(addSpotControl(fryer, { ...look, controls: [] }, crop)).toBeNull();
   });
 
   it("the crop is a square around the tap, inside the photo", () => {

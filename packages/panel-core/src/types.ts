@@ -28,6 +28,28 @@ export const GROUPS = [
 ] as const;
 export type Group = (typeof GROUPS)[number];
 
+/**
+ * What part a control plays, from the Scan (never from its words): rules check these, not names.
+ * start: starts or resumes the main job; cancel: stops, pauses or clears; off: switches it off;
+ * setsTime / setsPower / setsAmount: sets a time, a power level, an amount (then digits or arrows);
+ * addsTime: each press adds a fixed time; hasHold: holding it does something; dial: turned;
+ * programSelector: picks the main program; optionSelector: adds or changes an option.
+ */
+export const ROLES = [
+  "start",
+  "cancel",
+  "off",
+  "setsTime",
+  "setsPower",
+  "setsAmount",
+  "addsTime",
+  "hasHold",
+  "dial",
+  "programSelector",
+  "optionSelector",
+] as const;
+export type Role = (typeof ROLES)[number];
+
 export interface Box {
   x: number;
   y: number;
@@ -79,6 +101,18 @@ export interface Control {
   icon?: string;
   /** From a Scan: `options` exactly as printed, same order, when printed in another language. */
   printedOptions?: string[];
+  /** From a Scan: the part it plays (see ROLES). Absent on old maps: a logged word fallback. */
+  roles?: Role[];
+  /** From a Scan: what it acts on ("left zone temperature"), from its label and the heading over it. */
+  target?: string;
+  /** From a Scan: 5–10 everyday phrasings a person might use for it ("darker", "start it"). */
+  aliases?: string[];
+  /** From a Scan: the options that mean off, in any language. */
+  offOptions?: string[];
+  /** From a Scan: everyday words for each option ("Dark": burnt, well done). */
+  optionAliases?: { option: string; aliases: string[] }[];
+  /** From a Scan: what a person calls it (button, knob, ring, wheel, dial, slider, switch). */
+  noun?: string;
 }
 
 export type RecipeAction =
@@ -130,6 +164,14 @@ export interface PanelMap {
   upright?: 90 | 180 | 270;
   /** From a Scan only: some controls look cut off at the edge of the photo (said, not blocking). */
   cutOff?: boolean;
+  /** From a Scan: the word this appliance uses for its main choices ("program", "mode"); "" if none. */
+  programWord?: string;
+  /** From a Scan: jobs this kind of appliance usually has its own button for ("keep warm"). */
+  usualJobs?: string[];
+  /** From a Scan: requests that only say the kind of job, not which program ("bake some bread"). */
+  genericGoals?: string[];
+  /** Set once the per-control semantics (aliases, target, roles) were written for this map. */
+  semantics?: number;
 }
 
 /** enter: type a value the goal didn't give on the number pad ("Enter the weight"); `until` says what. */

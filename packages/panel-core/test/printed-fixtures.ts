@@ -317,7 +317,17 @@ const arrow = (
     isIconOnly: true,
     function: `${kind === "arrow_up" ? "raise" : "lower"} ${target.toLowerCase()} temperature`,
     box_2d,
-  });
+    // What the Scan writes (photo: roles, target; text call: everyday words). "Fridge" comes from
+    // the model's words for the refrigerator arrows, never from a word list in the code.
+    roles: [],
+    target: `${target.toLowerCase()} temperature`,
+    aliases: (target === "Refrigerator" ? ["fridge", "fresh food section"] : ["freezer"]).flatMap(
+      (t) =>
+        kind === "arrow_up"
+          ? [`${t} warmer`, `raise ${t} temperature`, `less cold in the ${t}`]
+          : [`${t} colder`, `lower ${t} temperature`, `make the ${t} cooler`],
+    ),
+  } as Partial<RawC> & { box_2d: number[] });
 const en = (id: string, printed: string, more: Partial<RawC> & { box_2d?: number[] } = {}) =>
   c(id, printed, printed, { language: "English", group: "option", ...more });
 export const RAW_US_FRIDGE_DISPENSER: Raw = {
@@ -352,6 +362,20 @@ export const RAW_US_FRIDGE_DISPENSER: Raw = {
   ],
 };
 export const usFridgeDispenser: PanelMap = fromRawMap(RAW_US_FRIDGE_DISPENSER);
+/** The same panel saved before roles and everyday words existed (an old map). */
+export const RAW_US_FRIDGE_DISPENSER_OLD: Raw = {
+  ...RAW_US_FRIDGE_DISPENSER,
+  controls: RAW_US_FRIDGE_DISPENSER.controls.map((x) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { roles, target, aliases, ...rest } = x as RawC & {
+      roles?: unknown;
+      target?: unknown;
+      aliases?: unknown;
+    };
+    return rest as RawC;
+  }),
+};
+export const usFridgeDispenserOld: PanelMap = fromRawMap(RAW_US_FRIDGE_DISPENSER_OLD);
 export const usFridgeDispenserF: PanelMap = fromRawMap({
   ...RAW_US_FRIDGE_DISPENSER,
   display: { currentValue: null, unit: "°F", text: null },

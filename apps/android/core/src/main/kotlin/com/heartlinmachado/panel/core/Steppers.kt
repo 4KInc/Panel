@@ -14,8 +14,7 @@ private val MOVE = (
         "button key icon triangle pointing control"
     ).split(" ").toSet()
 
-private val SAME = mapOf("fridge" to "refrigerator", "fridges" to "refrigerator")
-private fun key(w: String) = SAME[w] ?: w.removeSuffix("s")
+private fun key(w: String) = w.removeSuffix("s")
 private val SYMBOLS = Regex("[\\[\\]▲▼↑↓+−]")
 private val SPLIT = Regex("[^\\p{L}\\p{N}]+")
 
@@ -49,10 +48,24 @@ fun steppers(map: PanelMap): List<Stepper> {
     return byKey.values.toList()
 }
 
+/** The words a person might use for one pair: the Scan's target and everyday words for each arrow. */
+private fun pairWords(s: Stepper): Set<String> =
+    listOfNotNull(s.up, s.down).flatMap { c -> listOf(c.target ?: "") + (c.aliases ?: emptyList()) }
+        .flatMap { t -> contentWords(t).map(::key) }
+        .filter { it !in MOVE && !isDirectionWord(it) }
+        .toCollection(LinkedHashSet())
+
 /** The one pair whose target the goal names ("the fridge" → Refrigerator); null if none or two. */
 fun stepperFor(map: PanelMap, goal: String): Stepper? {
     val g = contentWords(goal).map(::key).toSet()
-    val hit = steppers(map).filter { s -> targetKeys(s.target).all { it in g } }
+    val all = steppers(map)
+    var hit = all.filter { s -> targetKeys(s.target).all { it in g } }
+    if (hit.size != 1) {
+        // The Scan's words for each pair, less the words every pair shares ("temperature", "colder").
+        val words = all.map(::pairWords)
+        fun shared(w: String) = words.all { w in it }
+        hit = all.filterIndexed { i, _ -> words[i].any { it in g && !shared(it) } }
+    }
     return if (hit.size == 1) hit[0] else null
 }
 
@@ -69,8 +82,6 @@ fun namedArrows(map: PanelMap): PanelMap {
     })
 }
 
-private val COLDER = Regex("\\b(colder|cooler|lower|less|decrease|down|reduce)\\b", RegexOption.IGNORE_CASE)
-private val WARMER = Regex("\\b(warmer|hotter|higher|more|increase|up|raise)\\b", RegexOption.IGNORE_CASE)
 
 /** Steps for a goal on a named temperature arrow pair: a stated number or a direction. */
 fun stepperAnswer(map: PanelMap, goal: String): List<Step>? {
@@ -88,8 +99,8 @@ fun stepperAnswer(map: PanelMap, goal: String): List<Step>? {
         }
         return listOf(Step(first.id, "press_until", until = until, altId = if (s.up != null && s.down != null) s.down.id else null))
     }
-    val down = COLDER.containsMatchIn(goal)
-    val up = WARMER.containsMatchIn(goal)
+    val down = DOWN_WORDS.containsMatchIn(goal)
+    val up = UP_WORDS.containsMatchIn(goal)
     if (down == up) return null
     val c = (if (down) s.down else s.up) ?: return null
     return listOf(Step(c.id, "press"))

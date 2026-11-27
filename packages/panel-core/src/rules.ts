@@ -17,6 +17,7 @@ import {
 } from "./goal";
 import { isStepper } from "./map";
 import { blankButton, printedOption, unitFor } from "./printed";
+import { aliasOption, goalUsesVerbOf, hasRole } from "./semantics";
 import { stepperTarget } from "./steppers";
 import { byId, setNumber } from "./steps";
 import type { AskQuestion, Control, PanelMap, Step } from "./types";
@@ -63,27 +64,6 @@ const isSetting = (x: Control) =>
 
 /** 5g: a setting is "asked" when the goal names it (or one of its options, or a word of its label). */
 const plainSetting = (x: Control) => x.kind === "button" && x.options.length === 0;
-
-/**
- * Plain fabric words → the dial position made for them, when exactly one position fits
- * ("towels" → "Cottons", "silk" → "Delicates"). General laundry words only.
- */
-const FABRIC: readonly (readonly [RegExp, RegExp])[] = [
-  [/\b(towels?|sheets?|bedding|jeans|denim|cottons?|heavy)\b/i, /cotton|heavy|towel|bulky/i],
-  [
-    /\b(delicates?|lingerie|silks?|wool(?:ens|lens)?|gentle)\b/i,
-    /delicate|gentle|hand ?wash|wool/i,
-  ],
-  [/\b(everyday|mixed|normal)\b/i, /normal|mixed/i],
-];
-function fabricOption(x: Control, goal: string): string | undefined {
-  for (const [said, fits] of FABRIC) {
-    if (!said.test(goal)) continue;
-    const hits = x.options.filter((o) => fits.test(o));
-    if (hits.length === 1) return hits[0];
-  }
-  return undefined;
-}
 
 /**
  * A time the goal states picks the one position printed with that time ("the 15 minute wash" →
@@ -237,7 +217,9 @@ export function statedValues(goal: string): Stated[] {
 function forKind(x: Control, kind: Stated["kind"]): boolean {
   if (x.statusLight || x.kind === "keypad_digit" || x.kind === "dial_position") return false;
   if (kind === "amount")
-    return /\b(weight|amount|quantity)\b/i.test(`${x.label} ${x.meaning ?? ""}`);
+    return hasRole(x, "setsAmount", (y) =>
+      /\b(weight|amount|quantity)\b/i.test(`${y.label} ${y.meaning ?? ""}`),
+    );
   return x.group === kind;
 }
 
@@ -346,8 +328,15 @@ function applyPlan(steps: Step[], plan: Plan, c: (s: Step) => Control): Step[] {
   return [...out.slice(0, k), plan.set, ...out.slice(k)];
 }
 
+// Maps without everyday words for Start / Cancel (old maps) fall back to these verbs.
 const RUN_WORDS = /\b(run|start|begin|go)\b/i;
 const CANCEL_WORDS = /\b(reset|cancel|clear|stop|off|turn off)\b/i;
+/** The goal says to run it: a verb the panel's Start controls are called by, else RUN_WORDS. */
+const goalRuns = (start: readonly Control[], goal: string) =>
+  goalUsesVerbOf(start, goal) ?? RUN_WORDS.test(goal);
+/** The goal says to stop or clear: a verb of this cancel control, else CANCEL_WORDS. */
+const goalCancels = (x: Control, goal: string) =>
+  goalUsesVerbOf([x], goal) ?? CANCEL_WORDS.test(goal);
 
 /**
  * Deterministic checks, in order. Each is general (no appliance-specific logic):
@@ -434,7 +423,7 @@ export function applyRules(
       !goalMentions(goal, x.function)
     )
       return false;
-    if (x.group === "cancel" && !CANCEL_WORDS.test(goal)) return false;
+    if (x.group === "cancel" && !goalCancels(x, goal)) return false;
     // A setting button (Level, Temp, Power Level, a mode button) the goal doesn't ask about, even
     // when a recipe includes it; kept only when the recipe marks it required AND a person confirmed
     // that control in the confirm step (5g: a fresh, unchecked read can't force a setting).
@@ -483,7 +472,7 @@ export function applyRules(
         .filter((o) => optionNamed(map, goal, x, o, usedIds()))
         .sort((a, b) => b.length - a.length)[0];
       const picked =
-        named ?? partialOption(map, x, goal) ?? fabricOption(x, goal) ?? timeOption(x, goal);
+        named ?? partialOption(map, x, goal) ?? aliasOption(x, goal) ?? timeOption(x, goal);
       if (picked) {
         fire("R4 dial position from the goal");
         return [{ ...s, until: picked }];
@@ -737,7 +726,7 @@ export function applyRules(
         .filter((o) => optionNamed(map, goal, d, o, usedIds()))
         .sort((a, b) => b.length - a.length)[0] ??
       partialOption(map, d, goal) ??
-      fabricOption(d, goal) ??
+      aliasOption(d, goal) ??
       timeOption(d, goal);
     if (!pos) {
       fire("R8 cycle dial not set: ask");
@@ -768,7 +757,7 @@ export function applyRules(
       const setsUp = input8.some((s) =>
         ["cycle", "time", "temperature", "option"].includes(c(s).group),
       );
-      if (start.length === 1 && setsUp && (RUN_WORDS.test(goal) || usesApplianceVerb(map, goal))) {
+      if (start.length === 1 && setsUp && (goalRuns(start, goal) || usesApplianceVerb(map, goal))) {
         fire("R8 Start added for a run goal");
         const st = start[0] as Control;
         return [

@@ -12,16 +12,25 @@ import {
   type AnswerLanguage,
 } from "./printed";
 import { byId } from "./steps";
-import type { PanelMap, Step } from "./types";
+import type { Control, PanelMap, Step } from "./types";
 
 export const SAFETY_LINE = "Check the display before pressing Start.";
 /** The safety line for an answer with no Start-type step: its last step is the check. */
 export const SAFETY_CHANGE = "Check the display shows the change.";
 
-/** True when the control is a Start-type control (by its English name or meaning). */
+/** Start by its English name or meaning: only for maps where no control has the start role. */
+const startByWords = (c: Control) => /\bstart\b/i.test(`${c.label} ${c.meaning ?? ""}`);
+
+/**
+ * True when the control is a Start-type control: the Scan's start role. The word check is the
+ * fallback only when no control on the map has that role, so the safety line never disappears.
+ */
 export function isStartControl(map: PanelMap, id: string): boolean {
   const c = byId(map, id);
-  return Boolean(c && /\bstart\b/i.test(`${c.label} ${c.meaning ?? ""}`));
+  if (!c) return false;
+  return map.controls.some((x) => x.roles?.includes("start"))
+    ? Boolean(c.roles?.includes("start"))
+    : startByWords(c);
 }
 
 /**
