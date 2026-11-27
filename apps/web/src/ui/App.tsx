@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import type { PanelMap } from "@panel/core";
+import { needsSemantics, type PanelMap } from "@panel/core";
 import type { DeviceAi, DeviceAiState } from "../ai/availability";
 import { newPanelId, type PanelStore, type SavedPanel } from "../store/panels";
-import { learnRecipes } from "../teach/learn";
+import { learnRecipes, learnSemantics } from "../teach/learn";
 import { Ask, type AskDeps } from "./Ask";
 import { Home } from "./Home";
 import { markOnce } from "./marks";
@@ -127,13 +127,26 @@ export function App({ deps }: { deps: AppDeps }) {
     if (resumed.current) return;
     resumed.current = true;
     void (async () => {
-      const unfinished = (await deps.store.list()).filter((p) => p.recipes !== "ready");
+      const all = await deps.store.list();
+      const unfinished = all.filter((p) => p.recipes !== "ready");
       for (const p of unfinished) {
         if (!(await deps.store.get(p.id))) continue; // deleted meanwhile
         await deps.store.put({ ...p, recipes: "writing" });
         await refresh();
         await writeRecipes(p);
       }
+      // Panels saved before per-control semantics existed: one text-only call each (the saved
+      // map, never the photo). On failure the map is kept as it is and tried on the next open.
+      for (const p of all.filter((x) => x.recipes === "ready" && needsSemantics(x.map))) {
+        try {
+          const map = await learnSemantics(deps.teach.services, p.map);
+          const latest = await deps.store.get(p.id);
+          if (latest && map !== p.map) await deps.store.put({ ...latest, map, updatedAt: now() });
+        } catch {
+          console.warn("[Panel] semantics not written; the map keeps its meanings for now");
+        }
+      }
+      await refresh();
     })();
   }, []);
 

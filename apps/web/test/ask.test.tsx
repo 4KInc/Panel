@@ -372,6 +372,8 @@ describe("5a.2 a dropped dial step comes back as one short question", () => {
   it("shows and reads the question; the dial is not outlined", async () => {
     const dryer: PanelMap = {
       appliance: "clothes dryer",
+      programWord: "cycle",
+      genericGoals: ["dry my clothes", "dry a load"],
       display: { currentValue: null, unit: null },
       controls: [
         ctl("dial", "Cycle", {

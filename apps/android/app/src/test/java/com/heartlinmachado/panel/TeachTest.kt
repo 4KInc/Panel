@@ -12,6 +12,9 @@ import com.heartlinmachado.panel.teach.TeachProblem
 import com.heartlinmachado.panel.teach.TeachServices
 import com.heartlinmachado.panel.teach.learnPanel
 import com.heartlinmachado.panel.teach.learnRecipes
+import org.junit.Assert.assertFalse
+import com.heartlinmachado.panel.core.needsSemantics
+import com.heartlinmachado.panel.teach.learnSemantics
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -203,5 +206,27 @@ class TeachTest {
     fun everyPartFailingIsAProblem() {
         val kind = problem { learnRecipes(services(recipes = { _, _, _ -> throw RuntimeException("503 deadline") }), map, emptyList(), timeoutMs = 200) }
         assertEquals(ProblemKind.TIMEOUT, kind)
+    }
+
+    /** web semantics.test.ts: one text-only call, never past the kill switch, failure keeps the map. */
+    @Test
+    fun semanticsAreOneTextCallAndNeverBlockTheRecipes() = runBlocking {
+        val old = map.copy(semantics = null)
+        val id = old.controls.first().id
+        val prompts = mutableListOf<String>()
+        val reply = """{"programWord":"program","usualJobs":["keep warm"],"genericGoals":["bake some bread"],"controls":[{"id":"$id","target":"baking","aliases":["start it","bake now"],"roles":["start"],"offOptions":[],"optionAliases":[],"noun":"button"}]}"""
+        val m = learnSemantics(services(recipes = { system, prompt, _ -> prompts.add(system + prompt); reply }), old)
+        assertEquals(1, prompts.size)
+        assertTrue(prompts[0].contains("For each control above"))
+        assertEquals(listOf("start it", "bake now"), m.controls.first().aliases)
+        assertFalse(needsSemantics(m))
+        // Already done: no second call.
+        learnSemantics(services(recipes = { _, _, _ -> fail("no call expected"); "" }), m)
+        // Kill switch off: nothing sent.
+        assertEquals(ProblemKind.PAUSED, problem { learnSemantics(services(cloud = false, recipes = { _, _, _ -> fail("no call expected"); "" }), old) })
+        // A failed call never stops the recipes, and the map keeps its meanings.
+        val r = learnRecipes(services(recipes = { _, p, _ -> if (p.contains("For each control above")) throw RuntimeException("503") else recipe("r1") }), old, emptyList())
+        assertTrue(needsSemantics(r))
+        assertTrue(r.recipes.isNotEmpty())
     }
 }

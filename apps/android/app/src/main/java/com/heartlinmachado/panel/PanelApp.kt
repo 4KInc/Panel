@@ -20,6 +20,9 @@ import com.heartlinmachado.panel.core.parsePanelMap
 import com.heartlinmachado.panel.core.toJsonString
 import com.heartlinmachado.panel.teach.TeachServices
 import com.heartlinmachado.panel.teach.learnRecipes
+import kotlinx.coroutines.CancellationException
+import com.heartlinmachado.panel.teach.learnSemantics
+import com.heartlinmachado.panel.core.needsSemantics
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -100,8 +103,26 @@ class PanelApp : Application() {
         // Panels saved without recipes (failed, or the app closed while writing): finish them now.
         scope.launch {
             if (BuildConfig.SEED_PANELS) seedDemoPanels()
-            val unfinished = db.panels().allOnce().filter { it.recipes != "ready" }
+            val all = db.panels().allOnce()
+            val unfinished = all.filter { it.recipes != "ready" }
             for (p in unfinished) writeRecipesFor(p.id)
+            // Panels saved before per-control semantics existed: one text-only call each (the saved
+            // map, never the photo). On failure the map is kept as it is and tried on the next start.
+            for (p in all.filter { it.recipes == "ready" }) {
+                val old = runCatching { parsePanelMap(p.mapJson) }.getOrNull() ?: continue
+                if (!needsSemantics(old)) continue
+                try {
+                    val map = learnSemantics(teach, old)
+                    saving.withLock {
+                        db.panels().get(p.id)?.let { db.panels().put(it.copy(mapJson = map.toJsonString(), updatedAt = System.currentTimeMillis())) }
+                    }
+                    Log.i(TAG, "SEMANTICS id=${p.id} written")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    Log.w(TAG, "SEMANTICS id=${p.id} not written: ${e.javaClass.simpleName}")
+                }
+            }
         }
     }
 

@@ -10,6 +10,9 @@ import { ctl, fakeAsk } from "./fakes";
 
 const dryer: PanelMap = {
   appliance: "dryer",
+  // What a Scan writes for this appliance (model-written per map, never a fixed list).
+  programWord: "cycle",
+  genericGoals: ["dry my clothes", "dry a load", "do the laundry"],
   display: { currentValue: null, unit: null },
   controls: [
     ctl("normal", "Normal", { group: "cycle", function: "normal dry cycle" }),

@@ -18,6 +18,8 @@ afterEach(() => {
 
 const fryer: PanelMap = {
   appliance: "air fryer",
+  // The usual jobs a Scan writes for this appliance (model-written per map, never a fixed list).
+  usualJobs: ["keep warm", "preheat", "dehydrate"],
   display: { currentValue: null, unit: null },
   controls: [
     ctl("t_up", "", { kind: "arrow_up", group: "temperature", function: "temperature up" }),

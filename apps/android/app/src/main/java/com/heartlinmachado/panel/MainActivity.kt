@@ -81,7 +81,6 @@ class MainActivity : ComponentActivity() {
 
     /**
      * adb shell am start -n com.heartlinmachado.panel/.MainActivity
-     *   --es run spike          the 6a/6c compatibility spike (logs SPIKE lines)
      *   --ez importFiles true   import every *.panel.json in the app's files/import folder
      *   --es open "<name>"      open the panel whose name contains this
      *   --es ask "<goal>"       ask it (the same path as typing it and tapping Ask)
@@ -91,7 +90,6 @@ class MainActivity : ComponentActivity() {
     private fun handle(i: Intent?) {
         if (i == null || !BuildConfig.DEV_HOOKS) return
         if (i.getBooleanExtra("importFiles", false)) lifecycleScope.launch { importFolder() }
-        if (i.getStringExtra("run") == "spike") lifecycleScope.launch { runSpike { } }
         asker.forceCloud = i.getBooleanExtra("cloud", false)
         val open = i.getStringExtra("open")
         val ask = i.getStringExtra("ask")

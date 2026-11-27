@@ -25,6 +25,9 @@ async function noSerious(where: string) {
 
 const dryer: PanelMap = {
   appliance: "clothes dryer",
+  // What a Scan writes for this appliance (model-written per map, never a fixed list).
+  programWord: "cycle",
+  genericGoals: ["dry my clothes", "dry a load", "do the laundry"],
   display: { currentValue: null, unit: null },
   controls: [
     ctl("power", "Power", { group: "power" }),
