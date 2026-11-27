@@ -1,34 +1,24 @@
 # Resume: generality work
 
-Paused 2026-11-27 ~00:40 CT (laptop closed for travel). Deadline from the plan: Saturday 12:00 CT;
+Paused 2026-11-27 ~00:50 CT (laptop closed for travel). Deadline from the plan: Saturday 12:00 CT;
 if not merged and passing by then, keep main as is and report what's left.
 
 Two checkouts:
 
-- `~/Projects/Panel`: **main**, the baseline. 14 local commits not yet pushed (the fridge fixes).
-  Not pushed or tagged yet, because the baseline run hadn't finished.
+- `~/Projects/Panel`: **main**, the baseline: `f6e5391`, pushed and tagged `baseline-pre-generality`.
 - `~/Projects/Panel-generality`: branch **generality** (this worktree), pushed to origin.
 
 ## Done
 
-- **Step 0, partial.** Baseline robustness run on main: 21 of 27 photos complete.
-  - Saved as `~/Projects/Panel/tools/robustness/out/baseline-partial.jsonl`; that folder is
-    git-ignored.
-  - Raw source: `run-2026-11-27T06-04-12-472Z.jsonl`. The run may have kept going after the
-    snapshot; any extra lines are in the raw file.
-  - Where it stopped is in `out/baseline-partial.txt`. The photo that was mid-run, `1e86dc59…`, is
-    left out of the snapshot and must be redone in full.
-  - Six photos remain:
-
-    ```
-    pixel-photos-eu/1e86dc59-1a16-41bb-b50c-2e1360790ec1.JPG
-    pixel-photos-eu/6c3562f8-6a64-4db2-8528-132293dbf9c6.JPG
-    pixel-photos-eu/b4270fb5-faf9-448f-9838-282ff2c94a79.JPG
-    pixel-photos-eu/b7db71fe-9333-4e73-97cb-9d6393571587.JPG
-    pixel-photos-eu/630a2e6c-d478-4af2-8890-122014970477.JPG
-    pixel-photos-eu/55269502-e62a-4b8f-b5a6-059d09e1e670.JPG
-    ```
-
+- **Step 0, done (00:46 CT).** The baseline run on main finished: 27/27 Scans.
+  - Raw run: `~/Projects/Panel/tools/robustness/out/run-2026-11-27T06-04-12-472Z.jsonl`.
+    Its report is `out/baseline-ROBUSTNESS.md`, kept out of `docs/` on main.
+  - Headline: lowest run **78%** (pass rate 81%, 63 goals), p50 1.8 s, p95 7.2 s.
+    - By language: English 73%, Icons only 82%, Dutch 100%.
+    - By control: button 80%, icon-only 69%, dial 67%, press-until-lit 78%, hold 57%,
+      stepper 50%, touch ring 67%.
+  - Main `f6e5391` is pushed and tagged `baseline-pre-generality`. Nothing was deployed.
+  - `out/baseline-partial.*` is an earlier snapshot of the same run and can be ignored.
 - **Branch commits.**
   - `032080e`: per-control semantics replace the fixed word lists (A1–A4, A6–A8, B1–B8) in core
     and Kotlin.
@@ -53,12 +43,7 @@ Two checkouts:
 
 ## Next
 
-**a. Finish step 0 (main).**
-
-1. Restart the services (see Commands).
-2. In the main dev page, run only the six remaining photos.
-3. Score the results together with the partial file.
-4. Push main and tag `baseline-pre-generality`. Don't deploy.
+**a. Step 0: done** (see above).
 
 **b. Semantics for the bundled samples.**
 
@@ -119,7 +104,7 @@ Owner decisions (2026-11-27):
   - The test "after a timeout, the retry gets a fresh signal and runs to the end"
     (`apps/web/test/timeouts.test.ts`) is on the branch. It fails when the retry reuses the first
     signal and passes on the real code.
-  - It can be cherry-picked to main as a test-only commit, after the baseline is done and pushed.
+  - It can be cherry-picked to main now, as a test-only commit, since the baseline is pushed.
   - What remains is slowness: some recipe parts take more than 60 s on the cloud model. If judges'
     Scans need it, that's a separate change to the timeout or the part size.
 
@@ -146,24 +131,6 @@ throttle the run:
 window.__ka = new AudioContext(); const o = __ka.createOscillator(), g = __ka.createGain();
 g.gain.value = 0; o.connect(g).connect(__ka.destination); o.start();
 navigator.locks.request("rob-keepalive", () => new Promise(() => {}));
-```
-
-**a. Finish the baseline.** Run this in the `localhost:5173` console. Each photo writes its own
-`out/run-*.jsonl`.
-
-```js
-const rest = ["1e86dc59","6c3562f8","b4270fb5","b7db71fe","630a2e6c","55269502"];
-const m = await import('/@fs/Users/heartlin/Projects/Panel/tools/robustness/runner.ts');
-for (const k of rest) await m.run({ reps: 3, only: k });
-```
-
-Then score it:
-
-```sh
-cd ~/Projects/Panel
-EXCLUDE="pixel-photos-eu/beecd111-64fe-425d-96df-e69e486669da.JPG,pixel-photos-eu/1e86dc59-1a16-41bb-b50c-2e1360790ec1.JPG" \
-  node tools/robustness/report.mjs tools/robustness/out/baseline-partial.jsonl tools/robustness/out/run-<the six new files>.jsonl
-git push origin main && git tag baseline-pre-generality && git push origin baseline-pre-generality
 ```
 
 **c. Branch run.** Use the same runner from the `localhost:5175` page:
