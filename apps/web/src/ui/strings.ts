@@ -240,6 +240,8 @@ export const STRINGS = {
   "spot.looking": "Taking a closer look…",
   "spot.none": "We couldn't see a button there. Try tapping right on it.",
   "spot.offline": "Can't take a closer look right now. Please try again later.",
+  "debug.reset": "Reset demo state",
+  "debug.reset.done": "Demo state reset. Your appliances are kept.",
   "where.device": "Instant · offline-ready",
   "where.device.detail": "Answered on your device in {s} s. Nothing was sent anywhere.",
   "where.online": "Answered online",

@@ -47,6 +47,8 @@
     <string name="spot_looking">Taking a closer look…</string>
     <string name="spot_none">We couldn\'t see a button there. Try tapping right on it.</string>
     <string name="spot_offline">Can\'t take a closer look right now. Please try again later.</string>
+    <string name="debug_reset">Reset demo state</string>
+    <string name="debug_reset_done">Demo state reset. Your appliances are kept.</string>
     <string name="status_checking">Getting ready…</string>
     <string name="status_downloadable">Offline answers aren\'t set up on this phone yet, so answers come online.</string>
     <string name="status_downloading">Setting up offline answers…</string>

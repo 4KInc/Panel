@@ -263,11 +263,11 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
         )
     }
     if (map.recipes.isNotEmpty()) {
-        val m = askValid(ask, MATCH_SYSTEM, matchPrompt(map, goal), matchSchema(map)) { validateFill(map, it, goal) }
+        val m = askValid(ask, MATCH_SYSTEM, matchPrompt(map, goal), matchSchema(map)) { validateFill(map, it, goal) ?: timePickProblem(map, goal, it) }
         reasks += m.reasks
         // After a failed re-ask over made-up numbers only, keep the pick and drop those numbers.
         val picked: JsonObject? = (m.value as? JsonObject)
-            ?: if (Js.truthy(m.last) && validateFill(map, m.last) == null) sanitizeFill(m.last as JsonObject, goal) else null
+            ?: if (Js.truthy(m.last) && validateFill(map, m.last) == null && (isNone(m.last) || timePickProblem(map, goal, m.last) == null)) sanitizeFill(m.last as JsonObject, goal) else null
         fill = picked?.let { Fill(sanitizeFill(usedFill(map, it), goal)) }
         val rid = fill?.json?.get("recipeId")
         val recipe = if (fill != null && !(rid is JsonPrimitive && rid.isString && rid.content == "none")) {
@@ -302,7 +302,7 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
         }
     }
     if (mode == "none") {
-        val c = askValid(ask, COMPOSE_SYSTEM, composePrompt(map, goal), composeSchema(map)) { validateCompose(map, it) }
+        val c = askValid(ask, COMPOSE_SYSTEM, composePrompt(map, goal), composeSchema(map)) { validateCompose(map, it) ?: timelessCompose(map, goal, it) }
         reasks += c.reasks
         val v = c.value as? JsonObject
         val composed = (v?.get("steps") as? JsonArray)?.map { it as? JsonObject ?: JsonObject(emptyMap()) }
@@ -481,3 +481,7 @@ fun chooseAnswer(map: PanelMap, answer: Answer, index: Int, choice: String): Ans
         words = answerWords(map, steps, mode, null, emptyList(), questions),
     )
 }
+
+/** A fill that picked no saved task. */
+private fun isNone(f: JsonElement?): Boolean =
+    ((f as? JsonObject)?.get("recipeId") as? JsonPrimitive)?.let { it.isString && it.content == "none" } == true

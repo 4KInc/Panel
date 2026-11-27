@@ -91,6 +91,19 @@ class AnswerGoalTest {
 
     private val five = listOf("press Cook Time", "press 1", "press 3", "press 0", "press Start Pause")
 
+    /** timepick.test.ts: "none" for a timed goal is asked again; a Start-only compose is never shown. */
+    @Test
+    fun statedTimeIsNeverDropped() {
+        val start = mapOf("possible" to true, "steps" to listOf(mapOf("controlId" to "start", "action" to "press")))
+        val fixed = block { answerGoal(freshMicrowave, "heat for 1:30", fakeAsk(mapOf("recipeId" to "none"), mapOf("recipeId" to "timed_cook", "minutes" to 1, "seconds" to 30))) }
+        assertEquals("recipe", fixed.mode)
+        assertEquals(listOf("press Cook Time", "press 1", "press 3", "press 0", "press Power Level", "press Start Pause").filter { it in labels(freshMicrowave, fixed) }, labels(freshMicrowave, fixed))
+        assertTrue(labels(freshMicrowave, fixed).containsAll(listOf("press 1", "press 3", "press 0")))
+        val twice = block { answerGoal(freshMicrowave, "heat for 1:30", fakeAsk(mapOf("recipeId" to "none"), mapOf("recipeId" to "none"), start, start)) }
+        assertEquals(emptyList(), twice.steps)
+        assertEquals("unclear", twice.noAnswer)
+    }
+
     @Test
     fun freshReadCookIsTheFiveStepAnswer() {
         val a = block {

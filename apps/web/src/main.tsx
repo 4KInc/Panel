@@ -34,6 +34,8 @@ if (root) {
         deviceAi,
         store: idbStore(),
         samples: () => loadSamples(),
+        // Dev server only (never in a build): ?reset-demo offers "Reset demo state".
+        resetDemo: import.meta.env.DEV && new URLSearchParams(location.search).has("reset-demo"),
         teach: { services, prepare: (f) => preparePhoto(f), reuse: (f) => reusePhoto(f) },
         ask: {
           env: {

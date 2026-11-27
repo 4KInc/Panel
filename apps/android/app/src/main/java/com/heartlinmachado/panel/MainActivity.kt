@@ -180,6 +180,10 @@ class MainActivity : ComponentActivity() {
                 onOpen = { open = it; asker.clear() },
                 onImport = { picker.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                 onTeach = { teaching = true },
+                // Debug builds only (never the judge APK): clear "Last time", keep the appliances.
+                onResetDemo = if (BuildConfig.DEV_HOOKS) {
+                    { scope.launch { for (x in app.db.panels().allOnce()) if (x.lastGoal != null) app.db.panels().put(x.copy(lastGoal = null)) } }
+                } else null,
                 onAskAgain = { panel, goal ->
                     open = panel
                     asker.clear()

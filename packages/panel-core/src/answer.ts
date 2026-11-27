@@ -30,6 +30,8 @@ import {
   sanitizeFill,
   usedFill,
   validateCompose,
+  timelessCompose,
+  timePickProblem,
   validateFill,
   type Fill,
 } from "./match";
@@ -317,12 +319,14 @@ async function answerOne(
       MATCH_SYSTEM,
       matchPrompt(map, goal),
       matchSchema(map),
-      (o) => validateFill(map, o, goal),
+      (o) => validateFill(map, o, goal) ?? timePickProblem(map, goal, o),
     );
     a.reasks += m.reasks;
     // After a failed re-ask over made-up numbers only, keep the pick and drop those numbers.
-    const fill =
-      m.value ?? (m.last && validateFill(map, m.last) === null ? sanitizeFill(m.last, goal) : null);
+    // A fixed-time task that contradicts the goal's time is never kept, even after the re-ask.
+    const keep = (x: Fill) =>
+      validateFill(map, x) === null && (x.recipeId === "none" || !timePickProblem(map, goal, x));
+    const fill = m.value ?? (m.last && keep(m.last) ? sanitizeFill(m.last, goal) : null);
     a.fill = fill ? sanitizeFill(usedFill(map, fill), goal) : null;
     const recipe =
       a.fill && a.fill.recipeId !== "none"
@@ -359,8 +363,12 @@ async function answerOne(
     const c = await askValid<{
       possible?: boolean;
       steps: { controlId: string; action: Step["action"]; times?: number }[];
-    }>(ask, COMPOSE_SYSTEM, composePrompt(map, goal), composeSchema(map), (o) =>
-      validateCompose(map, o),
+    }>(
+      ask,
+      COMPOSE_SYSTEM,
+      composePrompt(map, goal),
+      composeSchema(map),
+      (o) => validateCompose(map, o) ?? timelessCompose(map, goal, o),
     );
     a.reasks += c.reasks;
     // The model's own verdict: this appliance can't do the goal at all, or it found no steps.

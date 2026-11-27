@@ -33,6 +33,8 @@ import {
   noSubstitute,
   spotCrop,
   addSpotControl,
+  timePickProblem,
+  timelessCompose,
   recipeMismatch,
   splitGoal,
   stepWords,
@@ -1328,6 +1330,37 @@ function build() {
       "full power",
       "cook for 2 minutes",
     ].map((goal) => ({ goal, expected: powerFromGoal(goal) })),
+    // "heat for 1:30" (5i): picks and composed answers that ignore the goal's stated time.
+    ...(() => {
+      const mw = {
+        ...microwave,
+        recipes: microwave.recipes.map((r) =>
+          r.id === "quick_30" ? { ...r, goal: "cook for 30 seconds" } : r,
+        ),
+      };
+      const START = { possible: true, steps: [{ controlId: "start_pause", action: "press" }] };
+      const typed = {
+        steps: ["cook_time", "digit_1", "digit_3", "digit_0", "start_pause"].map((controlId) => ({
+          controlId,
+          action: "press",
+        })),
+      };
+      return {
+        timePick: [
+          { goal: "heat for 1:30", fill: { recipeId: "none" } },
+          { goal: "make toast", fill: { recipeId: "none" } },
+          { goal: "heat for 1:30", fill: { recipeId: "cook_timed", minutes: 1, seconds: 30 } },
+          { goal: "heat for 1:30", fill: { recipeId: "quick_30" } },
+          { goal: "cook for 30 seconds", fill: { recipeId: "quick_30" } },
+        ].map((c) => ({ ...c, map: mw, expected: timePickProblem(mw, c.goal, c.fill) })),
+        timelessCompose: [
+          { goal: "heat for 1:30", out: START },
+          { goal: "heat for 1:30", out: typed },
+          { goal: "make toast", out: START },
+          { goal: "heat for 1:30", out: { possible: false, steps: [] } },
+        ].map((c) => ({ ...c, map: mw, expected: timelessCompose(mw, c.goal, c.out) })),
+      };
+    })(),
     // A tapped spot: the crop sent, and the looked-at button placed back in the whole photo.
     spotControl: (() => {
       const look = {

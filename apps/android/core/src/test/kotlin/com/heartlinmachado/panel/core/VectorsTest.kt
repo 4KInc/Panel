@@ -222,6 +222,12 @@ class VectorsTest {
                 "added" to (added?.let { (m, ctl) -> jo("map" to m.toJson(), "control" to ctl.toJson()) } ?: JsonNull),
             )
         }
+        for ((i, c) in list("timePick").withIndex()) add("timePick", "case ${i + 1}", c["expected"]) {
+            timePickProblem(mapOf(c["map"]), c.s("goal"), c["fill"])?.let { JsonPrimitive(it) } ?: JsonNull
+        }
+        for ((i, c) in list("timelessCompose").withIndex()) add("timelessCompose", "case ${i + 1}", c["expected"]) {
+            timelessCompose(mapOf(c["map"]), c.s("goal"), c["out"])?.let { JsonPrimitive(it) } ?: JsonNull
+        }
         for (c in list("noSubstitute")) add("noSubstitute", c.s("name"), c["expected"]) {
             val m = mapOf(c["map"])
             val r = noSubstitute(m, c.s("goal"), steps(c["steps"]))

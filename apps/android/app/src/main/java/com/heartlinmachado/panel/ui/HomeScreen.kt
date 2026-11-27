@@ -2,6 +2,7 @@ package com.heartlinmachado.panel.ui
 
 import com.heartlinmachado.panel.core.Frame
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.mutableStateOf
@@ -112,6 +113,8 @@ fun HomeScreen(
     onImport: () -> Unit,
     onTeach: () -> Unit,
     onAskAgain: (PanelEntity, String) -> Unit = { p, _ -> onOpen(p) },
+    /** Debug builds only: clear "Last time" on every appliance, keep the appliances. */
+    onResetDemo: (() -> Unit)? = null,
 ) {
     val c = panelColors
     var how by rememberSaveable { mutableStateOf(false) }
@@ -152,6 +155,13 @@ fun HomeScreen(
             Text(str(R.string.home_import))
         }
         if (note != null) Text(note, style = MaterialTheme.typography.bodyLarge)
+        if (onResetDemo != null) {
+            var reset by rememberSaveable { mutableStateOf(false) }
+            TextButton(onClick = { onResetDemo(); reset = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("resetDemo")) {
+                Text(str(R.string.debug_reset))
+            }
+            if (reset) Text(str(R.string.debug_reset_done), color = c.muted, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+        }
     }
 }
 

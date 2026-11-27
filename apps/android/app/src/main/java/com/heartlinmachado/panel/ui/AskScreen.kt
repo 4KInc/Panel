@@ -328,7 +328,9 @@ fun AnswerView(
                 }
             val stepLine = stringResource(R.string.read_step)
             val tryLine = str(R.string.cant_try)
-            if (reader.ready && (steps.isNotEmpty() || a.noAnswer != null))
+            // Step-list controls only when there are steps (never on couldn't-find, can't-do or a
+            // question with nothing to press yet).
+            if (reader.ready && steps.isNotEmpty())
                 OutlinedButton(
                     onClick = {
                         if (reader.speaking) reader.stop()

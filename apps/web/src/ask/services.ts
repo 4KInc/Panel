@@ -27,6 +27,17 @@ export function createAskCall(fb: FirebaseServices, step: "ask" | "askFallback" 
         return { value: r.response.text(), inferenceSource: r.response.inferenceSource };
       },
     );
+    // Dev server only (never in a build): every raw answer, for measuring flaky goals.
+    if (import.meta.env.DEV) {
+      const log = ((globalThis as { __panelAskLog?: unknown[] }).__panelAskLog ??= []);
+      log.push({
+        step,
+        task: system.includes("saved task") ? "match" : "compose",
+        text: value,
+        ranOn: record.ranOn,
+        ms: record.latencyMs,
+      });
+    }
     return { text: value, ranOn: record.ranOn, latencyMs: record.latencyMs };
   };
 }

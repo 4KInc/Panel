@@ -13299,6 +13299,4636 @@
       "expected": null
     }
   ],
+  "timePick": [
+    {
+      "goal": "heat for 1:30",
+      "fill": {
+        "recipeId": "none"
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "the goal gives a time; these saved tasks take a time: cook_timed, cook_with_power, defrost_timed. Pick the one that does what the goal asks (heating or cooking is the same task), or none only if none of them does"
+    },
+    {
+      "goal": "make toast",
+      "fill": {
+        "recipeId": "none"
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "goal": "heat for 1:30",
+      "fill": {
+        "recipeId": "cook_timed",
+        "minutes": 1,
+        "seconds": 30
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "goal": "heat for 1:30",
+      "fill": {
+        "recipeId": "quick_30"
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "quick_30 always runs 30 s but the goal asks for 90 s; pick a task that takes a time"
+    },
+    {
+      "goal": "cook for 30 seconds",
+      "fill": {
+        "recipeId": "quick_30"
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    }
+  ],
+  "timelessCompose": [
+    {
+      "goal": "heat for 1:30",
+      "out": {
+        "possible": true,
+        "steps": [
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ]
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "the goal gives a time but no step sets it; include the steps that set the time"
+    },
+    {
+      "goal": "heat for 1:30",
+      "out": {
+        "steps": [
+          {
+            "controlId": "cook_time",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_1",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_3",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_0",
+            "action": "press"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ]
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "goal": "make toast",
+      "out": {
+        "possible": true,
+        "steps": [
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ]
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "goal": "heat for 1:30",
+      "out": {
+        "possible": false,
+        "steps": []
+      },
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "cook for 30 seconds",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    }
+  ],
   "spotControl": [
     {
       "spot": {

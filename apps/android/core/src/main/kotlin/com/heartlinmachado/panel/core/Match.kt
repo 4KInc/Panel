@@ -365,3 +365,42 @@ fun fixComposedNumbers(map: PanelMap, goal: String, input: List<Step>): FixedSte
     }
     return FixedSteps(steps, fired)
 }
+
+/** Does this saved task take a time (minutes / seconds)? */
+private fun takesTime(r: Recipe): Boolean = paramsUsed(r).let { "minutes" in it || "seconds" in it }
+
+/**
+ * A pick that ignores the goal's stated time, re-asked once with the reason (as match.ts): "none"
+ * when saved tasks take a time, or a fixed-time task whose own time differs. Null when fine.
+ */
+fun timePickProblem(map: PanelMap, goal: String, f: JsonElement?): String? {
+    val gs = goalSeconds(goal) ?: return null
+    if (f !is JsonObject) return null
+    val id = (f["recipeId"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    if (id == "none") {
+        val timed = map.recipes.filter(::takesTime).map { it.id }
+        return if (timed.isEmpty()) null
+        else "the goal gives a time; these saved tasks take a time: ${timed.joinToString(", ")}. Pick the one that does what the goal asks (heating or cooking is the same task), or none only if none of them does"
+    }
+    val r = map.recipes.find { it.id == id } ?: return null
+    if (takesTime(r)) return null
+    val own = goalSeconds(r.goal) ?: return null
+    return if (own != gs) "${r.id} always runs ${Js.num(own)} s but the goal asks for ${Js.num(gs)} s; pick a task that takes a time" else null
+}
+
+/**
+ * A goal that states a time answered from the buttons with no number or time step at all is not an
+ * answer: one re-ask, with this reason (as match.ts). Null when fine.
+ */
+fun timelessCompose(map: PanelMap, goal: String, out: JsonElement?): String? {
+    if (goalSeconds(goal) == null || out !is JsonObject) return null
+    if ((out["possible"] as? JsonPrimitive)?.booleanOrNull == false) return null
+    val steps = (out["steps"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: return null
+    if (steps.isEmpty()) return null
+    fun timed(c: Control?) = c != null &&
+        (c.kind == "keypad_digit" || c.group == "time" || c.addsSeconds != null ||
+            (c.kind == "dial" && c.options.any { o -> o.any(Char::isDigit) }))
+    if (map.controls.none(::timed)) return null
+    if (steps.any { timed(byId(map, (it["controlId"] as? JsonPrimitive)?.content)) }) return null
+    return "the goal gives a time but no step sets it; include the steps that set the time"
+}

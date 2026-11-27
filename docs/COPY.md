@@ -71,6 +71,8 @@ Text in backticks (a `chrome://` address) is typed by the person, not read, and 
 | Ask          | spot.looking        | both    | Taking a closer look…                                                                                     |
 | Ask          | spot.none           | both    | We couldn't see a button there. Try tapping right on it.                                                  |
 | Ask          | spot.offline        | both    | Can't take a closer look right now. Please try again later.                                               |
+| Debug        | debug.reset         | both    | Reset demo state                                                                                          |
+| Debug        | debug.reset.done    | both    | Demo state reset. Your appliances are kept.                                                               |
 
 The can't-do line: `{appliance}` is the appliance's name without anything in brackets, lower case
 ("Dryer (Dutch labels)" → "dryer"); `cant.appliance` when that is empty or longer than three words.
@@ -85,6 +87,10 @@ dehydrate, turbo) and nothing on this appliance is it: the answer never presses 
 instead. `{fn}` is that function, `{appliance}` as above. Tapping the photo marks the spot; "Check
 this spot" sends only a small square around it, once, and the button found there is added and the
 question answered again.
+
+The Debug rows appear only in debug builds (the Android debug build, and the web dev server with
+`?reset-demo`), never in the judge APK or the deployed site. Reset clears "Last time" on every
+appliance and keeps the appliances.
 
 ## Web only
 

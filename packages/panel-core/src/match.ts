@@ -246,6 +246,56 @@ export function validateCompose(map: PanelMap, out: unknown): string | null {
   return null;
 }
 
+/** Does this saved task take a time (minutes / seconds)? */
+function takesTime(r: Recipe): boolean {
+  const u = paramsUsed(r);
+  return u.has("minutes") || u.has("seconds");
+}
+
+/**
+ * A pick that ignores the goal's stated time, re-asked once with the reason (5i): "none" when saved
+ * tasks take a time (on-device models read "heat for 1:30" as no match for "cook for {minutes}…"),
+ * or a fixed-time task whose own time differs ("cook for 30 seconds" for 1:30). Null when fine.
+ */
+export function timePickProblem(map: PanelMap, goal: string, f: unknown): string | null {
+  const gs = goalSeconds(goal);
+  if (gs === null || !f || typeof f !== "object") return null;
+  const id = (f as { recipeId?: unknown }).recipeId;
+  if (id === "none") {
+    const timed = map.recipes.filter(takesTime).map((r) => r.id);
+    return timed.length
+      ? `the goal gives a time; these saved tasks take a time: ${timed.join(", ")}. Pick the one that does what the goal asks (heating or cooking is the same task), or none only if none of them does`
+      : null;
+  }
+  const r = map.recipes.find((x) => x.id === id);
+  if (!r || takesTime(r)) return null;
+  const own = goalSeconds(r.goal);
+  return own !== null && own !== gs
+    ? `${r.id} always runs ${own} s but the goal asks for ${gs} s; pick a task that takes a time`
+    : null;
+}
+
+/**
+ * A goal that states a time ("heat for 1:30") answered from the buttons with no number or time step
+ * at all (only "Press Start") is not an answer: one re-ask, with this reason. Only when the panel
+ * has a way to set a time (number keys, a time button, a button that adds time, a dial with
+ * numbered positions). Null when fine.
+ */
+export function timelessCompose(map: PanelMap, goal: string, out: unknown): string | null {
+  if (goalSeconds(goal) === null) return null;
+  const o = out as { possible?: boolean; steps?: { controlId?: string; action?: string }[] };
+  if (o.possible === false || !o.steps?.length) return null;
+  const timed = (c: Control | undefined) =>
+    Boolean(c) &&
+    (c?.kind === "keypad_digit" ||
+      c?.group === "time" ||
+      (c?.addsSeconds ?? null) !== null ||
+      (c?.kind === "dial" && c.options.some((x) => /\d/.test(x))));
+  if (!map.controls.some(timed)) return null;
+  if (o.steps.some((s) => timed(byId(map, s.controlId ?? "")))) return null;
+  return "the goal gives a time but no step sets it; include the steps that set the time";
+}
+
 // ---------- numbers in composed steps ----------
 
 const isDigit = (c: Control | undefined) => c?.kind === "keypad_digit";

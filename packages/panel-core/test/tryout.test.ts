@@ -226,6 +226,8 @@ describe("try-out 4: the fallback keeps the goal's numbers", () => {
       microwave,
       "heat at half power for 2 minutes",
       fakeAsk([
+        // Asked again (the goal gives a time); the model still says none.
+        { recipeId: "none" },
         { recipeId: "none" },
         {
           steps: ["cook_time", "power_level", "start_pause"].map((controlId) => ({
@@ -334,6 +336,8 @@ describe("try-out 6: out-of-scope goals", () => {
       microwave,
       "start cooking for 2 minutes",
       fakeAsk([
+        // Asked again (the goal gives a time); the model still says none.
+        { recipeId: "none" },
         { recipeId: "none" },
         {
           steps: ["digit_2", "digit_0", "digit_0", "start_pause"].map((controlId) => ({

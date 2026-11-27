@@ -20,6 +20,8 @@ export interface AppDeps {
   readonly now?: () => number;
   /** "Try a sample panel": the demo panels from Hosting. */
   readonly samples?: () => Promise<SavedPanel[]>;
+  /** Dev server with ?reset-demo only: offer "Reset demo state" (clears "Last time", keeps appliances). */
+  readonly resetDemo?: boolean;
 }
 
 const SIZE_NAMES: Record<TextSize, string> = {
@@ -37,6 +39,7 @@ export function App({ deps }: { deps: AppDeps }) {
   const [panels, setPanels] = useState<SavedPanel[]>([]);
   const [listed, setListed] = useState(false);
   const [size, setSize] = useState<TextSize>(() => loadTextSize());
+  const [resetDone, setResetDone] = useState(false);
   const now = deps.now ?? Date.now;
 
   useEffect(() => {
@@ -246,6 +249,27 @@ export function App({ deps }: { deps: AppDeps }) {
       ) : (
         <Teach deps={deps.teach} onDone={(r) => void saved(r)} onCancel={() => setScreen("home")} />
       )}
+      {screen === "home" && deps.resetDemo ? (
+        <section class="debug-reset">
+          <button
+            type="button"
+            class="button button--secondary"
+            onClick={async () => {
+              for (const p of await deps.store.list()) {
+                if (p.lastGoal === undefined) continue;
+                const { lastGoal: _drop, ...rest } = p;
+                void _drop;
+                await deps.store.put(rest);
+              }
+              await refresh();
+              setResetDone(true);
+            }}
+          >
+            {t("debug.reset")}
+          </button>
+          <p role="status">{resetDone ? t("debug.reset.done") : ""}</p>
+        </section>
+      ) : null}
     </main>
   );
 }
