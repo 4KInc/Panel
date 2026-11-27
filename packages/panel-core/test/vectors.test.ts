@@ -57,6 +57,9 @@ import {
   rotateBox,
   rotateMap,
   uprightOf,
+  photoStats,
+  photoIssue,
+  grayFromRgba,
 } from "../src";
 import { buttonDryer, ctl, map, microwave } from "./helpers";
 import { displayFromText, isLatinScript, languageName, nameForModel, spokenWords } from "../src";
@@ -87,6 +90,7 @@ import {
   RAW_NL_WASHER_LOCK,
   nlWasherLock,
 } from "./printed-fixtures";
+import { QUALITY_IMAGES } from "./quality-fixtures";
 
 const OUT = resolve(__dirname, "../../../shared/panel-vectors/vectors.json");
 
@@ -1404,6 +1408,23 @@ function build() {
           { map: map([ctl("go", "Start", { group: "start" })]), goal: "wash my clothes" },
         ].map((c) => ({ ...c, expected: vagueQuestion(c.map, c.goal) })),
         iconWords: [icon("fastcool", enNew), icon("fc", oldIcon), icon("timer", iconOven)],
+        // Photo quality (2b).
+        photoQuality: QUALITY_IMAGES.map((q) => {
+          const stats = photoStats(q.gray, q.width, q.height);
+          return { ...q, expected: { stats, issue: photoIssue(stats) } };
+        }),
+        grayFromRgba: [
+          {
+            rgba: [255, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 255, 12, 34, 56, 255],
+            expected: grayFromRgba([
+              255, 255, 255, 255, 0, 0, 0, 255, 255, 0, 0, 255, 12, 34, 56, 255,
+            ]),
+          },
+        ],
+        cutOff: [true, false, null].map((v) => ({
+          raw: { ...RAW_NL_WASHER_LOCK, cutOff: v },
+          expected: fromRawMap({ ...RAW_NL_WASHER_LOCK, cutOff: v }).cutOff ?? null,
+        })),
         // Rotated photos (2a).
         uprightOf: [90, 180, 270, 0, -90, 360, 95, "90", null].map((v) => ({
           value: v,

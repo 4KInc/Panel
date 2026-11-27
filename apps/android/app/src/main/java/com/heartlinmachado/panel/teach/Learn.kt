@@ -21,6 +21,10 @@ import com.heartlinmachado.panel.core.missingPrompt
 import com.heartlinmachado.panel.core.needsSecondPass
 import com.heartlinmachado.panel.core.parseJson
 import com.heartlinmachado.panel.core.rotateMap
+import com.heartlinmachado.panel.core.QUALITY_SIZE
+import com.heartlinmachado.panel.core.grayFromArgb
+import com.heartlinmachado.panel.core.photoIssue
+import com.heartlinmachado.panel.core.photoStats
 import com.heartlinmachado.panel.core.tasksForPart
 import com.heartlinmachado.panel.core.writeRecipes
 import java.io.ByteArrayInputStream
@@ -127,6 +131,18 @@ suspend fun learnPanel(
         }
     }
     throw last as? TeachProblem ?: TeachProblem(classifyProblem(last, s.online()), last)
+}
+
+/** The photo check before a Scan (2b): "dark" | "glare" | "blurry", or null when it's fine. */
+fun checkJpeg(jpeg: ByteArray): String? {
+    val full = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return null
+    val scale = minOf(1.0, QUALITY_SIZE.toDouble() / maxOf(full.width, full.height))
+    val w = maxOf(3, Math.round(full.width * scale).toInt())
+    val h = maxOf(3, Math.round(full.height * scale).toInt())
+    val small = Bitmap.createScaledBitmap(full, w, h, true)
+    val px = IntArray(w * h)
+    small.getPixels(px, 0, w, 0, 0, w, h)
+    return photoIssue(photoStats(grayFromArgb(px), w, h))
 }
 
 /** The JPEG turned [deg] clockwise (a sideways photo made upright). */

@@ -95,6 +95,8 @@ data class PanelMap(
     val recipes: List<Recipe>,
     /** From a Scan only, never saved: degrees clockwise the photo must turn to read upright. */
     val upright: Int? = null,
+    /** From a Scan only: some controls look cut off at the edge of the photo. */
+    val cutOff: Boolean? = null,
 )
 
 /**

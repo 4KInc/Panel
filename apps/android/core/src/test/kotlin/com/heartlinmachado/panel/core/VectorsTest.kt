@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -256,6 +257,21 @@ class VectorsTest {
         }
         for ((i, c) in list("iconLabels").withIndex()) add("iconLabels", "raw ${i + 1}", c["expected"]) {
             JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { jo("id" to it.id, "label" to it.label, "meaning" to it.meaning) })
+        }
+        // Photo quality (2b).
+        for (c in list("photoQuality")) add("photoQuality", c.s("name"), c["expected"]) {
+            val gray = c["gray"]!!.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray()
+            val st = photoStats(gray, c["width"]!!.jsonPrimitive.int, c["height"]!!.jsonPrimitive.int)
+            jo(
+                "stats" to jo("sharpness" to st.sharpness, "bright" to st.bright, "glare" to st.glare),
+                "issue" to (photoIssue(st)?.let { JsonPrimitive(it) } ?: JsonNull),
+            )
+        }
+        for (c in list("grayFromRgba")) add("grayFromRgba", "rgba", c["expected"]) {
+            JsonArray(grayFromRgba(c["rgba"]!!.jsonArray.map { it.jsonPrimitive.int }.toIntArray()).map { JsonPrimitive(it) })
+        }
+        for ((i, c) in list("cutOff").withIndex()) add("cutOff", "case ${i + 1}", c["expected"]) {
+            fromRawMap(c["raw"]!!.jsonObject).cutOff?.let { JsonPrimitive(it) } ?: JsonNull
         }
         // Rotated photos (2a).
         for (c in list("uprightOf")) add("uprightOf", c["value"].toString(), c["expected"]) {

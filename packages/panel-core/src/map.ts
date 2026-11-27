@@ -9,6 +9,7 @@ import { GROUPS, KINDS } from "./types";
 export const MAP_PROMPT = [
   "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
   "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
+  "cutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.",
   "upright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.",
   "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
   "The panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.",
@@ -41,6 +42,7 @@ export const MAP_SCHEMA = {
   properties: {
     appliance: { type: "string" },
     upright: { type: "integer", enum: [0, 90, 180, 270] },
+    cutOff: { type: "boolean" },
     display: {
       type: "object",
       properties: {
@@ -170,6 +172,7 @@ export function holdSecondsFromLabel(label: string): number | null {
 export function fromRawMap(raw: {
   appliance: string;
   upright?: number | null;
+  cutOff?: boolean | null;
   display?: { currentValue: number | null; unit: string | null; text?: string | null } | null;
   controls: RawControl[];
 }): PanelMap {
@@ -221,6 +224,7 @@ export function fromRawMap(raw: {
     controls: linked,
     recipes: [],
     ...(upright ? { upright } : {}),
+    ...(raw.cutOff === true ? { cutOff: true } : {}),
   };
 }
 

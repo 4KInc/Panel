@@ -81,6 +81,7 @@ import com.heartlinmachado.panel.teach.PHOTO_TIPS
 import com.heartlinmachado.panel.teach.PROBLEM_COPY
 import com.heartlinmachado.panel.teach.ProblemKind
 import com.heartlinmachado.panel.teach.TeachProblem
+import com.heartlinmachado.panel.teach.checkJpeg
 import com.heartlinmachado.panel.teach.prepareJpeg
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -97,6 +98,8 @@ private sealed interface Stage {
     data object Camera : Stage
     data class Learning(val retry: Boolean) : Stage
     data class Problem(val kind: ProblemKind) : Stage
+    /** The photo check before a Scan: "dark" | "glare" | "blurry". */
+    data class Quality(val issue: String) : Stage
     data object Overview : Stage
     data class Add(val spot: Pair<Float, Float>?) : Stage
     data class Question(val i: Int) : Stage
@@ -134,13 +137,10 @@ fun TeachScreen(
     var added by remember { mutableStateOf(0) }
     val map = raw?.let { applyCorrections(it, corr) }
 
-    fun start(bytes: ByteArray) {
+    fun scan(prepared: ByteArray) {
         scope.launch {
             stage = Stage.Learning(false)
             try {
-                val prepared = withContext(Dispatchers.Default) { prepareJpeg(bytes) }
-                jpeg = prepared
-                photo = BitmapFactory.decodeByteArray(prepared, 0, prepared.size)?.asImageBitmap()
                 checking = false
                 added = 0
                 raw = learn(prepared, { stage = Stage.Learning(true) }, { checking = true }, { added = it }) { up ->
@@ -150,6 +150,25 @@ fun TeachScreen(
                 }
                 corr = Corrections()
                 stage = Stage.Overview
+            } catch (p: TeachProblem) {
+                stage = Stage.Problem(p.kind)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                stage = Stage.Problem(ProblemKind.OTHER)
+            }
+        }
+    }
+    /** A new photo: prepared, checked (too dark, glare, blurry: said before any Scan), then scanned. */
+    fun start(bytes: ByteArray) {
+        scope.launch {
+            stage = Stage.Learning(false)
+            try {
+                val prepared = withContext(Dispatchers.Default) { prepareJpeg(bytes) }
+                jpeg = prepared
+                photo = BitmapFactory.decodeByteArray(prepared, 0, prepared.size)?.asImageBitmap()
+                val issue = withContext(Dispatchers.Default) { checkJpeg(prepared) }
+                if (issue != null) stage = Stage.Quality(issue) else scan(prepared)
             } catch (p: TeachProblem) {
                 stage = Stage.Problem(p.kind)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -196,8 +215,25 @@ fun TeachScreen(
                 if (s.kind == ProblemKind.TIMEOUT || s.kind == ProblemKind.UNCLEAR) PHOTO_TIPS.forEach { Text(str(R.string.tip_bullet, "tip" to str(it))) }
                 val j = jpeg
                 if (j != null && s.kind != ProblemKind.PAUSED)
-                    Button(onClick = { start(j) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_tryAgain)) }
+                    Button(onClick = { scan(j) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_tryAgain)) }
                 OutlinedButton(onClick = { stage = Stage.Camera }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_another)) }
+            }
+            is Stage.Quality -> {
+                Heading(str(R.string.teach_quality_title))
+                Text(
+                    str(
+                        when (s.issue) {
+                            "dark" -> R.string.teach_quality_dark
+                            "glare" -> R.string.teach_quality_glare
+                            else -> R.string.teach_quality_blurry
+                        },
+                    ),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }.testTag("quality"),
+                )
+                Button(onClick = { stage = Stage.Camera }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_quality_retake)) }
+                val j = jpeg
+                if (j != null)
+                    OutlinedButton(onClick = { scan(j) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(str(R.string.teach_quality_anyway)) }
             }
             Stage.Overview -> {
                 val m = map ?: return@Column
@@ -207,6 +243,7 @@ fun TeachScreen(
                     style = MaterialTheme.typography.displaySmall,
                     modifier = Modifier.semantics { heading() }.testTag("found"),
                 )
+                if (m.cutOff == true) Text(str(R.string.teach_quality_cutOff), style = MaterialTheme.typography.bodyLarge)
                 Heading(str(R.string.check_title))
                 // Up to 8 translations, so a foreign panel reads at a glance.
                 val means = stringResource(R.string.teach_means)

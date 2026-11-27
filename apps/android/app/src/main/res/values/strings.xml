@@ -121,6 +121,13 @@
     <string name="guided_held">Held for {s} s</string>
     <string name="teach_back">← Your appliances</string>
     <string name="teach_scanning">Reading your appliance…</string>
+    <string name="teach_quality_title">Let\'s try that photo again</string>
+    <string name="teach_quality_blurry">Hmm, the labels are hard to read. Try again a little closer, straight on.</string>
+    <string name="teach_quality_dark">Hmm, it\'s too dark to read the labels. Turn on a light and try again, straight on.</string>
+    <string name="teach_quality_glare">Hmm, a bright glare covers some of the buttons. Try again from a little to the side, so the light doesn\'t shine back.</string>
+    <string name="teach_quality_retake">Take a new photo</string>
+    <string name="teach_quality_anyway">Use this photo anyway</string>
+    <string name="teach_quality_cutOff">Some buttons may be cut off at the edge of the photo. Try again a little further back, so all the buttons fit.</string>
     <string name="teach_retry">Trying once more…</string>
     <string name="teach_lookAgain">Looking again for buttons we missed…</string>
     <string name="teach_time">This takes about 10–30 seconds. Only this photo is sent; nothing else.</string>

@@ -128,6 +128,8 @@ export interface PanelMap {
    * read normally. The app turns the photo and the boxes (rotateMap) and drops it.
    */
   upright?: 90 | 180 | 270;
+  /** From a Scan only: some controls look cut off at the edge of the photo (said, not blocking). */
+  cutOff?: boolean;
 }
 
 /** enter: type a value the goal didn't give on the number pad ("Enter the weight"); `until` says what. */

@@ -97,6 +97,17 @@ export const STRINGS = {
   "teach.tip.still": "Hold the camera still.",
   "teach.retry": "Try again",
   "teach.clearer": "Use a clearer photo",
+  "teach.quality.title": "Let's try that photo again",
+  "teach.quality.blurry":
+    "Hmm, the labels are hard to read. Try again a little closer, straight on.",
+  "teach.quality.dark":
+    "Hmm, it's too dark to read the labels. Turn on a light and try again, straight on.",
+  "teach.quality.glare":
+    "Hmm, a bright glare covers some of the buttons. Try again from a little to the side, so the light doesn't shine back.",
+  "teach.quality.retake": "Take a new photo",
+  "teach.quality.anyway": "Use this photo anyway",
+  "teach.quality.cutOff":
+    "Some buttons may be cut off at the edge of the photo. Try again a little further back, so all the buttons fit.",
   "teach.offline": "Can't add new appliances right now. Your saved ones still work.",
   "teach.paused.body": "Please try again later.",
   "teach.appcheck.title": "We couldn't connect safely just now",

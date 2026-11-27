@@ -5,7 +5,7 @@ import { createAskCall } from "./ask/services";
 import { bootstrapFirebase } from "./firebase/app";
 import { idbStore } from "./store/panels";
 import { loadSamples } from "./store/samples";
-import { preparePhoto, reusePhoto } from "./teach/photo";
+import { checkPhoto, preparePhoto, reusePhoto } from "./teach/photo";
 import { createTeachServices } from "./teach/services";
 import { learnSpot } from "./teach/learn";
 import "@fontsource/atkinson-hyperlegible-next/400.css";
@@ -36,7 +36,12 @@ if (root) {
         samples: () => loadSamples(),
         // Dev server only (never in a build): ?reset-demo offers "Reset demo state".
         resetDemo: import.meta.env.DEV && new URLSearchParams(location.search).has("reset-demo"),
-        teach: { services, prepare: (f) => preparePhoto(f), reuse: (f) => reusePhoto(f) },
+        teach: {
+          services,
+          prepare: (f) => preparePhoto(f),
+          reuse: (f) => reusePhoto(f),
+          check: (b) => checkPhoto(b),
+        },
         ask: {
           env: {
             call: createAskCall(fb),

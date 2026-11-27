@@ -1,3 +1,5 @@
+import { grayFromRgba, photoIssue, photoStats, QUALITY_SIZE, type PhotoIssue } from "@panel/core";
+
 /** Photo input: upright (EXIF orientation applied), longest side 1536 px, JPEG. */
 export interface PreparedPhoto {
   readonly blob: Blob;
@@ -105,6 +107,30 @@ export async function rotatePhoto(
     ),
   );
   return { blob, base64: await toBase64(blob), width, height };
+}
+
+/**
+ * The photo check before a Scan (2b): too dark, a glare, or too blurry to read the labels, on a
+ * grayscale copy (longest side 512 px); null when it's fine or the check can't run.
+ */
+export async function checkPhoto(photo: Blob): Promise<PhotoIssue | null> {
+  try {
+    const bitmap = await createImageBitmap(photo);
+    const scale = Math.min(1, QUALITY_SIZE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(3, Math.round(bitmap.width * scale));
+    const height = Math.max(3, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const gray = grayFromRgba(ctx.getImageData(0, 0, width, height).data);
+    return photoIssue(photoStats(gray, width, height));
+  } catch {
+    return null;
+  }
 }
 
 /** A saved photo's size in pixels. */

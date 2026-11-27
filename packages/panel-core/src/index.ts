@@ -14,3 +14,4 @@ export * from "./units";
 export * from "./vague";
 export * from "./holds";
 export * from "./orient";
+export * from "./quality";

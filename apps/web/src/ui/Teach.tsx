@@ -21,6 +21,7 @@ import {
   type Control,
   type Corrections,
   type PanelMap,
+  type PhotoIssue,
 } from "@panel/core";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { learnPanel, type LearnProgress, type TeachServices } from "../teach/learn";
@@ -38,6 +39,8 @@ export interface TeachDeps {
   readonly reuse?: (saved: Blob) => Promise<PreparedPhoto>;
   /** For tests: a shorter map timeout. */
   readonly timeoutMs?: number;
+  /** The photo check before a Scan (too dark, glare, blurry); none: no check. */
+  readonly check?: (photo: Blob) => Promise<PhotoIssue | null>;
 }
 
 export interface TeachResult {
@@ -72,6 +75,7 @@ type Stage =
   | { k: "pick" }
   | { k: "mapping"; progress: LearnProgress }
   | { k: "problem"; kind: ProblemKind }
+  | { k: "quality"; issue: PhotoIssue; photo: PreparedPhoto }
   | { k: "overview" }
   | { k: "add"; spot: { x: number; y: number } | null }
   | { k: "split"; id: string | null }
@@ -175,6 +179,12 @@ export function Teach({
     try {
       const p = await (saved && deps.reuse ? deps.reuse : deps.prepare)(file);
       setPhoto(p);
+      // A new photo that's too dark, glared or blurry: say so before the Scan (a saved one: no).
+      const issue = !saved && deps.check ? await deps.check(p.blob) : null;
+      if (issue) {
+        setStage({ k: "quality", issue, photo: p });
+        return;
+      }
       await learn(p);
     } catch {
       setStage({ k: "problem", kind: "unclear" });
@@ -278,6 +288,31 @@ export function Teach({
             </p>
           </div>
         ) : null}
+      </section>
+    );
+  }
+
+  if (stage.k === "quality") {
+    const p = stage.photo;
+    return (
+      <section class="teach calm" role="alert">
+        <span class="calm__glyph">
+          <Icon name="minus" />
+        </span>
+        {h(t("teach.quality.title"))}
+        <p>{t(`teach.quality.${stage.issue}`)}</p>
+        <div class="actions">
+          <button
+            type="button"
+            class="button button--primary"
+            onClick={() => setStage({ k: "pick" })}
+          >
+            {t("teach.quality.retake")}
+          </button>
+          <button type="button" class="button button--secondary" onClick={() => void learn(p)}>
+            {t("teach.quality.anyway")}
+          </button>
+        </div>
       </section>
     );
   }
@@ -387,6 +422,11 @@ export function Teach({
     return (
       <section class="teach">
         {h(found)}
+        {map.cutOff ? (
+          <p class="note" role="note">
+            {t("teach.quality.cutOff")}
+          </p>
+        ) : null}
         <p>{q}</p>
         {tags.length ? (
           <ul class="tags" aria-label={t("check.tags")}>
