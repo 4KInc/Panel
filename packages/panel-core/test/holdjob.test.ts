@@ -51,4 +51,16 @@ describe("a separate hold job keeps the main job a press", () => {
     );
     expect(a.words[0]).toBe("Hold Start for 3 seconds");
   });
+
+  it("a hold the goal doesn't ask for still gets the named option", async () => {
+    const a = await answerGoal(
+      usDishwasherCancel,
+      "heavy wash",
+      fakeAsk([
+        { recipeId: "none" },
+        { possible: true, steps: [{ controlId: "cycle_select", action: "hold" }] },
+      ]),
+    );
+    expect(a.words[0]).toBe("Press Cycle Select until Heavy is lit");
+  });
 });

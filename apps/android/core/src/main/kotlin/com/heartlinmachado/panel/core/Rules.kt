@@ -388,7 +388,9 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
     }
     steps = steps.map { s ->
         val x = c(s)
-        if (!on("R4") || x.options.isEmpty() || s.action == "hold") return@map s
+        // A hold the goal doesn't ask for becomes a press (R5), so it gets the option too.
+        if (!on("R4") || x.options.isEmpty()) return@map s
+        if (s.action == "hold" && goalWantsHold(goal, x)) return@map s
         if (x.kind != "button" && x.kind != "dial" && x.kind != "slider") return@map s
         val opt = mostSpecific(x)
         if (opt.isNullOrEmpty()) {

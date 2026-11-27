@@ -94,6 +94,7 @@ import {
   RAW_THERMOSTAT,
   RAW_NL_WASHER_LOCK,
   RAW_US_DISHWASHER_CANCEL,
+  usDishwasherCancel,
   nlWasherLock,
 } from "./printed-fixtures";
 import { QUALITY_IMAGES } from "./quality-fixtures";
@@ -217,6 +218,7 @@ const panel = map([
 ]);
 const MAPS = {
   heater,
+  usDishwasherCancel,
   heaterNoDisplay,
   washer,
   dishwasher,
@@ -243,6 +245,12 @@ const P = (controlId: string, extra: Partial<Step> = {}): Step => ({
 const rules: { name: string; map: MapName; goal: string; steps: Step[]; toggles?: RuleToggles }[] =
   [
     { name: "R0 unknown id dropped", map: "heater", goal: "warmer", steps: [P("nope"), P("up")] },
+    {
+      name: "R4 an unasked hold still gets the named option",
+      map: "usDishwasherCancel",
+      goal: "heavy wash",
+      steps: [{ controlId: "cycle_select", action: "hold" }, P("start")],
+    },
     { name: "R1 power first", map: "washer", goal: "wash cotton", steps: [P("cotton"), P("go")] },
     {
       name: "R2 unasked timer dropped",

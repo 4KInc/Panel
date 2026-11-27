@@ -506,7 +506,9 @@ export function applyRules(
   });
   steps = steps.map((s) => {
     const x = c(s);
-    if (!on("R4") || x.options.length === 0 || s.action === "hold") return s;
+    // A hold the goal doesn't ask for becomes a press (R5), so it gets the option too.
+    if (!on("R4") || x.options.length === 0) return s;
+    if (s.action === "hold" && goalWantsHold(goal, x)) return s;
     if (x.kind !== "button" && x.kind !== "dial" && x.kind !== "slider") return s;
     const opt = x.options
       .filter((o) => optionNamed(map, goal, x, o, usedIds()))

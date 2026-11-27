@@ -111,6 +111,66 @@
       ],
       "recipes": []
     },
+    "usDishwasherCancel": {
+      "appliance": "dishwasher",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "pressMode": "press",
+          "holdSeconds": 3,
+          "holdFunction": "Cancel",
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "start",
+          "kind": "button",
+          "group": "start",
+          "function": "Starts the cycle or hold to cancel",
+          "label": "Start",
+          "printedText": "Start",
+          "language": "English",
+          "meaning": "Start",
+          "box": {
+            "x": 0.18,
+            "y": 0.5,
+            "w": 0.05,
+            "h": 0.04
+          }
+        },
+        {
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Heavy",
+            "AutoSense",
+            "Light"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "id": "cycle_select",
+          "kind": "button",
+          "group": "cycle",
+          "function": "Selects wash cycle",
+          "label": "Cycle Select",
+          "printedText": "Cycle Select",
+          "language": "English",
+          "meaning": "Cycle Select",
+          "box": {
+            "x": 0.73,
+            "y": 0.5,
+            "w": 0.045,
+            "h": 0.035
+          }
+        }
+      ],
+      "recipes": []
+    },
     "heaterNoDisplay": {
       "appliance": "test appliance",
       "display": {
@@ -1807,6 +1867,37 @@
         ],
         "fired": [
           "R0 unknown ids dropped"
+        ]
+      }
+    },
+    {
+      "name": "R4 an unasked hold still gets the named option",
+      "map": "usDishwasherCancel",
+      "goal": "heavy wash",
+      "steps": [
+        {
+          "controlId": "cycle_select",
+          "action": "hold"
+        },
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "cycle_select",
+            "action": "press_until",
+            "until": "Heavy"
+          },
+          {
+            "controlId": "start",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "R4 press until option is lit"
         ]
       }
     },
@@ -4685,6 +4776,10 @@
   "comboRecipes": [
     {
       "map": "heater",
+      "expected": []
+    },
+    {
+      "map": "usDishwasherCancel",
       "expected": []
     },
     {
