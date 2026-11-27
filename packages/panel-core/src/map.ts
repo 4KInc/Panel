@@ -116,6 +116,9 @@ const ENGLISH = /^(english|en)\b/i;
  * The English working name the rules use: the printed text when it's English, else its English
  * meaning; icon-only controls: the icon in brackets ("[snowflake icon]"), as before.
  */
+/** The name of a button with nothing printed on it, no icon and no meaning. */
+export const BLANK_NAME = "Blank button";
+
 export function workingLabel(c: {
   label?: string;
   printedText?: string;
@@ -137,7 +140,8 @@ export function workingLabel(c: {
   }
   const english = !c.language || ENGLISH.test(c.language.trim());
   if (printed && english && isLatinScript(printed)) return printed;
-  return c.meaning?.trim() || printed || c.id || "control";
+  // Nothing printed, no icon, no meaning: a blank button, never its raw id ("button_unknown").
+  return c.meaning?.trim() || printed || BLANK_NAME;
 }
 
 /** The printed-text fields a Scan adds, kept only when the model gave them. */

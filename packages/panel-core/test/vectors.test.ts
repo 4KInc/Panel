@@ -1421,6 +1421,28 @@ function build() {
           const c = { ...first, options: [option], printedOptions: [printed] };
           return { control: c, option, expected: shownOption(c, option) };
         }),
+        blankName: [
+          {
+            raw: {
+              ...RAW_NL_WASHER_LOCK,
+              controls: [
+                {
+                  ...RAW_NL_WASHER_LOCK.controls[0],
+                  id: "button_unknown",
+                  printedText: "",
+                  meaning: "",
+                  icon: null,
+                  isIconOnly: true,
+                },
+              ],
+            },
+          },
+        ].map((c) => ({
+          ...c,
+          expected: fromRawMap(c.raw as Parameters<typeof fromRawMap>[0]).controls.map(
+            (x) => x.label,
+          ),
+        })),
         // Photo quality (2b).
         photoQuality: QUALITY_IMAGES.map((q) => {
           const stats = photoStats(q.gray, q.width, q.height);

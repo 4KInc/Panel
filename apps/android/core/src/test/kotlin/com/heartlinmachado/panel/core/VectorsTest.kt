@@ -261,6 +261,9 @@ class VectorsTest {
         for (c in list("sameWords")) add("sameWords", c.s("option"), c["expected"]) {
             JsonPrimitive(shownOption(controlFromJson(c["control"]!!), c.s("option")))
         }
+        for ((i, c) in list("blankName").withIndex()) add("blankName", "case ${i + 1}", c["expected"]) {
+            JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { JsonPrimitive(it.label) })
+        }
         // Photo quality (2b).
         for (c in list("photoQuality")) add("photoQuality", c.s("name"), c["expected"]) {
             val gray = c["gray"]!!.jsonArray.map { it.jsonPrimitive.double }.toDoubleArray()

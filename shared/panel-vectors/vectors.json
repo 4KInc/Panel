@@ -15985,6 +15985,43 @@
       "expected": "quick wash"
     }
   ],
+  "blankName": [
+    {
+      "raw": {
+        "appliance": "front-load washer",
+        "display": null,
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": true,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "button_unknown",
+            "printedText": "",
+            "language": "Dutch",
+            "meaning": "",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "box_2d": [
+              480,
+              580,
+              530,
+              620
+            ]
+          }
+        ]
+      },
+      "expected": [
+        "Blank button"
+      ]
+    }
+  ],
   "photoQuality": [
     {
       "name": "sharp",

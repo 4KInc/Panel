@@ -233,6 +233,9 @@ private val BRACKETS = Js.re("^\\[|\\]$")
  * The English working name: the printed text when it's English, else its English meaning;
  * icon-only controls: the icon in brackets. A raw control with `label` (older reads) keeps it.
  */
+/** The name of a button with nothing printed on it, no icon and no meaning. */
+const val BLANK_NAME = "Blank button"
+
 fun workingLabel(o: kotlinx.serialization.json.JsonObject): String {
     if (o.containsKey("label") && o["label"] !is kotlinx.serialization.json.JsonNull) return Js.str(o["label"])
     val printed = oneLine(halfWidth(o.str("printedText") ?: ""))
@@ -246,5 +249,6 @@ fun workingLabel(o: kotlinx.serialization.json.JsonObject): String {
     val english = language.isNullOrEmpty() || ENGLISH.containsMatchIn(Js.trim(language))
     if (printed.isNotEmpty() && english && isLatinScript(printed)) return printed
     val meaning = o.str("meaning")?.let(Js::trim)
-    return meaning?.ifEmpty { null } ?: printed.ifEmpty { null } ?: (o.str("id")?.ifEmpty { null } ?: "control")
+    // Nothing printed, no icon, no meaning: a blank button, never its raw id.
+    return meaning?.ifEmpty { null } ?: printed.ifEmpty { null } ?: BLANK_NAME
 }

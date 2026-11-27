@@ -88,7 +88,8 @@ describe("map schema and parsing", () => {
     expect(p?.printedText).toBeUndefined();
     expect(p && meaningOf(p)).toBe("Power");
     expect(workingLabel({ label: "Cook Time" })).toBe("Cook Time");
-    expect(workingLabel({ printedText: "", id: "x" })).toBe("x");
+    // Nothing printed, no icon, no meaning: "Blank button", never the raw id.
+    expect(workingLabel({ printedText: "", id: "button_unknown" })).toBe("Blank button");
   });
 });
 
