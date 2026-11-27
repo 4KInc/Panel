@@ -343,7 +343,9 @@ const setsPower = (c: Control) =>
  * 1. Digits never invented: a run of number keys that doesn't spell a number from the goal becomes
  *    one "Enter <what> on the number pad" step.
  * 2. Numbers the goal gives are kept: after a time button (Cook Time) or a power button (Power
- *    Level) with no digits after it, the goal's time or power is typed in.
+ *    Level) with no digits after it, the goal's time or power is typed in; and an "Enter …" step
+ *    on the number pad, when the goal gives exactly one number ("enter the code 1234"), becomes
+ *    that number typed (never after a time or power button: those get the goal's time or power).
  */
 export function fixComposedNumbers(
   map: PanelMap,
@@ -386,6 +388,21 @@ export function fixComposedNumbers(
       fired.push(`made-up number ${digits} → enter step`);
     }
     i = j;
+  }
+  // 1b. The goal's one number, typed in place of an "Enter …" step on the number pad.
+  const [only, ...more] = [...allowed];
+  if (only !== undefined && more.length === 0) {
+    for (let i = 0; i < out.length; i++) {
+      const s = out[i] as Step;
+      if (s.action !== "enter" || !isDigit(byId(map, s.controlId))) continue;
+      const before = i > 0 ? byId(map, (out[i - 1] as Step).controlId) : undefined;
+      if (before && (setsTime(before) || setsPower(before))) continue;
+      const typed = type(only);
+      if (!typed) continue;
+      out.splice(i, 1, ...typed);
+      fired.push(`goal number ${only} typed for an enter step`);
+      i += typed.length - 1;
+    }
   }
   // 2. Carry the goal's time and power into digits after their buttons.
   const time = timeDigitsOf(goal);

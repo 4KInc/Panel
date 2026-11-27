@@ -4940,6 +4940,84 @@
         ],
         "fired": []
       }
+    },
+    {
+      "name": "enter step → the goal's one number",
+      "map": "microwave",
+      "goal": "enter the code 1234",
+      "steps": [
+        {
+          "controlId": "digit_1",
+          "action": "enter"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "digit_1",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_2",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_3",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_4",
+            "action": "press"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "goal number 1234 typed for an enter step"
+        ]
+      }
+    },
+    {
+      "name": "enter step after a power button: left to the power rule",
+      "map": "microwave",
+      "goal": "heat it at power 7",
+      "steps": [
+        {
+          "controlId": "power_level",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "power_level",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_1",
+            "action": "enter"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": []
+      }
     }
   ],
   "comboRecipes": [

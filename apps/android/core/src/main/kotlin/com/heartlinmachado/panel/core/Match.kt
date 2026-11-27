@@ -357,6 +357,26 @@ fun fixComposedNumbers(map: PanelMap, goal: String, input: List<Step>): FixedSte
         }
         i = j
     }
+    // 1b. The goal's one number, typed in place of an "Enter …" step on the number pad.
+    if (allowed.size == 1) {
+        val only = allowed.first()
+        var k = 0
+        while (k < out.size) {
+            val s = out[k]
+            val before = if (k > 0) byId(map, out[k - 1].controlId) else null
+            val typed = if (s.action == "enter" && isDigit(byId(map, s.controlId)) &&
+                !(before != null && (setsTime(before) || setsPower(before)))
+            ) type(only) else null
+            if (typed == null) {
+                k++
+                continue
+            }
+            out.removeAt(k)
+            out.addAll(k, typed)
+            fired.add("goal number $only typed for an enter step")
+            k += typed.size
+        }
+    }
     // 2. Carry the goal's time and power into digits after their buttons.
     val time = timeDigitsOf(goal)
     val power = powerFromGoal(goal)

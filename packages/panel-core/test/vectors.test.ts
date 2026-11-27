@@ -941,6 +941,18 @@ const composedNumbers: { name: string; map: MapName; goal: string; steps: Step[]
     goal: "cook for 1 minute 30 seconds",
     steps: [P("cook_time"), P("digit_1"), P("digit_3"), P("digit_0"), P("start_pause")],
   },
+  {
+    name: "enter step → the goal's one number",
+    map: "microwave",
+    goal: "enter the code 1234",
+    steps: [P("digit_1", { action: "enter" }), P("start_pause")],
+  },
+  {
+    name: "enter step after a power button: left to the power rule",
+    map: "microwave",
+    goal: "heat it at power 7",
+    steps: [P("power_level"), P("digit_1", { action: "enter" }), P("start_pause")],
+  },
 ];
 
 function build() {
