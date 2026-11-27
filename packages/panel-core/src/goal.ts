@@ -61,7 +61,8 @@ export function numberTarget(goal: string): number | null {
   const g = goal.toLowerCase();
   const m =
     /\b(?:to|at)\s+(\d{2,3})\b(?!\s*(?:min|sec|second|minute|hour|time|%))/.exec(g) ??
-    /\b(\d{2,3})\s*(?:degrees?|°)/.exec(g);
+    // With "degrees" or "°" any number is a temperature (a freezer at 0, a fridge at 4 °C, -18).
+    /(?<![\d.])(-?\d{1,3})\s*(?:degrees?|°)/.exec(g);
   return m ? Number(m[1]) : null;
 }
 

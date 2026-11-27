@@ -28,6 +28,7 @@ import androidx.lifecycle.lifecycleScope
 import com.heartlinmachado.panel.ai.TAG
 import com.heartlinmachado.panel.ask.AskController
 import com.heartlinmachado.panel.core.PanelMap
+import com.heartlinmachado.panel.core.namedArrows
 import com.heartlinmachado.panel.core.parsePanelMap
 import com.heartlinmachado.panel.data.NotAPanelFile
 import com.heartlinmachado.panel.data.PanelEntity
@@ -196,7 +197,9 @@ class MainActivity : ComponentActivity() {
             return
         }
         BackHandler { open = null; asker.clear() }
-        val map: PanelMap = remember(p.id, p.updatedAt) { parsePanelMap(p.mapJson) }
+        // Arrow pairs named after what they set ("Freezer ▲"), as in the answer.
+        val saved: PanelMap = remember(p.id, p.updatedAt) { parsePanelMap(p.mapJson) }
+        val map: PanelMap = remember(saved) { namedArrows(saved) }
         var spotState by remember(p.id) { mutableStateOf(com.heartlinmachado.panel.ui.SpotState.IDLE) }
         LaunchedEffect(ui) { if (ui !is com.heartlinmachado.panel.ask.AskUi.Done) spotState = com.heartlinmachado.panel.ui.SpotState.IDLE }
         val tasks = remember(p.id) { runCatching { (Json.parseToJsonElement(p.tasksJson) as JsonArray).map { it.jsonPrimitive.content } }.getOrDefault(emptyList()) }
@@ -230,7 +233,7 @@ class MainActivity : ComponentActivity() {
                 scope.launch {
                     val next = runCatching {
                         val bytes = withContext(Dispatchers.IO) { File(p.photoPath).readBytes() }
-                        com.heartlinmachado.panel.teach.learnSpot(app.teach, map, bytes, x, y, fn)
+                        com.heartlinmachado.panel.teach.learnSpot(app.teach, saved, bytes, x, y, fn)
                     }
                     val added = next.getOrNull()
                     spotState = when {
@@ -240,8 +243,8 @@ class MainActivity : ComponentActivity() {
                     }
                     if (added != null) {
                         // A button the person pointed at, saved on this phone; then answered again.
-                        val c = added.controls.firstOrNull { n -> map.controls.none { it == n } } ?: added.controls.last()
-                        Log.i(TAG, "SPOT added=${added.controls.size - map.controls.size} fn=$fn id=${c.id} label=\"${c.label}\" meaning=\"${c.meaning}\" icon=\"${c.icon}\" job=\"${c.function}\"")
+                        val c = added.controls.firstOrNull { n -> saved.controls.none { it == n } } ?: added.controls.last()
+                        Log.i(TAG, "SPOT added=${added.controls.size - saved.controls.size} fn=$fn id=${c.id} label=\"${c.label}\" meaning=\"${c.meaning}\" icon=\"${c.icon}\" job=\"${c.function}\"")
                         val latest = app.db.panels().get(p.id)
                         if (latest != null) app.db.panels().put(latest.copy(mapJson = added.toJsonString(), updatedAt = System.currentTimeMillis()))
                         if (goal != null) asker.ask(added, goal)

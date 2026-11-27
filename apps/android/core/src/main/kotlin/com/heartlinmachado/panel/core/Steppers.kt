@@ -1,0 +1,96 @@
+package com.heartlinmachado.panel.core
+
+/**
+ * Arrow pairs (▲/▼) that each set one thing on a panel with several (Freezer ▲/▼ and
+ * Refrigerator ▲/▼ under "Temperature"), port of steppers.ts: named after what they set, a stated
+ * value or "colder"/"warmer" on the named one answered in code, and never "can't" when the goal
+ * names a target.
+ */
+private fun isArrow(c: Control) = c.kind == "arrow_up" || c.kind == "arrow_down"
+
+private val MOVE = (
+    "up down arrow arrows increase increases decrease decreases raise raises lower lowers higher " +
+        "plus minus temp temperature temperatures setting settings set sets adjust adjusts level " +
+        "button key icon triangle pointing control"
+    ).split(" ").toSet()
+
+private val SAME = mapOf("fridge" to "refrigerator", "fridges" to "refrigerator")
+private fun key(w: String) = SAME[w] ?: w.removeSuffix("s")
+private val SYMBOLS = Regex("[\\[\\]▲▼↑↓+−]")
+private val SPLIT = Regex("[^\\p{L}\\p{N}]+")
+
+/** What the arrow sets ("Freezer"), from its meaning, label or function; null if it doesn't say. */
+fun stepperTarget(c: Control): String? {
+    if (!isArrow(c)) return null
+    for (s in listOf(c.meaning, c.label, c.function)) {
+        val words = (s ?: "").replace(SYMBOLS, " ").split(SPLIT)
+            .filter { it.isNotEmpty() && it.lowercase() !in MOVE && contentWords(it).isNotEmpty() }
+        if (words.isNotEmpty()) {
+            val t = words.joinToString(" ")
+            return t.substring(0, 1).uppercase() + t.substring(1)
+        }
+    }
+    return null
+}
+
+private fun targetKeys(t: String) = contentWords(t).map(::key)
+
+data class Stepper(val target: String, val up: Control? = null, val down: Control? = null)
+
+/** The panel's arrow pairs that name what they set, one per target (in group). */
+fun steppers(map: PanelMap): List<Stepper> {
+    val byKey = LinkedHashMap<String, Stepper>()
+    for (c in map.controls.filter(::isArrow)) {
+        val t = stepperTarget(c) ?: continue
+        val k = "${c.group}|${targetKeys(t).joinToString(" ")}"
+        val s = byKey[k] ?: Stepper(t)
+        byKey[k] = if (c.kind == "arrow_up") s.copy(up = s.up ?: c) else s.copy(down = s.down ?: c)
+    }
+    return byKey.values.toList()
+}
+
+/** The one pair whose target the goal names ("the fridge" → Refrigerator); null if none or two. */
+fun stepperFor(map: PanelMap, goal: String): Stepper? {
+    val g = contentWords(goal).map(::key).toSet()
+    val hit = steppers(map).filter { s -> targetKeys(s.target).all { it in g } }
+    return if (hit.size == 1) hit[0] else null
+}
+
+private val ONLY_SYMBOLS = Regex("^[\\s▲▼↑↓+−-]*$")
+
+/** "Freezer ▲": arrows named after what they set, where it tells pairs apart (2+). */
+fun namedArrows(map: PanelMap): PanelMap {
+    if (steppers(map).size < 2) return map
+    return map.copy(controls = map.controls.map { c ->
+        val t = stepperTarget(c)
+        val printed = c.printedText
+        if (t == null || (!printed.isNullOrEmpty() && !c.isIconOnly && !ONLY_SYMBOLS.matches(printed))) c
+        else c.copy(label = "$t ${if (c.kind == "arrow_up") "▲" else "▼"}", icon = null)
+    })
+}
+
+private val COLDER = Regex("\\b(colder|cooler|lower|less|decrease|down|reduce)\\b", RegexOption.IGNORE_CASE)
+private val WARMER = Regex("\\b(warmer|hotter|higher|more|increase|up|raise)\\b", RegexOption.IGNORE_CASE)
+
+/** Steps for a goal on a named temperature arrow pair: a stated number or a direction. */
+fun stepperAnswer(map: PanelMap, goal: String): List<Step>? {
+    val s = stepperFor(map, goal) ?: return null
+    val first = s.up ?: s.down ?: return null
+    if (first.group != "temperature") return null
+    val n = numberTarget(goal)
+    if (n != null) {
+        val until = "${Js.num(n)}${unitFor(map, first)}"
+        // The display's value says which way, but only when it shows one thing (one pair).
+        val cur = if (steppers(map).size == 1) displayValue(map) else null
+        if (cur != null && cur != n) {
+            val one = (if (n > cur) s.up else s.down) ?: first
+            return listOf(Step(one.id, "press_until", until = until))
+        }
+        return listOf(Step(first.id, "press_until", until = until, altId = if (s.up != null && s.down != null) s.down.id else null))
+    }
+    val down = COLDER.containsMatchIn(goal)
+    val up = WARMER.containsMatchIn(goal)
+    if (down == up) return null
+    val c = (if (down) s.down else s.up) ?: return null
+    return listOf(Step(c.id, "press"))
+}

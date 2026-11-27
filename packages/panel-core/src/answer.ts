@@ -11,6 +11,7 @@
 import { convertGoalUnits, noteUnits, unitLine, type UnitNote } from "./units";
 import { vagueQuestion } from "./vague";
 import { pairHold, withPairs } from "./holds";
+import { namedArrows, stepperAnswer, stepperFor } from "./steppers";
 import {
   contentWords,
   goalMentions,
@@ -331,6 +332,19 @@ async function answerOne(
     a.words = answerWords(map, a.steps, a.mode, null);
     return a;
   }
+  // A goal on a named arrow pair ("set the fridge to 36 degrees", "make the freezer colder").
+  const stepped = stepperAnswer(map, goal);
+  if (stepped) {
+    a.mode = "recipe";
+    a.rawSteps = stepped;
+    const n = noteUnits(stepped, units.notes);
+    a.steps = n.steps;
+    if (units.notes.length) a.unitNotes = units.notes;
+    a.fired.push("arrow pair the goal names");
+    a.words = answerWords(map, a.steps, a.mode, null);
+    if (n.unplaced.length) a.words.splice(a.steps.length, 0, ...n.unplaced.map(unitLine));
+    return a;
+  }
   // A goal that only says what kind of job ("wash my clothes"): one short question, never a guess.
   const vague = vagueQuestion(map, goal);
   if (vague) {
@@ -439,7 +453,8 @@ async function answerOne(
   if (a.steps.length === 0) {
     if (a.mode !== "none") a.fired.push("no steps left after the rules");
     a.mode = "none";
-    a.noAnswer = composedNothing ? "cant" : "unclear";
+    // Never "can't" for a goal that names what a control sets (the fridge's own arrows).
+    a.noAnswer = composedNothing && !stepperFor(map, goal) ? "cant" : "unclear";
   }
   a.words = answerWords(map, a.steps, a.mode, a.noAnswer, [], a.questions);
   if (a.steps.length && noted.unplaced.length)
@@ -519,6 +534,8 @@ export async function answerGoal(
   ask: AskJson,
   toggles: RuleToggles = {},
 ): Promise<Answer & { parts: string[] }> {
+  // Arrow pairs named after what they set ("Freezer ▲"), on maps saved before this too.
+  map = namedArrows(map);
   const parts = splitGoal(goal);
   if (parts.length === 1) return { ...(await answerOne(map, goal, ask, toggles)), parts };
   const answers: Answer[] = [];

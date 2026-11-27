@@ -8,6 +8,7 @@ import {
   type Control,
   type PanelMap,
   type Step,
+  namedArrows,
 } from "@panel/core";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
@@ -485,9 +486,11 @@ function Result(props: {
   const seen = useRef<{ result: AskResult | null; gen: number }>({ result: null, gen: 0 });
   if (seen.current.result !== result) seen.current = { result, gen: seen.current.gen + 1 };
   const gen = seen.current.gen;
-  const words = steps.map((s) => stepWords(panel.map, s));
+  // Arrow pairs named after what they set ("Freezer ▲"), as in the answer.
+  const shownMap = namedArrows(panel.map);
+  const words = steps.map((s) => stepWords(shownMap, s));
   // Read aloud: the English name and, for printed text in another script, where to look.
-  const said = steps.map((s) => stepWords(panel.map, s, "speech"));
+  const said = steps.map((s) => stepWords(shownMap, s, "speech"));
   const notes = failed;
   // A step the rules dropped instead of guessing comes back as one short question.
   const questions = result.answer.questions ?? [];

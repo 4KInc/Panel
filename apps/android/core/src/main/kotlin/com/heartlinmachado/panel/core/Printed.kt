@@ -135,7 +135,9 @@ fun shownName(c: Control?, name: String): String {
 }
 
 /** Read aloud: the English name, then where to look when the printed text is different. */
-fun spokenName(c: Control?, name: String, lang: String = "en"): String {
+fun spokenName(c: Control?, name0: String, lang: String = "en"): String {
+    // "Freezer ▲" is read "Freezer up".
+    val name = name0.replace(Regex("\\s*▲"), " up").replace(Regex("\\s*▼"), " down")
     val icon = c?.let(::iconDiffers)
     if (c != null && icon != null && printedDiffers(c) == null) return "$name (${PHRASES.getValue(lang).markedIcon(icon)})"
     val p = c?.let(::printedDiffers) ?: return name

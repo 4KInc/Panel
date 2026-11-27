@@ -44,6 +44,28 @@ private fun map(controls: List<Control>, appliance: String = "test appliance", r
 private fun labels(m: PanelMap, a: Answer) = a.steps.map { s -> "${s.action} ${m.controls.find { it.id == s.controlId }?.label}" }
 
 class AnswerGoalTest {
+    /** steppers.test.ts: the model says impossible, but the goal names the fridge's own arrows. */
+    @Test
+    fun neverCantWhenTheGoalNamesAStepperTarget() {
+        val arrow = { id: String, kind: String, t: String ->
+            ctl(id, "$t temperature ${if (kind == "arrow_up") "up" else "down"}", kind = kind, group = "temperature")
+        }
+        val fridge = map(
+            listOf(
+                arrow("fz_up", "arrow_up", "Freezer"), arrow("fz_down", "arrow_down", "Freezer"),
+                arrow("rf_up", "arrow_up", "Refrigerator"), arrow("rf_down", "arrow_down", "Refrigerator"),
+                ctl("light", "Light", group = "option"),
+            ),
+            appliance = "refrigerator",
+        )
+        val cant: AskJson = { _, p, _ -> if (p.contains("possible")) """{"possible":false,"steps":[]}""" else """{"recipeId":"none"}""" }
+        assertEquals("unclear", block { answerGoal(fridge, "fix the refrigerator", cant) }.noAnswer)
+        assertEquals("cant", block { answerGoal(fridge, "make toast", cant) }.noAnswer)
+        val set = block { answerGoal(fridge, "set the fridge to 36 degrees", cant) }
+        assertEquals("Press Refrigerator ▲ or Refrigerator ▼ until the display shows 36°", set.words.first())
+        assertEquals("Press Freezer ▼", block { answerGoal(fridge, "make the freezer colder", cant) }.words.first())
+    }
+
     /** missing.test.ts: no matching control → no substitute, never Start/Pause, no model call. */
     @Test
     fun noMatchingControlNoSubstitute() {

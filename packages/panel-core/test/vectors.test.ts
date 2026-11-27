@@ -38,6 +38,11 @@ import {
   recipeMismatch,
   splitGoal,
   stepWords,
+  numberTarget,
+  stepperFor,
+  stepperAnswer,
+  steppers,
+  namedArrows,
   validateCompose,
   validateFill,
   validateRecipes,
@@ -94,6 +99,7 @@ import {
   RAW_THERMOSTAT,
   RAW_NL_WASHER_LOCK,
   RAW_US_DISHWASHER_CANCEL,
+  RAW_US_FRIDGE_DISPENSER,
   usDishwasherCancel,
   nlWasherLock,
 } from "./printed-fixtures";
@@ -1457,6 +1463,55 @@ function build() {
           ),
         })),
         // A separate printed hold job keeps the main job a press (Start / Hold 3 Sec To Cancel).
+        // Arrow pairs under one heading (Freezer / Refrigerator ▲▼): names, answers, can't guard.
+        steppers: (() => {
+          const raws = {
+            plain: RAW_US_FRIDGE_DISPENSER,
+            fahrenheit: {
+              ...RAW_US_FRIDGE_DISPENSER,
+              display: { currentValue: null, unit: "°F", text: null },
+            },
+            oneShown: {
+              ...RAW_US_FRIDGE_DISPENSER,
+              display: { currentValue: 38, unit: "°F", text: "38°F" },
+              controls: RAW_US_FRIDGE_DISPENSER.controls.filter((c) => !c.id.startsWith("freezer")),
+            },
+          };
+          const goals = [
+            "set the fridge to 36 degrees",
+            "set the refrigerator to 36",
+            "set the freezer to 0 degrees",
+            "make the freezer colder",
+            "make the fridge colder",
+            "make the fridge warmer",
+            "lock the controls",
+            "turn on the dispenser light",
+            "fix the refrigerator",
+            "make toast",
+          ];
+          return Object.entries(raws).map(([name, raw]) => {
+            const m = fromRawMap(raw);
+            const named = namedArrows(m);
+            return {
+              name,
+              raw,
+              goals,
+              expected: {
+                pairs: steppers(m).map((s) => [s.target, s.up?.id ?? null, s.down?.id ?? null]),
+                labels: named.controls.map((c) => c.label),
+                answers: goals.map((g) => {
+                  const steps = stepperAnswer(m, g);
+                  return {
+                    steps,
+                    words: steps ? steps.map((s) => stepWords(named, s)) : null,
+                    namesTarget: stepperFor(m, g) !== null,
+                    number: numberTarget(g),
+                  };
+                }),
+              },
+            };
+          });
+        })(),
         holdJob: [
           "Starts the cycle or hold to cancel",
           "start the wash cycle or cancel if held",

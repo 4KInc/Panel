@@ -264,6 +264,26 @@ class VectorsTest {
         for ((i, c) in list("blankName").withIndex()) add("blankName", "case ${i + 1}", c["expected"]) {
             JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { JsonPrimitive(it.label) })
         }
+        for (c in list("steppers")) add("steppers", c["name"]!!.jsonPrimitive.content, c["expected"]) {
+            val m = fromRawMap(c["raw"]!!.jsonObject)
+            val named = namedArrows(m)
+            jo(
+                "pairs" to JsonArray(steppers(m).map { s ->
+                    JsonArray(listOf(JsonPrimitive(s.target), s.up?.id?.let { JsonPrimitive(it) } ?: JsonNull, s.down?.id?.let { JsonPrimitive(it) } ?: JsonNull))
+                }),
+                "labels" to JsonArray(named.controls.map { JsonPrimitive(it.label) }),
+                "answers" to JsonArray(c["goals"]!!.jsonArray.map { gj ->
+                    val g = gj.jsonPrimitive.content
+                    val steps = stepperAnswer(m, g)
+                    jo(
+                        "steps" to (steps?.let { st -> JsonArray(st.map { it.toJson() }) } ?: JsonNull),
+                        "words" to (steps?.let { st -> JsonArray(st.map { JsonPrimitive(stepWords(named, it)) }) } ?: JsonNull),
+                        "namesTarget" to JsonPrimitive(stepperFor(m, g) != null),
+                        "number" to (numberTarget(g)?.let { JsonPrimitive(it) } ?: JsonNull),
+                    )
+                }),
+            )
+        }
         for ((i, c) in list("holdJob").withIndex()) add("holdJob", "case ${i + 1}", c["expected"]) {
             val s = fromRawMap(c["raw"]!!.jsonObject).controls[0]
             jo(

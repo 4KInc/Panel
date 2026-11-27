@@ -163,6 +163,8 @@ export function spokenName(
   name: string,
   lang: AnswerLanguage = "en",
 ): string {
+  // "Freezer ▲" is read "Freezer up".
+  name = name.replace(/\s*▲/g, " up").replace(/\s*▼/g, " down");
   const icon = c && iconDiffers(c);
   if (c && icon && !printedDiffers(c)) return `${name} (${PHRASES[lang].markedIcon(icon)})`;
   const p = c && printedDiffers(c);
@@ -271,4 +273,17 @@ export function displayValue(map: PanelMap): number | null {
 export function nameForModel(c: Control): string {
   const p = printedDiffers(c);
   return `${c.label}${p ? ` (printed: ${p})` : ""}${c.icon && !c.label.includes(c.icon) ? ` (icon: ${c.icon})` : ""}`;
+}
+
+/**
+ * The panel's temperature unit: the display's, else printed on the display or the control, else
+ * "°". Never converted.
+ */
+export function unitFor(map: PanelMap, c: Control): string {
+  const u = map.display?.unit?.trim();
+  if (u && /°|℃|℉/.test(u)) return u.replace("℃", "°C").replace("℉", "°F");
+  const printed = `${map.display?.text ?? ""} ${c.printedText ?? ""} ${c.label}`;
+  if (/°\s*C\b|℃/i.test(printed)) return "°C";
+  if (/°\s*F\b|℉/i.test(printed)) return "°F";
+  return "°";
 }

@@ -138,12 +138,12 @@ private val DEG_C = Js.re("°\\s*C\\b|℃", true)
 private val DEG_ANY = Js.re("°|℃|℉")
 private val DEG_F = Js.re("°\\s*F\\b|℉", true)
 
-/** The panel's temperature unit: the display's, else printed on the control, else "°". Never converted. */
-private fun unitFor(map: PanelMap, c: Control): String {
+/** The panel's temperature unit: the display's, else printed on the display or control, else "°". */
+fun unitFor(map: PanelMap, c: Control): String {
     val u = map.display?.unit?.let(Js::trim)
     if (!u.isNullOrEmpty() && (u.contains("°") || u.contains("℃") || u.contains("℉")))
         return u.replace("℃", "°C").replace("℉", "°F")
-    val printed = "${c.printedText ?: ""} ${c.label}"
+    val printed = "${map.display?.text ?: ""} ${c.printedText ?: ""} ${c.label}"
     if (DEG_C.containsMatchIn(printed)) return "°C"
     if (DEG_F.containsMatchIn(printed)) return "°F"
     return "°"
@@ -436,7 +436,9 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
     val arrowIdx = steps.indexOfFirst { c(it).kind in ARROWS }
     if (on("R6") && target != null && arrowIdx != -1) {
         val ref = c(steps[arrowIdx])
-        val pair = map.controls.filter { (it.kind == "arrow_up" || it.kind == "arrow_down") && it.group == ref.group }
+        // The pair the answer used: same group and, with several pairs, the same target.
+        val tk = { x: Control -> (stepperTarget(x) ?: "").lowercase() }
+        val pair = map.controls.filter { (it.kind == "arrow_up" || it.kind == "arrow_down") && it.group == ref.group && tk(it) == tk(ref) }
         val up = pair.find { it.kind == "arrow_up" }?.id
         val down = pair.find { it.kind == "arrow_down" }?.id
         val computed = setNumber(map, up, down, target)

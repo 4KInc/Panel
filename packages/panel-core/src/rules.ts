@@ -16,7 +16,8 @@ import {
   printedName,
 } from "./goal";
 import { isStepper } from "./map";
-import { blankButton, printedOption } from "./printed";
+import { blankButton, printedOption, unitFor } from "./printed";
+import { stepperTarget } from "./steppers";
 import { byId, setNumber } from "./steps";
 import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
@@ -175,16 +176,6 @@ const TIME_WORDS =
   /\b(\d+\s*(mins?|secs?|hours?|hrs?)|\d{1,2}:\d{2}|minutes?|seconds?|hours?|timer|delay|time)\b/i;
 /** Goals that mean "and start it": run a wash, start a cycle, begin drying. */
 const TEMP_WORDS = /\b(degrees?|temp(?:erature)?)\b|°/i;
-
-/** The panel's temperature unit: the display's, else printed on the control, else "°". Never converted. */
-function unitFor(map: PanelMap, c: Control): string {
-  const u = map.display?.unit?.trim();
-  if (u && /°|℃|℉/.test(u)) return u.replace("℃", "°C").replace("℉", "°F");
-  const printed = `${c.printedText ?? ""} ${c.label}`;
-  if (/°\s*C\b|℃/i.test(printed)) return "°C";
-  if (/°\s*F\b|℉/i.test(printed)) return "°F";
-  return "°";
-}
 
 /** A value the goal states, and how the panel's display would show it. */
 interface Stated {
@@ -561,8 +552,14 @@ export function applyRules(
   const arrowIdx = steps.findIndex((s) => ["arrow_up", "arrow_down"].includes(c(s).kind));
   if (on("R6") && target !== null && arrowIdx !== -1) {
     const ref = c(steps[arrowIdx] as Step);
+    // The pair the answer used: same group and, with several pairs (Freezer, Refrigerator), the
+    // same target.
+    const tk = (x: Control) => (stepperTarget(x) ?? "").toLowerCase();
     const pair = map.controls.filter(
-      (x) => (x.kind === "arrow_up" || x.kind === "arrow_down") && x.group === ref.group,
+      (x) =>
+        (x.kind === "arrow_up" || x.kind === "arrow_down") &&
+        x.group === ref.group &&
+        tk(x) === tk(ref),
     );
     const up = pair.find((x) => x.kind === "arrow_up")?.id;
     const down = pair.find((x) => x.kind === "arrow_down")?.id;

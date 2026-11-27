@@ -277,6 +277,18 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
             fired = listOf("two-button hold"), reasks = 0,
         )
     }
+    // A goal on a named arrow pair ("set the fridge to 36 degrees", "make the freezer colder").
+    stepperAnswer(map, goal)?.let { stepped ->
+        val n = noteUnits(stepped, units.notes)
+        val w = answerWords(map, n.steps, "recipe", null)
+        return Answer(
+            mode = "recipe", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
+            rawSteps = stepped, steps = n.steps, noAnswer = null,
+            unitNotes = units.notes.takeIf { it.isNotEmpty() },
+            words = if (n.unplaced.isNotEmpty()) w.take(n.steps.size) + n.unplaced.map(::unitLine) + w.drop(n.steps.size) else w,
+            fired = listOf("arrow pair the goal names"), reasks = 0,
+        )
+    }
     // A goal that only says what kind of job ("wash my clothes"): one short question, never a guess.
     vagueQuestion(map, goal)?.let { q ->
         return Answer(
@@ -375,7 +387,8 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
     if (steps.isEmpty()) {
         if (mode != "none") fired.add("no steps left after the rules")
         mode = "none"
-        noAnswer = if (composedNothing) "cant" else "unclear"
+        // Never "can't" for a goal that names what a control sets (the fridge's own arrows).
+        noAnswer = if (composedNothing && stepperFor(map, goal) == null) "cant" else "unclear"
     }
     return Answer(
         mode = mode,
@@ -452,7 +465,9 @@ private fun answerWords(
  * Ask for one goal. A goal with several instructions is split in code into up to 3 ordered parts;
  * each part is matched or composed on its own and the steps are joined in order.
  */
-suspend fun answerGoal(map: PanelMap, goal: String, ask: AskJson, toggles: RuleToggles = emptyMap()): Answer {
+suspend fun answerGoal(map0: PanelMap, goal: String, ask: AskJson, toggles: RuleToggles = emptyMap()): Answer {
+    // Arrow pairs named after what they set ("Freezer ▲"), on maps saved before this too.
+    val map = namedArrows(map0)
     val parts = splitGoal(goal)
     if (parts.size == 1) return answerOne(map, goal, ask, toggles).copy(parts = parts)
     val answers = ArrayList<Answer>()

@@ -300,6 +300,64 @@ export const RAW_NL_WASHER_LOCK: Raw = {
 };
 
 /**
+ * A fridge dispenser panel (synthetic, the shape a Scan gives): "Temperature" over Freezer ▲/▼ on
+ * the left and Refrigerator ▲/▼ on the right of a two-part display; dispenser buttons; holds.
+ */
+const arrow = (
+  id: string,
+  kind: "arrow_up" | "arrow_down",
+  target: string,
+  box_2d: number[],
+): RawC =>
+  c(id, "", `${target} temperature ${kind === "arrow_up" ? "up" : "down"}`, {
+    language: "",
+    kind,
+    group: "temperature",
+    icon: `${kind === "arrow_up" ? "up" : "down"} arrow`,
+    isIconOnly: true,
+    function: `${kind === "arrow_up" ? "raise" : "lower"} ${target.toLowerCase()} temperature`,
+    box_2d,
+  });
+const en = (id: string, printed: string, more: Partial<RawC> & { box_2d?: number[] } = {}) =>
+  c(id, printed, printed, { language: "English", group: "option", ...more });
+export const RAW_US_FRIDGE_DISPENSER: Raw = {
+  appliance: "refrigerator",
+  display: { currentValue: null, unit: null, text: null },
+  controls: [
+    arrow("freezer_up", "arrow_up", "Freezer", [80, 200, 130, 300]),
+    arrow("freezer_down", "arrow_down", "Freezer", [150, 200, 200, 300]),
+    arrow("fridge_up", "arrow_up", "Refrigerator", [80, 620, 130, 720]),
+    arrow("fridge_down", "arrow_down", "Refrigerator", [150, 620, 200, 720]),
+    en("door_alarm", "Door Alarm", { box_2d: [90, 60, 140, 150] }),
+    en("water_filter", "Water Filter", {
+      holdSeconds: 3,
+      holdFunction: "Reset filter",
+      function: "shows water filter status",
+      box_2d: [250, 80, 300, 160],
+    }),
+    en("water", "Water", { function: "dispense water", box_2d: [250, 230, 300, 300] }),
+    en("crushed", "Crushed", { function: "dispense crushed ice", box_2d: [250, 350, 300, 420] }),
+    en("cubed", "Cubed", { function: "dispense cubed ice", box_2d: [250, 470, 300, 540] }),
+    en("light", "Light", {
+      function: "turn dispenser light on or off",
+      box_2d: [250, 590, 300, 660],
+    }),
+    en("lock", "Lock Controls", {
+      pressMode: "hold",
+      holdSeconds: 3,
+      holdFunction: "Lock controls",
+      function: "lock the controls",
+      box_2d: [250, 740, 300, 840],
+    }),
+  ],
+};
+export const usFridgeDispenser: PanelMap = fromRawMap(RAW_US_FRIDGE_DISPENSER);
+export const usFridgeDispenserF: PanelMap = fromRawMap({
+  ...RAW_US_FRIDGE_DISPENSER,
+  display: { currentValue: null, unit: "°F", text: null },
+});
+
+/**
  * A dishwasher whose Start has "Hold 3 Sec To Cancel" printed over it (synthetic). The Scan called
  * Start hold-to-use and wrote the hold into its function; pressing still starts it.
  */

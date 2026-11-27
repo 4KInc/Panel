@@ -52,7 +52,8 @@ internal val NUMBER_WORDS: Map<String, Int> = mapOf(
 )
 
 private val TARGET_A = Js.re("\\b(?:to|at)\\s+(\\d{2,3})\\b(?!\\s*(?:min|sec|second|minute|hour|time|%))")
-private val TARGET_B = Js.re("\\b(\\d{2,3})\\s*(?:degrees?|°)")
+// With "degrees" or "°" any number is a temperature (a freezer at 0, a fridge at 4 °C, -18).
+private val TARGET_B = Js.re("(?<![\\d.])(-?\\d{1,3})\\s*(?:degrees?|°)")
 
 /** A target value the goal sets ("set it to 73", "72 degrees"); not times, power levels or counts. */
 fun numberTarget(goal: String): Double? {
