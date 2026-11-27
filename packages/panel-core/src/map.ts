@@ -1,5 +1,6 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
 import { addsTime, holdOnly, stepSeconds } from "./goal";
+import { linkHoldPairs } from "./holds";
 import { displayFromText, halfWidth, iconName, isLatinScript } from "./printed";
 import type { Box, Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
@@ -22,6 +23,7 @@ export const MAP_PROMPT = [
   '- pressMode: hold if the control must be held to do its main job (e.g. "Hold to Start"), or if "Hold N Sec" is printed on or under it and no second name is printed for the hold; otherwise press.',
   '- holdSeconds: seconds printed on, under or next to it ("Hold 3 Sec" → 3); otherwise null. Printed "Hold N Sec" text always sets this.',
   '- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. "Lock Control" printed under "Set Clock" → "lock control panel"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.',
+  '- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with "3 sec." spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.',
   "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.",
   "- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.",
   "- isIconOnly: true if no printed word on or next to it says what it is.",
@@ -61,6 +63,7 @@ export const MAP_SCHEMA = {
           pressMode: { type: "string", enum: ["press", "hold"] },
           holdSeconds: { type: ["integer", "null"] },
           holdFunction: { type: ["string", "null"] },
+          holdWith: { type: ["string", "null"] },
           options: { type: "array", items: { type: "string" } },
           printedOptions: { type: "array", items: { type: "string" } },
           isIconOnly: { type: "boolean" },
@@ -81,6 +84,7 @@ export const MAP_SCHEMA = {
           "pressMode",
           "holdSeconds",
           "holdFunction",
+          "holdWith",
           "options",
           "printedOptions",
           "isIconOnly",
@@ -178,8 +182,11 @@ export function fromRawMap(raw: {
     const fromLabel = holdSecondsFromLabel(c.label);
     const holdSeconds = c.holdSeconds ?? fromLabel;
     // Printed hold text with no second name for the hold: holding is how it does its main job.
+    // (Never for one half of a two-button hold: holding it alone does nothing.)
     const printedHoldOnly =
-      holdSeconds !== null && holdOnly({ ...c, holdSeconds, pressMode: c.pressMode } as Control);
+      holdSeconds !== null &&
+      !c.holdWith &&
+      holdOnly({ ...c, holdSeconds, pressMode: c.pressMode } as Control);
     const adds = addsTime({ ...c, holdSeconds } as Control)
       ? { addsSeconds: stepSeconds({ ...c } as Control) }
       : {};
@@ -202,10 +209,11 @@ export function fromRawMap(raw: {
     const positions = controls.filter((p) => p.kind === "dial_position" && p.dial === c.id);
     return positions.length ? { ...c, options: positions.map((p) => p.label) } : c;
   });
+  const linked = linkHoldPairs(withPositions as Control[]);
   return {
     appliance: raw.appliance,
     display: readDisplay(raw.display),
-    controls: withPositions,
+    controls: linked,
     recipes: [],
   };
 }

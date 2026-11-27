@@ -256,6 +256,21 @@ class VectorsTest {
         for ((i, c) in list("iconLabels").withIndex()) add("iconLabels", "raw ${i + 1}", c["expected"]) {
             JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { jo("id" to it.id, "label" to it.label, "meaning" to it.meaning) })
         }
+        // Two-button holds (2c).
+        for ((i, c) in list("holdPairs").withIndex()) add("holdPairs", "raw ${i + 1}", c["expected"]) {
+            fromRawMap(c["raw"]!!.jsonObject).toJson()
+        }
+        for (c in list("pairHold")) add("pairHold", c.s("goal"), jo("expected" to c["expected"], "words" to c["words"])) {
+            val m = mapOf(c["map"])
+            val s = pairHold(m, c.s("goal"))
+            jo(
+                "expected" to (s?.toJson() ?: JsonNull),
+                "words" to (s?.let { jo("screen" to stepWords(m, it), "speech" to stepWords(m, it, voice = "speech")) } ?: JsonNull),
+            )
+        }
+        for ((i, c) in list("withPairs").withIndex()) add("withPairs", "case ${i + 1}", c["expected"]) {
+            JsonArray(withPairs(mapOf(c["map"]), steps(c["steps"])).map { it.toJson() })
+        }
         for (c in list("noSubstitute")) add("noSubstitute", c.s("name"), c["expected"]) {
             val m = mapOf(c["map"])
             val r = noSubstitute(m, c.s("goal"), steps(c["steps"]))

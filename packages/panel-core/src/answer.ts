@@ -10,6 +10,7 @@
  */
 import { convertGoalUnits, noteUnits, unitLine, type UnitNote } from "./units";
 import { vagueQuestion } from "./vague";
+import { pairHold, withPairs } from "./holds";
 import {
   contentWords,
   goalMentions,
@@ -320,6 +321,16 @@ async function answerOne(
     a.words = answerWords(map, [], "none", "missing", [], [], absent);
     return a;
   }
+  // A two-button hold the goal asks for ("lock the controls"): both buttons, decided in code.
+  const pair = pairHold(map, goal);
+  if (pair) {
+    a.mode = "recipe";
+    a.rawSteps = [pair];
+    a.steps = [pair];
+    a.fired.push("two-button hold");
+    a.words = answerWords(map, a.steps, a.mode, null);
+    return a;
+  }
   // A goal that only says what kind of job ("wash my clothes"): one short question, never a guess.
   const vague = vagueQuestion(map, goal);
   if (vague) {
@@ -409,7 +420,7 @@ async function answerOne(
   a.fired.push(...r.fired);
   // A named function is pressed with its own button, never a stand-in.
   const own = noSubstitute(map, goal, a.steps);
-  a.steps = own.steps;
+  a.steps = withPairs(map, own.steps);
   a.fired.push(...own.fired);
   if (r.questions?.length) a.questions = r.questions;
   // Said where the value appears ("until the display shows 20 °C (68 °F)"), else on its own line.

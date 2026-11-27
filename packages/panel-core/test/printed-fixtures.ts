@@ -263,6 +263,42 @@ export const RAW_NL_DISHWASHER: Raw = {
   ],
 };
 
+/**
+ * A washer labelled in Dutch whose child lock is a two-button hold: a key symbol and "3 sec."
+ * printed across Spin and Ready in (synthetic; the model marked only one side).
+ */
+export const RAW_NL_WASHER_LOCK: Raw = {
+  appliance: "front-load washer",
+  display: null,
+  controls: [
+    c("temp", "°C Temp.", "Temperature", {
+      language: "Dutch",
+      group: "temperature",
+      box_2d: [480, 580, 530, 620],
+    }),
+    c("spin", "Centrifugeren", "Spin", {
+      language: "Dutch",
+      group: "option",
+      function: "adjust spin speed",
+      holdSeconds: 3,
+      holdFunction: "child lock",
+      holdWith: "ready_in",
+      box_2d: [480, 620, 530, 655],
+    }),
+    c("ready_in", "Klaar in", "Ready in", {
+      language: "Dutch",
+      group: "time",
+      function: "delay start timer",
+      box_2d: [470, 655, 525, 695],
+    }),
+    c("start", "Start Bijvullen", "Start Reload", {
+      language: "Dutch",
+      group: "start",
+      box_2d: [470, 810, 520, 850],
+    }),
+  ],
+};
+
 export const zhMicrowave: PanelMap = fromRawMap(RAW_ZH_MICROWAVE);
 export const nlDryer: PanelMap = fromRawMap(RAW_NL_DRYER);
 export const nlWasher: PanelMap = fromRawMap(RAW_NL_WASHER);
@@ -274,3 +310,4 @@ export const arrowFryer: PanelMap = fromRawMap(RAW_ARROW_FRYER);
 export const jaWasher: PanelMap = fromRawMap(RAW_JA_WASHER);
 export const enNew: PanelMap = fromRawMap(RAW_EN_NEW);
 export const zhHeater: PanelMap = fromRawMap(RAW_ZH_HEATER);
+export const nlWasherLock: PanelMap = fromRawMap(RAW_NL_WASHER_LOCK);

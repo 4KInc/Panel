@@ -130,7 +130,9 @@ export function photoTargets(
 export function stepNumbers(steps: readonly Step[]): Record<string, string> {
   const out: Record<string, string> = {};
   steps.forEach((s, i) => {
-    out[s.controlId] = out[s.controlId] ? `${out[s.controlId]}, ${i + 1}` : String(i + 1);
+    // A two-button hold numbers both buttons.
+    for (const id of s.withId ? [s.controlId, s.withId] : [s.controlId])
+      out[id] = out[id] ? `${out[id]}, ${i + 1}` : String(i + 1);
   });
   return out;
 }
@@ -664,7 +666,11 @@ function Result(props: {
             url={url}
             alt={t("result.photoAlt", { n: steps.length })}
             controls={photo.controls}
-            highlight={[...new Set(photo.steps.map((s) => s.controlId))]}
+            highlight={[
+              ...new Set(
+                photo.steps.flatMap((s) => (s.withId ? [s.controlId, s.withId] : [s.controlId])),
+              ),
+            ]}
             numbers={stepNumbers(photo.steps)}
           />
           <ol class="steps">

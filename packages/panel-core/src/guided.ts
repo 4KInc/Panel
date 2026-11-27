@@ -334,7 +334,13 @@ export function guidedSteps(
       verbWord,
       words: stepWords(map, s),
       spoken: stepWords(map, s, "speech"),
-      targetIds: isPad && pad.length ? pad.map((k) => k.id) : [s.controlId],
+      // A two-button hold rings both buttons.
+      targetIds:
+        isPad && pad.length
+          ? pad.map((k) => k.id)
+          : s.withId
+            ? [s.controlId, s.withId]
+            : [s.controlId],
       first: i,
       count: 1,
       times: verb === "pressN" ? (s.times ?? 1) : null,

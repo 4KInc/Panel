@@ -62,6 +62,11 @@ export interface Control {
   holdUnknown?: boolean;
   /** A status light, not a button ("Clean", "Sanitized"): never pressed. */
   statusLight?: boolean;
+  /**
+   * Two-button hold: the id of the other button held together with this one (a bracket or key
+   * symbol printed across both, "3 sec."). Both carry it, with the same holdSeconds/holdFunction.
+   */
+  holdWith?: string;
   /** A button that adds time ("Add 30 Sec"): seconds added per press; null when unknown. */
   addsSeconds?: number | null;
   /** From a Scan: the text exactly as printed, in any script ("加热"). `label` is the English name. */
@@ -135,6 +140,8 @@ export interface Step {
   altId?: string;
   /** From a recipe step marked required: R2 never drops it. */
   required?: boolean;
+  /** hold: the other button held together with this one (a two-button hold). */
+  withId?: string;
 }
 
 export interface Corrections {

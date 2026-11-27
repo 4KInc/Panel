@@ -43,6 +43,9 @@ fun stepWords(map: PanelMap, s: Step, voice: String = "screen", lang: String = "
     val name = if (anon) "the ${dialNoun(x!!)}" else named(s.controlId, plain)
     return when (s.action) {
         "hold" -> {
+            // Two buttons held together: "Hold Spin and Ready in together for 3 seconds".
+            val other = s.withId?.let { byId(map, it) }
+            if (other != null) return p.holdTogether(name, named(other.id, printedName(other.label)), s.seconds)
             // "Hold to Start" → "Hold Start …".
             val what = Js.trim(Js.replaceFirst(plain, HOLD_TO, "")).ifEmpty { plain }
             p.hold(named(s.controlId, what), s.seconds)

@@ -268,6 +268,15 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
             fired = listOf("no control for the named function"), reasks = 0,
         )
     }
+    // A two-button hold the goal asks for ("lock the controls"): both buttons, decided in code.
+    pairHold(map, goal)?.let { pair ->
+        return Answer(
+            mode = "recipe", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
+            rawSteps = listOf(pair), steps = listOf(pair), noAnswer = null,
+            words = answerWords(map, listOf(pair), "recipe", null),
+            fired = listOf("two-button hold"), reasks = 0,
+        )
+    }
     // A goal that only says what kind of job ("wash my clothes"): one short question, never a guess.
     vagueQuestion(map, goal)?.let { q ->
         return Answer(
@@ -349,7 +358,7 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
     fired.addAll(r.fired)
     // A named function is pressed with its own button, never a stand-in.
     val own = noSubstitute(map, goal, steps)
-    steps = own.steps
+    steps = withPairs(map, own.steps)
     fired.addAll(own.fired)
     val questions = r.questions?.takeIf { it.isNotEmpty() }
     // Said where the value appears ("until the display shows 20 °C (68 °F)"), else on its own line.

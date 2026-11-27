@@ -87,6 +87,7 @@ fun Control.toJson(): JsonObject = jo(
     "confirmed" to opt(confirmed),
     "holdUnknown" to opt(holdUnknown),
     "statusLight" to opt(statusLight),
+    "holdWith" to opt(holdWith),
     "addsSeconds" to (if (hasAddsSeconds) addsSeconds else Omit),
     "printedText" to opt(printedText),
     "language" to opt(language),
@@ -115,6 +116,7 @@ fun controlFromJson(e: JsonElement): Control {
         confirmed = o.bool("confirmed"),
         holdUnknown = o.bool("holdUnknown"),
         statusLight = o.bool("statusLight"),
+        holdWith = o.str("holdWith"),
         addsSeconds = o.num("addsSeconds"),
         hasAddsSeconds = o.containsKey("addsSeconds"),
         printedText = o.str("printedText"),
@@ -217,6 +219,7 @@ fun Step.toJson(): JsonObject = jo(
     "until" to opt(until),
     "altId" to opt(altId),
     "required" to opt(required),
+    "withId" to opt(withId),
 )
 
 fun stepFromJson(e: JsonElement): Step {
@@ -230,6 +233,7 @@ fun stepFromJson(e: JsonElement): Step {
         until = o.str("until"),
         altId = o.str("altId"),
         required = o.bool("required"),
+        withId = o.str("withId"),
     )
 }
 

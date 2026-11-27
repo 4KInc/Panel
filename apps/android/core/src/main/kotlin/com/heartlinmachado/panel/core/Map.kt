@@ -27,6 +27,7 @@ val MAP_PROMPT: String = listOf(
     "- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.",
     "- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.",
     "- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.",
+    "- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.",
     "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.",
     "- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.",
     "- isIconOnly: true if no printed word on or next to it says what it is.",
@@ -66,6 +67,7 @@ val MAP_SCHEMA: JsonObject = jo(
                     "pressMode" to jo("type" to "string", "enum" to listOf("press", "hold")),
                     "holdSeconds" to jo("type" to listOf("integer", "null")),
                     "holdFunction" to jo("type" to listOf("string", "null")),
+                    "holdWith" to jo("type" to listOf("string", "null")),
                     "options" to jo("type" to "array", "items" to jo("type" to "string")),
                     "printedOptions" to jo("type" to "array", "items" to jo("type" to "string")),
                     "isIconOnly" to jo("type" to "boolean"),
@@ -76,7 +78,7 @@ val MAP_SCHEMA: JsonObject = jo(
                 ),
                 "required" to listOf(
                     "id", "printedText", "language", "meaning", "icon", "kind", "group", "function", "pressMode",
-                    "holdSeconds", "holdFunction", "options", "printedOptions", "isIconOnly", "confidence",
+                    "holdSeconds", "holdFunction", "holdWith", "options", "printedOptions", "isIconOnly", "confidence",
                     "mergedOrUncertain", "box_2d",
                 ),
             ),
@@ -111,7 +113,8 @@ fun fromRawMap(raw: JsonObject): PanelMap {
         val x1 = box2d.getOrNull(3) ?: 0.0
         val fromLabel = holdSecondsFromLabel(c0.label)
         val holdSeconds = c0.holdSeconds ?: fromLabel
-        val printedHoldOnly = holdSeconds != null && holdOnly(c0.copy(holdSeconds = holdSeconds))
+        // (Never for one half of a two-button hold: holding it alone does nothing.)
+        val printedHoldOnly = holdSeconds != null && c0.holdWith == null && holdOnly(c0.copy(holdSeconds = holdSeconds))
         val adds = addsTime(c0.copy(holdSeconds = holdSeconds))
         c0.copy(
             id = id,
@@ -134,7 +137,7 @@ fun fromRawMap(raw: JsonObject): PanelMap {
     return PanelMap(
         appliance = raw.str("appliance") ?: "",
         display = readDisplay(d),
-        controls = withPositions,
+        controls = linkHoldPairs(withPositions),
         recipes = emptyList(),
     )
 }

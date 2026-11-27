@@ -52,6 +52,8 @@ import {
   panelTempUnit,
   panelWeightUnit,
   vagueQuestion,
+  pairHold,
+  withPairs,
 } from "../src";
 import { buttonDryer, ctl, map, microwave } from "./helpers";
 import { displayFromText, isLatinScript, languageName, nameForModel, spokenWords } from "../src";
@@ -79,6 +81,8 @@ import {
   RAW_NL_DRYER,
   RAW_NL_WASHER,
   RAW_THERMOSTAT,
+  RAW_NL_WASHER_LOCK,
+  nlWasherLock,
 } from "./printed-fixtures";
 
 const OUT = resolve(__dirname, "../../../shared/panel-vectors/vectors.json");
@@ -1397,6 +1401,31 @@ function build() {
           { map: map([ctl("go", "Start", { group: "start" })]), goal: "wash my clothes" },
         ].map((c) => ({ ...c, expected: vagueQuestion(c.map, c.goal) })),
         iconWords: [icon("fastcool", enNew), icon("fc", oldIcon), icon("timer", iconOven)],
+        // Two-button holds (2c).
+        holdPairs: [{ raw: RAW_NL_WASHER_LOCK, expected: fromRawMap(RAW_NL_WASHER_LOCK) }],
+        pairHold: ["lock the controls", "child lock", "quick wash", "spin faster"].map((goal) => ({
+          map: nlWasherLock,
+          goal,
+          expected: pairHold(nlWasherLock, goal),
+          words: (() => {
+            const s = pairHold(nlWasherLock, goal);
+            return s
+              ? { screen: stepWords(nlWasherLock, s), speech: stepWords(nlWasherLock, s, "speech") }
+              : null;
+          })(),
+        })),
+        withPairs: [
+          [{ controlId: "ready_in", action: "hold", seconds: 3 }],
+          [
+            { controlId: "spin", action: "press" },
+            { controlId: "ready_in", action: "hold", seconds: 3 },
+          ],
+          [{ controlId: "spin", action: "press" }],
+        ].map((steps) => ({
+          map: nlWasherLock,
+          steps,
+          expected: withPairs(nlWasherLock, steps as Step[]),
+        })),
         iconLabels: [RAW_EN_NEW, RAW_ARROW_FRYER, RAW_ICON_OVEN].map((raw) => ({
           raw,
           expected: fromRawMap(raw).controls.map((c) => ({

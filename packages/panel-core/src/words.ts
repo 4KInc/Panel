@@ -66,6 +66,9 @@ export function stepWords(
       : P.isLit(opt(s.until ?? ""));
   switch (s.action) {
     case "hold": {
+      // Two buttons held together: "Hold Spin and Ready in together for 3 seconds".
+      const other = s.withId ? byId(map, s.withId) : undefined;
+      if (other) return P.holdTogether(name, named(other.id, printedName(other.label)), s.seconds);
       // "Hold to Start" → "Hold Start …" (the printed word a person looks for is "Start").
       const what = plain.replace(/\bhold to\s+/i, "").trim() || plain;
       return P.hold(named(s.controlId, what), s.seconds);

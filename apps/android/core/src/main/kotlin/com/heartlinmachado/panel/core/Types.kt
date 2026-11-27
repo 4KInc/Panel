@@ -41,6 +41,8 @@ data class Control(
     val holdUnknown: Boolean? = null,
     /** A status light, not a button: never pressed. */
     val statusLight: Boolean? = null,
+    /** Two-button hold: the id of the other button held together with this one. */
+    val holdWith: String? = null,
     /** A button that adds time: seconds added per press; null when unknown. */
     val addsSeconds: Double? = null,
     /** TS `addsSeconds: null` (present but unknown) vs absent. */
@@ -111,6 +113,8 @@ data class Step(
     val altId: String? = null,
     /** From a recipe step marked required: R2 never drops it. */
     val required: Boolean? = null,
+    /** hold: the other button held together with this one (a two-button hold). */
+    val withId: String? = null,
 )
 
 /**

@@ -100,8 +100,9 @@ fun photoMarks(map: PanelMap, steps: List<Step>): List<BoxMark> {
         }
     val numbers = linkedMapOf<String, String>()
     steps.forEachIndexed { i, s ->
-        val id = if (s.action == "enter" && pad != null) PAD_ID else s.controlId
-        numbers[id] = numbers[id]?.let { "$it, ${i + 1}" } ?: "${i + 1}"
+        val first = if (s.action == "enter" && pad != null) PAD_ID else s.controlId
+        // A two-button hold numbers both buttons.
+        for (id in listOfNotNull(first, s.withId)) numbers[id] = numbers[id]?.let { "$it, ${i + 1}" } ?: "${i + 1}"
     }
     return numbers.mapNotNull { (id, badge) ->
         if (id == PAD_ID) pad?.copy(badge = badge)

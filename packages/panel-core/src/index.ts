@@ -12,3 +12,4 @@ export * from "./words";
 export * from "./guided";
 export * from "./units";
 export * from "./vague";
+export * from "./holds";

@@ -82,6 +82,7 @@ export type AnswerLanguage = (typeof ANSWER_LANGUAGES)[number];
 export interface Phrases {
   press: (name: string, times: number) => string;
   hold: (name: string, seconds: number | null | undefined) => string;
+  holdTogether: (a: string, b: string, seconds: number | null | undefined) => string;
   turnTo: (name: string, to: string) => string;
   turnDialTo: (position: string) => string;
   /** A dial with no printed positions, turned until the display shows a value. */
@@ -106,6 +107,8 @@ export const PHRASES: Readonly<Record<AnswerLanguage, Phrases>> = {
   en: {
     press: (n, t) => `Press ${n}${t > 1 ? ` ${t} times` : ""}`,
     hold: (n, s) => `Hold ${n}${s ? ` for ${s} seconds` : " until it starts"}`,
+    holdTogether: (a, b, s) =>
+      `Hold ${a} and ${b} together${s ? ` for ${s} seconds` : " until it starts"}`,
     turnTo: (n, to) => `Turn ${n} to ${to}`,
     turnDialTo: (p) => `Turn the dial to ${p}`,
     turnUntil: (n, u) => `Turn ${n} until ${u}`,

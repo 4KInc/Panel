@@ -70,6 +70,7 @@ val ANSWER_LANGUAGES = listOf("en")
 class Phrases(
     val press: (String, Int) -> String,
     val hold: (String, Double?) -> String,
+    val holdTogether: (String, String, Double?) -> String,
     val turnTo: (String, String) -> String,
     val turnDialTo: (String) -> String,
     val turnUntil: (String, String) -> String,
@@ -90,6 +91,7 @@ val PHRASES: Map<String, Phrases> = mapOf(
     "en" to Phrases(
         press = { n, t -> "Press $n${if (t > 1) " $t times" else ""}" },
         hold = { n, s -> "Hold $n" + if (s != null && s != 0.0 && !s.isNaN()) " for ${Js.num(s)} seconds" else " until it starts" },
+        holdTogether = { a, b, s -> "Hold $a and $b together" + if (s != null && s != 0.0 && !s.isNaN()) " for ${Js.num(s)} seconds" else " until it starts" },
         turnTo = { n, to -> "Turn $n to $to" },
         turnDialTo = { p -> "Turn the dial to $p" },
         turnUntil = { n, u -> "Turn $n until $u" },
