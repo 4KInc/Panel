@@ -41,6 +41,26 @@ Two checkouts:
   - UI copy in `strings.ts` (kept per D);
   - the brand-free prompt example "making ice on a toaster".
 
+## Status 2026-11-27 evening: merge decision NO (main stays as is)
+
+- **Step b done.** All 10 bundled samples have semantics (sidecars in
+  `~/Documents/panel-exports/semantics/`, written with prompt v1; the app re-learns them once at v2).
+- **Step c done.** Branch end-to-end run `run-2026-11-27T19-26-38-488Z.jsonl`: 33/33 Scans.
+  - 27 photos: lowest **73%** (pass 75%) vs main baseline lowest **78%** (pass 81%).
+  - Never-seen: lowest 77% (pass 79%).
+- **Same-map check** (both codes answer on the branch run's maps, asks only):
+  - main code `run-2026-11-27T20-20-02-071Z.jsonl`: 27 photos lowest 71%, never-seen 73%;
+  - branch, prompt v1: 73% / 77%; one code regression (air fryer "keep warm": usualJobs were foods);
+  - branch, prompt v2 (usualJobs = functions, SEMANTICS_VERSION 2) `run-2026-11-27T21-55-50-955Z.jsonl`:
+    27 photos lowest **75%**, never-seen **70%** (garage keypad "enter the code", 2/3).
+  - The end-to-end gap is mostly Scan variance: main's code drops from 78% to 71% on the branch's Scans.
+- **Gate not met:** the full run is behind main, and never-seen at v2 is behind main's code on the
+  same maps. Steps d (never-seen vectors), e (Pixel demo flows) and f (docs, release) not done.
+- Maps of the branch run (prompt v1) are kept in `tools/robustness/out/maps-branch-run-1926/`;
+  `out/maps/` now holds the same maps with prompt v2 semantics.
+- The worktree's `apps/android/{keystore.properties,judge.jks,appcheck-debug-token.txt}` are
+  symlinks to the main checkout (git-ignored), for `assembleJudge`.
+
 ## Next
 
 **a. Step 0: done** (see above).

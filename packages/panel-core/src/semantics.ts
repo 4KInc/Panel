@@ -14,7 +14,7 @@ import { meaningOf } from "./printed";
 import { ROLES, type Control, type PanelMap, type Role } from "./types";
 
 /** Bumped when the semantics fields change, so older maps get them written again. */
-export const SEMANTICS_VERSION = 1;
+export const SEMANTICS_VERSION = 2;
 
 /** Does this map still need its semantics written (one text-only call)? */
 export const needsSemantics = (map: PanelMap) => (map.semantics ?? 0) < SEMANTICS_VERSION;
@@ -45,7 +45,7 @@ export function semanticsPrompt(map: PanelMap): string {
     "",
     "For the appliance:",
     "- programWord: the one word a person uses for its main choices (e.g. program, mode, setting, menu), or an empty string if it has none.",
-    "- usualJobs: 5–15 jobs this kind of appliance commonly has its own button for, 1–3 words each, including ones that are not in the list above.",
+    "- usualJobs: 5–15 functions this kind of appliance commonly has its own button for (e.g. keep warm, delay start, child lock), 1–3 words each, including ones that are not in the list above; functions only, never foods, items or ingredients.",
     "- genericGoals: 3–8 everyday requests that only say the kind of job, without choosing one of its main choices (for a bread maker: bake some bread, make a loaf).",
     "For each control above, once, with its id:",
     "- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). Arrows or +/− under a shared heading: the nearest label plus the heading.",

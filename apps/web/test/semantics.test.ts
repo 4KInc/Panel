@@ -1,7 +1,7 @@
 // Per-control semantics: one text-only call for a new Scan or an old saved map; never the photo,
 // never past the kill switch, and a failure keeps the map working as it was.
 import { describe, expect, it } from "vitest";
-import { needsSemantics, type PanelMap } from "@panel/core";
+import { needsSemantics, SEMANTICS_VERSION, type PanelMap } from "@panel/core";
 import { learnRecipes, learnSemantics } from "../src/teach/learn";
 import { ctl, fakeTeach } from "./fakes";
 
@@ -78,6 +78,6 @@ describe("semantics for a map (text only)", () => {
     const services = { ...t.services, writeSemantics: async () => reply };
     const m = await learnRecipes(services, old, []);
     expect(m.controls[0]?.aliases).toEqual(["start it", "bake now"]);
-    expect(m.semantics).toBe(1);
+    expect(m.semantics).toBe(SEMANTICS_VERSION);
   });
 });
