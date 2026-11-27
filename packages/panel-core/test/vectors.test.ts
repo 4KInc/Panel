@@ -57,6 +57,7 @@ import {
   rotateBox,
   rotateMap,
   uprightOf,
+  shownOption,
   photoStats,
   photoIssue,
   grayFromRgba,
@@ -1408,6 +1409,18 @@ function build() {
           { map: map([ctl("go", "Start", { group: "start" })]), goal: "wash my clothes" },
         ].map((c) => ({ ...c, expected: vagueQuestion(c.map, c.goal) })),
         iconWords: [icon("fastcool", enNew), icon("fc", oldIcon), icon("timer", iconOven)],
+        // Printed text that differs only by spacing is not shown twice.
+        sameWords: [
+          ["Towels/ Sheets", "Towels/Sheets"],
+          ["高", "High"],
+          ["Extra Snel 40'", "Super Quick 40'"],
+          ["Quick  Wash", "quick wash"],
+        ].map(([printed = "", option = ""]) => {
+          const [first] = nlWasherLock.controls;
+          if (!first) throw new Error("fixture");
+          const c = { ...first, options: [option], printedOptions: [printed] };
+          return { control: c, option, expected: shownOption(c, option) };
+        }),
         // Photo quality (2b).
         photoQuality: QUALITY_IMAGES.map((q) => {
           const stats = photoStats(q.gray, q.width, q.height);

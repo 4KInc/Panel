@@ -56,12 +56,15 @@ private val WS = Js.re("\\s+")
 fun oneLine(s: String): String = Js.trim(Js.replaceAll(s, WS, " "))
 
 private fun norm(s: String) = oneLine(s).lowercase()
+private val SPACES = Regex("\\s+")
+/** Same words, only spaced differently ("Towels/ Sheets" and "Towels/Sheets"): not a translation. */
+private fun sameWords(a: String, b: String) = norm(halfWidth(a)).replace(SPACES, "") == norm(halfWidth(b)).replace(SPACES, "")
 
 /** The printed text when it says something the English name doesn't (another language). */
 fun printedDiffers(c: Control): String? {
     val p = c.printedText?.let(::oneLine)
     if (p.isNullOrEmpty() || c.isIconOnly) return null
-    return if (norm(halfWidth(p)) == norm(c.label)) null else p
+    return if (sameWords(p, c.label)) null else p
 }
 
 /** Answers are English for now; the phrases are kept in one table so another language can be added. */
@@ -149,7 +152,7 @@ fun printedOption(c: Control?, option: String): String? {
     if (po.isNullOrEmpty()) return null
     val i = c.options.indexOfFirst { norm(it) == norm(option) }
     val p = if (i >= 0) po.getOrNull(i) else null
-    return if (!p.isNullOrEmpty() && norm(p) != norm(option)) oneLine(p) else null
+    return if (!p.isNullOrEmpty() && !sameWords(p, option)) oneLine(p) else null
 }
 
 /** A printed option on screen: "高 (High)" when printed differently, else the option. */

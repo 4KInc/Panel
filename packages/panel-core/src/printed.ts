@@ -67,12 +67,15 @@ export function meaningOf(c: Control): string {
 /** One line, one space: printed text often breaks across lines ("Start⏎Stop"). */
 export const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const norm = (s: string) => oneLine(s).toLowerCase();
+/** Same words, only spaced differently ("Towels/ Sheets" and "Towels/Sheets"): not a translation. */
+const sameWords = (a: string, b: string) =>
+  norm(halfWidth(a)).replace(/\s+/g, "") === norm(halfWidth(b)).replace(/\s+/g, "");
 
 /** The printed text when it says something the English name doesn't (another language). */
 export function printedDiffers(c: Control): string | null {
   const p = c.printedText ? oneLine(c.printedText) : "";
   if (!p || c.isIconOnly) return null;
-  return norm(halfWidth(p)) === norm(c.label) ? null : p;
+  return sameWords(p, c.label) ? null : p;
 }
 
 /** Answers are English for now; the phrases are kept in one table so another language can be added. */
@@ -175,7 +178,7 @@ export function printedOption(c: Control | undefined, option: string): string | 
   if (!c?.printedOptions?.length) return null;
   const i = c.options.findIndex((o) => norm(o) === norm(option));
   const p = i >= 0 ? c.printedOptions[i] : undefined;
-  return p && norm(p) !== norm(option) ? oneLine(p) : null;
+  return p && !sameWords(p, option) ? oneLine(p) : null;
 }
 
 /** A printed option on screen: "高 (High)" when printed differently, else the option. */

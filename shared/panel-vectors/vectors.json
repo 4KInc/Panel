@@ -15855,6 +15855,136 @@
       "speech": "Press Timer (the button with the hourglass icon)"
     }
   ],
+  "sameWords": [
+    {
+      "control": {
+        "pressMode": "press",
+        "holdSeconds": null,
+        "holdFunction": null,
+        "options": [
+          "Towels/Sheets"
+        ],
+        "isIconOnly": false,
+        "confidence": 0.9,
+        "mergedOrUncertain": false,
+        "id": "temp",
+        "kind": "button",
+        "group": "temperature",
+        "function": "temperature",
+        "label": "Temperature",
+        "printedText": "°C Temp.",
+        "language": "Dutch",
+        "meaning": "Temperature",
+        "box": {
+          "x": 0.58,
+          "y": 0.48,
+          "w": 0.04,
+          "h": 0.05
+        },
+        "printedOptions": [
+          "Towels/ Sheets"
+        ]
+      },
+      "option": "Towels/Sheets",
+      "expected": "Towels/Sheets"
+    },
+    {
+      "control": {
+        "pressMode": "press",
+        "holdSeconds": null,
+        "holdFunction": null,
+        "options": [
+          "High"
+        ],
+        "isIconOnly": false,
+        "confidence": 0.9,
+        "mergedOrUncertain": false,
+        "id": "temp",
+        "kind": "button",
+        "group": "temperature",
+        "function": "temperature",
+        "label": "Temperature",
+        "printedText": "°C Temp.",
+        "language": "Dutch",
+        "meaning": "Temperature",
+        "box": {
+          "x": 0.58,
+          "y": 0.48,
+          "w": 0.04,
+          "h": 0.05
+        },
+        "printedOptions": [
+          "高"
+        ]
+      },
+      "option": "High",
+      "expected": "高 (High)"
+    },
+    {
+      "control": {
+        "pressMode": "press",
+        "holdSeconds": null,
+        "holdFunction": null,
+        "options": [
+          "Super Quick 40'"
+        ],
+        "isIconOnly": false,
+        "confidence": 0.9,
+        "mergedOrUncertain": false,
+        "id": "temp",
+        "kind": "button",
+        "group": "temperature",
+        "function": "temperature",
+        "label": "Temperature",
+        "printedText": "°C Temp.",
+        "language": "Dutch",
+        "meaning": "Temperature",
+        "box": {
+          "x": 0.58,
+          "y": 0.48,
+          "w": 0.04,
+          "h": 0.05
+        },
+        "printedOptions": [
+          "Extra Snel 40'"
+        ]
+      },
+      "option": "Super Quick 40'",
+      "expected": "Extra Snel 40' (Super Quick 40')"
+    },
+    {
+      "control": {
+        "pressMode": "press",
+        "holdSeconds": null,
+        "holdFunction": null,
+        "options": [
+          "quick wash"
+        ],
+        "isIconOnly": false,
+        "confidence": 0.9,
+        "mergedOrUncertain": false,
+        "id": "temp",
+        "kind": "button",
+        "group": "temperature",
+        "function": "temperature",
+        "label": "Temperature",
+        "printedText": "°C Temp.",
+        "language": "Dutch",
+        "meaning": "Temperature",
+        "box": {
+          "x": 0.58,
+          "y": 0.48,
+          "w": 0.04,
+          "h": 0.05
+        },
+        "printedOptions": [
+          "Quick  Wash"
+        ]
+      },
+      "option": "quick wash",
+      "expected": "quick wash"
+    }
+  ],
   "photoQuality": [
     {
       "name": "sharp",
