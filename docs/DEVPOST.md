@@ -1,97 +1,208 @@
-# Panel: Point, ask, press.
+# Devpost submission: Panel
 
-_Devpost write-up. Under 1,000 words. No appliance brands appear in the text, screenshots or video._
+One section per Devpost field, in form order. Copy the text under each heading.
+
+---
+
+## 1. Project name
+
+Panel: Point, ask, press.
+
+---
+
+## 2. Elevator pitch
+
+Snap any appliance's buttons once. Ask in plain words, and Panel shows exactly what to press, in any language, instantly and privately with on-device Gemini Nano, even offline.
+
+---
+
+## 3. About the project
 
 ## Inspiration
 
-Small, low-contrast labels defeat low vision. A new microwave has twenty identical buttons. A
-rental abroad has a dryer labelled in Dutch, in °C. The manual is gone, and "which button
-heats?" has no easy answer. We wanted the answer on the appliance itself: your own photo, with the buttons
-to press ringed and numbered, in big text, read out loud.
+You arrive at a rental abroad and the dryer is labelled in Dutch, in °C. Your new microwave has
+twenty identical buttons. A parent's new oven has labels too small to read. The manual is gone.
+
+We think the answer belongs on the appliance itself: your own photo, with the right button ringed,
+the step in big text, read out loud.
 
 ## What it does
 
-**Any appliance, any language, any standard.** Take one photo of the buttons. Panel reads every
-control: its printed text, in any script, the language, a short English meaning, the icon when there is no text, where it is, and
-whether you press or hold it. A quick check lets you fix a misread; you can skip it and answers
-still work. The photo and the map stay on your device. There is no account and no sync.
+**Snap it once.** Take one photo of the buttons. Panel reads every button and dial, in any script:
+the text exactly as printed, a short English meaning, the icon when there are no words, and whether
+you press, hold or turn it. The quick check is optional.
 
-**Then just ask, any time, offline.** Type or say "heat for 1:30". Panel answers on the device in
-about a second. Your photo zooms to the first button, ringed in amber with its step number, and the
-step reads in huge text: "Turn the dial to Extra Snel 40' (Super Quick 40')" on a real Dutch dryer.
-Read-aloud says the English and where to look: "the setting marked Extra Snel 40". Units stay as
-printed (°C or °F, 24-hour or 12-hour), never converted. We tested two continents: US panels and
-EU panels. Every answer ends with a safety line.
+**Ask anytime, even offline.** Type or say "heat for 1:30". Your photo zooms to the first button,
+ringed in amber, one step at a time in large text, read aloud. Units stay as
+printed (°C or °F, 24-hour or 12-hour), never converted.
 
-**It never makes up a button.** If the panel can't do something ("make toast" on a microwave), it
-says so. If it isn't sure, it asks ("Which cycle should the dial be on?") with the printed options
-as buttons.
+**Any appliance, any language, any standard.** We tested real US appliances (English, °F) and real
+European appliances with Dutch labels (°C). On a Dutch dryer, Panel says "Turn the dial to Extra
+Snel 40' (Super Quick 40')", and read-aloud adds where to look: "the setting marked Extra Snel 40".
 
-**Disclosure:** one panel, "Microwave (Chinese labels)", is simulated: its labels were added
-digitally to a real microwave photo. The app and video caption say so.
+**It never makes up a button.** Ask a dryer to make toast and it says "This dryer can't make toast.
+Try:" with a few things it can do. If it isn't sure, it asks ("Which cycle should the dial be on?")
+with the printed choices as buttons. It never swaps in a stand-in: if "keep warm" has no
+button on the map, it says "If you can see it, tap it on the photo", checks that one spot and learns the button.
+
+**Disclosure:** one sample, "Microwave (Chinese labels)", is a real microwave photo with its labels
+added digitally. It's always labelled "Simulated foreign-language panel (labels added
+digitally)".
 
 ## How we built it
 
-Panel is a **hybrid**: the expensive seeing happens once in the cloud, and the reasoning happens
-every time on the device.
+Panel is a **hybrid built on Firebase AI Logic**. The expensive seeing happens once in the cloud. The
+answering happens every time on the device.
 
-- **Scan** sends one photo to a cloud vision model, which returns the panel map with boxes. In the
-  background the cloud also writes 10–15 reusable how-tos ("cook for {minutes} min {seconds} s").
-- **Ask** runs the on-device model over the saved map as text. It picks a how-to and fills in the
-  numbers, or composes steps from the buttons when none fits ("Suggested steps — check the
-  display").
-- **Plain code checks every answer.** Every button must exist on the map, every number must come
-  from your words, and nine rules (R0–R8) fix known mistakes: power first, Start last, no settings
-  you didn't ask for. The rules live in one TypeScript package with 226 unit tests. A Kotlin port
-  is held to it by more than 230 shared test vectors that both platforms run.
-- **Two apps, one design:** web and Android read colour, type and spacing from one token file.
-- **Honest labels.** The line under each answer comes from the SDK's report of where the model
-  actually ran: "Answered on this device · 1.0 s" or "Answered online".
+- **Scan:** one photo goes to Gemini through Firebase AI Logic. It returns a structured map of every
+  control with its box on the photo. In the background, Gemini also writes 10–15 reusable how-tos.
+- **Ask:** Gemini Nano answers through Firebase AI Logic hybrid inference with `PREFER_ON_DEVICE`.
+  On the web that's Chrome's Prompt API. On Android it's `firebase-ai-ondevice` with the ML Kit
+  GenAI Prompt API on AICore. Nano picks a how-to and fills in the numbers, working only from the
+  saved map as text.
+- **Plain code checks every answer.** Every button must exist on the map. Every number must come
+  from your words. Start comes last. Settings you didn't ask for are dropped, and one button is never
+  swapped for another. The checks live in one shared TypeScript core with 252 unit tests. A Kotlin
+  port runs the same 285 shared test vectors.
+- **Honest labels:** each answer's chip comes from the SDK's `inferenceSource`: "Instant ·
+  offline-ready" or "Answered online".
+- **App Check** (reCAPTCHA Enterprise on web, a debug provider in the judge APK), a **Remote Config**
+  kill switch on every cloud call, and **Firebase Hosting**.
+- **One design-token file** for web and Android.
+- **Accessibility:** text ≥ 18 px, tap targets ≥ 48 px, offline read-aloud, never colour alone, and
+  0 axe violations on the screens we check.
 
-**Privacy.** The photo is sent once, at Scan. Questions are answered on your device. If on-device
-AI stalls and you're online, the question text (never the photo) is answered online and labelled.
-One switch, "Only answer on this device", turns that off. There's no analytics.
-
-**Accessibility.** Automated checks find 0 accessibility violations on every screen we test, light and
-dark. Text is at least 18 px, controls at least 48 px, and nothing relies on colour alone.
+**Privacy.** The photo is sent once, at Scan. After that one-time scan, the photo and the map stay on
+your device. Only the text of your question can go online, only when the device is busy or not
+ready, and the answer is labelled "Answered online". "Keep my questions on this phone" ("on this
+device" on the web) turns that off. There are no accounts and no analytics.
 
 ## Challenges we ran into
 
-**On-device vision wasn't there.** Our first plan read the photo on the device. Across 9 real
-appliance photos, the small model got **1 of 9** right, took about **35 s per photo**, and invented
-controls (a number pad on an oven). So we flipped the hybrid: the cloud looks once, and the device
-reasons over text. That turned 35 s and mostly wrong into about a second and mostly right, offline.
+**On-device vision wasn't ready.** Our first plan read the photo on the device. Across 9 real
+appliance photos, it got **1 of 9** fully right, took about **35 s** per photo, and invented controls
+(a number pad on an oven). So we flipped the hybrid: the cloud looks once, and the device works over
+text.
 
-**Small models need guard rails.** Asked raw, "heat for 1 minute 30 seconds" got the wrong buttons
-("Start, +30 Sec"). With saved how-tos, a schema that only allows real button ids, and the rule
-checks, Panel got it right **5 of 5** times in 1.0–1.2 s.
+**A small model needs guard rails.** Asked directly, Nano got "heat for 1 minute 30 seconds" wrong
+("Start, +30 Sec"). With saved how-tos, a schema that allows only real button ids, and the code
+checks, the same goal was right **5 of 5** times in 1.0–1.2 s.
+
+**Real panels are messy:** dials named after their Off position, labels split across lines,
+icon-only buttons, hold-only functions. Every fix is general, with a synthetic test, never tuned to
+one photo.
 
 ## Accomplishments that we're proud of
 
-- **98 of 100** questions in a row answered on the device; the other 2 stalled and were answered
+- **Microwave, 1 minute 30 seconds:** 5/5 on the device in Chrome (1.0–1.2 s) and 5/5 on a Pixel;
+  the short "heat for 1:30" 3/3 on the Pixel. Answered online on the live site, also right, 2/2.
+- **100 questions in a row:** 98 answered on the device. The other 2 stalled and were answered
   online, both right. Median 2.1 s.
-- On an Android phone: microwave 1:30, fridge fast cool and dishwasher quick cycle each **5/5**.
-- Holdout of 8 photos we never tuned on: **5/8** right by hand. We report the lower numbers too:
-  **2/8** by the strict automatic scorer, which can't match icon names to words.
-- Real European appliances (Dutch labels, °C): dryer and dishwasher **3/3** on a phone. We report
-  the misses too: washer, oven and air fryer **0/3**.
+- **US demo flows on a Pixel:** microwave, fridge fast cool and dishwasher quick cycle, **5/5** each.
+- **Real Dutch appliances (°C):** dryer, washer (both goals), dishwasher, oven timer and thermostat
+  **3/3** each, on both web and Pixel. The miss we report: air fryer "keep warm" **0/3**, the case
+  that led us to tap-to-teach.
+- **Holdout of 8 photos we never tuned on:** **5/8** right by hand. The strict automatic scorer
+  gives **2/8** because it can't match icon names to words. Both are our lowest runs.
 
 ## What we learned
 
-The best split put each model where it is strong: the big model reads the photo once, the small
-model answers forever, and plain code keeps both honest. We also learned to label where every answer came from.
+Put each model where it's strong. The big model reads the photo once, the small model answers
+forever, and plain code keeps both honest. Then label where every answer came from.
 
-## What's next
+## What's next for Panel
 
-- Answers in more languages. The wording already lives in one table.
-- Better thermostat and dial handling. The heat/cool switch is often missed on the device.
-- Sharing a scanned panel with a family member as a file. Export and import already work.
+- Answers in the person's own language, not just English.
+- Sharing a scanned appliance with family.
+- Smarter thermostats (the heat/cool switch) and multi-button combinations.
 
-## Built with
+---
 
-Firebase AI Logic (hybrid inference: cloud at Scan, on-device Gemini Nano at Ask, with
-`PREFER_ON_DEVICE`), Firebase App Check, Remote Config (a kill switch on every cloud call), Firebase
-Hosting, TypeScript, Vite, Preact, Kotlin, Jetpack Compose, Room, axe-core and Vitest.
+## 4. Built with
 
-**Try it:** https://second-look-3ed8c.web.app (desktop Chrome with the on-device model; it falls back
-to the cloud, labelled). **Android:** the judge APK on the repository's Releases page.
+firebase-ai-logic, gemini, gemini-nano, chrome-prompt-api, ml-kit, aicore, firebase-app-check, recaptcha-enterprise, firebase-remote-config, firebase-hosting, android, kotlin, jetpack-compose, room, typescript, preact, vite, vitest, indexeddb, axe-core
+
+---
+
+## 5. Try it out links
+
+- Live app: https://second-look-3ed8c.web.app
+- Source: https://github.com/4KInc/Panel
+- Android judge APK: https://github.com/4KInc/Panel/releases
+
+---
+
+## 6. How the project meets the main technology requirement
+
+Panel is built on Firebase AI Logic hybrid inference, on both web and Android. Scan calls Gemini
+through Firebase AI Logic in the cloud, once per appliance, to turn a photo into a structured map of
+its controls and a set of reusable how-tos. Every question then goes through the same SDK with
+`PREFER_ON_DEVICE`: on the web through Chrome's Prompt API, and on Android through
+`firebase-ai-ondevice` with the ML Kit GenAI Prompt API on AICore. So Gemini Nano answers on the
+device, instantly, privately and offline. If the device is busy or the model isn't ready, the SDK
+falls back to the cloud with the question text only, never the photo. Panel reads the SDK's
+`inferenceSource` to label every answer "Instant · offline-ready" or "Answered online". Firebase App
+Check, a Remote Config kill switch and Firebase Hosting complete the Firebase side.
+
+---
+
+## 7. Testing instructions for judges
+
+No account, sign-in or credentials are needed.
+
+**Web, no setup (any modern browser)**
+
+1. Open https://second-look-3ed8c.web.app.
+2. On the empty Home screen, press **Try a sample**. Six sample appliances are added, each marked
+   "Sample".
+3. Open **Dryer (Dutch labels)**, type `quick dry, 40 minutes` and press **Ask**. The photo zooms to
+   the dial, ringed in amber: "Turn the dial to Extra Snel 40' (Super Quick 40')". Press **Read all
+   steps** to hear it.
+4. Go back to **Your appliances**, open **Microwave** and ask `heat for 1:30`.
+5. Ask the dryer to `make toast` to see how Panel says no.
+6. If your browser can't run on-device AI, Home shows a short note ("This browser can't answer
+   offline, so your answers come online…") and each answer is labelled **Answered online**. Tap the
+   label to see what was sent: only your question, never your photo.
+
+**On the device, desktop Chrome**
+
+1. Use up-to-date Chrome on Windows, macOS, Linux or a Chromebook Plus, with about 22 GB of free
+   disk and a GPU with more than 4 GB of memory (or 16 GB of RAM and 4 cores).
+2. Open `chrome://on-device-internals` to check that the model is there and ready. If Panel says it
+   can't answer offline, follow **How to turn on offline answers →** in the app.
+3. In Panel, press **Set up offline answers** if it's shown, and wait for the **Works offline**
+   badge (about 30 s the first time, while it says "Warming up… (first time only)").
+4. Ask again. Answers now say **Instant · offline-ready**. Turn off Wi-Fi and ask once more: it still
+   answers.
+
+**Your own appliance**
+
+Press **Add an appliance**, then **Take or choose a photo** of its buttons, straight on. Check what
+it found ("Look right? Tap anything we missed.") or press **Looks good**, confirm the name and ask.
+Scanning needs the internet. Asking afterwards doesn't.
+
+**Android judge APK**
+
+1. On an Android phone, open https://github.com/4KInc/Panel/releases and download
+   `panel-judge.apk`. Allow "Install unknown apps" when asked, and install it. Or, from a computer:
+   `adb install panel-judge.apk`.
+2. Open Panel. The same six sample appliances are already saved.
+3. Wait for **Works offline**, open an appliance and ask (for example, Dryer (Dutch labels):
+   `quick dry, 40 minutes`).
+4. On-device answers need a phone with Gemini Nano on AICore (for example, a recent Pixel). On other
+   phones, answers are labelled **Answered online**.
+5. The judge APK carries one App Check debug token, registered for the judging window only and
+   revoked afterwards (December 16, 2026). If cloud features are refused, Scan says so and asking
+   keeps working on the phone.
+
+---
+
+## 8. License URL
+
+https://github.com/4KInc/Panel/blob/main/LICENSE (Apache-2.0)
+
+---
+
+## 9. Project start date
+
+11-23-26
