@@ -74,8 +74,21 @@ describe("no matching control → no substitute", () => {
     expect(missingFunction(mw, "defrost chicken")).toBeNull();
     expect(missingFunction(fryer, "cook for 15 minutes")).toBeNull();
     expect(missingFunction(fryer, "make toast")).toBeNull();
-    // A map without usual jobs (not written yet) never says a button is missing.
-    expect(missingFunction(arrowFryer, "keep warm")).toBeNull();
+  });
+
+  it("hybrid: without usual jobs, the built-in backstop still finds a missing function", () => {
+    // A map whose semantics were never written (or a Scan that left the job out).
+    expect(missingFunction(arrowFryer, "keep warm")).toBe("keep warm");
+    expect(missingFunction(arrowFryer, "cook for 15 minutes")).toBeNull();
+    // The appliance's own job decides first; the backstop only when none is named.
+    const own = { ...arrowFryer, usualJobs: ["keep warm"] };
+    expect(missingFunction(own, "keep warm")).toBe("keep warm");
+    // A control is the function by the backstop's words too ("Warm" on the label).
+    const warm = { ...arrowFryer, controls: [...arrowFryer.controls, ctl("w", "Warm")] };
+    expect(missingFunction(warm, "keep warm")).toBeNull();
+    expect(noSubstitute(arrowFryer, "keep warm", []).fired).toEqual([
+      "no control for the named function (backstop)",
+    ]);
   });
 
   it("present but not pressed: its own button, not Power or Start", () => {

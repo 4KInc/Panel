@@ -6,14 +6,58 @@ import kotlin.math.hypot
  * Never substitute a control (port of missing.ts). A goal that names one of this appliance's usual
  * jobs (written by the Scan per appliance) is answered with that job's own button or not at all:
  * when no control's names, job or options cover it, there is no answer, never Power or Start as a
- * stand-in. The person can then tap the button on the photo. No fixed list: maps without usual jobs
- * skip this.
+ * stand-in. The person can then tap the button on the photo.
+ *
+ * Hybrid: the appliance's own usual jobs decide first. When none of them is named, a small built-in
+ * backstop of functions many appliances give their own button (keep warm, defrost, child lock…)
+ * still applies, so a Scan that leaves one out (or wrote no semantics) never lets Start stand in.
  */
 
-/** The usual job the goal names when nothing on this appliance is it ("keep warm"); else null. */
+private class Backstop(val name: String, val goal: Regex, val on: Regex)
+
+/** The backstop: functions many appliances give their own button. Used only after the usual jobs. */
+private val BACKSTOP = listOf(
+    Backstop("keep warm", Regex("""\bkeep(?:\s+\w+)?\s+warm\b|\bkeep-warm\b|\bwarming\b"""), Regex("warm")),
+    Backstop("defrost", Regex("""\b(defrost|thaw)"""), Regex("defrost|thaw")),
+    Backstop(
+        "child lock",
+        Regex("""\b(child|kid)[\s-]?lock|\block\s+the\s+(buttons|keys|controls|panel)\b"""),
+        Regex("lock"),
+    ),
+    Backstop("popcorn", Regex("""\bpopcorn\b"""), Regex("popcorn")),
+    Backstop("reheat", Regex("""\breheat"""), Regex("reheat")),
+    Backstop("steam", Regex("""\bsteam"""), Regex("steam")),
+    Backstop("grill", Regex("""\b(grill|broil)"""), Regex("grill|broil")),
+    Backstop("dehydrate", Regex("""\bdehydrat"""), Regex("dehydrat")),
+    Backstop("turbo", Regex("""\bturbo\b"""), Regex("turbo|boost")),
+)
+
+private fun texts(c: Control): List<String> =
+    (listOf(c.label, c.meaning ?: "", c.printedText ?: "", c.icon ?: "", c.function, c.holdFunction ?: "") + c.options)
+        .map { it.lowercase() }
+
+data class NamedJob(val name: String, val controls: List<Control>, val backstop: Boolean)
+
+/**
+ * The function the goal names and the controls that are it: the appliance's own usual job first;
+ * else the backstop, where a control is it by the backstop's words or by the job's words.
+ */
+fun namedJob(map: PanelMap, goal: String): NamedJob? {
+    val job = usualJob(map, goal)
+    if (job != null) return NamedJob(job, jobControls(map, job), false)
+    val g = goal.lowercase()
+    val f = BACKSTOP.firstOrNull { it.goal.containsMatchIn(g) } ?: return null
+    val byWords = jobControls(map, f.name).map { it.id }.toSet()
+    val controls = map.controls.filter { c ->
+        c.statusLight != true && (c.id in byWords || texts(c).any { f.on.containsMatchIn(it) })
+    }
+    return NamedJob(f.name, controls, true)
+}
+
+/** The function the goal names when nothing on this appliance is it ("keep warm"); else null. */
 fun missingFunction(map: PanelMap, goal: String): String? {
-    val job = usualJob(map, goal) ?: return null
-    return if (jobControls(map, job).isEmpty()) job else null
+    val job = namedJob(map, goal) ?: return null
+    return if (job.controls.isEmpty()) job.name else null
 }
 
 data class NoSubstitute(val steps: List<Step>, val missing: String?, val fired: List<String>)
@@ -23,19 +67,20 @@ data class NoSubstitute(val steps: List<Step>, val missing: String?, val fired: 
  * not pressed → press that one button, when there is exactly one; with two or more, steps are kept.
  */
 fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
-    val job = usualJob(map, goal) ?: return NoSubstitute(steps, null, emptyList())
-    val own = jobControls(map, job)
-    if (own.isEmpty()) return NoSubstitute(emptyList(), job, listOf("no control for the named function"))
+    val job = namedJob(map, goal) ?: return NoSubstitute(steps, null, emptyList())
+    val own = job.controls
+    val via = if (job.backstop) " (backstop)" else ""
+    if (own.isEmpty()) return NoSubstitute(emptyList(), job.name, listOf("no control for the named function$via"))
     if (steps.any { s -> own.any { it.id == s.controlId } }) return NoSubstitute(steps, null, emptyList())
     if (own.size == 1) {
         val only = own[0]
         return NoSubstitute(
             listOf(Step(only.id, if (only.pressMode == "hold") "hold" else "press")),
             null,
-            listOf("named function: its own button, no substitute"),
+            listOf("named function: its own button, no substitute$via"),
         )
     }
-    return NoSubstitute(steps, null, listOf("named function: two buttons, steps kept"))
+    return NoSubstitute(steps, null, listOf("named function: two buttons, steps kept$via"))
 }
 
 /** The one-time look at a tapped spot: only a crop of the photo is sent. */

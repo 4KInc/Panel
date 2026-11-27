@@ -30829,15 +30829,12 @@
         }
       ],
       "expected": {
-        "missingFunction": null,
-        "steps": [
-          {
-            "controlId": "go",
-            "action": "press"
-          }
-        ],
-        "missing": null,
-        "fired": []
+        "missingFunction": "keep warm",
+        "steps": [],
+        "missing": "keep warm",
+        "fired": [
+          "no control for the named function (backstop)"
+        ]
       }
     },
     {

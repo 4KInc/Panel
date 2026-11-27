@@ -3,17 +3,80 @@
  * Scan per appliance, e.g. "keep warm" on an air fryer) is answered with that job's own button or
  * not at all: when no control's names, job or options cover it, there is no answer ("I couldn't
  * find a keep warm button"), never Power or Start as a stand-in. The person can then tap the button
- * on the photo (see spotPrompt / addSpotControl). No fixed list: maps without usual jobs skip this.
+ * on the photo (see spotPrompt / addSpotControl).
+ *
+ * Hybrid: the appliance's own usual jobs decide first. When none of them is named, a small built-in
+ * backstop of functions many appliances give their own button (keep warm, defrost, child lock…)
+ * still applies, so a Scan that leaves one out (or wrote no semantics) never lets Start stand in.
  */
 import type { Box, Control, PanelMap, Step } from "./types";
 import { MAP_PROMPT } from "./map";
 import { contentWords } from "./goal";
 import { controlWords, jobControls, usualJob } from "./semantics";
 
-/** The usual job the goal names when nothing on this appliance is it ("keep warm"); else null. */
-export function missingFunction(map: PanelMap, goal: string): string | null {
+interface Backstop {
+  readonly name: string;
+  /** The goal names it. */
+  readonly goal: RegExp;
+  /** A control is it, by its own words. */
+  readonly on: RegExp;
+}
+
+/** The backstop: functions many appliances give their own button. Used only after the usual jobs. */
+const BACKSTOP: readonly Backstop[] = [
+  { name: "keep warm", goal: /\bkeep(?:\s+\w+)?\s+warm\b|\bkeep-warm\b|\bwarming\b/, on: /warm/ },
+  { name: "defrost", goal: /\b(defrost|thaw)/, on: /defrost|thaw/ },
+  {
+    name: "child lock",
+    goal: /\b(child|kid)[\s-]?lock|\block\s+the\s+(buttons|keys|controls|panel)\b/,
+    on: /lock/,
+  },
+  { name: "popcorn", goal: /\bpopcorn\b/, on: /popcorn/ },
+  { name: "reheat", goal: /\breheat/, on: /reheat/ },
+  { name: "steam", goal: /\bsteam/, on: /steam/ },
+  { name: "grill", goal: /\b(grill|broil)/, on: /grill|broil/ },
+  { name: "dehydrate", goal: /\bdehydrat/, on: /dehydrat/ },
+  { name: "turbo", goal: /\bturbo\b/, on: /turbo|boost/ },
+];
+
+/** Everything a control is called or does, lower case (for the backstop's words). */
+function texts(c: Control): string[] {
+  return [
+    c.label,
+    c.meaning ?? "",
+    c.printedText ?? "",
+    c.icon ?? "",
+    c.function,
+    c.holdFunction ?? "",
+    ...c.options,
+  ].map((t) => t.toLowerCase());
+}
+
+/**
+ * The function the goal names and the controls that are it: the appliance's own usual job first;
+ * else the backstop, where a control is it by the backstop's words or by the job's words (which
+ * include the Scan's aliases).
+ */
+export function namedJob(
+  map: PanelMap,
+  goal: string,
+): { name: string; controls: Control[]; backstop: boolean } | null {
   const job = usualJob(map, goal);
-  return job && jobControls(map, job).length === 0 ? job : null;
+  if (job) return { name: job, controls: jobControls(map, job), backstop: false };
+  const g = goal.toLowerCase();
+  const f = BACKSTOP.find((b) => b.goal.test(g));
+  if (!f) return null;
+  const byWords = new Set(jobControls(map, f.name).map((c) => c.id));
+  const controls = map.controls.filter(
+    (c) => !c.statusLight && (byWords.has(c.id) || texts(c).some((t) => f.on.test(t))),
+  );
+  return { name: f.name, controls, backstop: true };
+}
+
+/** The function the goal names when nothing on this appliance is it ("keep warm"); else null. */
+export function missingFunction(map: PanelMap, goal: string): string | null {
+  const job = namedJob(map, goal);
+  return job && job.controls.length === 0 ? job.name : null;
 }
 
 /**
@@ -26,10 +89,12 @@ export function noSubstitute(
   goal: string,
   steps: readonly Step[],
 ): { steps: Step[]; missing: string | null; fired: string[] } {
-  const job = usualJob(map, goal);
+  const job = namedJob(map, goal);
   if (!job) return { steps: [...steps], missing: null, fired: [] };
-  const own = jobControls(map, job);
-  if (!own.length) return { steps: [], missing: job, fired: ["no control for the named function"] };
+  const own = job.controls;
+  const via = job.backstop ? " (backstop)" : "";
+  if (!own.length)
+    return { steps: [], missing: job.name, fired: [`no control for the named function${via}`] };
   if (steps.some((s) => own.some((c) => c.id === s.controlId)))
     return { steps: [...steps], missing: null, fired: [] };
   const [only] = own;
@@ -37,9 +102,13 @@ export function noSubstitute(
     return {
       steps: [{ controlId: only.id, action: only.pressMode === "hold" ? "hold" : "press" }],
       missing: null,
-      fired: ["named function: its own button, no substitute"],
+      fired: [`named function: its own button, no substitute${via}`],
     };
-  return { steps: [...steps], missing: null, fired: ["named function: two buttons, steps kept"] };
+  return {
+    steps: [...steps],
+    missing: null,
+    fired: [`named function: two buttons, steps kept${via}`],
+  };
 }
 
 /** The one-time look at a tapped spot: only a crop of the photo is sent. */
