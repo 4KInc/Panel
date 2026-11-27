@@ -113,10 +113,9 @@ export function render({ rows, scans }, manifest, meta) {
     }),
   );
   const scanOk = manifest.photos.filter((p) => scans.get(p.key)?.ok).length;
-  const scanMs = manifest.photos
-    .map((p) => scans.get(p.key))
-    .filter((s) => s?.ok)
-    .map((s) => s.totalMs);
+  const okScans = manifest.photos.map((p) => scans.get(p.key)).filter((s) => s?.ok);
+  const scanMs = okScans.map((s) => s.mapMs);
+  const turned = okScans.filter((s) => s.rotated).length;
   const out = [];
   out.push("# Robustness");
   out.push("");
@@ -128,7 +127,7 @@ export function render({ rows, scans }, manifest, meta) {
   out.push("");
   out.push(
     `Run: ${meta.when}. Web app (dev server, this commit's code) in desktop Chrome: on-device Gemini Nano first, the cloud answer only when on-device AI was missing or stalled (recorded as the answer path). ` +
-      `Scan: the real Scan (cloud), Quick check skipped, no tasks typed by a person. ${scanOk}/${manifest.photos.length} Scans succeeded (p50 ${secs(quantile(scanMs, 0.5))}). ` +
+      `Scan: the real Scan (cloud), Quick check skipped, no tasks typed by a person. ${scanOk}/${manifest.photos.length} Scans succeeded (map on screen: p50 ${secs(quantile(scanMs, 0.5))}, p95 ${secs(quantile(scanMs, 0.95))}; the how-tos are written after that, in the background)${turned ? `; ${turned} sideways photo${turned === 1 ? " was" : "s were"} turned upright` : ""}. ` +
       "Made with `tools/robustness` (see its README). Goals and expected answers were written before the run and are kept with the photos (git-ignored).",
   );
   out.push("");
@@ -152,6 +151,7 @@ export function render({ rows, scans }, manifest, meta) {
   section("continent", (r) => r.p.continent);
   section("appliance type", (r) => r.p.appliance);
   section("control type", (r) => r.g.controls);
+  if (meta.compare) out.push(...meta.compare, "");
   out.push("## Where it fails");
   out.push("");
   const fails = group(
@@ -210,9 +210,56 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   );
   manifest.photos = manifest.photos.filter((p) => keys.has(p.key));
   const s = score(lines, manifest);
+  // Before/after: BASELINE=<run.jsonl> scores an earlier run with the same answer keys, on the
+  // photos both runs share (EXCLUDE=key,key drops photos that run can't be scored on).
+  let compare;
+  if (process.env.BASELINE) {
+    const base = readFileSync(process.env.BASELINE, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l));
+    const excluded = new Set((process.env.EXCLUDE ?? "").split(",").filter(Boolean));
+    const baseKeys = new Set(base.filter((l) => l.type === "ask").map((l) => l.key));
+    const shared = {
+      ...manifest,
+      photos: manifest.photos.filter((p) => baseKeys.has(p.key) && !excluded.has(p.key)),
+    };
+    const lowestOf = (rows) => {
+      const reps = [...new Set(rows.map((r) => r.a.rep))];
+      return reps.length
+        ? Math.min(
+            ...reps.map((k) => {
+              const x = rows.filter((r) => r.a.rep === k);
+              return pct(x.filter((r) => r.pass).length, x.length);
+            }),
+          )
+        : 0;
+    };
+    const b = score(base, shared).rows;
+    const a = score(lines, shared).rows;
+    const types = [...new Set(a.flatMap((r) => r.g.controls))];
+    const label = process.env.BASELINE_LABEL ?? "before";
+    compare = [
+      "## Before and after the fixes",
+      "",
+      `Same ${shared.photos.length} photos, same goals and answer keys, both runs scored by this script (lowest run). Before: ${label}.` +
+        (excluded.size
+          ? ` Not compared: ${excluded.size} photos the earlier run can't be scored on (see below).`
+          : ""),
+      "",
+      "| | Before | After |\n|---|---:|---:|",
+      `| All goals | **${lowestOf(b)}%** | **${lowestOf(a)}%** |`,
+      ...types.map(
+        (t) =>
+          `| ${t} | ${lowestOf(b.filter((r) => r.g.controls.includes(t)))}% | ${lowestOf(a.filter((r) => r.g.controls.includes(t)))}% |`,
+      ),
+    ];
+    if (process.env.COMPARE_NOTE) compare.push("", process.env.COMPARE_NOTE);
+  }
   const md = render(s, manifest, {
     when: start?.at?.slice(0, 16).replace("T", " ") + " UTC",
     skipped: manifest.skipped,
+    compare,
   });
   const dest = process.env.ROBUSTNESS_OUT ?? join(repo, "docs", "ROBUSTNESS.md");
   writeFileSync(dest, md + "\n");

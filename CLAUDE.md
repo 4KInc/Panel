@@ -14,7 +14,8 @@ older adults and anyone facing an unfamiliar appliance.
   working name the rules use (printed text when English, else the meaning; old maps: meaning = label).
   Answers are English and show both ("Press 加热 (Heat)"); read-aloud says the English plus "the
   button marked with Chinese characters". The Quick check after a Scan is optional (Skip). Demo hook:
-  a real Dutch dryer (EU: °C, 24-hour). Units stay as printed, never converted. The simulated
+  a real Dutch dryer (EU: °C, 24-hour). The panel keeps its own units; a goal in the other unit
+  is converted and said ("20 °C (68 °F)"). The simulated
   "Microwave (Chinese labels)" is optional (montage only), always shown as a "Simulated
   foreign-language panel (labels added digitally)".
 - **Ask (anytime, offline):** typed or spoken goal → on-device Nano (`PREFER_ON_DEVICE`) picks a saved

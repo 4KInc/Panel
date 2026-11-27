@@ -3,8 +3,8 @@ embed photos). Reads a local backup of the Pixel's panels (database + photos, .l
 writes Panel export files. Brand badges and branded magnets are blurred out of the photos; the
 blurred areas are away from every button, so the saved button boxes still line up.
 
-Real EU panels (Dutch labels) come from Panel export files of the web Scan (git-ignored), in
-<exports dir>; they are blurred the same way and renamed.
+Real EU panels (Dutch labels) and the owner's own dishwasher come from Panel export files of the web
+Scan (git-ignored), in <exports dir> (eu/ and us/); they are blurred the same way and renamed.
 
 Web "Try a sample panel": --web copies the same blurred files to apps/web/public/samples/ (also
 git-ignored; deployed to Hosting) with an index.json in the order Home shows them.
@@ -28,22 +28,24 @@ PANELS = {
     ),
     "Microwave": ("2-microwave", None),
     "Fridge": ("3-fridge", None),
-    "Dishwasher": ("4-dishwasher", None),
 }
 # The name shown in the app, where it differs from the backup's.
 SHOWN = {"Microwave (simulated Chinese labels)": "Microwave (Chinese labels)"}
-# Real EU panels from export files: export file → (bundle file name, name shown, note).
+# Panels from export files (path in <exports dir>) → (bundle file name, name shown, note).
 EU = {
-    "dryer-eu.panel.json": ("0-dryer-dutch", "Dryer (Dutch labels)", None),
-    "dishwasher-eu.panel.json": ("5-dishwasher-dutch", "Dishwasher (Dutch labels)", None),
+    "eu/dryer-eu.panel.json": ("0-dryer-dutch", "Dryer (Dutch labels)", None),
+    "eu/dishwasher-eu.panel.json": ("5-dishwasher-dutch", "Dishwasher (Dutch labels)", None),
+    # The owner's own dishwasher (a sideways photo, turned upright by the Scan).
+    "us/dishwasher-home.panel.json": ("4-dishwasher", "Dishwasher", None),
 }
 # Areas to blur, as fractions of the photo (x0, y0, x1, y1). Checked by eye on each photo.
 BLUR = {
     "Fridge": [(0.78, 0.06, 0.93, 0.12), (0.0, 0.0, 0.16, 0.06), (0.78, 0.13, 0.91, 0.25), (0.75, 0.25, 0.87, 0.34)],
-    "Dishwasher": [(0.0, 0.22, 0.09, 0.31)],
+    # Badge in the middle of the control strip; rating sticker inside the tub. Away from buttons.
+    "us/dishwasher-home.panel.json": [(0.41, 0.50, 0.49, 0.60), (0.17, 0.30, 0.235, 0.42)],
     # Badge and series name; badge, door stickers and rating label, series name. Away from buttons.
-    "dryer-eu.panel.json": [(0.02, 0.38, 0.14, 0.47), (0.17, 0.39, 0.27, 0.46)],
-    "dishwasher-eu.panel.json": [
+    "eu/dryer-eu.panel.json": [(0.02, 0.38, 0.14, 0.47), (0.17, 0.39, 0.27, 0.46)],
+    "eu/dishwasher-eu.panel.json": [
         (0.06, 0.60, 0.17, 0.69), (0.10, 0.50, 0.23, 0.60), (0.23, 0.49, 0.47, 0.56), (0.89, 0.59, 1.0, 0.67),
     ],
 }
