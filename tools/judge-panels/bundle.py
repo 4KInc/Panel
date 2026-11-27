@@ -9,6 +9,10 @@ Scan (git-ignored), in <exports dir> (eu/ and us/); they are blurred the same wa
 Web "Try a sample panel": --web copies the same blurred files to apps/web/public/samples/ (also
 git-ignored; deployed to Hosting) with an index.json in the order Home shows them.
 
+Per-control semantics (aliases, target, roles) are written once per sample by the app's own
+text-only call and kept as <exports dir>/semantics/<file>.map.json (the whole map, with them); when
+that file exists, its map is bundled instead of the source's.
+
 Usage: python3 -I tools/judge-panels/bundle.py <backup dir> <out dir> [<exports dir>]
        python3 -I tools/judge-panels/bundle.py --web <judge panels dir> <web samples dir>"""
 import base64
@@ -64,6 +68,21 @@ def blurred(path, boxes) -> bytes:
     return out.getvalue()
 
 
+SEMANTICS = Path.home() / "Documents" / "panel-exports" / "semantics"
+
+
+def with_semantics(file: str, map_: dict) -> dict:
+    """The sample's map with its semantics, when they were written (same controls); else as is."""
+    side = SEMANTICS / f"{file}.map.json"
+    if not side.exists():
+        return map_
+    m = json.loads(side.read_text())
+    if [c["id"] for c in m["controls"]] != [c["id"] for c in map_["controls"]]:
+        print("semantics out of date, skipped:", file)
+        return map_
+    return m
+
+
 def main(backup: str, out_dir: str) -> None:
     b = Path(backup)
     out = Path(out_dir)
@@ -77,7 +96,7 @@ def main(backup: str, out_dir: str) -> None:
             "format": "panel.export",
             "version": 1,
             "name": SHOWN.get(name, name),
-            "map": json.loads(map_json),
+            "map": with_semantics(file, json.loads(map_json)),
             "tasks": json.loads(tasks),
             "recipes": "ready",
             **({"corrections": json.loads(corr)} if corr else {}),
@@ -102,6 +121,7 @@ def main_eu(exports: str, out_dir: str) -> None:
         e = json.loads(p.read_text())
         photo = blurred(io.BytesIO(base64.b64decode(e["photo"]["base64"])), BLUR[src])
         e.update(name=name, photo={"type": "image/jpeg", "base64": base64.b64encode(photo).decode()})
+        e["map"] = with_semantics(file, e["map"])
         e.pop("note", None)
         if note:
             e["note"] = note
