@@ -91,7 +91,7 @@ Design: [ARCHITECTURE.md](../ARCHITECTURE.md). Rules: [CLAUDE.md](../CLAUDE.md).
   - kill switch off → Scan paused, Ask works;
   - App Check failure → calm screen;
   - an invented id is never rendered;
-  - the safety line is always present;
+  - the safety line is present whenever there are steps (never on a question or a can't-do);
   - the fallback label shows when expected;
   - no network calls during Ask when on-device AI is available (mock fetch);
   - no Analytics.

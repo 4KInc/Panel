@@ -235,10 +235,15 @@ export function Teach({
   if (stage.k === "pick") {
     return (
       <section class="teach">
+        {/* The same back link as Ask, in the same place. */}
+        <button type="button" class="button button--link ask__back" onClick={onCancel}>
+          <Icon name="back" />
+          {t("ask.back")}
+        </button>
         {h(t("teach.photo.title"))}
-        <p>{t("teach.photo.body")}</p>
+        <p>{t("teach.photo.tip")}</p>
         <label
-          class={`drop${dragging ? " drop--over" : ""}`}
+          class={`drop drop--frame${dragging ? " drop--over" : ""}`}
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -260,10 +265,9 @@ export function Teach({
             data-testid="photo-input"
             onChange={(e) => void usePhoto(e.currentTarget.files?.[0])}
           />
+          {/* A simple frame: four corners around where the buttons should go. */}
+          <span class="frame" aria-hidden="true" />
         </label>
-        <button type="button" class="button button--secondary" onClick={onCancel}>
-          {t("teach.back")}
-        </button>
       </section>
     );
   }

@@ -182,7 +182,7 @@ export interface GuidedProps {
   map: PanelMap;
   url: string;
   steps: Step[];
-  /** The person's goal ("heat for 1:30"), shown in the header. */
+  /** The goal in the person's own words, as the header ("To heat for 1:30", or a chip's words). */
   goal: string;
   /** Type a number on one card ("Type 1 3 0") instead of one key per card. */
   groupDigits?: boolean;
@@ -339,7 +339,7 @@ export function Guided({
     <section class="guided" aria-label={t("guided.label")}>
       <div class="guided__top">
         <div class="guided__head">
-          <p class="guided__goal">{t("guided.goal", { goal })}</p>
+          <p class="guided__goal">{goal}</p>
           <p class="guided__count" ref={heading as never} tabIndex={-1}>
             {t("guided.count", { i: i + 1, n })}
           </p>

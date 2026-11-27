@@ -410,6 +410,7 @@ describe("re-Teach keeps the owner's corrections (matched by printed label)", ()
     const teach = fakeTeach({ map: reread() });
     const { user } = setup(teach, store);
     await user.click(await screen.findByRole("button", { name: /Kitchen microwave/ }));
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Read the photo again" }));
     expect(
       await screen.findByRole("heading", {
@@ -450,6 +451,7 @@ describe("re-Teach keeps the owner's corrections (matched by printed label)", ()
     const store = memoryStore([first]);
     const { user } = setup(fakeTeach({ map: reread() }), store);
     await user.click(await screen.findByRole("button", { name: /Kitchen microwave/ }));
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Read the photo again" }));
     await user.click(await screen.findByRole("button", { name: "Yes, show me where" }));
     expect(
@@ -478,6 +480,7 @@ describe("5b.3 panels: rename, and delete with a confirm", () => {
     const store = two();
     const { user } = setup(fakeTeach(), store);
     await user.click(await screen.findByRole("button", { name: /Laundry dryer/ }));
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Rename" }));
     const field = screen.getByLabelText("New name");
     await user.clear(field);
@@ -491,12 +494,14 @@ describe("5b.3 panels: rename, and delete with a confirm", () => {
     const store = two();
     const { user } = setup(fakeTeach(), store);
     await user.click(await screen.findByRole("button", { name: /Laundry dryer/ }));
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.getByRole("heading", { name: "Delete Laundry dryer?" })).toBeTruthy();
     expect(screen.getByText(/You can't undo this/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Keep it" }));
     expect((await store.list()).length).toBe(2);
 
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await user.click(screen.getByRole("button", { name: "Delete Laundry dryer" }));
     expect(await screen.findByRole("heading", { name: "Your appliances" })).toBeTruthy();

@@ -191,7 +191,8 @@ fun GuidedSteps(
     map: PanelMap,
     photo: ImageBitmap?,
     steps: List<Step>,
-    goal: String,
+    /** The goal in the person's own words ("To set the fridge to 36 degrees", or a chip's words). */
+    heading: String,
     reader: ReadAloud,
     safetyLine: String,
     onShowAll: () -> Unit,
@@ -251,7 +252,7 @@ fun GuidedSteps(
             Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                        Text(str(R.string.guided_to, "goal" to goal), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(heading, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(stepOf, style = MaterialTheme.typography.bodyLarge, color = c.muted)
                     }
                     if (reader.ready) {

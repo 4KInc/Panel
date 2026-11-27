@@ -137,6 +137,7 @@ describe("axe: 0 serious or critical on every screen", () => {
       }),
     ]);
     await user.click(await screen.findByRole("button", { name: /Kitchen microwave/ }));
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Read the photo again" }));
     await screen.findByRole("heading", { name: /I couldn't find Sound/ });
     await noSerious("re-teach: missing");
@@ -146,26 +147,27 @@ describe("axe: 0 serious or critical on every screen", () => {
     const user = app({ answers: [{ recipeId: "go" }], canListen: true }, [saved()]);
     await user.click(await screen.findByRole("button", { name: /Kitchen microwave/ }));
     await noSerious("ask: idle");
+    await user.click(screen.getByRole("button", { name: "More options" }));
+    await noSerious("ask: menu");
     await user.click(screen.getByRole("button", { name: "Answer settings" }));
     await noSerious("ask: settings sheet");
-    await user.click(screen.getByRole("button", { name: "change the mode and start" }));
+    await user.click(screen.getByRole("button", { name: "Change the mode and start" }));
     // Guided steps are the default answer screen; then the list.
     await screen.findByText("Step 1 of 2");
     await noSerious("ask: guided step");
     await user.click(screen.getByRole("button", { name: "Show all steps" }));
     await screen.findByText(/2 steps for/);
     await noSerious("ask: result");
-    await user.click(screen.getByRole("button", { name: "One step at a time" }));
-    await screen.findByText("Step 1 of 2");
-    await noSerious("ask: step mode");
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Rename" }));
     await noSerious("ask: rename");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "More options" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     await noSerious("ask: delete confirm");
     await user.click(screen.getByRole("button", { name: "Keep it" }));
     // No more fake answers → a calm problem note.
-    await user.click(screen.getByRole("button", { name: "change the mode and start" }));
+    await user.type(screen.getByLabelText("What do you want to do?"), "change the mode and start{Enter}");
     await screen.findByRole("alert");
     await noSerious("ask: problem");
   });

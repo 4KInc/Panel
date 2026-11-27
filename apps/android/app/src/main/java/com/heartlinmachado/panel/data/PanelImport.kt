@@ -6,6 +6,7 @@ import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -79,4 +80,32 @@ suspend fun importPanel(dao: PanelDao, photosDir: File, e: PanelExport, now: Lon
         )
     dao.put(p)
     return p
+}
+
+/**
+ * "Save as a file", as web `exportPanel`: one saved appliance with its photo embedded, format
+ * `panel.export` v1, readable by [parsePanelExport] and by the web app. Written only where the
+ * person chooses; nothing is uploaded. "Last time" stays on this phone and is not included.
+ */
+fun exportPanelJson(p: PanelEntity, photo: ByteArray): String {
+    val body = buildMap<String, kotlinx.serialization.json.JsonElement> {
+        put("format", JsonPrimitive(EXPORT_FORMAT))
+        put("version", JsonPrimitive(EXPORT_VERSION))
+        put("name", JsonPrimitive(p.name))
+        put("map", Json.parseToJsonElement(p.mapJson))
+        put("tasks", Json.parseToJsonElement(p.tasksJson))
+        put("recipes", JsonPrimitive(p.recipes))
+        p.correctionsJson?.let { put("corrections", Json.parseToJsonElement(it)) }
+        p.note?.let { put("note", JsonPrimitive(it)) }
+        put("createdAt", JsonPrimitive(p.createdAt))
+        put("updatedAt", JsonPrimitive(p.updatedAt))
+        put("photo", JsonObject(mapOf("type" to JsonPrimitive(p.photoType.ifEmpty { "image/jpeg" }), "base64" to JsonPrimitive(Base64.getEncoder().encodeToString(photo)))))
+    }
+    return JsonObject(body).toString()
+}
+
+/** "Kitchen microwave" → "kitchen-microwave.panel.json" (as web `exportFileName`). */
+fun exportFileName(name: String): String {
+    val slug = name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+    return "${slug.ifEmpty { "panel" }}.panel.json"
 }

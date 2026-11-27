@@ -10,6 +10,8 @@ import {
   type Step,
   namedArrows,
   stepIds,
+  stripBox,
+  type Box,
 } from "@panel/core";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
@@ -25,12 +27,19 @@ import type { SavedPanel } from "../store/panels";
 import { answeredDetail, answeredWhere, cantLine, missingLine } from "./copy";
 import { t } from "./strings";
 import { Icon } from "./icons";
-import { Crop, useImageSize, WithKeys } from "./crop";
+import { Crop, cropStyleFor, useImageSize, WithKeys } from "./crop";
 import { Guided } from "./Guided";
-import { loadDeviceOnly, loadOneKeyPerStep, saveDeviceOnly, saveOneKeyPerStep } from "./settings";
+import {
+  loadDeviceOnly,
+  loadOneKeyPerStep,
+  saveDeviceOnly,
+  saveOneKeyPerStep,
+  speak,
+} from "./settings";
 import { PhotoBoxes } from "./PhotoBoxes";
 import { markOnce } from "./marks";
-import { ReadAloud } from "./ReadAloud";
+import { useLocalVoice } from "./ReadAloud";
+import { choiceParts, echoGoal, goalFor, shownGoal, suggestionChips } from "./suggest";
 import { useObjectUrl } from "./useObjectUrl";
 
 /** Checking a spot the person tapped: idle, looking, nothing there, or couldn't look. */
@@ -55,20 +64,6 @@ export interface AskDeps {
     fn: string,
     signal: AbortSignal,
   ) => Promise<PanelMap | null>;
-}
-
-/** Up to 6 suggestions: the person's own tasks first, then recipe goals without blanks. */
-export function suggestions(panel: SavedPanel): string[] {
-  const recipeGoals = panel.map.recipes.map((r) => r.goal).filter((g) => !/[{}]/.test(g));
-  const seen = new Set<string>();
-  return [...panel.tasks, ...recipeGoals]
-    .filter((g) => {
-      const k = g.trim().toLowerCase();
-      if (!k || seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    })
-    .slice(0, 6);
 }
 
 /** Steps whose control is in the saved map, in order. Anything else is never shown. */
@@ -128,13 +123,20 @@ export function photoTargets(
   };
 }
 
-/** Badge text per control: the step numbers that use it ("1" or "1, 3"). */
+/**
+ * Badge text per control: one badge per step ("1", or "1, 3" for a control two steps use). A
+ * two-button hold or a "▲ or ▼" step rings both controls; only the first carries the number (the
+ * other is ringed with an empty badge, unless another step numbers it).
+ */
 export function stepNumbers(steps: readonly Step[]): Record<string, string> {
   const out: Record<string, string> = {};
+  const ringOnly: string[] = [];
   steps.forEach((s, i) => {
-    // A two-button hold numbers both buttons; a "▲ or ▼" step both arrows.
-    for (const id of stepIds(s)) out[id] = out[id] ? `${out[id]}, ${i + 1}` : String(i + 1);
+    const [first, ...rest] = stepIds(s);
+    if (first) out[first] = out[first] ? `${out[first]}, ${i + 1}` : String(i + 1);
+    ringOnly.push(...rest);
   });
+  for (const id of ringOnly) out[id] ??= "";
   return out;
 }
 
@@ -150,9 +152,9 @@ export function Ask({
   onMapChange,
 }: {
   panel: SavedPanel;
-  /** Ask this as soon as the screen opens ("Ask again" on Home). */
+  /** Ask this as soon as the screen opens ("Ask again" on Home): the person's words from last time. */
   initialGoal?: string;
-  /** After an answer: the goal, so Home can offer "Ask again". */
+  /** After an answer: the person's own words for it, so Home can offer "Ask again". */
   onAsked?: (goal: string) => void | Promise<void>;
   deps: AskDeps;
   onBack: () => void;
@@ -165,7 +167,9 @@ export function Ask({
   onMapChange?: (map: PanelMap) => void | Promise<void>;
 }) {
   const url = useObjectUrl(panel.photo);
+  // The goal box (cleared once asked), and what was last asked: the goal and the person's words.
   const [goal, setGoal] = useState("");
+  const [asked, setAsked] = useState({ goal: "", shown: "" });
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
@@ -174,7 +178,7 @@ export function Ask({
   const mic = voice === "available";
   const [listening, setListening] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  // Guided steps are the default answer screen everywhere; "Show all steps" opens the list.
+  // Guided steps are the default answer screen everywhere; the list icon opens the overview.
   const [stepMode, setStepMode] = useState(true);
   const [oneKey, setOneKey] = useState(loadOneKeyPerStep);
   const [, setNet] = useState(0);
@@ -187,9 +191,10 @@ export function Ask({
       globalThis.removeEventListener?.("offline", bump);
     };
   }, []);
-  const offline = deps.env.deviceReady() && !deps.env.online();
+  const ready = deps.env.deviceReady();
   const [deviceOnly, setDeviceOnly] = useState(loadDeviceOnly);
   const [sheet, setSheet] = useState(false);
+  const hasVoice = useLocalVoice();
 
   useEffect(() => {
     const status = deps.voice
@@ -205,16 +210,21 @@ export function Ask({
   // The map in use: the saved one, plus any button the person pointed at since.
   const [map, setMap] = useState(panel.map);
   useEffect(() => setMap(panel.map), [panel.map]);
+  const chips = suggestionChips(map, panel.tasks);
 
-  async function ask(text: string, using: PanelMap = map) {
+  /** Ask `text` (a how-to's goal, or as typed); `shown` is the person's own words for it. */
+  async function ask(text: string, shown: string = text, using: PanelMap = map) {
     const g = text.trim();
     if (!g || busy) return;
+    const words = shown.trim() || g;
     setSpot(null);
     setSpotState("idle");
-    setGoal(g);
+    setGoal("");
+    setAsked({ goal: g, shown: words });
     setBusy(true);
     setProblem(null);
     setResult(null);
+    setStepMode(true);
     try {
       // Only the saved map (text) and the goal go to askPanel; the photo never does.
       const env = { ...deps.env, deviceOnly: () => deviceOnly };
@@ -225,7 +235,7 @@ export function Ask({
         }),
       );
       markOnce("panel:first-answer");
-      void onAsked?.(g);
+      void onAsked?.(words);
     } catch (e) {
       setProblem(e instanceof AskProblem ? e.kind : "failed");
     } finally {
@@ -233,11 +243,13 @@ export function Ask({
       setWaiting(false);
     }
   }
+  /** Words typed (or from "Ask again"): a chip's words ask its how-to's own goal. */
+  const askWords = (words: string) => void ask(goalFor(words, chips), words);
   useEffect(() => {
     if (result || problem) heading.current?.focus();
   }, [result, problem]);
   useEffect(() => {
-    if (initialGoal) void ask(initialGoal);
+    if (initialGoal) askWords(initialGoal);
   }, []);
 
   async function getVoice() {
@@ -250,10 +262,7 @@ export function Ask({
     setListening(true);
     const heard = await listenOnce().result;
     setListening(false);
-    if (heard) {
-      setGoal(heard);
-      void ask(heard);
-    }
+    if (heard) askWords(heard);
   }
 
   async function checkSpot(fn: string) {
@@ -268,7 +277,7 @@ export function Ask({
       setMap(next);
       await onMapChange?.(next);
       setSpotState("idle");
-      await ask(goal, next);
+      await ask(asked.goal, asked.shown, next);
     } catch {
       setSpotState("offline");
     }
@@ -280,34 +289,65 @@ export function Ask({
   const failed = result
     ? result.answer.words.filter((w) => w.startsWith("I couldn't work out"))
     : [];
+  const guided = Boolean(result && stepMode && steps.length);
+  // Read aloud lives in the top bar on the overview: the steps, any question, the safety line.
+  const named = namedArrows(map);
+  const readText =
+    result && steps.length && !guided
+      ? [
+          ...steps.map((s, n) =>
+            t("result.stepSpoken", { n: n + 1, words: stepWords(named, s, "speech") }),
+          ),
+          ...(result.answer.questions ?? []).map((q) =>
+            q.choices?.length
+              ? t("result.choices", {
+                  q: q.text,
+                  list: q.choices.map((c) => choiceParts(c)[0]).join(", "),
+                })
+              : q.text,
+          ),
+          safetyLine(map, steps),
+        ].join(" ")
+      : "";
 
   return (
-    <section
-      class={`ask${result ? " ask--answered" : ""}${result && stepMode && result.answer.steps.length ? " ask--guided" : ""}`}
-    >
-      <button type="button" class="button button--link ask__back" onClick={onBack}>
-        <Icon name="back" />
-        {t("ask.back")}
-      </button>
-      <h2 class="ask__name">{panel.name}</h2>
+    <section class={`ask${result ? " ask--answered" : ""}${guided ? " ask--guided" : ""}`}>
+      <div class="ask__bar">
+        <button type="button" class="button button--link ask__back" onClick={onBack}>
+          <Icon name="back" />
+          {t("ask.back")}
+        </button>
+        <span class="ask__spacer" />
+        {readText && hasVoice ? (
+          <button
+            type="button"
+            class="icon-button"
+            aria-label={t("guided.read")}
+            onClick={() => speak(readText)}
+          >
+            <Icon name="speaker" />
+          </button>
+        ) : null}
+        <MoreMenu
+          name={panel.name}
+          settingsOpen={sheet}
+          onSettings={() => setSheet(!sheet)}
+          onTeachAgain={onTeachAgain}
+          onRename={onRename}
+          onDelete={onDelete}
+          onExport={async () => downloadBlob(await exportPanel(panel), exportFileName(panel.name))}
+        />
+      </div>
+      <div class="ask__title">
+        <h2 class="ask__name">{panel.name}</h2>
+        {ready ? (
+          <p class="status-dot" data-testid="status">
+            <span class="status-dot__dot" aria-hidden="true" />
+            {t("status.ready")}
+          </p>
+        ) : null}
+      </div>
       {panel.note ? <p class="panel-note">{panel.note}</p> : null}
-      <PanelActions
-        name={panel.name}
-        onTeachAgain={onTeachAgain}
-        onRename={onRename}
-        onDelete={onDelete}
-        onExport={async () => downloadBlob(await exportPanel(panel), exportFileName(panel.name))}
-      />
-      {offline ? <p class="chip chip--ready">{t("status.ready")}</p> : null}
-      <button
-        type="button"
-        class="button button--secondary button--small"
-        aria-expanded={sheet}
-        aria-controls="answer-settings"
-        onClick={() => setSheet(!sheet)}
-      >
-        {t("ask.settings")}
-      </button>
       {sheet ? (
         <section id="answer-settings" class="sheet" aria-labelledby="answer-settings-h">
           <h3 id="answer-settings-h">{t("ask.settings")}</h3>
@@ -339,65 +379,8 @@ export function Ask({
           <p class="muted">{oneKey ? t("settings.oneKey.on") : t("settings.oneKey.off")}</p>
         </section>
       ) : null}
-      {url && !result ? (
-        <PhotoBoxes url={url} alt={t("ask.photoAlt", { name: panel.name })} controls={[]} />
-      ) : null}
-      <form
-        class="goal"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(goal);
-        }}
-      >
-        <label class="field field--big">
-          {t("ask.question")}
-          <input
-            value={goal}
-            onInput={(e) => setGoal(e.currentTarget.value)}
-            placeholder={t("ask.placeholder")}
-          />
-        </label>
-        <div class="actions">
-          <button
-            type="submit"
-            class="button button--primary button--big"
-            disabled={!goal.trim() || busy}
-          >
-            {t("ask.ask")}
-          </button>
-          {mic ? (
-            <button
-              type="button"
-              class="button button--secondary button--big"
-              onClick={() => void listen()}
-              disabled={listening || busy}
-            >
-              <Icon name="mic" />
-              {listening ? t("ask.listening") : t("ask.speak")}
-            </button>
-          ) : null}
-          {voice === "downloadable" || voice === "installing" || voice === "failed" ? (
-            <button
-              type="button"
-              class="button button--secondary button--big"
-              onClick={() => void getVoice()}
-              disabled={voice === "installing"}
-            >
-              {voice === "installing" ? t("ask.voiceGetting") : t("ask.voiceGet")}
-            </button>
-          ) : null}
-        </div>
-      </form>
-      {suggestions(panel).length ? (
-        <ul class="chips" aria-label="Suggestions">
-          {suggestions(panel).map((s) => (
-            <li key={s}>
-              <button type="button" class="button suggestion" onClick={() => void ask(s)}>
-                {s}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {url && (!result || (!steps.length && result.answer.questions?.length)) ? (
+        <Hero url={url} map={map} alt={t("ask.photoAlt", { name: panel.name })} />
       ) : null}
       <p role="status" aria-live="polite" class="progress">
         {busy
@@ -428,7 +411,8 @@ export function Ask({
       {result ? (
         <Result
           panel={shown}
-          goal={goal}
+          goal={asked.goal}
+          shown={asked.shown}
           spot={spot}
           spotState={spotState}
           {...(deps.spot ? { onPick: setSpot } : {})}
@@ -441,28 +425,136 @@ export function Ask({
           stepMode={stepMode}
           setStepMode={setStepMode}
           groupDigits={!oneKey}
-          onAsk={(g) => {
-            setGoal(g);
-            void ask(g);
-          }}
+          onAsk={(g, words) => void ask(g, words)}
           onChoose={(index, choice) => {
             // A vague goal's choice asks again with it; a dial's choice adds its step.
-            if (result.answer.questions?.[index]?.refine) {
-              const g = refinedGoal(goal, choice);
-              setGoal(g);
-              void ask(g);
-            } else
-              setResult({ ...result, answer: chooseAnswer(map, result.answer, index, choice) });
+            if (result.answer.questions?.[index]?.refine)
+              void ask(
+                refinedGoal(asked.goal, choice),
+                refinedGoal(asked.shown, choiceParts(choice)[0]),
+              );
+            else setResult({ ...result, answer: chooseAnswer(map, result.answer, index, choice) });
           }}
         />
       ) : null}
+      {guided ? null : (
+        <form
+          class="ask__dock"
+          onSubmit={(e) => {
+            e.preventDefault();
+            // The phone keyboard closes once asked, so it doesn't cover the answer.
+            (document.activeElement as HTMLElement | null)?.blur();
+            askWords(goal);
+          }}
+        >
+          {!result && chips.length ? (
+            <ul class="chips chips--row" aria-label="Suggestions">
+              {chips.map((s) => (
+                <li key={s.label}>
+                  <button
+                    type="button"
+                    class="button suggestion"
+                    disabled={busy}
+                    onClick={() => void ask(s.goal, s.label)}
+                  >
+                    {s.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <div class="goalbox">
+            <input
+              aria-label={t("ask.question")}
+              value={goal}
+              onInput={(e) => setGoal(e.currentTarget.value)}
+              placeholder={t("ask.question")}
+              enterKeyHint="send"
+            />
+            {mic ? (
+              <button
+                type="button"
+                class="icon-button"
+                aria-label={listening ? t("ask.listening") : t("ask.speak")}
+                onClick={() => void listen()}
+                disabled={listening || busy}
+              >
+                <Icon name="mic" />
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              class="goalbox__send"
+              aria-label={t("ask.ask")}
+              disabled={!goal.trim() || busy}
+            >
+              <Icon name="send" />
+            </button>
+          </div>
+          {voice === "downloadable" || voice === "installing" || voice === "failed" ? (
+            <button
+              type="button"
+              class="button button--link"
+              onClick={() => void getVoice()}
+              disabled={voice === "installing"}
+            >
+              {voice === "installing" ? t("ask.voiceGetting") : t("ask.voiceGet")}
+            </button>
+          ) : null}
+        </form>
+      )}
     </section>
+  );
+}
+
+/** The control area of the photo with a small margin, widened or heightened to an aspect of 1–2.4. */
+export function heroRegion(map: PanelMap, ratio: number): Box {
+  const s = stripBox(map);
+  const m = 0.04;
+  let x0 = Math.max(0, s.x - m);
+  let y0 = Math.max(0, s.y - m);
+  let x1 = Math.min(1, s.x + s.w + m);
+  let y1 = Math.min(1, s.y + s.h + m);
+  const aspect = ((x1 - x0) * ratio) / Math.max(y1 - y0, 0.001);
+  const grow = (a0: number, a1: number, want: number): [number, number] => {
+    const w = Math.min(1, want);
+    const c = (a0 + a1) / 2;
+    const lo = Math.min(Math.max(0, c - w / 2), 1 - w);
+    return [lo, lo + w];
+  };
+  if (aspect < 1) [x0, x1] = grow(x0, x1, (y1 - y0) / ratio);
+  else if (aspect > 2.4) [y0, y1] = grow(y0, y1, ((x1 - x0) * ratio) / 2.4);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+/** The Ask hero: the saved photo cropped to the buttons. */
+function Hero({ url, map, alt }: { url: string; map: PanelMap; alt: string }) {
+  const img = useImageSize(url);
+  const ratio = img.w / img.h;
+  const style = cropStyleFor(url, heroRegion(map, ratio), ratio);
+  return <div class="ask__hero" role="img" aria-label={alt} style={style} data-testid="hero" />;
+}
+
+/** A question's choice: the English first, the printed words smaller below. */
+function ChoiceChip({ choice, onClick }: { choice: string; onClick: () => void }) {
+  const [english, printed] = choiceParts(choice);
+  return (
+    <button type="button" class="button choice" onClick={onClick}>
+      <span class="choice__english">{english}</span>
+      {printed ? (
+        <span class="choice__printed" lang="">
+          {printed}
+        </span>
+      ) : null}
+    </button>
   );
 }
 
 function Result(props: {
   panel: SavedPanel;
+  /** What was asked, and the person's own words for it (for the echo). */
   goal: string;
+  shown: string;
   result: AskResult;
   steps: Step[];
   failed: string[];
@@ -473,7 +565,7 @@ function Result(props: {
   groupDigits?: boolean;
   onChoose: (index: number, choice: string) => void;
   /** A can't-do chip: ask that instead. */
-  onAsk: (goal: string) => void;
+  onAsk: (goal: string, shown: string) => void;
   /** Couldn't find the named button: the spot the person marked on the photo, and checking it. */
   spot: { x: number; y: number } | null;
   spotState: SpotState;
@@ -489,11 +581,10 @@ function Result(props: {
   // Arrow pairs named after what they set ("Freezer ▲"), as in the answer.
   const shownMap = namedArrows(panel.map);
   const words = steps.map((s) => stepWords(shownMap, s));
-  // Read aloud: the English name and, for printed text in another script, where to look.
-  const said = steps.map((s) => stepWords(shownMap, s, "speech"));
   const notes = failed;
   // A step the rules dropped instead of guessing comes back as one short question.
   const questions = result.answer.questions ?? [];
+  const onlyQuestion = steps.length === 0 && questions.length > 0;
   // Never a blank list shown as an answer: no steps → say why, plainly, as the heading.
   const cant = steps.length === 0 && result.answer.noAnswer === "cant";
   // No button for the function the goal names: never a stand-in; ask for a tap on the photo.
@@ -502,47 +593,45 @@ function Result(props: {
       ? (result.answer.missingFunction ?? null)
       : null;
   const noAnswer =
-    steps.length === 0
+    steps.length === 0 && !onlyQuestion
       ? absent
         ? missingLine(panel.name, absent)
         : cant
-          ? cantLine(panel.name, props.goal)
+          ? cantLine(panel.name, props.shown)
           : t("unclear")
       : null;
   // Can't do that: up to 3 things it can do, one tap each.
-  const tries = cant ? suggestions(panel).slice(0, 3) : [];
+  const tries = cant ? suggestionChips(panel.map, panel.tasks, 3) : [];
   const where = answeredWhere(result.ranOn);
   const stepMode = props.stepMode && steps.length > 0;
   const photo = photoTargets(panel.map, steps);
   const img = useImageSize(url);
   const ratio = img.w / img.h;
   const boxOf = (id: string) => panel.map.controls.find((c) => c.id === id)?.box;
-  // Asked above the steps: the answer (a dial position) goes near the start.
+  // A question: only the question, a short line, and its choices (English first).
   const asks = questions.map((q, n) => (
     <div key={q.text} class="question" role="group" aria-labelledby={`q${n}`}>
-      <p id={`q${n}`} data-testid="question">
-        {q.text}
-      </p>
+      {onlyQuestion && n === 0 ? (
+        <h3 id={`q${n}`} data-testid="question" ref={props.heading} tabIndex={-1}>
+          {q.text}
+        </h3>
+      ) : (
+        <p id={`q${n}`} data-testid="question">
+          {q.text}
+        </p>
+      )}
+      {onlyQuestion ? <p class="muted">{t("question.pick")}</p> : null}
       {q.choices?.length ? (
         <ul class="chips">
           {q.choices.map((choice) => (
             <li key={choice}>
-              <button
-                type="button"
-                class="button button--secondary"
-                onClick={() => props.onChoose(n, choice)}
-              >
-                {choice}
-              </button>
+              <ChoiceChip choice={choice} onClick={() => props.onChoose(n, choice)} />
             </li>
           ))}
         </ul>
       ) : null}
     </div>
   ));
-  const spoken = questions.map((q) =>
-    q.choices?.length ? t("result.choices", { q: q.text, list: q.choices.join(", ") }) : q.text,
-  );
   const notesAndWhere = (
     <>
       {notes.map((f) => (
@@ -556,26 +645,8 @@ function Result(props: {
     </>
   );
   // Before pressing Start when a step presses Start, else that the display shows the change.
+  // Only where there are steps to press: never on a question or a can't-do.
   const safety = safetyLine(panel.map, steps);
-  const footer = (
-    <>
-      <p class="safety note">
-        <Icon name="info" />
-        {safety}
-      </p>
-      {notesAndWhere}
-    </>
-  );
-  const toggle =
-    steps.length > 0 ? (
-      <button
-        type="button"
-        class="button button--link"
-        onClick={() => props.setStepMode(!props.stepMode)}
-      >
-        {stepMode ? t("result.showAll") : t("result.oneAtATime")}
-      </button>
-    ) : null;
 
   if (stepMode) {
     return (
@@ -586,7 +657,7 @@ function Result(props: {
           url={url}
           steps={steps}
           groupDigits={Boolean(props.groupDigits)}
-          goal={props.goal}
+          goal={echoGoal(props.goal, props.shown, t("guided.goal"))}
           heading={props.heading}
           asks={asks}
           safety={safety}
@@ -597,26 +668,35 @@ function Result(props: {
     );
   }
 
+  if (onlyQuestion)
+    return (
+      <div class="result">
+        {asks}
+        {notesAndWhere}
+      </div>
+    );
+
+  const said = shownGoal(props.goal, props.shown);
   return (
     <div class="result">
       <h3 ref={props.heading} tabIndex={-1}>
         {noAnswer ??
           (steps.length === 1
-            ? t("result.steps.one", { goal: props.goal })
-            : t("result.steps", { n: steps.length, goal: props.goal }))}
+            ? t("result.steps.one", { goal: said })
+            : t("result.steps", { n: steps.length, goal: said }))}
       </h3>
       {tries.length ? (
         <div class="tries" role="group" aria-labelledby="tries-h">
           <p id="tries-h">{t("cant.try")}</p>
           <ul class="chips">
             {tries.map((s) => (
-              <li key={s}>
+              <li key={s.label}>
                 <button
                   type="button"
                   class="button button--secondary suggestion"
-                  onClick={() => props.onAsk(s)}
+                  onClick={() => props.onAsk(s.goal, s.label)}
                 >
-                  {s}
+                  {s.label}
                 </button>
               </li>
             ))}
@@ -651,20 +731,11 @@ function Result(props: {
                   : ""}
           </p>
         </div>
-      ) : noAnswer ? (
-        <p class="muted">{t("result.asked", { goal: props.goal })}</p>
+      ) : noAnswer && !cant ? (
+        <p class="muted">{t("result.asked", { goal: props.shown })}</p>
       ) : null}
-      {asks}
       {steps.length ? (
         <>
-          <ReadAloud
-            text={[
-              ...said.map((w, n) => t("result.stepSpoken", { n: n + 1, words: w })),
-              ...spoken,
-              safety,
-            ].join(" ")}
-            label={t("result.readAll")}
-          />
           <PhotoBoxes
             url={url}
             alt={t("result.photoAlt", { n: steps.length })}
@@ -685,10 +756,14 @@ function Result(props: {
               );
             })}
           </ol>
+          {asks}
+          <p class="safety note">
+            <Icon name="info" />
+            {safety}
+          </p>
         </>
       ) : null}
-      {toggle}
-      {footer}
+      {notesAndWhere}
     </div>
   );
 }
@@ -713,121 +788,144 @@ function WhereSheet({ result, where }: { result: AskResult; where: string }) {
   );
 }
 
-/** Rename, read the photo again, or delete (with a plain confirm, never a browser dialog). */
-function PanelActions(props: {
+/**
+ * The ⋯ menu in the top bar: answer settings, rename, read the photo again, save as a file, and
+ * delete (with a plain confirm, never a browser dialog).
+ */
+function MoreMenu(props: {
   name: string;
+  settingsOpen: boolean;
+  onSettings: () => void;
   onTeachAgain?: (() => void) | undefined;
   onRename?: ((name: string) => void | Promise<void>) | undefined;
   onDelete?: (() => void | Promise<void>) | undefined;
   onExport?: (() => void | Promise<void>) | undefined;
 }) {
-  const [mode, setMode] = useState<"idle" | "rename" | "delete">("idle");
+  const [mode, setMode] = useState<"closed" | "open" | "rename" | "delete">("closed");
   const [name, setName] = useState(props.name);
   const focus = useRef<HTMLElement | null>(null);
+  const toggle = useRef<HTMLButtonElement | null>(null);
   useEffect(() => focus.current?.focus(), [mode]);
-  if (!props.onTeachAgain && !props.onRename && !props.onDelete && !props.onExport) return null;
-  if (mode === "rename")
-    return (
-      <form
-        class="panel-actions"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!name.trim()) return;
-          void props.onRename?.(name.trim());
-          setMode("idle");
+  const close = () => {
+    setMode("closed");
+    toggle.current?.focus();
+  };
+  const item = (label: string, f: () => void, first = false) => (
+    <li>
+      <button
+        type="button"
+        class="more__item"
+        ref={(el) => {
+          if (first) focus.current = el;
         }}
+        onClick={f}
       >
-        <label class="field">
-          {t("actions.newName")}
-          <input
+        {label}
+      </button>
+    </li>
+  );
+  return (
+    <div
+      class="more"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && mode !== "closed") close();
+      }}
+    >
+      <button
+        type="button"
+        class="icon-button"
+        ref={toggle}
+        aria-label={t("ask.more")}
+        aria-expanded={mode !== "closed"}
+        aria-controls="more-panel"
+        onClick={() => (mode === "closed" ? setMode("open") : close())}
+      >
+        <Icon name="more" />
+      </button>
+      {mode === "open" ? (
+        <ul id="more-panel" class="more__panel" aria-label={t("ask.more")}>
+          {item(
+            t("ask.settings"),
+            () => {
+              props.onSettings();
+              setMode("closed");
+            },
+            true,
+          )}
+          {props.onRename ? item(t("actions.rename"), () => setMode("rename")) : null}
+          {props.onTeachAgain ? item(t("actions.again"), props.onTeachAgain) : null}
+          {props.onExport
+            ? item(t("actions.export"), () => {
+                setMode("closed");
+                void props.onExport?.();
+              })
+            : null}
+          {props.onDelete ? item(t("actions.delete"), () => setMode("delete")) : null}
+        </ul>
+      ) : null}
+      {mode === "rename" ? (
+        <form
+          id="more-panel"
+          class="more__panel"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!name.trim()) return;
+            void props.onRename?.(name.trim());
+            close();
+          }}
+        >
+          <label class="field">
+            {t("actions.newName")}
+            <input
+              ref={(el) => {
+                focus.current = el;
+              }}
+              value={name}
+              onInput={(e) => setName(e.currentTarget.value)}
+            />
+          </label>
+          <div class="actions">
+            <button type="submit" class="button button--primary" disabled={!name.trim()}>
+              {t("actions.saveName")}
+            </button>
+            <button
+              type="button"
+              class="button button--secondary"
+              onClick={() => {
+                setName(props.name);
+                close();
+              }}
+            >
+              {t("actions.cancel")}
+            </button>
+          </div>
+        </form>
+      ) : null}
+      {mode === "delete" ? (
+        <div id="more-panel" class="more__panel confirm" role="group" aria-labelledby="delete-q">
+          <h3
+            id="delete-q"
             ref={(el) => {
               focus.current = el;
             }}
-            value={name}
-            onInput={(e) => setName(e.currentTarget.value)}
-          />
-        </label>
-        <div class="actions">
-          <button type="submit" class="button button--primary" disabled={!name.trim()}>
-            {t("actions.saveName")}
-          </button>
-          <button
-            type="button"
-            class="button button--secondary"
-            onClick={() => {
-              setName(props.name);
-              setMode("idle");
-            }}
+            tabIndex={-1}
           >
-            {t("actions.cancel")}
-          </button>
+            {t("actions.deleteQ", { name: props.name })}
+          </h3>
+          <p>{t("actions.deleteNote")}</p>
+          <div class="actions">
+            <button
+              type="button"
+              class="button button--danger"
+              onClick={() => void props.onDelete?.()}
+            >
+              {t("actions.deleteYes", { name: props.name })}
+            </button>
+            <button type="button" class="button button--secondary" onClick={close}>
+              {t("actions.keep")}
+            </button>
+          </div>
         </div>
-      </form>
-    );
-  if (mode === "delete")
-    return (
-      <div class="panel-actions confirm" role="group" aria-labelledby="delete-q">
-        <h3
-          id="delete-q"
-          ref={(el) => {
-            focus.current = el;
-          }}
-          tabIndex={-1}
-        >
-          {t("actions.deleteQ", { name: props.name })}
-        </h3>
-        <p>{t("actions.deleteNote")}</p>
-        <div class="actions">
-          <button
-            type="button"
-            class="button button--danger"
-            onClick={() => void props.onDelete?.()}
-          >
-            {t("actions.deleteYes", { name: props.name })}
-          </button>
-          <button type="button" class="button button--secondary" onClick={() => setMode("idle")}>
-            {t("actions.keep")}
-          </button>
-        </div>
-      </div>
-    );
-  return (
-    <div class="actions panel-actions">
-      {props.onRename ? (
-        <button
-          type="button"
-          class="button button--secondary button--small"
-          onClick={() => setMode("rename")}
-        >
-          {t("actions.rename")}
-        </button>
-      ) : null}
-      {props.onTeachAgain ? (
-        <button
-          type="button"
-          class="button button--secondary button--small"
-          onClick={props.onTeachAgain}
-        >
-          {t("actions.again")}
-        </button>
-      ) : null}
-      {props.onExport ? (
-        <button
-          type="button"
-          class="button button--secondary button--small"
-          onClick={() => void props.onExport?.()}
-        >
-          {t("actions.export")}
-        </button>
-      ) : null}
-      {props.onDelete ? (
-        <button
-          type="button"
-          class="button button--secondary button--small"
-          onClick={() => setMode("delete")}
-        >
-          {t("actions.delete")}
-        </button>
       ) : null}
     </div>
   );

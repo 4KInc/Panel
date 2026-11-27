@@ -71,6 +71,16 @@ const PATHS: Record<string, JSX.Element> = {
       <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" />
     </>
   ),
+  more: (
+    <>
+      <path d="M5 12h.01M12 12h.01M19 12h.01" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </>
+  ),
   list: (
     <>
       <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
@@ -120,6 +130,8 @@ export type IconName =
   | "question"
   | "pin"
   | "list"
+  | "more"
+  | "send"
   | "speaker"
   | "hold"
   | "close"

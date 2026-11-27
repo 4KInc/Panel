@@ -52,6 +52,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.heartlinmachado.panel.data.exportPanelJson
+import com.heartlinmachado.panel.data.exportFileName
+import com.heartlinmachado.panel.ui.goalFor
+import com.heartlinmachado.panel.ui.suggestionChips
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -126,6 +130,18 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    private suspend fun exportTo(uri: Uri, p: PanelEntity): String =
+        withContext(Dispatchers.IO) {
+            try {
+                val json = exportPanelJson(p, File(p.photoPath).readBytes())
+                contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } ?: return@withContext getString(R.string.export_failed)
+                Log.i(TAG, "EXPORT name=\"${p.name}\"")
+                getString(R.string.export_done).fill("name" to p.name)
+            } catch (e: Exception) {
+                getString(R.string.export_failed)
+            }
+        }
+
     @androidx.compose.runtime.Composable
     private fun App() {
         val scope = rememberCoroutineScope()
@@ -139,6 +155,14 @@ class MainActivity : ComponentActivity() {
         var deviceOnly by remember { mutableStateOf(app.deviceOnly) }
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) scope.launch { note = importUri(uri) }
+        }
+        // "Save as a file": the person picks where; the file is written there and nowhere else.
+        var exporting by remember { mutableStateOf<PanelEntity?>(null) }
+        var exportNote by remember { mutableStateOf<String?>(null) }
+        val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            val p = exporting
+            exporting = null
+            if (uri != null && p != null) scope.launch { exportNote = exportTo(uri, p) }
         }
 
         // adb hooks: open a panel by name, then ask.
@@ -188,10 +212,13 @@ class MainActivity : ComponentActivity() {
                 onResetDemo = if (BuildConfig.DEV_HOOKS) {
                     { scope.launch { for (x in app.db.panels().allOnce()) if (x.lastGoal != null) app.db.panels().put(x.copy(lastGoal = null)) } }
                 } else null,
-                onAskAgain = { panel, goal ->
+                onAskAgain = { panel, words ->
                     open = panel
                     asker.clear()
-                    scope.launch { asker.ask(parsePanelMap(panel.mapJson), goal) }
+                    // "Last time" keeps the person's own words; a chip's words ask its own goal.
+                    val m = parsePanelMap(panel.mapJson)
+                    val tasks = runCatching { (Json.parseToJsonElement(panel.tasksJson) as JsonArray).map { it.jsonPrimitive.content } }.getOrDefault(emptyList())
+                    scope.launch { asker.ask(m, goalFor(words, suggestionChips(m, tasks)), words) }
                 },
             )
             return
@@ -208,14 +235,15 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(ui) {
             val done = ui as? com.heartlinmachado.panel.ask.AskUi.Done ?: return@LaunchedEffect
             val latest = app.db.panels().get(p.id) ?: return@LaunchedEffect
-            if (latest.lastGoal != done.goal) app.db.panels().put(latest.copy(lastGoal = done.goal))
+            if (latest.lastGoal != done.shown) app.db.panels().put(latest.copy(lastGoal = done.shown))
         }
         // Pre-warm: load nano when a panel opens, so the first Ask doesn't pay for it.
         LaunchedEffect(p.id) { app.ai.refresh(warm = true) }
+        // "Saved …" belongs to the appliance just saved, not the next one opened.
+        LaunchedEffect(p.id) { exportNote = null }
         AskScreen(
             createdAt = p.createdAt,
             name = p.name,
-            note = p.note,
             map = map,
             tasks = tasks,
             photo = photo,
@@ -223,7 +251,15 @@ class MainActivity : ComponentActivity() {
             ui = ui,
             deviceOnly = deviceOnly,
             onDeviceOnly = { deviceOnly = it; app.deviceOnly = it },
-            onAsk = { g -> scope.launch { asker.ask(map, g) } },
+            onAsk = { g, shown -> exportNote = null; scope.launch { asker.ask(map, g, shown) } },
+            onRename = { newName ->
+                scope.launch {
+                    val latest = app.db.panels().get(p.id) ?: return@launch
+                    if (newName.isNotBlank() && newName != latest.name) app.db.panels().put(latest.copy(name = newName))
+                }
+            },
+            onExport = { exporting = p; saver.launch(exportFileName(p.name)) },
+            note = listOfNotNull(p.note, exportNote).joinToString("\n").ifEmpty { null },
             onChoose = { n, c -> asker.choose(map, n, c) },
             onBack = { open = null; asker.clear() },
             spotState = spotState,
@@ -247,7 +283,7 @@ class MainActivity : ComponentActivity() {
                         Log.i(TAG, "SPOT added=${added.controls.size - saved.controls.size} fn=$fn id=${c.id} label=\"${c.label}\" meaning=\"${c.meaning}\" icon=\"${c.icon}\" job=\"${c.function}\"")
                         val latest = app.db.panels().get(p.id)
                         if (latest != null) app.db.panels().put(latest.copy(mapJson = added.toJsonString(), updatedAt = System.currentTimeMillis()))
-                        if (goal != null) asker.ask(added, goal)
+                        if (goal != null) asker.ask(added, goal, (ui as? com.heartlinmachado.panel.ask.AskUi.Done)?.shown ?: goal)
                     }
                 }
             },

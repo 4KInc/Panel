@@ -144,6 +144,12 @@ class PanelApp : Application() {
         }
         prefs.edit().putBoolean("seeded", true).putBoolean("renamed3", true)
             .putStringSet("seededFiles", done + todo).apply()
+        // Each install or update of the judge APK starts the demo clean: no "Last time" on Home.
+        val stamp = runCatching { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }.getOrDefault(0L)
+        if (prefs.getLong("lastTimeCleared", 0L) != stamp) {
+            for (x in db.panels().allOnce()) if (x.lastGoal != null) db.panels().put(x.copy(lastGoal = null))
+            prefs.edit().putLong("lastTimeCleared", stamp).apply()
+        }
     }
 
     fun online(): Boolean {

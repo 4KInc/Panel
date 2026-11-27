@@ -8,7 +8,8 @@ import { askPanel, AskProblem } from "../src/ask/pipeline";
 import { canListenOnDevice, installVoiceInput, voiceStatus } from "../src/ask/speech";
 import { memoryStore, type SavedPanel } from "../src/store/panels";
 import { App } from "../src/ui/App";
-import { Ask, knownSteps, stepNumbers, suggestions } from "../src/ui/Ask";
+import { Ask, knownSteps, stepNumbers } from "../src/ui/Ask";
+import { suggestionChips } from "../src/ui/suggest";
 import { ctl, fakeAsk, fakeTeach, type FakeAsk } from "./fakes";
 
 /** A made-up microwave with a keypad and two recipes. */
@@ -84,8 +85,9 @@ describe("Ask screen (4a)", () => {
     await user.click(await screen.findByRole("button", { name: /Kitchen microwave/ }));
     expect(screen.getByLabelText(/What do you want to do/)).toBeTruthy();
     const chips = screen.getAllByRole("listitem").map((li) => li.textContent);
-    expect(chips).toEqual(["reheat coffee", "make popcorn"]); // "{time}" goals aren't suggestions
-    expect(suggestions(panel({ tasks: ["a", "b", "c", "d", "e", "f", "g"] }))).toHaveLength(6);
+    expect(chips).toEqual(["Reheat coffee", "Make popcorn"]); // "{time}" goals aren't suggestions
+    const p = panel({ tasks: ["a", "b", "c", "d", "e", "f", "g"] });
+    expect(suggestionChips(p.map, p.tasks)).toHaveLength(4);
   });
 
   it("a recipe answer: plain steps, safety line, 'Answered on this device'", async () => {
@@ -133,7 +135,7 @@ describe("Ask screen (4a)", () => {
     ).toEqual([{ controlId: "start", action: "press" }]);
   });
 
-  it("nothing worked out: a plain sentence and still the safety line", async () => {
+  it("nothing worked out: a plain sentence and no safety line (nothing to press)", async () => {
     const ask = fakeAsk({ answers: ["x", "y", "z", "w"] });
     const user = open(ask);
     await askFor(user, "fly to the moon");
@@ -144,7 +146,7 @@ describe("Ask screen (4a)", () => {
     ).toBeTruthy();
     expect(screen.getByText("You asked: “fly to the moon”")).toBeTruthy();
     expect(document.querySelector("ol.steps")).toBeNull();
-    expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
+    expect(screen.queryByText(/^Check the display/)).toBeNull();
   });
 
   it("an out-of-scope goal says the panel can't do it, with no steps", async () => {
@@ -176,7 +178,7 @@ describe("Ask screen (4a)", () => {
   it("cloud answers say 'Answered online'", async () => {
     const ask = fakeAsk({ device: false, answers: [{ recipeId: "popcorn" }] });
     const user = open(ask);
-    await user.click(screen.getByRole("button", { name: "make popcorn" }));
+    await user.click(screen.getByRole("button", { name: "Make popcorn" }));
     expect((await screen.findByTestId("where")).textContent).toMatch(/^Answered online/);
   });
 
@@ -350,7 +352,7 @@ describe("Ask result (4b): highlights, step mode, read-aloud", () => {
     await askFor(user, "cook for 1 minute 30 seconds");
     await user.click(await screen.findByRole("button", { name: "Show all steps" }));
     await screen.findByRole("heading", { name: /5 steps/ });
-    expect(screen.queryByRole("button", { name: "Read all steps" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Read aloud" })).toBeNull();
     voices = [...voices, local];
     render(<Ask panel={panel()} deps={recipeAsk()} onBack={() => undefined} />);
     const all = screen.getAllByLabelText(/What do you want to do/);
@@ -359,7 +361,7 @@ describe("Ask result (4b): highlights, step mode, read-aloud", () => {
     await user.click(
       (await screen.findAllByRole("button", { name: "Show all steps" }))[0] as HTMLElement,
     );
-    await user.click(await screen.findByRole("button", { name: "Read all steps" }));
+    await user.click(await screen.findByRole("button", { name: "Read aloud" }));
     const u = speakSpy.mock.calls[0]?.[0] as { text: string; voice: unknown };
     expect(u.voice).toBe(local);
     expect(u.text).toMatch(

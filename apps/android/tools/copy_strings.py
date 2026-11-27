@@ -25,10 +25,18 @@ ROWS = [
     ("Common", "common.next", "Next"),
     ("Common", "common.save", "Save"),
     # Ask
-    ("Ask", "ask.back", "‹ Your appliances"),
+    ("Ask", "ask.back", "Your appliances"),
     ("Ask", "ask.backLabel", "Back to your appliances"),
     ("Ask", "ask.settings", "Answer settings"),
     ("Ask", "ask.delete", "Delete"),
+    ("Ask", "ask.more", "More options"),
+    ("Ask", "ask.rename", "Rename"),
+    ("Ask", "rename.label", "New name"),
+    ("Ask", "rename.save", "Save name"),
+    ("Ask", "rename.cancel", "Cancel"),
+    ("Ask", "ask.export", "Save as a file"),
+    ("Ask", "export.done", "Saved {name}."),
+    ("Ask", "export.failed", "That file couldn't be saved."),
     ("Ask", "delete.title", "Delete {name}?"),
     ("Ask", "delete.body", "This removes its photo and saved answers from this phone. It can't be undone."),
     ("Ask", "delete.keep", "Keep it"),
@@ -41,8 +49,7 @@ ROWS = [
     ("Ask", "ask.waiting", "Getting ready…"),
     ("Ask", "ask.to", "To {goal}:"),
     ("Ask", "ask.youAsked", "You asked: “{goal}”"),
-    ("Ask", "ask.oneStep", "One step at a time"),
-    ("Ask", "read.all", "Read all steps"),
+    ("Ask", "question.pick", "Pick one and I'll show you the steps."),
     ("Ask", "read.stop", "Stop reading"),
     ("Ask", "read.step", "Step {n}. {words}"),
     ("Ask", "where.more", "How this was answered"),
@@ -81,7 +88,6 @@ ROWS = [
     ("Steps", "guided.practise", "Practise the hold"),
     ("Steps", "guided.held", "Held for {s} s"),
     # Add an appliance
-    ("Add", "teach.back", "← Your appliances"),
     ("Add", "teach.scanning", "Reading your appliance…"),
     ("Add", "teach.retry", "Trying once more…"),
     ("Add", "teach.lookAgain", "Looking again for buttons we missed…"),
@@ -137,6 +143,7 @@ ROWS = [
     ("Add", "camera.why", "We need the camera to take the photo. It stays on this phone, except the one copy sent to read the buttons."),
     ("Add", "camera.allow", "Allow the camera"),
     ("Add", "camera.view", "Camera view"),
+    ("Add", "camera.tip", "Fill the frame with the buttons, straight on."),
     ("Add", "camera.taking", "Taking the photo…"),
     ("Add", "camera.take", "Take photo"),
     ("Add", "camera.choose", "Choose photo"),
@@ -168,7 +175,9 @@ md = copy.read_text()
 android = [(s, k, "android", t) for s, k, t in ROWS]
 keys = [k for _, k, _ in ROWS]
 assert len(keys) == len(set(keys)), "duplicate android key"
-shared = [r for r in parse_rows(md, "Shared") if r[2] in ("both", "android")]
+# Every "both" row, wherever it sits (the Shared table, and both-rows kept with their screen in
+# the Web table), as copy.test.ts reads them.
+shared = [r for r in parse_rows(md, "Shared") + parse_rows(md, "Web only") if r[2] in ("both", "android")]
 clash = set(keys) & {r[1] for r in shared}
 assert not clash, clash
 # Replace the Android only table.

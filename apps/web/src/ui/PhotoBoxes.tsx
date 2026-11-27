@@ -167,16 +167,19 @@ export function PhotoBoxes({
               aria-hidden="true"
             >
               {at ? <Line line={at.line} /> : null}
-              <span
-                class={`box__num${below ? " box__num--below" : ""}`}
-                style={
-                  at
-                    ? { left: `${at.dx}px`, top: `${at.dy}px`, bottom: "auto", transform: "none" }
-                    : undefined
-                }
-              >
-                {n}
-              </span>
+              {/* One badge per step: a step's second control is ringed without a number. */}
+              {n === "" ? null : (
+                <span
+                  class={`box__num${below ? " box__num--below" : ""}`}
+                  style={
+                    at
+                      ? { left: `${at.dx}px`, top: `${at.dy}px`, bottom: "auto", transform: "none" }
+                      : undefined
+                  }
+                >
+                  {n}
+                </span>
+              )}
             </div>
           );
         })}

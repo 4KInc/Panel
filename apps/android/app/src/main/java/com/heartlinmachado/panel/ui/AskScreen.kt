@@ -40,6 +40,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -78,14 +85,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.heartlinmachado.panel.R
 import com.heartlinmachado.panel.ai.RanOn
 
-/** Up to 6 suggestions: the person's own tasks first, then recipe goals without blanks (as on web). */
-fun suggestions(map: PanelMap, tasks: List<String>): List<String> {
-    val seen = mutableSetOf<String>()
-    return (tasks + map.recipes.map { it.goal }.filter { !it.contains('{') && !it.contains('}') })
-        .filter { val k = it.trim().lowercase(); k.isNotEmpty() && seen.add(k) }
-        .take(6)
-}
-
 const val PAD_ID = "_number_pad"
 
 /** Photo marks for the steps: an "Enter …" step outlines the whole number pad, never one key. */
@@ -99,11 +98,15 @@ fun photoMarks(map: PanelMap, steps: List<Step>): List<BoxMark> {
             BoxMark(x0.toFloat(), y0.toFloat(), (x1 - x0).toFloat(), (y1 - y0).toFloat(), "")
         }
     val numbers = linkedMapOf<String, String>()
+    // One badge per step: a two-button hold or a "▲ or ▼" step rings both controls, and only the
+    // first carries the number (the second is ringed, unnumbered, unless another step numbers it).
+    val ringOnly = linkedSetOf<String>()
     steps.forEachIndexed { i, s ->
         val first = if (s.action == "enter" && pad != null) PAD_ID else s.controlId
-        // A two-button hold numbers both buttons; a "▲ or ▼" step both arrows.
-        for (id in listOfNotNull(first, s.withId, s.altId)) numbers[id] = numbers[id]?.let { "$it, ${i + 1}" } ?: "${i + 1}"
+        numbers[first] = numbers[first]?.let { "$it, ${i + 1}" } ?: "${i + 1}"
+        ringOnly += listOfNotNull(s.withId, s.altId)
     }
+    for (id in ringOnly) if (id !in numbers) numbers[id] = ""
     return numbers.mapNotNull { (id, badge) ->
         if (id == PAD_ID) pad?.copy(badge = badge)
         else map.controls.find { it.id == id }?.let { BoxMark(it.box.x.toFloat(), it.box.y.toFloat(), it.box.w.toFloat(), it.box.h.toFloat(), badge) }
@@ -141,10 +144,13 @@ fun AskScreen(
     ui: AskUi,
     deviceOnly: Boolean,
     onDeviceOnly: (Boolean) -> Unit,
-    onAsk: (String) -> Unit,
+    /** Ask [goal]; [shown] is the person's own words for it (a chip's plain words, or as typed). */
+    onAsk: (goal: String, shown: String) -> Unit,
     onChoose: (Int, String) -> Unit,
     onBack: () -> Unit,
     onDelete: () -> Unit = {},
+    onRename: (String) -> Unit = {},
+    onExport: () -> Unit = {},
     /** When the panel was read online (for "Where this answer came from"). */
     createdAt: Long = 0L,
     /** Couldn't find the named button: checking the spot the person tapped (x, y 0–1, function). */
@@ -165,79 +171,188 @@ fun AskScreen(
                 OutlinedButton(onClick = { confirmDelete = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.delete_keep)) }
             },
         )
+    var renaming by remember { mutableStateOf(false) }
+    if (renaming) {
+        var newName by remember(name) { mutableStateOf(name) }
+        AlertDialog(
+            onDismissRequest = { renaming = false },
+            title = { Text(str(R.string.ask_rename)) },
+            text = {
+                OutlinedTextField(
+                    value = newName, onValueChange = { newName = it }, singleLine = true,
+                    label = { Text(str(R.string.rename_label)) },
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.fillMaxWidth().testTag("newName"),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { renaming = false; onRename(newName.trim()) }, enabled = newName.isNotBlank(),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("saveName"),
+                ) { Text(str(R.string.rename_save)) }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { renaming = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.rename_cancel)) }
+            },
+        )
+    }
     var goal by rememberSaveable { mutableStateOf("") }
     var settings by remember { mutableStateOf(false) }
-    // A new answer opens as guided steps, full screen; "Show all steps" (or Back) returns here.
+    val chips = remember(map, tasks) { suggestionChips(map, tasks) }
+    // The keyboard closes once asked, so the answer (or its question) isn't hidden under it.
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    fun submit(words: String, shown: String = words) {
+        if (words.isBlank() || ui is AskUi.Working || ui is AskUi.Waiting) return
+        goal = ""
+        focus.clearFocus()
+        onAsk(goalFor(words, chips), shown.trim())
+    }
+    // A new answer opens as guided steps, full screen; the list icon (or Back) returns here.
     val doneUi = ui as? AskUi.Done
     var guided by remember(doneUi) { mutableStateOf(true) }
     val reader = rememberReadAloud()
-    if (doneUi != null && guided) {
-        val ids = map.controls.map { it.id }.toSet()
-        val gSteps = doneUi.result.answer.steps.filter { it.controlId in ids }
-        if (gSteps.isNotEmpty() && doneUi.result.answer.questions.isNullOrEmpty()) {
-            val where = str(answeredWhere(doneUi.result.ranOn))
-            GuidedSteps(map, photo, gSteps, doneUi.goal, reader, safetyLine(map, gSteps), onShowAll = { reader.stop(); guided = false }) {
-                if (doneUi.result.answer.mode == "fallback")
-                    Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
-                HybridChip(doneUi.result.ranOn, where, map, createdAt, doneUi.result.latencyMs)
+    val ids = map.controls.map { it.id }.toSet()
+    val doneSteps = doneUi?.result?.answer?.steps.orEmpty().filter { it.controlId in ids }
+    if (doneUi != null && guided && doneSteps.isNotEmpty() && doneUi.result.answer.questions.isNullOrEmpty()) {
+        val where = str(answeredWhere(doneUi.result.ranOn))
+        val heading = echoGoal(doneUi.goal, doneUi.shown, stringResource(R.string.guided_to))
+        GuidedSteps(map, photo, doneSteps, heading, reader, safetyLine(map, doneSteps), onShowAll = { reader.stop(); guided = false }) {
+            if (doneUi.result.answer.mode == "fallback")
+                Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
+            HybridChip(doneUi.result.ranOn, where, map, createdAt, doneUi.result.latencyMs)
+        }
+        return
+    }
+    // Read aloud lives in the top bar, on the list of steps (the same words as the screen).
+    val stepLine = stringResource(R.string.read_step)
+    val spoken = doneSteps.map { withIconNames(stepWords(map, it, voice = "speech")) }
+    val readAll: (() -> Unit)? =
+        if (doneUi != null && doneSteps.isNotEmpty() && reader.ready) {
+            {
+                if (reader.speaking) reader.stop()
+                else reader.say(spoken.mapIndexed { n, w -> stepLine.fill("n" to n + 1, "words" to w) } + safetyLine(map, doneSteps))
             }
-            return
+        } else null
+    val ready = deviceChipText == R.string.status_ready
+    Column(Modifier.fillMaxSize()) {
+        // Top bar: back, read aloud (on a list of steps), and the ⋯ menu.
+        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            BackLink(onBack)
+            Box(Modifier.weight(1f))
+            if (readAll != null) {
+                val readLabel = str(if (reader.speaking) R.string.read_stop else R.string.guided_read)
+                IconButton(onClick = readAll, modifier = Modifier.size(48.dp).semantics { contentDescription = readLabel }.testTag("readAloud")) {
+                    Icon(painterResource(R.drawable.ic_speaker), contentDescription = null, tint = if (reader.speaking) panelColors.press else MaterialTheme.colorScheme.onBackground)
+                }
+            }
+            MoreMenu(
+                onSettings = { settings = !settings },
+                onRename = { renaming = true },
+                onExport = onExport,
+                onDelete = { confirmDelete = true },
+            )
+        }
+        val scroll = rememberScrollState()
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(name, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
+                StatusDot(str(deviceChipText), ready)
+            }
+            if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = panelColors.muted)
+            if (settings) {
+                val local = str(R.string.settings_local)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(local, modifier = Modifier.weight(1f))
+                    Switch(checked = deviceOnly, onCheckedChange = onDeviceOnly, modifier = Modifier.semantics { contentDescription = local }.testTag("deviceOnly"))
+                }
+                Text(str(R.string.settings_local_note), color = panelColors.muted)
+            }
+            when (ui) {
+                AskUi.Idle -> if (photo != null) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
+                AskUi.Working, AskUi.Waiting -> {
+                    if (photo != null) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
+                    Text(str(if (ui == AskUi.Working) R.string.ask_working else R.string.ask_waiting), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+                is AskUi.Problem -> {
+                    if (photo != null) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
+                    Calm(
+                        if (ui.kind == AskProblemKind.WARMING) R.drawable.ic_clock else if (ui.kind == AskProblemKind.CLOUD_REFUSED) R.drawable.ic_cloud_off else R.drawable.ic_minus,
+                        str(problemHeading(ui.kind)), str(ASK_PROBLEM_COPY.getValue(ui.kind)),
+                    )
+                }
+                is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, tasks = tasks, onAsk = { g, shown -> submit(g, shown) }, spotState = spotState, onCheckSpot = onCheckSpot)
+            }
+            // Room below the last line, so nothing sits under the box at the bottom.
+            Box(Modifier.height(16.dp))
+        }
+        // Pinned at the bottom: a few suggestions, then the goal box with its send arrow.
+        Column(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (ui !is AskUi.Done && chips.isNotEmpty())
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("suggestions"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (c in chips) Chip(c.label) { submit(c.goal, c.label) }
+                }
+            GoalBox(goal, { goal = it }, enabled = ui !is AskUi.Working && ui !is AskUi.Waiting) { submit(goal) }
         }
     }
-    Column(
-        Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val backLabel = str(R.string.ask_backLabel)
-        TextButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = backLabel }) { Text(str(R.string.ask_back)) }
-        Text(name, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
-        if (note != null) Text(note, style = MaterialTheme.typography.labelMedium)
-        Pill(R.drawable.ic_phone, str(deviceChipText))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { settings = !settings }, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(R.string.ask_settings)) }
-            TextButton(onClick = { confirmDelete = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("delete")) { Text(str(R.string.ask_delete)) }
-        }
-        if (settings) {
-            val local = str(R.string.settings_local)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(local, modifier = Modifier.weight(1f))
-                Switch(checked = deviceOnly, onCheckedChange = onDeviceOnly, modifier = Modifier.semantics { contentDescription = local }.testTag("deviceOnly"))
+}
+
+/** The goal box, pinned at the bottom like a message box: Enter or the arrow inside it asks. */
+@Composable
+fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, onSubmit: () -> Unit) {
+    val send = str(R.string.ask_button)
+    val label = str(R.string.ask_label)
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValue,
+        placeholder = { Text(str(R.string.ask_label)) },
+        textStyle = MaterialTheme.typography.bodyLarge,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        keyboardActions = KeyboardActions(onSend = { onSubmit() }),
+        trailingIcon = {
+            IconButton(
+                onClick = onSubmit,
+                enabled = enabled && value.isNotBlank(),
+                modifier = Modifier.size(48.dp).semantics { contentDescription = send }.testTag("send"),
+            ) {
+                Box(
+                    Modifier.size(40.dp).background(if (enabled && value.isNotBlank()) panelColors.press else panelColors.sunken, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(painterResource(R.drawable.ic_send), contentDescription = null, tint = if (enabled && value.isNotBlank()) panelColors.onPress else panelColors.muted) }
             }
-            Text(str(R.string.settings_local_note), color = panelColors.muted)
+        },
+        shape = RoundedCornerShape(28.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).semantics { contentDescription = label }.testTag("goal"),
+    )
+}
+
+/** The ⋯ menu in the top bar: answer settings, rename, save as a file, delete (which confirms). */
+@Composable
+private fun MoreMenu(onSettings: () -> Unit, onRename: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val more = str(R.string.ask_more)
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.size(48.dp).semantics { contentDescription = more }.testTag("more")) {
+            Icon(painterResource(R.drawable.ic_more), contentDescription = null)
         }
-        OutlinedTextField(
-            value = goal,
-            onValueChange = { goal = it },
-            label = { Text(str(R.string.ask_label)) },
-            placeholder = { Text(str(R.string.ask_placeholder)) },
-            textStyle = MaterialTheme.typography.bodyLarge,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { onAsk(goal) }),
-            shape = RoundedCornerShape(Tokens.Radius.control),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("goal"),
-        )
-        Button(
-            onClick = { onAsk(goal) },
-            enabled = goal.isNotBlank() && ui !is AskUi.Working && ui !is AskUi.Waiting,
-            shape = RoundedCornerShape(Tokens.Radius.control),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
-        ) { Text(str(R.string.ask_button)) }
-        val sugg = suggestions(map, tasks)
-        if (sugg.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (s in sugg) Chip(s) { goal = s; onAsk(s) }
-            }
-        }
-        when (ui) {
-            AskUi.Idle -> if (photo != null) PhotoBoxes(photo, emptyList(), str(R.string.ask_photo, "name" to name))
-            AskUi.Working -> Text(str(R.string.ask_working), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            AskUi.Waiting -> Text(str(R.string.ask_waiting), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            is AskUi.Problem ->
-                Calm(
-                    if (ui.kind == AskProblemKind.WARMING) R.drawable.ic_clock else if (ui.kind == AskProblemKind.CLOUD_REFUSED) R.drawable.ic_cloud_off else R.drawable.ic_minus,
-                    str(problemHeading(ui.kind)), str(ASK_PROBLEM_COPY.getValue(ui.kind)),
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            @Composable
+            fun item(text: Int, tag: String, f: () -> Unit) =
+                DropdownMenuItem(
+                    text = { Text(str(text), style = MaterialTheme.typography.bodyLarge) },
+                    onClick = { open = false; f() },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag(tag),
                 )
-            is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, onGuided = { guided = true }, tasks = tasks, onAsk = { g -> goal = g; onAsk(g) }, spotState = spotState, onCheckSpot = onCheckSpot)
+            item(R.string.ask_settings, "menuSettings", onSettings)
+            item(R.string.ask_rename, "menuRename", onRename)
+            item(R.string.ask_export, "menuExport", onExport)
+            item(R.string.ask_delete, "delete", onDelete)
         }
     }
 }
@@ -250,105 +365,82 @@ fun AnswerView(
     done: AskUi.Done,
     onChoose: (Int, String) -> Unit,
     createdAt: Long = 0L,
-    onGuided: () -> Unit = {},
     /** The person's own tasks: the can't-do state offers up to 3 of the suggestions to tap. */
     tasks: List<String> = emptyList(),
-    onAsk: (String) -> Unit = {},
+    onAsk: (goal: String, shown: String) -> Unit = { _, _ -> },
     spotState: SpotState = SpotState.IDLE,
     onCheckSpot: ((Double, Double, String) -> Unit)? = null,
 ) {
     val a = done.result.answer
     val ids = map.controls.map { it.id }.toSet()
     val steps = a.steps.filter { it.controlId in ids }
+    val questions = a.questions.orEmpty()
     val where = str(answeredWhere(done.result.ranOn))
     // Never core's "This panel can't do that.": the appliance's own words, then what it can do.
     // No button for the function the goal names: never a stand-in; ask for a tap on the photo.
     val absent = if (steps.isEmpty() && a.noAnswer == "missing") a.missingFunction else null
     val noAnswerLine =
         if (absent != null) missingText(name, absent)
-        else if (a.noAnswer == "cant") cantText(name, done.goal) else str(R.string.unclear)
-    val tryThese = if (steps.isEmpty() && a.noAnswer == "cant") suggestions(map, tasks).take(3) else emptyList()
-    // A new answer scrolls into view (the guided step starts at the top of the screen).
+        else if (a.noAnswer == "cant") cantText(name, done.shown) else str(R.string.unclear)
+    val tryThese = if (steps.isEmpty() && questions.isEmpty() && a.noAnswer == "cant") suggestionChips(map, tasks, 3) else emptyList()
+    // A new answer scrolls into view.
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     LaunchedEffect(done) { kotlinx.coroutines.delay(150); bring.bringIntoView() }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.bringIntoViewRequester(bring).semantics { liveRegion = LiveRegionMode.Polite }) {
-        if (steps.isEmpty()) {
-            // Can't do it: one gentle "no" buzz, then the calm card.
-            val v = androidx.compose.ui.platform.LocalView.current
-            LaunchedEffect(done) { if (a.noAnswer == "cant") PanelHaptics.reject(v) }
-            Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant" || absent != null) null else str(R.string.ask_youAsked, "goal" to done.goal))
-            if (absent != null && photo != null && onCheckSpot != null) SpotPick(photo, absent, spotState, onCheckSpot)
-            if (tryThese.isNotEmpty()) {
-                Text(str(R.string.cant_try), style = MaterialTheme.typography.titleLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("tryThese")) {
-                    for (s in tryThese) Chip(s, big = true) { onAsk(s) }
-                }
-            }
-        } else {
-            Text(str(R.string.ask_to, "goal" to done.goal), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-        }
-        a.questions.orEmpty().forEachIndexed { n, q ->
-            Column(
-                Modifier.fillMaxWidth().background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.photo)).padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(q.text, style = MaterialTheme.typography.titleLarge)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.bringIntoViewRequester(bring).semantics { liveRegion = LiveRegionMode.Polite }) {
+        // A question: only the question, and its choices (English first, the printed words below).
+        @Composable
+        fun Questions() = questions.forEachIndexed { n, q ->
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(q.text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }.testTag("question"))
+                Text(str(R.string.question_pick), style = MaterialTheme.typography.bodyLarge, color = panelColors.muted)
                 q.choices?.let { cs ->
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // A vague goal's choice asks again with it; a dial's choice adds its step.
-                        for (c in cs) Chip(c, big = true, onSunken = true) {
-                            if (q.refine == true) onAsk(refinedGoal(done.goal, c)) else onChoose(n, c)
+                        for (c in cs) ChoiceChip(c) {
+                            if (q.refine == true) onAsk(refinedGoal(done.goal, c), refinedGoal(done.shown, choiceParts(c).first)) else onChoose(n, c)
                         }
                     }
                 }
             }
         }
-        // Icons in plain words, never "[hourglass icon]" (as on the step card).
-        val words = steps.map { withIconNames(stepWords(map, it)) }
-        val reader = rememberReadAloud()
-        // Read-aloud says the English and where to look ("the button marked with Chinese characters").
-        val spoken = steps.map { withIconNames(stepWords(map, it, voice = "speech")) }
-        val footer: @Composable () -> Unit = {
+        if (steps.isEmpty() && questions.isNotEmpty()) {
+            if (photo != null) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
+            Questions()
+        } else if (steps.isEmpty()) {
+            // Can't do it: one gentle "no" buzz, then the calm card. No safety line: nothing to press.
+            val v = androidx.compose.ui.platform.LocalView.current
+            LaunchedEffect(done) { if (a.noAnswer == "cant") PanelHaptics.reject(v) }
+            Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant" || absent != null) null else str(R.string.ask_youAsked, "goal" to done.shown))
+            if (absent != null && photo != null && onCheckSpot != null) SpotPick(photo, absent, spotState, onCheckSpot)
+            if (tryThese.isNotEmpty()) {
+                Text(str(R.string.cant_try), style = MaterialTheme.typography.titleLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("tryThese")) {
+                    for (s in tryThese) Chip(s.label, big = true) { onAsk(s.goal, s.label) }
+                }
+            }
+        } else {
+            Text(echoGoal(done.goal, done.shown, str(R.string.ask_to)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }.testTag("echo"))
+            if (photo != null) PhotoBoxes(photo, photoMarks(map, steps), str(R.string.ask_photoSteps, "name" to name))
+            // Icons in plain words, never "[hourglass icon]" (as on the step card).
+            steps.forEachIndexed { n, s ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val b = map.controls.find { it.id == s.controlId }?.box
+                    if (photo != null && b != null && s.action != "enter") KeyCrop(photo, b, Modifier.height(40.dp))
+                    val line = withIconNames(stepWords(map, s))
+                    Text("${n + 1}. $line", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+            // A dial's position still to choose, under its steps.
+            Questions()
             if (a.mode == "fallback")
                 Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The safety line only where there is something to press.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("safety")) {
                 Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = panelColors.accentText)
                 Text(safetyLine(map, steps), style = MaterialTheme.typography.titleMedium)
             }
-            HybridChip(done.result.ranOn, where, map, createdAt, done.result.latencyMs)
         }
-        run {
-            words.forEachIndexed { n, w ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val b = map.controls.find { it.id == steps[n].controlId }?.box
-                    if (photo != null && b != null && steps[n].action != "enter")
-                        KeyCrop(photo, b, Modifier.height(40.dp))
-                    Text("${n + 1}. $w", style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            if (photo != null && steps.isNotEmpty()) PhotoBoxes(photo, photoMarks(map, steps), str(R.string.ask_photoSteps, "name" to name))
-            if (steps.isNotEmpty())
-                TextButton(onClick = onGuided, modifier = Modifier.heightIn(min = 48.dp).testTag("oneStep")) {
-                    Text(str(R.string.ask_oneStep))
-                }
-            val stepLine = stringResource(R.string.read_step)
-            val tryLine = str(R.string.cant_try)
-            // Step-list controls only when there are steps (never on couldn't-find, can't-do or a
-            // question with nothing to press yet).
-            if (reader.ready && steps.isNotEmpty())
-                OutlinedButton(
-                    onClick = {
-                        if (reader.speaking) reader.stop()
-                        else reader.say(
-                            // Read aloud says the same friendly words as the screen.
-                            (if (steps.isEmpty()) listOf(noAnswerLine) + (if (tryThese.isEmpty()) emptyList() else listOf("$tryLine ${tryThese.joinToString(", ")}."))
-                            else spoken.mapIndexed { n, w -> stepLine.fill("n" to n + 1, "words" to w) }) + safetyLine(map, steps),
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("readAloud"),
-                ) { Text(str(if (reader.speaking) R.string.read_stop else R.string.read_all)) }
-            footer()
-        }
+        HybridChip(done.result.ranOn, where, map, createdAt, done.result.latencyMs)
     }
 }
 
