@@ -228,6 +228,34 @@ class VectorsTest {
         for ((i, c) in list("timelessCompose").withIndex()) add("timelessCompose", "case ${i + 1}", c["expected"]) {
             timelessCompose(mapOf(c["map"]), c.s("goal"), c["out"])?.let { JsonPrimitive(it) } ?: JsonNull
         }
+        // Robustness: units (2e), vague goals (2h), icon-only names (2d).
+        fun noteJson(n: UnitNote) = jo("shown" to n.shown, "asked" to n.asked)
+        for (c in list("units")) add("units", c.s("name"), jo(
+            "tempUnit" to c["tempUnit"], "weightUnit" to c["weightUnit"], "clock" to c["clock"], "expected" to c["expected"],
+        )) {
+            val m = mapOf(c["map"])
+            val g = convertGoalUnits(m, c.s("goal"))
+            jo(
+                "tempUnit" to panelTempUnit(m), "weightUnit" to panelWeightUnit(m), "clock" to panelClock(m),
+                "expected" to jo("goal" to g.goal, "notes" to g.notes.map(::noteJson)),
+            )
+        }
+        for ((i, c) in list("noteUnits").withIndex()) add("noteUnits", "case ${i + 1}", c["expected"]) {
+            val notes = c["notes"]!!.jsonArray.map { val o = it.jsonObject; UnitNote(o.s("shown"), o.s("asked")) }
+            val r = noteUnits(steps(c["steps"]), notes)
+            jo("steps" to r.steps.map { it.toJson() }, "unplaced" to r.unplaced.map(::noteJson))
+        }
+        for (c in list("vague")) add("vague", c.s("goal"), c["expected"]) {
+            vagueQuestion(mapOf(c["map"]), c.s("goal"))?.toJson() ?: JsonNull
+        }
+        for ((i, c) in list("iconWords").withIndex()) add("iconWords", "case ${i + 1}", jo("screen" to c["screen"], "speech" to c["speech"])) {
+            val m = mapOf(c["map"])
+            val st = stepFromJson(c["step"]!!)
+            jo("screen" to stepWords(m, st), "speech" to stepWords(m, st, voice = "speech"))
+        }
+        for ((i, c) in list("iconLabels").withIndex()) add("iconLabels", "raw ${i + 1}", c["expected"]) {
+            JsonArray(fromRawMap(c["raw"]!!.jsonObject).controls.map { jo("id" to it.id, "label" to it.label, "meaning" to it.meaning) })
+        }
         for (c in list("noSubstitute")) add("noSubstitute", c.s("name"), c["expected"]) {
             val m = mapOf(c["map"])
             val r = noSubstitute(m, c.s("goal"), steps(c["steps"]))

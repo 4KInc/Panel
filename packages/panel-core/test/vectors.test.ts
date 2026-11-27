@@ -46,6 +46,12 @@ import {
   type Recipe,
   type RuleToggles,
   type Step,
+  convertGoalUnits,
+  noteUnits,
+  panelClock,
+  panelTempUnit,
+  panelWeightUnit,
+  vagueQuestion,
 } from "../src";
 import { buttonDryer, ctl, map, microwave } from "./helpers";
 import { displayFromText, isLatinScript, languageName, nameForModel, spokenWords } from "../src";
@@ -1330,6 +1336,77 @@ function build() {
       "full power",
       "cook for 2 minutes",
     ].map((goal) => ({ goal, expected: powerFromGoal(goal) })),
+    // Robustness (2e units, 2h vague goals, 2d icon-only names).
+    ...(() => {
+      const kgMicrowave = {
+        ...microwave,
+        controls: microwave.controls.map((c) =>
+          c.id === "defrost"
+            ? { ...c, label: "Defrost kg", function: "defrost by weight in kg" }
+            : c,
+        ),
+      };
+      const lbOven = {
+        ...microwave,
+        display: { currentValue: null, unit: "°F" },
+        appliance: "oven",
+      };
+      const both = map([ctl("units", "°C/°F")]);
+      const u = (name: string, m: PanelMap, goal: string) => ({
+        name,
+        map: m,
+        goal,
+        tempUnit: panelTempUnit(m),
+        weightUnit: panelWeightUnit(m),
+        clock: panelClock(m),
+        expected: convertGoalUnits(m, goal),
+      });
+      const icon = (id: string, m: PanelMap) => ({
+        map: m,
+        step: { controlId: id, action: "press" },
+        screen: stepWords(m, { controlId: id, action: "press" }),
+        speech: stepWords(m, { controlId: id, action: "press" }, "speech"),
+      });
+      const oldIcon = map([ctl("fc", "[snowflake icon]", { isIconOnly: true })]);
+      return {
+        units: [
+          u("F goal on a C thermostat", thermostat, "set it to 68 degrees Fahrenheit"),
+          u("C goal on a C thermostat", thermostat, "set it to 21°C"),
+          u("no unit", thermostat, "set it to 20 degrees"),
+          u("12-hour goal on a 24-hour panel", thermostat, "set the clock to 3:30 pm"),
+          u("pounds on a kg microwave", kgMicrowave, "defrost 1 pound of chicken"),
+          u("C goal on a F oven", lbOven, "bake at 180 °C"),
+          u("unit switch only", both, "heat to 68 °F"),
+        ],
+        noteUnits: [
+          {
+            steps: [{ controlId: "dial", action: "turn_to", until: "20°C" }],
+            notes: [{ shown: "20 °C", asked: "68 °F" }],
+          },
+          {
+            steps: [{ controlId: "go", action: "press" }],
+            notes: [{ shown: "0.5 kg", asked: "1 lb" }],
+          },
+        ].map((c) => ({ ...c, expected: noteUnits(c.steps as Step[], c.notes) })),
+        vague: [
+          { map: buttonDryer, goal: "dry my clothes" },
+          { map: buttonDryer, goal: "quick dry" },
+          { map: buttonDryer, goal: "turn it on" },
+          { map: buttonDryer, goal: "dry for 40 minutes" },
+          { map: nlDryer, goal: "dry a load" },
+          { map: map([ctl("go", "Start", { group: "start" })]), goal: "wash my clothes" },
+        ].map((c) => ({ ...c, expected: vagueQuestion(c.map, c.goal) })),
+        iconWords: [icon("fastcool", enNew), icon("fc", oldIcon), icon("timer", iconOven)],
+        iconLabels: [RAW_EN_NEW, RAW_ARROW_FRYER, RAW_ICON_OVEN].map((raw) => ({
+          raw,
+          expected: fromRawMap(raw).controls.map((c) => ({
+            id: c.id,
+            label: c.label,
+            meaning: c.meaning ?? null,
+          })),
+        })),
+      };
+    })(),
     // "heat for 1:30" (5i): picks and composed answers that ignore the goal's stated time.
     ...(() => {
       const mw = {

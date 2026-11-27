@@ -4,7 +4,14 @@
  * Ported to Kotlin (Guided.kt) and held to it by shared/panel-vectors/guided.json.
  */
 import { goalMentions } from "./goal";
-import { languageName, printedDiffers } from "./printed";
+import {
+  iconDiffers,
+  iconName,
+  isIconControl,
+  languageName,
+  printedDiffers,
+  withIconNames,
+} from "./printed";
 import { byId } from "./steps";
 import type { Box, Control, PanelMap, Step } from "./types";
 import { isStartControl, stepWords } from "./words";
@@ -319,6 +326,8 @@ export function guidedSteps(
           )
         : undefined;
     const printed = c ? printedDiffers(c) : null;
+    // An icon-only button shows its icon where a labelled one shows its printed text.
+    const icon = c && !printed ? iconDiffers(c) : null;
     const isPad = s.action === "enter";
     out.push({
       verb,
@@ -332,9 +341,9 @@ export function guidedSteps(
       holdSeconds: verb === "hold" ? (s.seconds ?? c?.holdSeconds ?? null) : null,
       until,
       watchId: watch?.id ?? null,
-      keycap: isPad ? "0–9" : (printed ?? c?.label ?? s.controlId),
+      keycap: isPad ? "0–9" : (printed ?? icon ?? c?.label ?? s.controlId),
       lang: isPad ? null : langTag(c),
-      meaning: printed && c ? (c.meaning ?? c.label) : null,
+      meaning: (printed || icon) && c ? (c.meaning ?? c.label) : null,
       icon: c?.isIconOnly ? (c.icon ?? c.label) : null,
       hint: isPad ? "On the number pad" : locationHint(map, s.controlId),
     });
@@ -352,25 +361,6 @@ export function stepUtterance(v: StepView, index: number, total: number): string
 export const keycapBox = (b: Box): Box => padBox(b, 0.15);
 
 // ---------- Step card words (round 2): one headline, one secondary line ----------
-
-/** Plain words for a few icon names the reader gives in long form. */
-const ICON_WORDS: Readonly<Record<string, string>> = { refrigerator: "Fridge" };
-
-/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker". */
-export function iconName(token: string): string {
-  const w = token
-    .trim()
-    .replace(/^\[|\]$/g, "")
-    .replace(/\s+icon$/i, "")
-    .trim();
-  const plain = ICON_WORDS[w.toLowerCase()] ?? w;
-  return plain.charAt(0).toUpperCase() + plain.slice(1);
-}
-
-/** Every "[x icon]" in a sentence, as the icon's plain name. */
-export function withIconNames(s: string): string {
-  return s.replace(/\[([^\]]+)\]/g, (m) => iconName(m));
-}
 
 /**
  * The card's one headline: the step without the meaning in brackets (the secondary line has it)
@@ -395,11 +385,11 @@ function shortHint(h: string): string {
 /** The secondary line: meaning or icon name, then where. "Cook time · row 4, far left". */
 export function stepDetail(map: PanelMap, v: StepView): string {
   const c = byId(map, v.targetIds[0] ?? "");
-  const iconOnly = c ? /^\[[^\]]+\]$/.test(c.label.trim()) : false;
+  const iconOnly = c ? isIconControl(c) : false;
   const name = v.meaning
     ? v.meaning.charAt(0).toUpperCase() + v.meaning.slice(1)
     : iconOnly && c
-      ? `${iconName(c.label)} button`
+      ? `${iconName(c.icon ?? c.label)} button`
       : "";
   const where = shortHint(v.hint);
   if (!name) return where.charAt(0).toUpperCase() + where.slice(1);

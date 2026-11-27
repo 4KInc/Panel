@@ -84,3 +84,6 @@ docs/ui-overhaul/before/
 docs/ui-overhaul/after/
 docs/ui-overhaul/round2/
 docs/ui-overhaul/round3/
+
+# Robustness harness output: maps and answers transcribed from real photos
+tools/robustness/out/

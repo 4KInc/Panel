@@ -185,6 +185,8 @@ data class Answer(
     val missingFunction: String? = null,
     /** One short question when a step was dropped instead of guessed. Null when none. */
     val questions: List<AskQuestion>? = null,
+    /** Values the goal gave in the other unit, converted to the panel's own (2e). */
+    val unitNotes: List<UnitNote>? = null,
     /** Plain-word steps, then the fallback label (if any), then the safety line. */
     val words: List<String>,
     val fired: List<String>,
@@ -206,6 +208,7 @@ fun Answer.toJson(): JsonObject = jo(
     "noAnswer" to noAnswer,
     "missingFunction" to opt(missingFunction),
     "questions" to opt(questions?.map { it.toJson() }),
+    "unitNotes" to opt(unitNotes?.map { jo("shown" to it.shown, "asked" to it.asked) }),
     "words" to words,
     "fired" to fired,
     "reasks" to reasks,
@@ -241,7 +244,10 @@ fun comboPick(map: PanelMap, goal: String): ComboPick? {
     return if (hits.size == 1) hits[0] else null
 }
 
-suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleToggles = emptyMap()): Answer {
+suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleToggles = emptyMap()): Answer {
+    // The panel keeps its own units: a value in the other unit is converted first, and said (2e).
+    val units = convertGoalUnits(map, asked)
+    val goal = units.goal
     var mode = "none"
     var recipeId: String? = null
     var fill: Fill? = null
@@ -260,6 +266,15 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
             rawSteps = emptyList(), steps = emptyList(), noAnswer = "missing", missingFunction = absent,
             words = answerWords(map, emptyList(), "none", "missing", missingFn = absent),
             fired = listOf("no control for the named function"), reasks = 0,
+        )
+    }
+    // A goal that only says what kind of job ("wash my clothes"): one short question, never a guess.
+    vagueQuestion(map, goal)?.let { q ->
+        return Answer(
+            mode = "none", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
+            rawSteps = emptyList(), steps = emptyList(), noAnswer = null, questions = listOf(q),
+            words = answerWords(map, emptyList(), "none", null, emptyList(), listOf(q)),
+            fired = listOf("vague goal: one question"), reasks = 0,
         )
     }
     if (map.recipes.isNotEmpty()) {
@@ -337,6 +352,9 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
     steps = own.steps
     fired.addAll(own.fired)
     val questions = r.questions?.takeIf { it.isNotEmpty() }
+    // Said where the value appears ("until the display shows 20 °C (68 °F)"), else on its own line.
+    val noted = noteUnits(steps, units.notes)
+    steps = noted.steps
     // An answer that only types an unknown amount and presses Start or Cancel, for a goal that
     // shares no word with this panel, is not an answer: the panel can't do it.
     if (steps.isNotEmpty() && genericOnly(map, steps) && !panelSpeaks(map, goal)) {
@@ -360,7 +378,12 @@ suspend fun answerOne(map: PanelMap, goal: String, ask: AskJson, toggles: RuleTo
         steps = steps,
         noAnswer = noAnswer,
         questions = questions,
-        words = answerWords(map, steps, mode, noAnswer, emptyList(), questions ?: emptyList()),
+        unitNotes = units.notes.takeIf { it.isNotEmpty() },
+        words = answerWords(map, steps, mode, noAnswer, emptyList(), questions ?: emptyList()).let { w ->
+            if (steps.isNotEmpty() && noted.unplaced.isNotEmpty())
+                w.take(steps.size) + noted.unplaced.map(::unitLine) + w.drop(steps.size)
+            else w
+        },
         fired = fired,
         reasks = reasks,
         error = error,

@@ -2054,8 +2054,8 @@
         {
           "verb": "hold",
           "verbWord": "Hold",
-          "words": "Hold [refrigerator icon] for 3 seconds",
-          "spoken": "Hold [refrigerator icon] for 3 seconds",
+          "words": "Hold Fridge for 3 seconds",
+          "spoken": "Hold Fridge for 3 seconds",
           "targetIds": [
             "fridge"
           ],

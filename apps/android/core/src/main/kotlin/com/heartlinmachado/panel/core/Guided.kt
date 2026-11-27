@@ -213,6 +213,8 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
                 map.controls.find { it.id != s.controlId && it.statusLight == true && goalMentions(until, it.label) }
             else null
         val printed = c?.let { printedDiffers(it) }
+        // An icon-only button shows its icon where a labelled one shows its printed text.
+        val icon = if (printed == null) c?.let { iconDiffers(it) } else null
         val isPad = s.action == "enter"
         out.add(
             StepView(
@@ -227,9 +229,9 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
                 holdSeconds = if (verb == "hold") s.seconds ?: c?.holdSeconds else null,
                 until = until,
                 watchId = watch?.id,
-                keycap = if (isPad) "0–9" else printed ?: c?.label ?: s.controlId,
+                keycap = if (isPad) "0–9" else printed ?: icon ?: c?.label ?: s.controlId,
                 lang = if (isPad) null else langTag(c),
-                meaning = if (!printed.isNullOrEmpty() && c != null) c.meaning ?: c.label else null,
+                meaning = if ((!printed.isNullOrEmpty() || !icon.isNullOrEmpty()) && c != null) c.meaning ?: c.label else null,
                 icon = if (c?.isIconOnly == true) c.icon ?: c.label else null,
                 hint = if (isPad) "On the number pad" else locationHint(map, s.controlId),
             ),
@@ -250,18 +252,9 @@ fun keycapBox(b: Box): Box = padBox(b, 0.15)
 
 // ---------- Step card words (round 2): one headline, one secondary line. See guided.ts. ----------
 
-private val ICON_WORDS = mapOf("refrigerator" to "Fridge")
 private fun upFirst(s: String) = if (s.isEmpty()) s else s.substring(0, 1).uppercase() + s.substring(1)
 private fun downFirst(s: String) = if (s.isEmpty()) s else s.substring(0, 1).lowercase() + s.substring(1)
 
-/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker". */
-fun iconName(token: String): String {
-    val w = token.trim().removePrefix("[").removeSuffix("]").replace(Regex("\\s+icon$", RegexOption.IGNORE_CASE), "").trim()
-    return upFirst(ICON_WORDS[w.lowercase()] ?: w)
-}
-
-/** Every "[x icon]" in a sentence, as the icon's plain name. */
-fun withIconNames(s: String): String = s.replace(Regex("\\[([^\\]]+)]")) { iconName(it.value) }
 
 /** The card's one headline: no bracketed meaning, icons in plain words. */
 fun stepTitle(v: StepView): String {
@@ -280,10 +273,10 @@ private fun shortHint(h: String) = h.replaceFirst(Regex("\\b([Rr])ow (\\d+) from
 /** The secondary line: meaning or icon name, then where. "Cook time · row 4, far left". */
 fun stepDetail(map: PanelMap, v: StepView): String {
     val c = byId(map, v.targetIds.firstOrNull() ?: "")
-    val iconOnly = c != null && Regex("^\\[[^\\]]+]$").matches(c.label.trim())
+    val iconOnly = c != null && isIconControl(c)
     val name = when {
         v.meaning != null -> upFirst(v.meaning)
-        iconOnly -> "${iconName(c!!.label)} button"
+        iconOnly -> "${iconName(c!!.icon ?: c.label)} button"
         else -> ""
     }
     val where = shortHint(v.hint)

@@ -35,7 +35,8 @@ fun stepWords(map: PanelMap, s: Step, voice: String = "screen", lang: String = "
     fun opt(v: String) = if (voice == "speech") spokenOption(x, v, lang) else shownOption(x, v)
     // Printed hints are not part of the name: "°C/°F Hold 3 sec" → "°C/°F".
     val label = x?.label ?: s.controlId
-    val plain = printedName(label)
+    // An older map's "[snowflake icon]" name is said as the icon in plain words, never in brackets.
+    val plain = if (Regex("^\\[[^\\]]+]$").matches(label.trim())) iconName(label) else printedName(label)
     // A dial named after one of its own positions ("Uit") is "the dial".
     val isDial = x?.kind == "dial"
     val anon = isDial && dialNamedByPosition(x)

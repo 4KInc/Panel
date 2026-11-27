@@ -146,4 +146,6 @@ data class AskQuestion(
     val controlId: String? = null,
     /** The printed positions to offer as tap choices. */
     val choices: List<String>? = null,
+    /** A vague goal: tapping a choice asks again with it ([refinedGoal]), instead of adding a step. */
+    val refine: Boolean? = null,
 )

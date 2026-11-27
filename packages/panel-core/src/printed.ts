@@ -20,6 +20,45 @@ export function halfWidth(s: string): string {
     .replace(/\u3000/g, " ");
 }
 
+/** Plain words for a few icon names the reader gives in long form. */
+const ICON_WORDS: Readonly<Record<string, string>> = { refrigerator: "Fridge" };
+
+/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker"; never brackets. */
+export function iconName(token: string): string {
+  const w = token
+    .trim()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\s+icon$/i, "")
+    .trim();
+  const plain = ICON_WORDS[w.toLowerCase()] ?? w;
+  return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+/** Every "[x icon]" in a sentence, as the icon's plain name. */
+export function withIconNames(s: string): string {
+  return s.replace(/\[([^\]]+)\]/g, (m) => iconName(m));
+}
+
+/** Icons only (nothing printed says what it is), or a bracketed icon name from an older map. */
+export function isIconControl(c: Control): boolean {
+  return (
+    c.isIconOnly ||
+    (!(c.printedText ?? "").trim() && Boolean(c.icon?.trim())) ||
+    /^\[[^\]]+\]$/.test(c.label.trim())
+  );
+}
+
+/**
+ * An icon-only control's icon, in plain words, when it says something the English name doesn't
+ * ("Circular arrow around steam lines" for Keep warm), else null. The icon plays the part printed
+ * text plays on a labelled button.
+ */
+export function iconDiffers(c: Control): string | null {
+  if (!isIconControl(c)) return null;
+  const icon = iconName(c.icon ?? c.label);
+  return norm(icon) === norm(iconName(c.label)) ? null : icon;
+}
+
 /** The control's English meaning; maps saved before Scan recorded meanings use the name. */
 export function meaningOf(c: Control): string {
   return c.meaning ?? c.label;
@@ -57,6 +96,8 @@ export interface Phrases {
   /** Spoken: where to look for a control whose printed text isn't English. */
   markedScript: (language: string) => string;
   markedText: (printed: string) => string;
+  /** Spoken: where to look for an icon-only control. */
+  markedIcon: (icon: string) => string;
   /** Spoken: a dial setting whose printed name isn't English. */
   markedSetting: (printed: string) => string;
 }
@@ -77,6 +118,7 @@ export const PHRASES: Readonly<Record<AnswerLanguage, Phrases>> = {
     slide: (n, to) => (to ? `Slide ${n} to ${to}` : `Slide ${n}`),
     markedScript: (lang) => `the button marked with ${lang} characters`,
     markedText: (p) => `the button marked ${p}`,
+    markedIcon: (i) => `the button with the ${i.charAt(0).toLowerCase()}${i.slice(1)} icon`,
     markedSetting: (p) => `the setting marked ${p.replace(/['′’]/g, "")}`,
   },
 };
@@ -105,7 +147,7 @@ export function languageName(language: string | undefined): string {
 
 /** On screen: "加热 (Heat)" when the printed text differs, else the name. */
 export function shownName(c: Control | undefined, name: string): string {
-  const p = c && printedDiffers(c);
+  const p = c && (printedDiffers(c) ?? iconDiffers(c));
   return p ? `${p} (${name})` : name;
 }
 
@@ -115,6 +157,8 @@ export function spokenName(
   name: string,
   lang: AnswerLanguage = "en",
 ): string {
+  const icon = c && iconDiffers(c);
+  if (c && icon && !printedDiffers(c)) return `${name} (${PHRASES[lang].markedIcon(icon)})`;
   const p = c && printedDiffers(c);
   if (!p || !c) return name;
   const where = isLatinScript(p)

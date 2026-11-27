@@ -396,7 +396,8 @@ describe("5a.2 a dropped dial step comes back as one short question", () => {
       ],
     });
     const user = open(ask, panel({ map: dryer, name: "Dryer" }));
-    await askFor(user, "dry my clothes");
+    // Names the dial: a vague "dry my clothes" is asked up front instead (vague.test.tsx).
+    await askFor(user, "dry a load using the dial");
     expect(await screen.findByText("Which cycle should the dial be on?")).toBeTruthy();
     expect(screen.queryByTestId("box-dial")).toBeNull();
     // Tapping a printed position adds the dial step (first: this panel has no Power step).

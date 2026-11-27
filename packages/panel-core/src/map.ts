@@ -1,6 +1,6 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
 import { addsTime, holdOnly, stepSeconds } from "./goal";
-import { displayFromText, halfWidth, isLatinScript } from "./printed";
+import { displayFromText, halfWidth, iconName, isLatinScript } from "./printed";
 import type { Box, Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
 
@@ -121,7 +121,11 @@ export function workingLabel(c: {
     .replace(/\s+/g, " ")
     .trim();
   const icon = c.icon?.trim().replace(/^\[|\]$/g, "");
-  if (icon && (!printed || c.isIconOnly)) return `[${icon}]`;
+  // Icons only: what it does (from the icon), never a bracketed placeholder.
+  if (icon && (!printed || c.isIconOnly)) {
+    const m = c.meaning?.trim();
+    return m ? m.charAt(0).toUpperCase() + m.slice(1) : iconName(icon);
+  }
   const english = !c.language || ENGLISH.test(c.language.trim());
   if (printed && english && isLatinScript(printed)) return printed;
   return c.meaning?.trim() || printed || c.id || "control";
@@ -132,8 +136,12 @@ function printedFields(c: Omit<RawControl, "box_2d">): Partial<Control> {
   const out: Partial<Control> = {};
   if (c.printedText !== undefined) out.printedText = c.printedText;
   // Icons only: no words, so no language (never "English").
-  if (c.language && (c.printedText === undefined || c.printedText.trim())) out.language = c.language;
+  if (c.language && (c.printedText === undefined || c.printedText.trim()))
+    out.language = c.language;
   if (c.meaning) out.meaning = c.meaning;
+  // Icons only: the meaning always comes from the icon when the model gave none.
+  else if (c.icon?.trim() && (c.isIconOnly || !c.printedText?.trim()))
+    out.meaning = iconName(c.icon).toLowerCase();
   if (c.icon) out.icon = c.icon;
   const po = c.printedOptions ?? [];
   const opts = c.options ?? [];

@@ -2,6 +2,7 @@
 import { downloadBlob, exportFileName, exportPanel } from "../store/exportPanel";
 import {
   chooseAnswer,
+  refinedGoal,
   safetyLine,
   stepWords,
   type Control,
@@ -441,9 +442,15 @@ export function Ask({
             setGoal(g);
             void ask(g);
           }}
-          onChoose={(index, choice) =>
-            setResult({ ...result, answer: chooseAnswer(map, result.answer, index, choice) })
-          }
+          onChoose={(index, choice) => {
+            // A vague goal's choice asks again with it; a dial's choice adds its step.
+            if (result.answer.questions?.[index]?.refine) {
+              const g = refinedGoal(goal, choice);
+              setGoal(g);
+              void ask(g);
+            } else
+              setResult({ ...result, answer: chooseAnswer(map, result.answer, index, choice) });
+          }}
         />
       ) : null}
     </section>

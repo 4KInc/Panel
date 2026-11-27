@@ -151,7 +151,10 @@ private fun printedFields(c: Control, o: JsonObject): Control {
         // Icons only: no words, so no language (never "English").
         language = o.str("language")?.ifEmpty { null }
             ?.takeIf { !o.containsKey("printedText") || Js.trim(o.str("printedText") ?: "").isNotEmpty() },
-        meaning = o.str("meaning")?.ifEmpty { null },
+        // Icons only: the meaning always comes from the icon when the model gave none.
+        meaning = o.str("meaning")?.ifEmpty { null }
+            ?: o.str("icon")?.takeIf { it.isNotBlank() && (o.bool("isIconOnly") == true || (o.str("printedText") ?: "").trim().isEmpty()) }
+                ?.let { iconName(it).lowercase() },
         icon = o.str("icon")?.ifEmpty { null },
         printedOptions = if (po.isNotEmpty() && differs) po else null,
     )

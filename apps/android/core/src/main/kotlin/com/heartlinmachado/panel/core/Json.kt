@@ -233,11 +233,11 @@ fun stepFromJson(e: JsonElement): Step {
     )
 }
 
-fun AskQuestion.toJson(): JsonObject = jo("text" to text, "controlId" to opt(controlId), "choices" to opt(choices))
+fun AskQuestion.toJson(): JsonObject = jo("text" to text, "controlId" to opt(controlId), "choices" to opt(choices), "refine" to opt(refine))
 
 fun askQuestionFromJson(e: JsonElement): AskQuestion {
     val o = e.obj() ?: JsonObject(emptyMap())
-    return AskQuestion(o.str("text") ?: "", o.str("controlId"), o.strings("choices"))
+    return AskQuestion(o.str("text") ?: "", o.str("controlId"), o.strings("choices"), o.bool("refine"))
 }
 
 // ---------- Corrections ----------

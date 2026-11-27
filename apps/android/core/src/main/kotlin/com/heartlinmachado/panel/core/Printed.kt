@@ -26,6 +26,30 @@ fun halfWidth(s: String): String {
 /** The control's English meaning; maps saved before Scan recorded meanings use the name. */
 fun meaningOf(c: Control): String = c.meaning ?: c.label
 
+private val ICON_WORDS = mapOf("refrigerator" to "Fridge")
+private fun upFirstP(s: String) = if (s.isEmpty()) s else s.substring(0, 1).uppercase() + s.substring(1)
+
+/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker"; never brackets (as printed.ts). */
+fun iconName(token: String): String {
+    val w = token.trim().replace(Regex("^\\[|]$"), "").replace(Regex("\\s+icon$", RegexOption.IGNORE_CASE), "").trim()
+    return upFirstP(ICON_WORDS[w.lowercase()] ?: w)
+}
+
+/** Every "[x icon]" in a sentence, as the icon's plain name. */
+fun withIconNames(s: String): String = s.replace(Regex("\\[([^\\]]+)]")) { iconName(it.value) }
+
+/** Icons only, or a bracketed icon name from an older map. */
+fun isIconControl(c: Control): Boolean =
+    c.isIconOnly || ((c.printedText ?: "").trim().isEmpty() && !c.icon.isNullOrBlank()) ||
+        Regex("^\\[[^\\]]+]$").matches(c.label.trim())
+
+/** An icon-only control's icon, in plain words, when it says something the English name doesn't. */
+fun iconDiffers(c: Control): String? {
+    if (!isIconControl(c)) return null
+    val icon = iconName(c.icon ?: c.label)
+    return if (oneLine(icon).lowercase() == oneLine(iconName(c.label)).lowercase()) null else icon
+}
+
 private val WS = Js.re("\\s+")
 
 /** One line, one space: printed text often breaks across lines ("Start⏎Stop"). */
@@ -58,6 +82,7 @@ class Phrases(
     val slide: (String, String?) -> String,
     val markedScript: (String) -> String,
     val markedText: (String) -> String,
+    val markedIcon: (String) -> String,
     val markedSetting: (String) -> String,
 )
 
@@ -77,6 +102,7 @@ val PHRASES: Map<String, Phrases> = mapOf(
         slide = { n, to -> if (!to.isNullOrEmpty()) "Slide $n to $to" else "Slide $n" },
         markedScript = { lang -> "the button marked with $lang characters" },
         markedText = { p -> "the button marked $p" },
+        markedIcon = { i -> "the button with the ${if (i.isEmpty()) i else i.substring(0, 1).lowercase() + i.substring(1)} icon" },
         markedSetting = { p -> "the setting marked ${Js.replaceAll(p, PRIMES, "")}" },
     ),
 )
@@ -99,12 +125,14 @@ fun languageName(language: String?): String {
 
 /** On screen: "加热 (Heat)" when the printed text differs, else the name. */
 fun shownName(c: Control?, name: String): String {
-    val p = c?.let(::printedDiffers)
+    val p = c?.let { printedDiffers(it) ?: iconDiffers(it) }
     return if (p != null) "$p ($name)" else name
 }
 
 /** Read aloud: the English name, then where to look when the printed text is different. */
 fun spokenName(c: Control?, name: String, lang: String = "en"): String {
+    val icon = c?.let(::iconDiffers)
+    if (c != null && icon != null && printedDiffers(c) == null) return "$name (${PHRASES.getValue(lang).markedIcon(icon)})"
     val p = c?.let(::printedDiffers) ?: return name
     val ph = PHRASES.getValue(lang)
     val where = if (isLatinScript(p)) ph.markedText(p) else ph.markedScript(languageName(c.language))
@@ -204,7 +232,11 @@ fun workingLabel(o: kotlinx.serialization.json.JsonObject): String {
     if (o.containsKey("label") && o["label"] !is kotlinx.serialization.json.JsonNull) return Js.str(o["label"])
     val printed = oneLine(halfWidth(o.str("printedText") ?: ""))
     val icon = o.str("icon")?.let { Js.replaceAll(Js.trim(it), BRACKETS, "") }
-    if (!icon.isNullOrEmpty() && (printed.isEmpty() || o.bool("isIconOnly") == true)) return "[$icon]"
+    // Icons only: what it does (from the icon), never a bracketed placeholder.
+    if (!icon.isNullOrEmpty() && (printed.isEmpty() || o.bool("isIconOnly") == true)) {
+        val m = o.str("meaning")?.let(Js::trim)
+        return if (!m.isNullOrEmpty()) m.substring(0, 1).uppercase() + m.substring(1) else iconName(icon)
+    }
     val language = o.str("language")
     val english = language.isNullOrEmpty() || ENGLISH.containsMatchIn(Js.trim(language))
     if (printed.isNotEmpty() && english && isLatinScript(printed)) return printed

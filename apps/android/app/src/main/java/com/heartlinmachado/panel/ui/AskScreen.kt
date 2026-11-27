@@ -57,6 +57,7 @@ import com.heartlinmachado.panel.ask.AskProblemKind
 import com.heartlinmachado.panel.ask.AskUi
 import com.heartlinmachado.panel.core.FALLBACK_LABEL
 import com.heartlinmachado.panel.core.PanelMap
+import com.heartlinmachado.panel.core.refinedGoal
 import com.heartlinmachado.panel.core.safetyLine
 import com.heartlinmachado.panel.core.withIconNames
 import com.heartlinmachado.panel.core.Step
@@ -293,7 +294,10 @@ fun AnswerView(
                 Text(q.text, style = MaterialTheme.typography.titleLarge)
                 q.choices?.let { cs ->
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (c in cs) Chip(c, big = true, onSunken = true) { onChoose(n, c) }
+                        // A vague goal's choice asks again with it; a dial's choice adds its step.
+                        for (c in cs) Chip(c, big = true, onSunken = true) {
+                            if (q.refine == true) onAsk(refinedGoal(done.goal, c)) else onChoose(n, c)
+                        }
                     }
                 }
             }

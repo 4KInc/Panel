@@ -8,6 +8,8 @@
  *      digits → "Enter …", the goal's time and power typed in) → rules R0–R8 → no steps left →
  *      "can't do that" / "couldn't work that out", never a blank list → words.
  */
+import { convertGoalUnits, noteUnits, unitLine, type UnitNote } from "./units";
+import { vagueQuestion } from "./vague";
 import {
   contentWords,
   goalMentions,
@@ -252,6 +254,8 @@ export interface Answer {
   missingFunction?: string;
   /** One short question when a step was dropped instead of guessed (a dial with no position). */
   questions?: AskQuestion[];
+  /** Values the goal gave in the other unit, converted to the panel's own (2e). */
+  unitNotes?: UnitNote[];
   /** Plain-word steps, then the fallback label (if any), then the safety line. */
   words: string[];
   fired: string[];
@@ -285,10 +289,13 @@ export function comboPick(map: PanelMap, goal: string): { recipe: Recipe; fill: 
 
 async function answerOne(
   map: PanelMap,
-  goal: string,
+  asked: string,
   ask: AskJson,
   toggles: RuleToggles = {},
 ): Promise<Answer> {
+  // The panel keeps its own units: a value in the other unit is converted first, and said (2e).
+  const units = convertGoalUnits(map, asked);
+  const goal = units.goal;
   const a: Answer = {
     mode: "none",
     recipeId: null,
@@ -311,6 +318,14 @@ async function answerOne(
     a.missingFunction = absent;
     a.fired.push("no control for the named function");
     a.words = answerWords(map, [], "none", "missing", [], [], absent);
+    return a;
+  }
+  // A goal that only says what kind of job ("wash my clothes"): one short question, never a guess.
+  const vague = vagueQuestion(map, goal);
+  if (vague) {
+    a.questions = [vague];
+    a.fired.push("vague goal: one question");
+    a.words = answerWords(map, [], "none", null, [], a.questions);
     return a;
   }
   if (map.recipes.length) {
@@ -397,6 +412,10 @@ async function answerOne(
   a.steps = own.steps;
   a.fired.push(...own.fired);
   if (r.questions?.length) a.questions = r.questions;
+  // Said where the value appears ("until the display shows 20 °C (68 °F)"), else on its own line.
+  const noted = noteUnits(a.steps, units.notes);
+  a.steps = noted.steps;
+  if (units.notes.length) a.unitNotes = units.notes;
   // An answer (matched or composed) that only types an unknown amount and presses Start or Cancel,
   // for a goal that shares no word with this panel ("make toast"), is not an answer: the panel
   // can't do it.
@@ -412,6 +431,8 @@ async function answerOne(
     a.noAnswer = composedNothing ? "cant" : "unclear";
   }
   a.words = answerWords(map, a.steps, a.mode, a.noAnswer, [], a.questions);
+  if (a.steps.length && noted.unplaced.length)
+    a.words.splice(a.steps.length, 0, ...noted.unplaced.map(unitLine));
   return a;
 }
 

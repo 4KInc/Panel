@@ -174,4 +174,6 @@ export interface AskQuestion {
   controlId?: string;
   /** The printed positions to offer as tap choices. */
   choices?: string[];
+  /** A vague goal: tapping a choice asks again with it (refinedGoal), instead of adding a step. */
+  refine?: boolean;
 }

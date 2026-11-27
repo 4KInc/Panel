@@ -74,10 +74,10 @@ describe("map schema and parsing", () => {
     expect(stepWords(zhMicrowave, { controlId: "digit_3", action: "press" })).toBe("Press 3");
   });
 
-  it("English printed text is the name; an icon is named in brackets; German uses the meaning", () => {
+  it("English printed text is the name; an icon-only control is named by what it does; German uses the meaning", () => {
     expect(byId(enNew, "cycles")?.label).toBe("Cycles");
     expect(byId(enNew, "cycles")?.printedOptions).toBeUndefined(); // same as options: not stored
-    expect(byId(enNew, "fastcool")?.label).toBe("[snowflake icon]");
+    expect(byId(enNew, "fastcool")?.label).toBe("Fast Cool");
     expect(byId(enNew, "auftauen")?.label).toBe("Defrost");
   });
 
@@ -112,10 +112,13 @@ describe("answers show both; read-aloud says the English", () => {
     );
   });
 
-  it("English and icon-only controls are unchanged", () => {
+  it("English is unchanged; an icon-only control shows its icon and what it does, never brackets", () => {
     expect(stepWords(enNew, press("cycles"))).toBe("Press Cycles");
     expect(stepWords(enNew, press("cycles"), "speech")).toBe("Press Cycles");
-    expect(stepWords(enNew, press("fastcool"))).toBe("Press [snowflake icon]");
+    expect(stepWords(enNew, press("fastcool"))).toBe("Press Snowflake (Fast Cool)");
+    expect(stepWords(enNew, press("fastcool"), "speech")).toBe(
+      "Press Fast Cool (the button with the snowflake icon)",
+    );
   });
 
   it("printed options are shown next to the English option", () => {
@@ -200,7 +203,7 @@ describe("helpers", () => {
     const heat = byId(zhMicrowave, "heat");
     const fast = byId(enNew, "fastcool");
     expect(heat && nameForModel(heat)).toBe("Heat (printed: 加热)");
-    expect(fast && nameForModel(fast)).toBe("[snowflake icon]");
+    expect(fast && nameForModel(fast)).toBe("Fast Cool (icon: snowflake icon)");
     const cyc = byId(enNew, "cycles");
     expect(cyc && nameForModel(cyc)).toBe("Cycles");
   });
@@ -269,7 +272,7 @@ describe("stated values: a time, temperature or amount on a ring, dial or steppe
 
   it("a timer key then the ring, in the display's own format", () => {
     expect(words(iconOven, "set a 10 minute timer", [st("timer")])).toEqual([
-      "Press [hourglass]",
+      "Press Hourglass (Timer)",
       "Turn the ring until the display shows 10:00",
     ]);
   });

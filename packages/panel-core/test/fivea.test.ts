@@ -176,7 +176,12 @@ describe("5a.2 dial turns with no position", () => {
         },
       ],
     };
-    const a = await answerGoal(m, "dry my clothes", fakeAsk([{ recipeId: "run_cycle" }]));
+    // Names the dial (not a vague "dry my clothes", which is asked up front: vague.test.ts).
+    const a = await answerGoal(
+      m,
+      "dry a load using the dial",
+      fakeAsk([{ recipeId: "run_cycle" }]),
+    );
     expect(a.mode).toBe("recipe");
     expect(a.questions).toEqual([
       {

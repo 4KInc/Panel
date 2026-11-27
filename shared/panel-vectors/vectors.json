@@ -5831,7 +5831,7 @@
             "kind": "button",
             "group": "other",
             "function": "fast cool",
-            "label": "[snowflake icon]",
+            "label": "Fast Cool",
             "printedText": "",
             "meaning": "Fast Cool",
             "icon": "snowflake icon",
@@ -6166,7 +6166,7 @@
             "kind": "button",
             "group": "time",
             "function": "timer",
-            "label": "[hourglass]",
+            "label": "Timer",
             "printedText": "",
             "meaning": "timer",
             "icon": "hourglass",
@@ -6189,7 +6189,7 @@
             "kind": "button",
             "group": "temperature",
             "function": "temperature",
-            "label": "[thermometer]",
+            "label": "Temperature",
             "printedText": "",
             "meaning": "temperature",
             "icon": "thermometer",
@@ -6212,7 +6212,7 @@
             "kind": "button",
             "group": "option",
             "function": "weight",
-            "label": "[weight symbol]",
+            "label": "Weight",
             "printedText": "",
             "meaning": "weight",
             "icon": "weight symbol",
@@ -6322,7 +6322,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -6345,7 +6345,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -6368,7 +6368,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -6391,7 +6391,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -6414,7 +6414,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -7855,7 +7855,7 @@
               "kind": "button",
               "group": "other",
               "function": "fast cool",
-              "label": "[snowflake icon]",
+              "label": "Fast Cool",
               "printedText": "",
               "meaning": "Fast Cool",
               "icon": "snowflake icon",
@@ -8707,7 +8707,7 @@
               "kind": "button",
               "group": "time",
               "function": "timer",
-              "label": "[hourglass]",
+              "label": "Timer",
               "printedText": "",
               "meaning": "timer",
               "icon": "hourglass",
@@ -8730,7 +8730,7 @@
               "kind": "button",
               "group": "temperature",
               "function": "temperature",
-              "label": "[thermometer]",
+              "label": "Temperature",
               "printedText": "",
               "meaning": "temperature",
               "icon": "thermometer",
@@ -8753,7 +8753,7 @@
               "kind": "button",
               "group": "option",
               "function": "weight",
-              "label": "[weight symbol]",
+              "label": "Weight",
               "printedText": "",
               "meaning": "weight",
               "icon": "weight symbol",
@@ -8995,7 +8995,7 @@
               "kind": "arrow_up",
               "group": "temperature",
               "function": "temperature up",
-              "label": "[up arrow]",
+              "label": "Temperature up",
               "printedText": "",
               "meaning": "temperature up",
               "icon": "up arrow",
@@ -9018,7 +9018,7 @@
               "kind": "arrow_down",
               "group": "temperature",
               "function": "temperature down",
-              "label": "[down arrow]",
+              "label": "Temperature down",
               "printedText": "",
               "meaning": "temperature down",
               "icon": "down arrow",
@@ -9041,7 +9041,7 @@
               "kind": "arrow_up",
               "group": "time",
               "function": "time up",
-              "label": "[up arrow]",
+              "label": "Time up",
               "printedText": "",
               "meaning": "time up",
               "icon": "up arrow",
@@ -9064,7 +9064,7 @@
               "kind": "arrow_down",
               "group": "time",
               "function": "time down",
-              "label": "[down arrow]",
+              "label": "Time down",
               "printedText": "",
               "meaning": "time down",
               "icon": "down arrow",
@@ -9087,7 +9087,7 @@
               "kind": "button",
               "group": "start",
               "function": "start pause",
-              "label": "[play pause]",
+              "label": "Start pause",
               "printedText": "",
               "meaning": "start pause",
               "icon": "play pause",
@@ -9604,8 +9604,8 @@
           "controlId": "fastcool",
           "action": "press"
         },
-        "screen": "Press [snowflake icon]",
-        "speech": "Press [snowflake icon]"
+        "screen": "Press Snowflake (Fast Cool)",
+        "speech": "Press Fast Cool (the button with the snowflake icon)"
       },
       {
         "map": "nlDryer",
@@ -9671,8 +9671,8 @@
           "controlId": "timer",
           "action": "press"
         },
-        "screen": "Press [hourglass]",
-        "speech": "Press [hourglass]"
+        "screen": "Press Hourglass (Timer)",
+        "speech": "Press Timer (the button with the hourglass icon)"
       }
     ],
     "spoken": {
@@ -10546,7 +10546,7 @@
       {
         "map": "enNew",
         "id": "fastcool",
-        "expected": "[snowflake icon]"
+        "expected": "Fast Cool (icon: snowflake icon)"
       },
       {
         "map": "enNew",
@@ -12292,7 +12292,7 @@
             "kind": "button",
             "group": "time",
             "function": "timer",
-            "label": "[hourglass]",
+            "label": "Timer",
             "printedText": "",
             "meaning": "timer",
             "icon": "hourglass",
@@ -12315,7 +12315,7 @@
             "kind": "button",
             "group": "temperature",
             "function": "temperature",
-            "label": "[thermometer]",
+            "label": "Temperature",
             "printedText": "",
             "meaning": "temperature",
             "icon": "thermometer",
@@ -12338,7 +12338,7 @@
             "kind": "button",
             "group": "option",
             "function": "weight",
-            "label": "[weight symbol]",
+            "label": "Weight",
             "printedText": "",
             "meaning": "weight",
             "icon": "weight symbol",
@@ -12452,7 +12452,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -12475,7 +12475,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -12498,7 +12498,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -12521,7 +12521,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -12544,7 +12544,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -12584,7 +12584,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -12607,7 +12607,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -12630,7 +12630,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -12653,7 +12653,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -12676,7 +12676,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -13297,6 +13297,3086 @@
     {
       "goal": "cook for 2 minutes",
       "expected": null
+    }
+  ],
+  "units": [
+    {
+      "name": "F goal on a C thermostat",
+      "map": {
+        "appliance": "thermostat",
+        "display": {
+          "currentValue": 21,
+          "unit": "°C",
+          "text": "19:25 21.0°C"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "left",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select left option",
+            "label": "select left option",
+            "printedText": "",
+            "meaning": "select left option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "right",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select right option",
+            "label": "select right option",
+            "printedText": "",
+            "meaning": "select right option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "dial",
+            "kind": "dial",
+            "group": "temperature",
+            "function": "adjust temperature",
+            "label": "adjust temperature",
+            "printedText": "",
+            "meaning": "adjust temperature",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set it to 68 degrees Fahrenheit",
+      "tempUnit": "°C",
+      "weightUnit": null,
+      "clock": "24h",
+      "expected": {
+        "goal": "set it to 20 degrees",
+        "notes": [
+          {
+            "shown": "20 °C",
+            "asked": "68 °F"
+          }
+        ]
+      }
+    },
+    {
+      "name": "C goal on a C thermostat",
+      "map": {
+        "appliance": "thermostat",
+        "display": {
+          "currentValue": 21,
+          "unit": "°C",
+          "text": "19:25 21.0°C"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "left",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select left option",
+            "label": "select left option",
+            "printedText": "",
+            "meaning": "select left option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "right",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select right option",
+            "label": "select right option",
+            "printedText": "",
+            "meaning": "select right option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "dial",
+            "kind": "dial",
+            "group": "temperature",
+            "function": "adjust temperature",
+            "label": "adjust temperature",
+            "printedText": "",
+            "meaning": "adjust temperature",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set it to 21°C",
+      "tempUnit": "°C",
+      "weightUnit": null,
+      "clock": "24h",
+      "expected": {
+        "goal": "set it to 21°C",
+        "notes": []
+      }
+    },
+    {
+      "name": "no unit",
+      "map": {
+        "appliance": "thermostat",
+        "display": {
+          "currentValue": 21,
+          "unit": "°C",
+          "text": "19:25 21.0°C"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "left",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select left option",
+            "label": "select left option",
+            "printedText": "",
+            "meaning": "select left option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "right",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select right option",
+            "label": "select right option",
+            "printedText": "",
+            "meaning": "select right option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "dial",
+            "kind": "dial",
+            "group": "temperature",
+            "function": "adjust temperature",
+            "label": "adjust temperature",
+            "printedText": "",
+            "meaning": "adjust temperature",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set it to 20 degrees",
+      "tempUnit": "°C",
+      "weightUnit": null,
+      "clock": "24h",
+      "expected": {
+        "goal": "set it to 20 degrees",
+        "notes": []
+      }
+    },
+    {
+      "name": "12-hour goal on a 24-hour panel",
+      "map": {
+        "appliance": "thermostat",
+        "display": {
+          "currentValue": 21,
+          "unit": "°C",
+          "text": "19:25 21.0°C"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "left",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select left option",
+            "label": "select left option",
+            "printedText": "",
+            "meaning": "select left option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "right",
+            "kind": "button",
+            "group": "navigation",
+            "function": "select right option",
+            "label": "select right option",
+            "printedText": "",
+            "meaning": "select right option",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "dial",
+            "kind": "dial",
+            "group": "temperature",
+            "function": "adjust temperature",
+            "label": "adjust temperature",
+            "printedText": "",
+            "meaning": "adjust temperature",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set the clock to 3:30 pm",
+      "tempUnit": "°C",
+      "weightUnit": null,
+      "clock": "24h",
+      "expected": {
+        "goal": "set the clock to 15:30",
+        "notes": [
+          {
+            "shown": "15:30",
+            "asked": "3:30 pm"
+          }
+        ]
+      }
+    },
+    {
+      "name": "pounds on a kg microwave",
+      "map": {
+        "appliance": "over-the-range microwave",
+        "display": {
+          "currentValue": 12.33,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost kg",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost by weight in kg",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "quick_30",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "goal": "defrost 1 pound of chicken",
+      "tempUnit": null,
+      "weightUnit": "kg",
+      "clock": null,
+      "expected": {
+        "goal": "defrost 0.5 kg of chicken",
+        "notes": [
+          {
+            "shown": "0.5 kg",
+            "asked": "1 lb"
+          }
+        ]
+      }
+    },
+    {
+      "name": "C goal on a F oven",
+      "map": {
+        "appliance": "oven",
+        "display": {
+          "currentValue": null,
+          "unit": "°F"
+        },
+        "controls": [
+          {
+            "id": "digit_0",
+            "label": "0",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "0",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_1",
+            "label": "1",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "1",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_2",
+            "label": "2",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "2",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_3",
+            "label": "3",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "3",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_4",
+            "label": "4",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "4",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_5",
+            "label": "5",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "5",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_6",
+            "label": "6",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "6",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_7",
+            "label": "7",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "7",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_8",
+            "label": "8",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "8",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "digit_9",
+            "label": "9",
+            "kind": "keypad_digit",
+            "group": "keypad",
+            "function": "9",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "defrost",
+            "label": "Defrost Weight/Time",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost food by weight or time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start_pause",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start or pause cooking",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cook_time",
+            "label": "Cook Time",
+            "kind": "button",
+            "group": "time",
+            "function": "set cooking duration",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "add_30",
+            "label": "Add 30 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "add 30 seconds of cooking time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "power_level",
+            "label": "Power Level",
+            "kind": "button",
+            "group": "cycle",
+            "function": "set microwave power level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "display",
+            "label": "Display On/Off Hold 3 Sec",
+            "kind": "toggle",
+            "group": "other",
+            "function": "turn display on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "turn display on or off",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "set_clock",
+            "label": "Set Clock Lock Control Hold 3 Sec",
+            "kind": "button",
+            "group": "time",
+            "function": "set the clock",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": 3,
+            "holdFunction": "lock control panel",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "mute",
+            "label": "Mute On/Off",
+            "kind": "toggle",
+            "group": "volume",
+            "function": "mute or unmute beeps",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "reset_filter",
+            "label": "Reset Filter",
+            "kind": "button",
+            "group": "other",
+            "function": "reset filter indicator",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "reset filter",
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [
+          {
+            "id": "cook_timed",
+            "goal": "cook_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "cook_with_power",
+            "goal": "cook_with_power",
+            "params": [
+              "minutes",
+              "seconds",
+              "power"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "cook_time"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "power_level"
+              },
+              {
+                "action": "enter_number",
+                "param": "power"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          },
+          {
+            "id": "quick_30",
+            "goal": "quick_30",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "add_30"
+              }
+            ]
+          },
+          {
+            "id": "toggle_mute",
+            "goal": "toggle_mute",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "mute"
+              }
+            ]
+          },
+          {
+            "id": "lock_controls",
+            "goal": "lock_controls",
+            "params": [],
+            "options": [],
+            "steps": [
+              {
+                "action": "hold",
+                "controlId": "set_clock",
+                "seconds": 3
+              }
+            ]
+          },
+          {
+            "id": "defrost_timed",
+            "goal": "defrost_timed",
+            "params": [
+              "minutes",
+              "seconds"
+            ],
+            "options": [],
+            "steps": [
+              {
+                "action": "press",
+                "controlId": "defrost"
+              },
+              {
+                "action": "enter_time"
+              },
+              {
+                "action": "press",
+                "controlId": "start_pause"
+              }
+            ]
+          }
+        ]
+      },
+      "goal": "bake at 180 °C",
+      "tempUnit": "°F",
+      "weightUnit": null,
+      "clock": null,
+      "expected": {
+        "goal": "bake at 356 degrees",
+        "notes": [
+          {
+            "shown": "356 °F",
+            "asked": "180 °C"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unit switch only",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "units",
+            "label": "°C/°F",
+            "kind": "button",
+            "group": "other",
+            "function": "°c/°f",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "heat to 68 °F",
+      "tempUnit": null,
+      "weightUnit": null,
+      "clock": null,
+      "expected": {
+        "goal": "heat to 68 °F",
+        "notes": []
+      }
+    }
+  ],
+  "noteUnits": [
+    {
+      "steps": [
+        {
+          "controlId": "dial",
+          "action": "turn_to",
+          "until": "20°C"
+        }
+      ],
+      "notes": [
+        {
+          "shown": "20 °C",
+          "asked": "68 °F"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "dial",
+            "action": "turn_to",
+            "until": "20°C (68 °F)"
+          }
+        ],
+        "unplaced": []
+      }
+    },
+    {
+      "steps": [
+        {
+          "controlId": "go",
+          "action": "press"
+        }
+      ],
+      "notes": [
+        {
+          "shown": "0.5 kg",
+          "asked": "1 lb"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "go",
+            "action": "press"
+          }
+        ],
+        "unplaced": [
+          {
+            "shown": "0.5 kg",
+            "asked": "1 lb"
+          }
+        ]
+      }
+    }
+  ],
+  "vague": [
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "dry my clothes",
+      "expected": {
+        "text": "Which cycle?",
+        "choices": [
+          "Normal",
+          "Cottons",
+          "Delicates",
+          "Speed Dry"
+        ],
+        "refine": true
+      }
+    },
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "quick dry",
+      "expected": null
+    },
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "turn it on",
+      "expected": null
+    },
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "dry for 40 minutes",
+      "expected": null
+    },
+    {
+      "map": {
+        "appliance": "dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Off",
+              "Cupboard Dry",
+              "Extra Fast 40'"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "program",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "off",
+            "label": "Off",
+            "printedText": "Uit",
+            "language": "Dutch",
+            "meaning": "Off",
+            "printedOptions": [
+              "Uit",
+              "Kastdroog",
+              "Extra Snel 40'"
+            ],
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start stop",
+            "label": "Start Stop",
+            "printedText": "Start\nStop",
+            "language": "English",
+            "meaning": "Start Stop",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "dry a load",
+      "expected": {
+        "text": "Which cycle?",
+        "choices": [
+          "Kastdroog (Cupboard Dry)",
+          "Extra Snel 40' (Extra Fast 40')"
+        ],
+        "refine": true
+      }
+    },
+    {
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "go",
+            "label": "Start",
+            "kind": "button",
+            "group": "start",
+            "function": "start",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "wash my clothes",
+      "expected": null
+    }
+  ],
+  "iconWords": [
+    {
+      "map": {
+        "appliance": "dishwasher",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Heavy",
+              "Normal",
+              "Quick"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "cycles",
+            "kind": "button",
+            "group": "cycle",
+            "function": "cycles",
+            "label": "Cycles",
+            "printedText": "Cycles",
+            "language": "English",
+            "meaning": "Cycles",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start",
+            "label": "Start",
+            "printedText": "Start",
+            "language": "English",
+            "meaning": "Start",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": true,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "fastcool",
+            "kind": "button",
+            "group": "other",
+            "function": "fast cool",
+            "label": "Fast Cool",
+            "printedText": "",
+            "meaning": "Fast Cool",
+            "icon": "snowflake icon",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "auftauen",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost",
+            "label": "Defrost",
+            "printedText": "Auftauen",
+            "language": "German",
+            "meaning": "Defrost",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "step": {
+        "controlId": "fastcool",
+        "action": "press"
+      },
+      "screen": "Press Snowflake (Fast Cool)",
+      "speech": "Press Fast Cool (the button with the snowflake icon)"
+    },
+    {
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "fc",
+            "label": "[snowflake icon]",
+            "kind": "button",
+            "group": "other",
+            "function": "[snowflake icon]",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": true,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "step": {
+        "controlId": "fc",
+        "action": "press"
+      },
+      "screen": "Press Snowflake",
+      "speech": "Press Snowflake"
+    },
+    {
+      "map": {
+        "appliance": "oven",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "20:27"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "power",
+            "kind": "button",
+            "group": "power",
+            "function": "on off",
+            "label": "on off",
+            "printedText": "on off",
+            "language": "English",
+            "meaning": "on off",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "timer",
+            "kind": "button",
+            "group": "time",
+            "function": "timer",
+            "label": "Timer",
+            "printedText": "",
+            "meaning": "timer",
+            "icon": "hourglass",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "label": "Temperature",
+            "printedText": "",
+            "meaning": "temperature",
+            "icon": "thermometer",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "weight",
+            "kind": "button",
+            "group": "option",
+            "function": "weight",
+            "label": "Weight",
+            "printedText": "",
+            "meaning": "weight",
+            "icon": "weight symbol",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Off",
+              "Quick 15 min",
+              "Bake"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "program",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "programme",
+            "label": "programme",
+            "printedText": "",
+            "meaning": "programme",
+            "printedOptions": [
+              "Uit",
+              "Snel 15'",
+              "Bakken"
+            ],
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "ring",
+            "kind": "dial",
+            "group": "navigation",
+            "function": "navigation ring",
+            "label": "navigation ring",
+            "printedText": "",
+            "meaning": "navigation ring",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "start",
+            "kind": "button",
+            "group": "start",
+            "function": "start stop",
+            "label": "start stop",
+            "printedText": "start stop",
+            "language": "English",
+            "meaning": "start stop",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "step": {
+        "controlId": "timer",
+        "action": "press"
+      },
+      "screen": "Press Hourglass (Timer)",
+      "speech": "Press Timer (the button with the hourglass icon)"
+    }
+  ],
+  "iconLabels": [
+    {
+      "raw": {
+        "appliance": "dishwasher",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": null
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Heavy",
+              "Normal",
+              "Quick"
+            ],
+            "printedOptions": [
+              "Heavy",
+              "Normal",
+              "Quick"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "cycles",
+            "printedText": "Cycles",
+            "language": "English",
+            "meaning": "Cycles",
+            "kind": "button",
+            "group": "cycle",
+            "function": "cycles",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "start",
+            "printedText": "Start",
+            "language": "English",
+            "meaning": "Start",
+            "kind": "button",
+            "group": "start",
+            "function": "start",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": true,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "snowflake icon",
+            "id": "fastcool",
+            "printedText": "",
+            "language": "English",
+            "meaning": "Fast Cool",
+            "kind": "button",
+            "group": "other",
+            "function": "fast cool",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "auftauen",
+            "printedText": "Auftauen",
+            "language": "German",
+            "meaning": "Defrost",
+            "kind": "button",
+            "group": "cycle",
+            "function": "defrost",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "cycles",
+          "label": "Cycles",
+          "meaning": "Cycles"
+        },
+        {
+          "id": "start",
+          "label": "Start",
+          "meaning": "Start"
+        },
+        {
+          "id": "fastcool",
+          "label": "Fast Cool",
+          "meaning": "Fast Cool"
+        },
+        {
+          "id": "auftauen",
+          "label": "Defrost",
+          "meaning": "Defrost"
+        }
+      ]
+    },
+    {
+      "raw": {
+        "appliance": "air fryer",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "---"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "up arrow",
+            "id": "t_up",
+            "printedText": "",
+            "language": "",
+            "meaning": "temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "temperature up",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "down arrow",
+            "id": "t_down",
+            "printedText": "",
+            "language": "",
+            "meaning": "temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "temperature down",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "up arrow",
+            "id": "m_up",
+            "printedText": "",
+            "language": "",
+            "meaning": "time up",
+            "kind": "arrow_up",
+            "group": "time",
+            "function": "time up",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "down arrow",
+            "id": "m_down",
+            "printedText": "",
+            "language": "",
+            "meaning": "time down",
+            "kind": "arrow_down",
+            "group": "time",
+            "function": "time down",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "play pause",
+            "id": "go",
+            "printedText": "",
+            "language": "",
+            "meaning": "start pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "t_up",
+          "label": "Temperature up",
+          "meaning": "temperature up"
+        },
+        {
+          "id": "t_down",
+          "label": "Temperature down",
+          "meaning": "temperature down"
+        },
+        {
+          "id": "m_up",
+          "label": "Time up",
+          "meaning": "time up"
+        },
+        {
+          "id": "m_down",
+          "label": "Time down",
+          "meaning": "time down"
+        },
+        {
+          "id": "go",
+          "label": "Start pause",
+          "meaning": "start pause"
+        }
+      ]
+    },
+    {
+      "raw": {
+        "appliance": "oven",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "20:27"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "power",
+            "printedText": "on off",
+            "language": "English",
+            "meaning": "on off",
+            "kind": "button",
+            "group": "power",
+            "function": "on off",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "hourglass",
+            "id": "timer",
+            "printedText": "",
+            "language": "",
+            "meaning": "timer",
+            "kind": "button",
+            "group": "time",
+            "function": "timer",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "thermometer",
+            "id": "temp",
+            "printedText": "",
+            "language": "",
+            "meaning": "temperature",
+            "kind": "button",
+            "group": "temperature",
+            "function": "temperature",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": "weight symbol",
+            "id": "weight",
+            "printedText": "",
+            "language": "",
+            "meaning": "weight",
+            "kind": "button",
+            "group": "option",
+            "function": "weight",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Off",
+              "Quick 15 min",
+              "Bake"
+            ],
+            "printedOptions": [
+              "Uit",
+              "Snel 15'",
+              "Bakken"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "program",
+            "printedText": "",
+            "language": "",
+            "meaning": "programme",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "programme",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "ring",
+            "printedText": "",
+            "language": "",
+            "meaning": "navigation ring",
+            "kind": "dial",
+            "group": "navigation",
+            "function": "navigation ring",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "start",
+            "printedText": "start stop",
+            "language": "English",
+            "meaning": "start stop",
+            "kind": "button",
+            "group": "start",
+            "function": "start stop",
+            "box_2d": [
+              100,
+              100,
+              200,
+              200
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "id": "power",
+          "label": "on off",
+          "meaning": "on off"
+        },
+        {
+          "id": "timer",
+          "label": "Timer",
+          "meaning": "timer"
+        },
+        {
+          "id": "temp",
+          "label": "Temperature",
+          "meaning": "temperature"
+        },
+        {
+          "id": "weight",
+          "label": "Weight",
+          "meaning": "weight"
+        },
+        {
+          "id": "program",
+          "label": "programme",
+          "meaning": "programme"
+        },
+        {
+          "id": "ring",
+          "label": "navigation ring",
+          "meaning": "navigation ring"
+        },
+        {
+          "id": "start",
+          "label": "start stop",
+          "meaning": "start stop"
+        }
+      ]
     }
   ],
   "timePick": [
@@ -17989,7 +21069,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -18012,7 +21092,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -18035,7 +21115,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -18058,7 +21138,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -18081,7 +21161,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -18123,7 +21203,7 @@
                 "kind": "arrow_up",
                 "group": "temperature",
                 "function": "temperature up",
-                "label": "[up arrow]",
+                "label": "Temperature up",
                 "printedText": "",
                 "meaning": "temperature up",
                 "icon": "up arrow",
@@ -18146,7 +21226,7 @@
                 "kind": "arrow_down",
                 "group": "temperature",
                 "function": "temperature down",
-                "label": "[down arrow]",
+                "label": "Temperature down",
                 "printedText": "",
                 "meaning": "temperature down",
                 "icon": "down arrow",
@@ -18169,7 +21249,7 @@
                 "kind": "arrow_up",
                 "group": "time",
                 "function": "time up",
-                "label": "[up arrow]",
+                "label": "Time up",
                 "printedText": "",
                 "meaning": "time up",
                 "icon": "up arrow",
@@ -18192,7 +21272,7 @@
                 "kind": "arrow_down",
                 "group": "time",
                 "function": "time down",
-                "label": "[down arrow]",
+                "label": "Time down",
                 "printedText": "",
                 "meaning": "time down",
                 "icon": "down arrow",
@@ -18215,7 +21295,7 @@
                 "kind": "button",
                 "group": "start",
                 "function": "start pause",
-                "label": "[play pause]",
+                "label": "Start pause",
                 "printedText": "",
                 "meaning": "start pause",
                 "icon": "play pause",
@@ -18333,7 +21413,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -18356,7 +21436,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -18379,7 +21459,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -18402,7 +21482,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -18425,7 +21505,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -18467,7 +21547,7 @@
                 "kind": "arrow_up",
                 "group": "temperature",
                 "function": "temperature up",
-                "label": "[up arrow]",
+                "label": "Temperature up",
                 "printedText": "",
                 "meaning": "temperature up",
                 "icon": "up arrow",
@@ -18490,7 +21570,7 @@
                 "kind": "arrow_down",
                 "group": "temperature",
                 "function": "temperature down",
-                "label": "[down arrow]",
+                "label": "Temperature down",
                 "printedText": "",
                 "meaning": "temperature down",
                 "icon": "down arrow",
@@ -18513,7 +21593,7 @@
                 "kind": "arrow_up",
                 "group": "time",
                 "function": "time up",
-                "label": "[up arrow]",
+                "label": "Time up",
                 "printedText": "",
                 "meaning": "time up",
                 "icon": "up arrow",
@@ -18536,7 +21616,7 @@
                 "kind": "arrow_down",
                 "group": "time",
                 "function": "time down",
-                "label": "[down arrow]",
+                "label": "Time down",
                 "printedText": "",
                 "meaning": "time down",
                 "icon": "down arrow",
@@ -18559,7 +21639,7 @@
                 "kind": "button",
                 "group": "start",
                 "function": "start pause",
-                "label": "[play pause]",
+                "label": "Start pause",
                 "printedText": "",
                 "meaning": "start pause",
                 "icon": "play pause",
@@ -18677,7 +21757,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -18700,7 +21780,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -18723,7 +21803,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -18746,7 +21826,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -18769,7 +21849,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -18811,7 +21891,7 @@
                 "kind": "arrow_up",
                 "group": "temperature",
                 "function": "temperature up",
-                "label": "[up arrow]",
+                "label": "Temperature up",
                 "printedText": "",
                 "meaning": "temperature up",
                 "icon": "up arrow",
@@ -18834,7 +21914,7 @@
                 "kind": "arrow_down",
                 "group": "temperature",
                 "function": "temperature down",
-                "label": "[down arrow]",
+                "label": "Temperature down",
                 "printedText": "",
                 "meaning": "temperature down",
                 "icon": "down arrow",
@@ -18857,7 +21937,7 @@
                 "kind": "arrow_up",
                 "group": "time",
                 "function": "time up",
-                "label": "[up arrow]",
+                "label": "Time up",
                 "printedText": "",
                 "meaning": "time up",
                 "icon": "up arrow",
@@ -18880,7 +21960,7 @@
                 "kind": "arrow_down",
                 "group": "time",
                 "function": "time down",
-                "label": "[down arrow]",
+                "label": "Time down",
                 "printedText": "",
                 "meaning": "time down",
                 "icon": "down arrow",
@@ -18903,7 +21983,7 @@
                 "kind": "button",
                 "group": "start",
                 "function": "start pause",
-                "label": "[play pause]",
+                "label": "Start pause",
                 "printedText": "",
                 "meaning": "start pause",
                 "icon": "play pause",
@@ -19023,7 +22103,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -19046,7 +22126,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -19069,7 +22149,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -19092,7 +22172,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -19115,7 +22195,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -19178,7 +22258,7 @@
                 "kind": "arrow_up",
                 "group": "temperature",
                 "function": "temperature up",
-                "label": "[up arrow]",
+                "label": "Temperature up",
                 "printedText": "",
                 "meaning": "temperature up",
                 "icon": "up arrow",
@@ -19201,7 +22281,7 @@
                 "kind": "arrow_down",
                 "group": "temperature",
                 "function": "temperature down",
-                "label": "[down arrow]",
+                "label": "Temperature down",
                 "printedText": "",
                 "meaning": "temperature down",
                 "icon": "down arrow",
@@ -19224,7 +22304,7 @@
                 "kind": "arrow_up",
                 "group": "time",
                 "function": "time up",
-                "label": "[up arrow]",
+                "label": "Time up",
                 "printedText": "",
                 "meaning": "time up",
                 "icon": "up arrow",
@@ -19247,7 +22327,7 @@
                 "kind": "arrow_down",
                 "group": "time",
                 "function": "time down",
-                "label": "[down arrow]",
+                "label": "Time down",
                 "printedText": "",
                 "meaning": "time down",
                 "icon": "down arrow",
@@ -19270,7 +22350,7 @@
                 "kind": "button",
                 "group": "start",
                 "function": "start pause",
-                "label": "[play pause]",
+                "label": "Start pause",
                 "printedText": "",
                 "meaning": "start pause",
                 "icon": "play pause",
@@ -19357,7 +22437,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -19380,7 +22460,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -19403,7 +22483,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -19426,7 +22506,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -19449,7 +22529,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -19501,7 +22581,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -19524,7 +22604,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -19547,7 +22627,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -19570,7 +22650,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -19593,7 +22673,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -19645,7 +22725,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -19668,7 +22748,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -19691,7 +22771,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -19714,7 +22794,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -19737,7 +22817,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -19784,7 +22864,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -19807,7 +22887,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -19830,7 +22910,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -19853,7 +22933,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -19876,7 +22956,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -19931,7 +23011,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -19954,7 +23034,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -19977,7 +23057,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -20000,7 +23080,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -20023,7 +23103,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",
@@ -20100,7 +23180,7 @@
             "kind": "arrow_up",
             "group": "temperature",
             "function": "temperature up",
-            "label": "[up arrow]",
+            "label": "Temperature up",
             "printedText": "",
             "meaning": "temperature up",
             "icon": "up arrow",
@@ -20123,7 +23203,7 @@
             "kind": "arrow_down",
             "group": "temperature",
             "function": "temperature down",
-            "label": "[down arrow]",
+            "label": "Temperature down",
             "printedText": "",
             "meaning": "temperature down",
             "icon": "down arrow",
@@ -20146,7 +23226,7 @@
             "kind": "arrow_up",
             "group": "time",
             "function": "time up",
-            "label": "[up arrow]",
+            "label": "Time up",
             "printedText": "",
             "meaning": "time up",
             "icon": "up arrow",
@@ -20169,7 +23249,7 @@
             "kind": "arrow_down",
             "group": "time",
             "function": "time down",
-            "label": "[down arrow]",
+            "label": "Time down",
             "printedText": "",
             "meaning": "time down",
             "icon": "down arrow",
@@ -20192,7 +23272,7 @@
             "kind": "button",
             "group": "start",
             "function": "start pause",
-            "label": "[play pause]",
+            "label": "Start pause",
             "printedText": "",
             "meaning": "start pause",
             "icon": "play pause",

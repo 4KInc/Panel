@@ -1,6 +1,7 @@
 /** Steps in plain words for the screen and read-aloud. */
 import { printedName } from "./goal";
 import {
+  iconName,
   dialNamedByPosition,
   dialNoun,
   PHRASES,
@@ -52,7 +53,8 @@ export function stepWords(
   const opt = (v: string) => (voice === "speech" ? spokenOption(x, v, lang) : shownOption(x, v));
   // Printed hints are not part of the name: "°C/°F Hold 3 sec" → "°C/°F".
   const label = x ? x.label : s.controlId;
-  const plain = printedName(label);
+  // An older map's "[snowflake icon]" name is said as the icon in plain words, never in brackets.
+  const plain = /^\[[^\]]+\]$/.test(label.trim()) ? iconName(label) : printedName(label);
   // A dial named after one of its own positions ("Uit") is "the dial".
   const isDial = x?.kind === "dial";
   const anon = isDial && dialNamedByPosition(x);
