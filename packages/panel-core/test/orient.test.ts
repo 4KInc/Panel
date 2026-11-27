@@ -1,6 +1,14 @@
 // Rotated or sideways photos (2a): the photo is turned upright and every box moves with it.
 import { describe, expect, it } from "vitest";
-import { fromRawMap, rotateBox, rotateMap, rotatedSize, uprightOf } from "../src";
+import {
+  fromRawMap,
+  rotateBox,
+  rotateMap,
+  rotatedSize,
+  pickedTurn,
+  uprightFromTextTop,
+  uprightOf,
+} from "../src";
 import { RAW_NL_WASHER_LOCK } from "./printed-fixtures";
 
 const b = { x: 0.1, y: 0.2, w: 0.3, h: 0.1 };
@@ -10,6 +18,21 @@ describe("orientation", () => {
     expect([90, 180, 270, 0, -90, 360, 95, "90", null].map(uprightOf)).toEqual([
       90, 180, 270, 0, 270, 0, 90, 0, 0,
     ]);
+  });
+
+  it("the turn comes from the edge the tops of the letters point to", () => {
+    expect(
+      ["top", "right", "bottom", "left", "Right ", "sideways"].map(uprightFromTextTop),
+    ).toEqual([0, 270, 180, 90, 270, 0]);
+    // textTop wins over a degrees answer (older prompt) when both are present.
+    expect(fromRawMap({ ...RAW_NL_WASHER_LOCK, textTop: "right", upright: 90 }).upright).toBe(270);
+  });
+
+  it("the sideways pick: A is turned 90°, B 270°", () => {
+    expect(pickedTurn('{"upright":"A"}')).toBe(90);
+    expect(pickedTurn('```json\n{"upright":"B"}\n```')).toBe(270);
+    expect(pickedTurn('{"upright":"C"}')).toBeNull();
+    expect(pickedTurn("not json")).toBeNull();
   });
 
   it("moves a box with the photo", () => {

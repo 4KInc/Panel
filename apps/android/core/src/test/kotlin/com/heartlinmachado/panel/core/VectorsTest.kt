@@ -291,6 +291,14 @@ class VectorsTest {
         for (c in list("uprightOf")) add("uprightOf", c["value"].toString(), c["expected"]) {
             JsonPrimitive(uprightOf(c["value"]))
         }
+        for ((i, c) in list("pickedTurn").withIndex()) add("pickedTurn", "case ${i + 1}", c["expected"]) {
+            pickedTurn(c["text"]!!.jsonPrimitive.content)?.let { JsonPrimitive(it) } ?: JsonNull
+        }
+        for (c in list("textTop")) add("textTop", c["edge"].toString(), jo("expected" to c["expected"], "fromRaw" to c["fromRaw"])) {
+            val e = (c["edge"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val raw = c["raw"]!!.jsonObject
+            jo("expected" to JsonPrimitive(if (e == null) 0 else uprightFromTextTop(e)), "fromRaw" to JsonPrimitive(fromRawMap(raw).upright ?: 0))
+        }
         for (c in list("rotateBox")) add("rotateBox", "${c["deg"]} ${c["box"]}", c["expected"]) {
             rotateBox(boxFromJson(c["box"]), c["deg"]!!.jsonPrimitive.int).toJson()
         }

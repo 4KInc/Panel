@@ -109,6 +109,36 @@ class TeachTest {
     }
 
     @Test
+    fun aSidewaysPhotoIsTurnedTheWayThePickSays() {
+        val side = raw.replace("\"appliance\":\"microwave\"", "\"appliance\":\"microwave\",\"textTop\":\"left\"")
+        val small = byteArrayOf(7)
+        fun run(pick: suspend () -> String?): List<Int> {
+            val turned = ArrayList<Int>()
+            val s = object : TeachServices {
+                override suspend fun cloudEnabled() = true
+                override fun online() = true
+                override suspend fun mapPhoto(jpeg: ByteArray, prompt: String, schema: JsonObject) = side
+                override val recipesCall: AskJson = { _, _, _ -> """{"recipes":[]}""" }
+                override suspend fun pickUpright(a: ByteArray, b: ByteArray, prompt: String, schema: JsonObject) = pick()
+            }
+            val m = runBlocking {
+                learnPanel(s, ByteArray(1), shrink = { small }, rotate = { p, d -> if (p !== small) turned.add(d); p })
+            }
+            if (turned == listOf(270)) {
+                // box_2d [100,100,200,300] → x 0.1 y 0.1 w 0.2 h 0.1; turned 270° → x 0.1 y 0.7 w 0.1 h 0.2.
+                assertEquals(com.heartlinmachado.panel.core.Box(0.1, 0.7, 0.1, 0.2), m.controls[0].box)
+            }
+            return turned
+        }
+        // textTop "left" says 90; the pick says B (270) and wins.
+        assertEquals(listOf(270), run { """{"upright":"B"}""" })
+        // A failed or unreadable pick keeps the Scan's turn.
+        assertEquals(listOf(90), run { throw IllegalStateException("503") })
+        assertEquals(listOf(90), run { "nonsense" })
+        assertEquals(listOf(90), run { null })
+    }
+
+    @Test
     fun mapReadsTheRawMap() {
         val m = runBlocking { learnPanel(services(), ByteArray(1)) }
         assertEquals(listOf("start"), m.controls.map { it.id })

@@ -57,6 +57,8 @@ class PanelApp : Application() {
             override suspend fun mapPhoto(jpeg: ByteArray, prompt: String, schema: kotlinx.serialization.json.JsonObject) =
                 ai.mapPhoto(jpeg, prompt, schema)
             override val recipesCall = ai.recipesCall
+            override suspend fun pickUpright(a: ByteArray, b: ByteArray, prompt: String, schema: kotlinx.serialization.json.JsonObject) =
+                ai.pickUpright(a, b, prompt, schema)
         }
     }
 

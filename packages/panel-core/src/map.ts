@@ -1,7 +1,7 @@
 /** Teach 1 (cloud, photo): the map prompt and schema, parsing, stable ids, and the confirm step. */
 import { addsTime, holdOnly, ownHoldJob, stepSeconds } from "./goal";
 import { linkHoldPairs } from "./holds";
-import { uprightOf } from "./orient";
+import { uprightFromTextTop, uprightOf } from "./orient";
 import { displayFromText, halfWidth, iconName, isLatinScript } from "./printed";
 import type { Box, Control, Corrections, PanelMap } from "./types";
 import { GROUPS, KINDS } from "./types";
@@ -10,7 +10,7 @@ export const MAP_PROMPT = [
   "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
   "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
   "cutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.",
-  "upright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.",
+  "textTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.",
   "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
   "The panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.",
   "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
@@ -41,7 +41,7 @@ export const MAP_SCHEMA = {
   type: "object",
   properties: {
     appliance: { type: "string" },
-    upright: { type: "integer", enum: [0, 90, 180, 270] },
+    textTop: { type: "string", enum: ["top", "right", "bottom", "left"] },
     cutOff: { type: "boolean" },
     display: {
       type: "object",
@@ -100,7 +100,7 @@ export const MAP_SCHEMA = {
       },
     },
   },
-  required: ["appliance", "upright", "display", "controls"],
+  required: ["appliance", "textTop", "display", "controls"],
 };
 
 /** A control as the Scan model writes it; maps read before printed text existed have `label`. */
@@ -176,6 +176,7 @@ export function holdSecondsFromLabel(label: string): number | null {
 export function fromRawMap(raw: {
   appliance: string;
   upright?: number | null;
+  textTop?: string | null;
   cutOff?: boolean | null;
   display?: { currentValue: number | null; unit: string | null; text?: string | null } | null;
   controls: RawControl[];
@@ -226,7 +227,8 @@ export function fromRawMap(raw: {
     return positions.length ? { ...c, options: positions.map((p) => p.label) } : c;
   });
   const linked = linkHoldPairs(withPositions as Control[]);
-  const upright = uprightOf(raw.upright);
+  // Which way a sideways photo turns is checked once more by the app (UPRIGHT_PICK_PROMPT).
+  const upright = raw.textTop ? uprightFromTextTop(raw.textTop) : uprightOf(raw.upright);
   return {
     appliance: raw.appliance,
     display: readDisplay(raw.display),

@@ -21,6 +21,10 @@ import com.heartlinmachado.panel.core.missingPrompt
 import com.heartlinmachado.panel.core.needsSecondPass
 import com.heartlinmachado.panel.core.parseJson
 import com.heartlinmachado.panel.core.rotateMap
+import com.heartlinmachado.panel.core.UPRIGHT_PICK_PROMPT
+import com.heartlinmachado.panel.core.UPRIGHT_PICK_SCHEMA
+import com.heartlinmachado.panel.core.UPRIGHT_PICK_SIZE
+import com.heartlinmachado.panel.core.pickedTurn
 import com.heartlinmachado.panel.core.QUALITY_SIZE
 import com.heartlinmachado.panel.core.grayFromArgb
 import com.heartlinmachado.panel.core.photoIssue
@@ -45,6 +49,8 @@ import kotlinx.serialization.json.JsonObject
  * each; each part saved as it lands). Failures are calm TeachProblems, never raw errors.
  */
 const val MAP_TIMEOUT_MS = 45_000L
+/** The sideways pick: past this the Scan's own turn is kept. */
+const val PICK_TIMEOUT_MS = 15_000L
 const val RECIPES_TIMEOUT_MS = 60_000L
 const val PHOTO_MAX = 1536
 /** The second look's own limit: it only adds, so a slow one is dropped, never retried. */
@@ -88,6 +94,11 @@ interface TeachServices {
     suspend fun mapPhoto(jpeg: ByteArray, prompt: String, schema: JsonObject): String
     /** One recipes call (system, prompt, schema) → JSON text. */
     val recipesCall: AskJson
+    /**
+     * Sideways photos: which of two small copies, [a] turned 90° and [b] 270°, reads normally
+     * (UPRIGHT_PICK_PROMPT) → the answer's JSON text. Null: not available (fakes).
+     */
+    suspend fun pickUpright(a: ByteArray, b: ByteArray, prompt: String, schema: JsonObject): String? = null
 }
 
 private val strip = Regex("^```(?:json)?\\s*|\\s*```$")
@@ -103,6 +114,7 @@ suspend fun learnPanel(
     /** A sideways or upside-down photo was turned upright: keep and show this one instead. */
     onRotated: (ByteArray) -> Unit = {},
     rotate: (ByteArray, Int) -> ByteArray = ::rotateJpeg,
+    shrink: (ByteArray) -> ByteArray = { scaleJpeg(it, UPRIGHT_PICK_SIZE) },
 ): PanelMap {
     if (!s.cloudEnabled()) throw TeachProblem(ProblemKind.PAUSED)
     var last: Throwable? = null
@@ -113,11 +125,12 @@ suspend fun learnPanel(
             val map = fromRawMap(parseJson(text.replace(strip, "")) as JsonObject)
             if (map.controls.isEmpty()) throw TeachProblem(ProblemKind.UNCLEAR)
             // A sideways or upside-down photo: turn it upright, boxes with it, before the second look.
-            val deg = map.upright
-            if (deg != null) {
+            val said = map.upright
+            if (said != null) {
+                val deg = checkTurn(s, jpeg, said, rotate, shrink)
                 val up = rotate(jpeg, deg)
                 onRotated(up)
-                return secondLook(s, up, rotateMap(map, deg), onChecking, onAdded)
+                return secondLook(s, up, rotateMap(map.copy(upright = deg), deg), onChecking, onAdded)
             }
             return secondLook(s, jpeg, map, onChecking, onAdded)
         } catch (e: TimeoutCancellationException) {
@@ -143,6 +156,45 @@ fun checkJpeg(jpeg: ByteArray): String? {
     val px = IntArray(w * h)
     small.getPixels(px, 0, w, 0, 0, w, h)
     return photoIssue(photoStats(grayFromArgb(px), w, h))
+}
+
+/**
+ * Sideways (90 or 270): asks which of two small turned copies reads normally, since the Scan often
+ * mixes up the two ways. Any failure keeps the Scan's own turn (as on web).
+ */
+suspend fun checkTurn(
+    s: TeachServices,
+    jpeg: ByteArray,
+    said: Int,
+    rotate: (ByteArray, Int) -> ByteArray,
+    shrink: (ByteArray) -> ByteArray,
+): Int {
+    if (said != 90 && said != 270) return said
+    return try {
+        val small = shrink(jpeg)
+        val text = withTimeout(PICK_TIMEOUT_MS) {
+            s.pickUpright(rotate(small, 90), rotate(small, 270), UPRIGHT_PICK_PROMPT, UPRIGHT_PICK_SCHEMA)
+        }
+        text?.let(::pickedTurn) ?: said
+    } catch (e: TimeoutCancellationException) {
+        said
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        said
+    }
+}
+
+/** The JPEG with its longest side at most [max] px (a small copy for a quick check). */
+fun scaleJpeg(jpeg: ByteArray, max: Int): ByteArray {
+    val bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return jpeg
+    val k = minOf(1.0, max.toDouble() / maxOf(bmp.width, bmp.height))
+    if (k >= 1.0) return jpeg
+    val small = Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt().coerceAtLeast(1), (bmp.height * k).toInt().coerceAtLeast(1), true)
+    return ByteArrayOutputStream().use { out ->
+        small.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        out.toByteArray()
+    }
 }
 
 /** The JPEG turned [deg] clockwise (a sideways photo made upright). */

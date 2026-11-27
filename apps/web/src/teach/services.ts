@@ -8,6 +8,8 @@ import {
   MAP_PROMPT,
   MAP_SCHEMA,
   missingPrompt,
+  UPRIGHT_PICK_PROMPT,
+  UPRIGHT_PICK_SCHEMA,
   writeRecipes as coreWriteRecipes,
   type PanelMap,
 } from "@panel/core";
@@ -43,6 +45,26 @@ export function createTeachServices(fb: FirebaseServices): TeachServices {
         },
       );
       return fromRawMap(JSON.parse(strip(value)));
+    },
+    async pickUpright(a, b, { signal, timeoutMs }) {
+      const model = createMapModel(fb.ai, UPRIGHT_PICK_SCHEMA);
+      const { value } = await recordedCall(
+        { step: "map", mode: modeFor("map"), modelName: DEFAULT_MODELS.map },
+        async () => {
+          const r = await model.generateContent(
+            [
+              { type: "text", text: UPRIGHT_PICK_PROMPT },
+              { type: "text", text: "A:" },
+              { type: "inlineData", inlineData: { mimeType: "image/jpeg", data: a.base64 } },
+              { type: "text", text: "B:" },
+              { type: "inlineData", inlineData: { mimeType: "image/jpeg", data: b.base64 } },
+            ],
+            { signal, timeout: timeoutMs },
+          );
+          return { value: r.response.text(), inferenceSource: r.response.inferenceSource };
+        },
+      );
+      return value;
     },
     async findMissing(photo, map, { signal, timeoutMs }) {
       const model = createMapModel(fb.ai, MAP_SCHEMA);

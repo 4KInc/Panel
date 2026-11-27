@@ -91,6 +91,33 @@ describe("sideways photos (2a)", () => {
     // The up arrow at the top left (x 0.1, y 0.1) is at the top right once turned clockwise.
     expect(m.controls[0]?.box).toEqual({ x: 0.8, y: 0.1, w: 0.1, h: 0.1 });
   });
+  const sideways = (pickUpright?: () => Promise<string>) => {
+    const turned: number[] = [];
+    const small = { blob: new Blob(["s"]), base64: "", width: 1, height: 1 };
+    const services = {
+      ...fakeTeach({ map: { ...iconPanel, upright: 90 } }).services,
+      findMissing: async () => ({ ...iconPanel, controls: [] }),
+      ...(pickUpright ? { pickUpright } : {}),
+    };
+    return learnPanel(services, photo, {
+      signal: new AbortController().signal,
+      shrink: async () => small,
+      rotate: async (p, deg) => {
+        if (p !== small) turned.push(deg);
+        return p;
+      },
+    }).then((m) => ({ m, turned }));
+  };
+  it("asks which way a sideways photo reads and turns it that way", async () => {
+    const r = await sideways(async () => '{"upright":"B"}');
+    expect(r.turned).toEqual([270]);
+    // The up arrow at the top left (x 0.1, y 0.1) is at the bottom left once turned 270°.
+    expect(r.m.controls[0]?.box).toEqual({ x: 0.1, y: 0.8, w: 0.1, h: 0.1 });
+  });
+  it("keeps the Scan's way when the pick fails", async () => {
+    expect((await sideways(() => Promise.reject(new Error("503")))).turned).toEqual([90]);
+    expect((await sideways(async () => "nonsense")).turned).toEqual([90]);
+  });
   it("leaves an upright photo alone", async () => {
     let turned = false;
     await learnPanel(fakeTeach({ map: iconPanel }).services, photo, {

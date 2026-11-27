@@ -57,6 +57,8 @@ import {
   rotateBox,
   rotateMap,
   uprightOf,
+  uprightFromTextTop,
+  pickedTurn,
   goalWantsHold,
   holdOnly,
   shownOption,
@@ -1485,6 +1487,18 @@ function build() {
         uprightOf: [90, 180, 270, 0, -90, 360, 95, "90", null].map((v) => ({
           value: v,
           expected: uprightOf(v),
+        })),
+        pickedTurn: [
+          '{"upright":"A"}',
+          '```json\n{"upright":"B"}\n```',
+          '{"upright":"C"}',
+          "x",
+        ].map((text) => ({ text, expected: pickedTurn(text) })),
+        textTop: ["top", "right", "bottom", "left", "Right ", "sideways", null].map((edge) => ({
+          edge,
+          expected: uprightFromTextTop(edge),
+          raw: { ...RAW_NL_WASHER_LOCK, textTop: edge, upright: 90 },
+          fromRaw: fromRawMap({ ...RAW_NL_WASHER_LOCK, textTop: edge, upright: 90 }).upright ?? 0,
         })),
         rotateBox: ([90, 180, 270] as const).flatMap((deg) =>
           [

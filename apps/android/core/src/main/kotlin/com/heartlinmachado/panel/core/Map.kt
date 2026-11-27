@@ -13,7 +13,7 @@ val MAP_PROMPT: String = listOf(
     "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
     "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
     "cutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.",
-    "upright: how many degrees the photo must be turned clockwise so the printed text on the panel reads normally, left to right: 0 if it already does; 90, 180 or 270 if the photo is sideways or upside down. Boxes are always for the photo exactly as sent.",
+    "textTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.",
     "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
     "The panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.",
     "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
@@ -44,7 +44,7 @@ val MAP_SCHEMA: JsonObject = jo(
     "type" to "object",
     "properties" to jo(
         "appliance" to jo("type" to "string"),
-        "upright" to jo("type" to "integer", "enum" to listOf(0, 90, 180, 270)),
+        "textTop" to jo("type" to "string", "enum" to listOf("top", "right", "bottom", "left")),
         "cutOff" to jo("type" to "boolean"),
         "display" to jo(
             "type" to "object",
@@ -88,7 +88,7 @@ val MAP_SCHEMA: JsonObject = jo(
             ),
         ),
     ),
-    "required" to listOf("appliance", "upright", "display", "controls"),
+    "required" to listOf("appliance", "textTop", "display", "controls"),
 )
 
 private val HOLD_SECS = Js.re("\\bhold\\s*(\\d+)\\s*s(?:ec(?:ond)?s?)?\\b", ignoreCase = true)
@@ -145,7 +145,8 @@ fun fromRawMap(raw: JsonObject): PanelMap {
         display = readDisplay(d),
         controls = linkHoldPairs(withPositions),
         recipes = emptyList(),
-        upright = uprightOf(raw["upright"]).takeIf { it != 0 },
+        // Which way a sideways photo turns is checked once more by the app (UPRIGHT_PICK_PROMPT).
+        upright = (raw.str("textTop")?.let(::uprightFromTextTop) ?: uprightOf(raw["upright"])).takeIf { it != 0 },
         cutOff = if (raw.bool("cutOff") == true) true else null,
     )
 }

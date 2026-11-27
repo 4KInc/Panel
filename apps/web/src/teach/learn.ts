@@ -9,13 +9,15 @@ import {
   spotPrompt,
   mergeRecipeParts,
   needsSecondPass,
+  pickedTurn,
   rotateMap,
+  UPRIGHT_PICK_SIZE,
   RECIPE_PARTS,
   tasksForPart,
   type PanelMap,
   type RecipePart,
 } from "@panel/core";
-import { cropPhoto, photoSize, rotatePhoto, type PreparedPhoto } from "./photo";
+import { cropPhoto, photoSize, preparePhoto, rotatePhoto, type PreparedPhoto } from "./photo";
 import { classifyProblem, TeachProblem } from "./problems";
 
 export interface TeachServices {
@@ -32,6 +34,15 @@ export interface TeachServices {
    * Scan completeness (same photo, ONLY_IN_CLOUD): the controls a first look missed, as a map of only
    * those. Optional; a fake may leave it out.
    */
+  /**
+   * Sideways photos (ONLY_IN_CLOUD): which of two small copies, A turned 90° and B 270°, reads
+   * normally (UPRIGHT_PICK_PROMPT) → the answer's JSON text. Optional; a fake may leave it out.
+   */
+  pickUpright?(
+    a: PreparedPhoto,
+    b: PreparedPhoto,
+    opts: { signal: AbortSignal; timeoutMs: number },
+  ): Promise<string>;
   findMissing?(
     photo: PreparedPhoto,
     map: PanelMap,
@@ -58,6 +69,8 @@ export interface TeachServices {
 }
 
 export const MAP_TIMEOUT_MS = 45_000;
+/** The sideways pick: past this the Scan's own turn is kept. */
+export const PICK_TIMEOUT_MS = 15_000;
 /**
  * Recipe writing: 3 parallel parts (5f), each 60 s per attempt with one retry (a single call once
  * took 158 s with no limit).
@@ -82,6 +95,8 @@ export async function learnPanel(
     onRotated?: (upright: PreparedPhoto) => void;
     /** Turns a photo clockwise (default: canvas); tests replace it. */
     rotate?: (photo: PreparedPhoto, deg: 90 | 180 | 270) => Promise<PreparedPhoto>;
+    /** Makes the small copy for the sideways pick (default: canvas); tests replace it. */
+    shrink?: (photo: PreparedPhoto) => Promise<PreparedPhoto>;
   },
 ): Promise<PanelMap> {
   if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
@@ -100,9 +115,10 @@ export async function learnPanel(
       if (map.controls.length === 0) throw new TeachProblem("unclear");
       // A sideways or upside-down photo: turn it upright, boxes with it, before the second look.
       if (map.upright) {
-        const up = await (opts.rotate ?? rotatePhoto)(photo, map.upright);
+        const deg = await checkTurn(services, photo, map.upright, opts);
+        const up = await (opts.rotate ?? rotatePhoto)(photo, deg);
         opts.onRotated?.(up);
-        return await secondLook(services, up, rotateMap(map, map.upright), opts);
+        return await secondLook(services, up, rotateMap({ ...map, upright: deg }, deg), opts);
       }
       return await secondLook(services, photo, map, opts);
     } catch (e) {
@@ -246,6 +262,39 @@ export async function learnRecipes(
     first,
     done.map((m) => m.recipes),
   );
+}
+
+/**
+ * Sideways (90 or 270): asks which of two small turned copies reads normally, since the Scan often
+ * mixes up the two ways. Any failure keeps the Scan's own turn.
+ */
+async function checkTurn(
+  services: TeachServices,
+  photo: PreparedPhoto,
+  said: 90 | 180 | 270,
+  opts: {
+    signal: AbortSignal;
+    rotate?: (photo: PreparedPhoto, deg: 90 | 180 | 270) => Promise<PreparedPhoto>;
+    shrink?: (photo: PreparedPhoto) => Promise<PreparedPhoto>;
+  },
+): Promise<90 | 180 | 270> {
+  const pick = services.pickUpright?.bind(services);
+  if (said === 180 || !pick) return said;
+  try {
+    const rotate = opts.rotate ?? rotatePhoto;
+    const small = await (opts.shrink ?? ((p) => preparePhoto(p.blob, UPRIGHT_PICK_SIZE)))(photo);
+    const a = await rotate(small, 90);
+    const b = await rotate(small, 270);
+    const text = await withTimeout(
+      (signal) => pick(a, b, { signal, timeoutMs: PICK_TIMEOUT_MS }),
+      PICK_TIMEOUT_MS,
+      opts.signal,
+    );
+    return pickedTurn(text) ?? said;
+  } catch {
+    if (opts.signal.aborted) throw new DOMException("Cancelled", "AbortError");
+    return said;
+  }
 }
 
 async function withTimeout<T>(

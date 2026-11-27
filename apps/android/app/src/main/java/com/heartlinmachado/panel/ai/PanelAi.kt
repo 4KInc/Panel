@@ -95,6 +95,25 @@ class PanelAi {
         return r.text.orEmpty()
     }
 
+    /** Sideways photos: two small turned copies → which reads normally (JSON text), ONLY_IN_CLOUD. */
+    suspend fun pickUpright(a: ByteArray, b: ByteArray, prompt: String, schema: JsonObject): String {
+        val model =
+            ai.generativeModel(
+                modelName = CLOUD_MODEL,
+                generationConfig =
+                    generationConfig {
+                        temperature = 0f
+                        topK = 1
+                        responseMimeType = "application/json"
+                        responseJsonSchema = toJsonSchema(schema)
+                        thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
+                    },
+                onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_IN_CLOUD),
+            )
+        val r = model.generateContent(content { text(prompt); text("A:"); inlineData(a, "image/jpeg"); text("B:"); inlineData(b, "image/jpeg") })
+        return r.text.orEmpty()
+    }
+
     /** Teach 3: the corrected map (text) → recipes, ONLY_IN_CLOUD, schema enforced (as on web). */
     val recipesCall: suspend (String, String, JsonObject) -> String = { system, prompt, schema ->
         model(InferenceMode.ONLY_IN_CLOUD, null, schema).generateContent("$system\n\n$prompt").text.orEmpty()
