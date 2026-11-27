@@ -181,10 +181,12 @@ fun holdOnly(c: Control): Boolean {
 }
 
 private val HOLD_TO_NAME = Regex("^\\s*hold to\\b", RegexOption.IGNORE_CASE)
+private val HELD_CLAUSE = Regex("\\b(?:or|and|;)\\s+[^,;]*?\\b(?:if|when|while)\\s+(?:held|pressed\\s+and\\s+held)\\b.*$", RegexOption.IGNORE_CASE)
 private val HOLD_CLAUSE = Regex("\\b(?:or\\s+|and\\s+|;\\s*)?(?:press\\s+and\\s+)?hold\\b.*$", RegexOption.IGNORE_CASE)
 
 /** What pressing does, without any hold clause the Scan wrote into the function. */
-fun pressJobWords(c: Control): Set<String> = contentWords(c.function.replaceFirst(HOLD_CLAUSE, ""))
+fun pressJobWords(c: Control): Set<String> =
+    contentWords(c.function.replaceFirst(HELD_CLAUSE, "").replaceFirst(HOLD_CLAUSE, ""))
 
 /** Holding does something pressing doesn't (a word of the hold job the press job lacks). */
 fun ownHoldJob(c: Control): Boolean {

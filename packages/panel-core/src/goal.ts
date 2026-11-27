@@ -190,11 +190,17 @@ const HOLD_TO = /^\s*hold to\b/i;
 
 /**
  * What pressing does, without any hold clause the Scan wrote into the function ("Starts the cycle
- * or hold to cancel" → "Starts the cycle"), so the hold job is compared with the press job only.
+ * or hold to cancel", "start the cycle or cancel if held" → "Starts the cycle"), so the hold job is
+ * compared with the press job only.
  */
 export function pressJobWords(c: Control): Set<string> {
   return contentWords(
-    c.function.replace(/\b(?:or\s+|and\s+|;\s*)?(?:press\s+and\s+)?hold\b.*$/i, ""),
+    c.function
+      .replace(
+        /\b(?:or|and|;)\s+[^,;]*?\b(?:if|when|while)\s+(?:held|pressed\s+and\s+held)\b.*$/i,
+        "",
+      )
+      .replace(/\b(?:or\s+|and\s+|;\s*)?(?:press\s+and\s+)?hold\b.*$/i, ""),
   );
 }
 

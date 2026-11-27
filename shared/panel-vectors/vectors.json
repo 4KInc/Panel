@@ -16100,6 +16100,162 @@
           false
         ]
       }
+    },
+    {
+      "raw": {
+        "appliance": "dishwasher",
+        "display": null,
+        "controls": [
+          {
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "Cancel",
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "start",
+            "printedText": "Start",
+            "language": "English",
+            "meaning": "Start",
+            "kind": "button",
+            "group": "start",
+            "function": "start the wash cycle or cancel if held",
+            "box_2d": [
+              500,
+              180,
+              540,
+              230
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Heavy",
+              "AutoSense",
+              "Light"
+            ],
+            "printedOptions": [
+              "Heavy",
+              "AutoSense",
+              "Light"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "cycle_select",
+            "printedText": "Cycle Select",
+            "language": "English",
+            "meaning": "Cycle Select",
+            "kind": "button",
+            "group": "cycle",
+            "function": "Selects wash cycle",
+            "box_2d": [
+              500,
+              730,
+              535,
+              775
+            ]
+          }
+        ]
+      },
+      "goals": [
+        "cancel the wash",
+        "light wash",
+        "start the dishwasher"
+      ],
+      "expected": {
+        "pressMode": "press",
+        "holdOnly": false,
+        "wantsHold": [
+          true,
+          false,
+          false
+        ]
+      }
+    },
+    {
+      "raw": {
+        "appliance": "dishwasher",
+        "display": null,
+        "controls": [
+          {
+            "pressMode": "hold",
+            "holdSeconds": 3,
+            "holdFunction": "Cancel",
+            "options": [],
+            "printedOptions": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "start",
+            "printedText": "Start",
+            "language": "English",
+            "meaning": "Start",
+            "kind": "button",
+            "group": "start",
+            "function": "Start; cancels when pressed and held",
+            "box_2d": [
+              500,
+              180,
+              540,
+              230
+            ]
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Heavy",
+              "AutoSense",
+              "Light"
+            ],
+            "printedOptions": [
+              "Heavy",
+              "AutoSense",
+              "Light"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "icon": null,
+            "id": "cycle_select",
+            "printedText": "Cycle Select",
+            "language": "English",
+            "meaning": "Cycle Select",
+            "kind": "button",
+            "group": "cycle",
+            "function": "Selects wash cycle",
+            "box_2d": [
+              500,
+              730,
+              535,
+              775
+            ]
+          }
+        ]
+      },
+      "goals": [
+        "cancel the wash",
+        "light wash",
+        "start the dishwasher"
+      ],
+      "expected": {
+        "pressMode": "press",
+        "holdOnly": false,
+        "wantsHold": [
+          true,
+          false,
+          false
+        ]
+      }
     }
   ],
   "photoQuality": [
