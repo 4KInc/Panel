@@ -223,7 +223,7 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
                 words = stepWords(map, s),
                 spoken = stepWords(map, s, voice = "speech"),
                 // A two-button hold rings both buttons.
-                targetIds = if (isPad && pad.isNotEmpty()) pad.map { it.id } else if (s.withId != null) listOf(s.controlId, s.withId) else listOf(s.controlId),
+                targetIds = if (isPad && pad.isNotEmpty()) pad.map { it.id } else stepIds(s),
                 first = i,
                 count = 1,
                 times = if (verb == "pressN") s.times ?: 1 else null,

@@ -195,3 +195,6 @@ fun expandRecipe(map: PanelMap, recipe: Recipe, fill: Fill, goal: String): Expan
     }
     return Expansion(steps, missing, toEnter)
 }
+
+/** The buttons a step rings on the photo: its own, a two-button hold's other, a "▲ or ▼" other. */
+fun stepIds(s: Step): List<String> = listOfNotNull(s.controlId, s.withId, s.altId)

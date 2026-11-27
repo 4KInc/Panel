@@ -37,6 +37,7 @@ import {
   timelessCompose,
   recipeMismatch,
   splitGoal,
+  stepIds,
   stepWords,
   numberTarget,
   stepperFor,
@@ -1504,6 +1505,7 @@ function build() {
                   return {
                     steps,
                     words: steps ? steps.map((s) => stepWords(named, s)) : null,
+                    rings: steps ? steps.flatMap(stepIds) : null,
                     namesTarget: stepperFor(m, g) !== null,
                     number: numberTarget(g),
                   };

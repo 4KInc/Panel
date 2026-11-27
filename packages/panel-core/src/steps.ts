@@ -198,3 +198,11 @@ export function expandRecipe(map: PanelMap, recipe: Recipe, fill: Fill, goal: st
     }
   }
 }
+
+/**
+ * The buttons a step rings on the photo: its own, the other half of a two-button hold, and the
+ * other arrow of a "▲ or ▼" step.
+ */
+export function stepIds(s: Step): string[] {
+  return [s.controlId, s.withId, s.altId].filter((id): id is string => !!id);
+}

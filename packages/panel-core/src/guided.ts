@@ -12,7 +12,7 @@ import {
   printedDiffers,
   withIconNames,
 } from "./printed";
-import { byId } from "./steps";
+import { byId, stepIds } from "./steps";
 import type { Box, Control, PanelMap, Step } from "./types";
 import { isStartControl, stepWords } from "./words";
 
@@ -335,12 +335,7 @@ export function guidedSteps(
       words: stepWords(map, s),
       spoken: stepWords(map, s, "speech"),
       // A two-button hold rings both buttons.
-      targetIds:
-        isPad && pad.length
-          ? pad.map((k) => k.id)
-          : s.withId
-            ? [s.controlId, s.withId]
-            : [s.controlId],
+      targetIds: isPad && pad.length ? pad.map((k) => k.id) : stepIds(s),
       first: i,
       count: 1,
       times: verb === "pressN" ? (s.times ?? 1) : null,

@@ -278,6 +278,7 @@ class VectorsTest {
                     jo(
                         "steps" to (steps?.let { st -> JsonArray(st.map { it.toJson() }) } ?: JsonNull),
                         "words" to (steps?.let { st -> JsonArray(st.map { JsonPrimitive(stepWords(named, it)) }) } ?: JsonNull),
+                        "rings" to (steps?.let { st -> JsonArray(st.flatMap(::stepIds).map { JsonPrimitive(it) }) } ?: JsonNull),
                         "namesTarget" to JsonPrimitive(stepperFor(m, g) != null),
                         "number" to (numberTarget(g)?.let { JsonPrimitive(it) } ?: JsonNull),
                     )

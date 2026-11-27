@@ -16445,6 +16445,10 @@
             "words": [
               "Press Refrigerator ▲ or Refrigerator ▼ until the display shows 36°"
             ],
+            "rings": [
+              "fridge_up",
+              "fridge_down"
+            ],
             "namesTarget": true,
             "number": 36
           },
@@ -16459,6 +16463,10 @@
             ],
             "words": [
               "Press Refrigerator ▲ or Refrigerator ▼ until the display shows 36°"
+            ],
+            "rings": [
+              "fridge_up",
+              "fridge_down"
             ],
             "namesTarget": true,
             "number": 36
@@ -16475,6 +16483,10 @@
             "words": [
               "Press Freezer ▲ or Freezer ▼ until the display shows 0°"
             ],
+            "rings": [
+              "freezer_up",
+              "freezer_down"
+            ],
             "namesTarget": true,
             "number": 0
           },
@@ -16487,6 +16499,9 @@
             ],
             "words": [
               "Press Freezer ▼"
+            ],
+            "rings": [
+              "freezer_down"
             ],
             "namesTarget": true,
             "number": null
@@ -16501,6 +16516,9 @@
             "words": [
               "Press Refrigerator ▼"
             ],
+            "rings": [
+              "fridge_down"
+            ],
             "namesTarget": true,
             "number": null
           },
@@ -16514,30 +16532,37 @@
             "words": [
               "Press Refrigerator ▲"
             ],
+            "rings": [
+              "fridge_up"
+            ],
             "namesTarget": true,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": true,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           }
@@ -16871,6 +16896,10 @@
             "words": [
               "Press Refrigerator ▲ or Refrigerator ▼ until the display shows 36°F"
             ],
+            "rings": [
+              "fridge_up",
+              "fridge_down"
+            ],
             "namesTarget": true,
             "number": 36
           },
@@ -16885,6 +16914,10 @@
             ],
             "words": [
               "Press Refrigerator ▲ or Refrigerator ▼ until the display shows 36°F"
+            ],
+            "rings": [
+              "fridge_up",
+              "fridge_down"
             ],
             "namesTarget": true,
             "number": 36
@@ -16901,6 +16934,10 @@
             "words": [
               "Press Freezer ▲ or Freezer ▼ until the display shows 0°F"
             ],
+            "rings": [
+              "freezer_up",
+              "freezer_down"
+            ],
             "namesTarget": true,
             "number": 0
           },
@@ -16913,6 +16950,9 @@
             ],
             "words": [
               "Press Freezer ▼"
+            ],
+            "rings": [
+              "freezer_down"
             ],
             "namesTarget": true,
             "number": null
@@ -16927,6 +16967,9 @@
             "words": [
               "Press Refrigerator ▼"
             ],
+            "rings": [
+              "fridge_down"
+            ],
             "namesTarget": true,
             "number": null
           },
@@ -16940,30 +16983,37 @@
             "words": [
               "Press Refrigerator ▲"
             ],
+            "rings": [
+              "fridge_up"
+            ],
             "namesTarget": true,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": true,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           }
@@ -17241,6 +17291,9 @@
             "words": [
               "Press Down arrow (Refrigerator temperature down) until the display shows 36°F"
             ],
+            "rings": [
+              "fridge_down"
+            ],
             "namesTarget": true,
             "number": 36
           },
@@ -17255,18 +17308,23 @@
             "words": [
               "Press Down arrow (Refrigerator temperature down) until the display shows 36°F"
             ],
+            "rings": [
+              "fridge_down"
+            ],
             "namesTarget": true,
             "number": 36
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": 0
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           },
@@ -17279,6 +17337,9 @@
             ],
             "words": [
               "Press Down arrow (Refrigerator temperature down)"
+            ],
+            "rings": [
+              "fridge_down"
             ],
             "namesTarget": true,
             "number": null
@@ -17293,30 +17354,37 @@
             "words": [
               "Press Up arrow (Refrigerator temperature up)"
             ],
+            "rings": [
+              "fridge_up"
+            ],
             "namesTarget": true,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": true,
             "number": null
           },
           {
             "steps": null,
             "words": null,
+            "rings": null,
             "namesTarget": false,
             "number": null
           }

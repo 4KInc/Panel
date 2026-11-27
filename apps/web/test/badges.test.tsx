@@ -51,6 +51,14 @@ describe('"Enter …" outlines the number pad, never one key', () => {
     expect(stepNumbers(t.steps)).toEqual({ defrost: "1", [PAD_ID]: "2", start: "3" });
   });
 
+  it("a '▲ or ▼' step numbers both arrows", () => {
+    expect(
+      stepNumbers([
+        { controlId: "fridge_up", action: "press_until", until: "36°F", altId: "fridge_down" },
+      ]),
+    ).toEqual({ fridge_up: "1", fridge_down: "1" });
+  });
+
   it("draws the pad dashed with one badge, and no box on the 1 key", () => {
     const t = photoTargets(map, steps);
     render(
