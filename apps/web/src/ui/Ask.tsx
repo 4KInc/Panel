@@ -145,6 +145,7 @@ export function Ask({
   deps,
   onBack,
   onTeachAgain,
+  onRelearn,
   onRename,
   onDelete,
   initialGoal,
@@ -160,6 +161,8 @@ export function Ask({
   onBack: () => void;
   /** Read this panel's photo again (corrections are kept). */
   onTeachAgain?: () => void;
+  /** "Re-learn this appliance": its words learned again (the person's choice only). */
+  onRelearn?: () => Promise<boolean>;
   onRename?: (name: string) => void | Promise<void>;
   /** Called only after the person confirms. */
   onDelete?: () => void | Promise<void>;
@@ -173,6 +176,7 @@ export function Ask({
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
+  const [relearn, setRelearn] = useState<"idle" | "working" | "done" | "failed">("idle");
   const [problem, setProblem] = useState<AskProblemKind | null>(null);
   const [voice, setVoice] = useState<VoiceStatus | "installing" | "failed">("unavailable");
   const mic = voice === "available";
@@ -333,6 +337,17 @@ export function Ask({
           settingsOpen={sheet}
           onSettings={() => setSheet(!sheet)}
           onTeachAgain={onTeachAgain}
+          onRelearn={
+            onRelearn && relearn !== "working"
+              ? () => {
+                  setRelearn("working");
+                  onRelearn().then(
+                    () => setRelearn("done"),
+                    () => setRelearn("failed"),
+                  );
+                }
+              : undefined
+          }
           onRename={onRename}
           onDelete={onDelete}
           onExport={async () => downloadBlob(await exportPanel(panel), exportFileName(panel.name))}
@@ -348,6 +363,15 @@ export function Ask({
         ) : null}
       </div>
       {panel.note ? <p class="panel-note">{panel.note}</p> : null}
+      <p role="status" class="progress" hidden={relearn === "idle"}>
+        {relearn === "working"
+          ? t("actions.relearning")
+          : relearn === "done"
+            ? t("actions.relearned")
+            : relearn === "failed"
+              ? t("actions.relearnFailed")
+              : ""}
+      </p>
       {sheet ? (
         <section id="answer-settings" class="sheet" aria-labelledby="answer-settings-h">
           <h3 id="answer-settings-h">{t("ask.settings")}</h3>
@@ -789,7 +813,8 @@ function WhereSheet({ result, where }: { result: AskResult; where: string }) {
 }
 
 /**
- * The ⋯ menu in the top bar: answer settings, rename, read the photo again, save as a file, and
+ * The ⋯ menu in the top bar: answer settings, rename, read the photo again, re-learn the
+ * appliance's words, save as a file, and
  * delete (with a plain confirm, never a browser dialog).
  */
 function MoreMenu(props: {
@@ -797,6 +822,7 @@ function MoreMenu(props: {
   settingsOpen: boolean;
   onSettings: () => void;
   onTeachAgain?: (() => void) | undefined;
+  onRelearn?: (() => void) | undefined;
   onRename?: ((name: string) => void | Promise<void>) | undefined;
   onDelete?: (() => void | Promise<void>) | undefined;
   onExport?: (() => void | Promise<void>) | undefined;
@@ -854,6 +880,12 @@ function MoreMenu(props: {
           )}
           {props.onRename ? item(t("actions.rename"), () => setMode("rename")) : null}
           {props.onTeachAgain ? item(t("actions.again"), props.onTeachAgain) : null}
+          {props.onRelearn
+            ? item(t("actions.relearn"), () => {
+                close();
+                props.onRelearn?.();
+              })
+            : null}
           {props.onExport
             ? item(t("actions.export"), () => {
                 setMode("closed");

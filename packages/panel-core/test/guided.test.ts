@@ -331,7 +331,8 @@ describe("Kotlin guided vectors", () => {
 
 describe("step card words (round 2)", () => {
   it("names icons in plain words", () => {
-    expect(iconName("[refrigerator icon]")).toBe("Fridge");
+    // The icon's own word, never renamed by a word list.
+    expect(iconName("[refrigerator icon]")).toBe("Refrigerator");
     expect(iconName("[speaker icon]")).toBe("Speaker");
     expect(iconName("snowflake icon")).toBe("Snowflake");
   });

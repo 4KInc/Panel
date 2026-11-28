@@ -17,6 +17,16 @@ export function contentWords(s: string): Set<string> {
       .map(stem),
   );
 }
+/**
+ * Which way a goal moves a stepper, for any stepper (temperature, volume, speed, brightness):
+ * general English direction words, not appliance words.
+ */
+export const UP_WORDS =
+  /\b(up|more|higher|raise|increase|warmer|hotter|louder|faster|brighter|stronger|longer)\b/i;
+export const DOWN_WORDS =
+  /\b(down|less|lower|reduce|decrease|colder|cooler|quieter|softer|slower|dimmer|weaker|shorter)\b/i;
+export const isDirectionWord = (w: string) => UP_WORDS.test(w) || DOWN_WORDS.test(w);
+
 /** A label without its printed hold hint: "Display On/Off Hold 3 Sec" → "Display On/Off". */
 export function printedName(label: string): string {
   const l = label.replace(/\s+/g, " ").trim();
@@ -232,6 +242,8 @@ export function goalWantsHold(goal: string, c: Control): boolean {
 export function addsTime(c: Control): boolean {
   if (c.addsSeconds !== undefined && c.addsSeconds !== null) return true;
   if (c.kind !== "button") return false;
+  // The Scan's addsTime role; maps without roles read "+30 s" / "Add 30 Sec" in its words.
+  if (c.roles) return c.roles.includes("addsTime");
   const t = `${c.label} ${c.function}`.toLowerCase();
   return (
     /\+\s*\d+\s*(s|sec|secs|seconds?|m|min|mins|minutes?)\b/.test(t) ||

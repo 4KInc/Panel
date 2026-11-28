@@ -20,18 +20,14 @@ export function halfWidth(s: string): string {
     .replace(/\u3000/g, " ");
 }
 
-/** Plain words for a few icon names the reader gives in long form. */
-const ICON_WORDS: Readonly<Record<string, string>> = { refrigerator: "Fridge" };
-
-/** "[refrigerator icon]" → "Fridge"; "[speaker icon]" → "Speaker"; never brackets. */
+/** "[speaker icon]" → "Speaker"; never brackets. */
 export function iconName(token: string): string {
   const w = token
     .trim()
     .replace(/^\[|\]$/g, "")
     .replace(/\s+icon$/i, "")
     .trim();
-  const plain = ICON_WORDS[w.toLowerCase()] ?? w;
-  return plain.charAt(0).toUpperCase() + plain.slice(1);
+  return w.charAt(0).toUpperCase() + w.slice(1);
 }
 
 /** Every "[x icon]" in a sentence, as the icon's plain name. */
@@ -212,8 +208,12 @@ export function dialNamedByPosition(c: Control | undefined): boolean {
   return [...c.options, ...(c.printedOptions ?? [])].some((o) => names.includes(norm(o)));
 }
 
-/** What a dial with no usable name is called: "the ring", "the wheel", "the knob", else "the dial". */
+/**
+ * What a dial with no usable name is called: the Scan's word for it ("ring"); a control without
+ * one (old maps) looks for ring, wheel or knob in its own name, else "dial".
+ */
 export function dialNoun(c: Control): string {
+  if (c.noun) return c.noun;
   const m = /\b(ring|wheel|knob)\b/i.exec(`${c.label} ${c.meaning ?? ""}`);
   return m?.[1] ? m[1].toLowerCase() : "dial";
 }

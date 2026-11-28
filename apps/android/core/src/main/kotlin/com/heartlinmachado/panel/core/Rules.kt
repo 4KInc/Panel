@@ -49,22 +49,6 @@ private fun isSetting(x: Control): Boolean =
 
 private fun plainSetting(x: Control) = x.kind == "button" && x.options.isEmpty()
 
-/** Plain fabric words → the dial position made for them, when exactly one position fits. */
-private val FABRIC: List<Pair<Regex, Regex>> = listOf(
-    Js.re("\\b(towels?|sheets?|bedding|jeans|denim|cottons?|heavy)\\b", true) to Js.re("cotton|heavy|towel|bulky", true),
-    Js.re("\\b(delicates?|lingerie|silks?|wool(?:ens|lens)?|gentle)\\b", true) to Js.re("delicate|gentle|hand ?wash|wool", true),
-    Js.re("\\b(everyday|mixed|normal)\\b", true) to Js.re("normal|mixed", true),
-)
-
-private fun fabricOption(x: Control, goal: String): String? {
-    for ((said, fits) in FABRIC) {
-        if (!said.containsMatchIn(goal)) continue
-        val hits = x.options.filter { fits.containsMatchIn(it) }
-        if (hits.size == 1) return hits[0]
-    }
-    return null
-}
-
 /** The question for a dial left without a position, with its printed positions as tap choices. */
 private val GOAL_MINUTES = Js.re("(\\d+)\\s*(?:-\\s*)?(?:minutes?|mins?|'|′)", true)
 private val TIMED = Js.re("'|′|\\bmin", true)
@@ -192,7 +176,7 @@ private val AMOUNT_WORDS = Js.re("\\b(weight|amount|quantity)\\b", true)
 /** The controls made for a kind of value: its group, or (amounts) a weight or amount control. */
 private fun forKind(x: Control, kind: String): Boolean {
     if (x.statusLight == true || x.kind == "keypad_digit" || x.kind == "dial_position") return false
-    if (kind == "amount") return AMOUNT_WORDS.containsMatchIn("${x.label} ${x.meaning ?: ""}")
+    if (kind == "amount") return hasRole(x, "setsAmount") { y -> AMOUNT_WORDS.containsMatchIn("${y.label} ${y.meaning ?: ""}") }
     return x.group == kind
 }
 
@@ -271,6 +255,10 @@ private fun applyPlan(steps: List<Step>, plan: Plan, c: (Step) -> Control): List
 
 private val RUN_WORDS = Js.re("\\b(run|start|begin|go)\\b", true)
 private val CANCEL_WORDS = Js.re("\\b(reset|cancel|clear|stop|off|turn off)\\b", true)
+/** The goal says to run it: a verb the panel's Start controls are called by, else RUN_WORDS. */
+private fun goalRuns(start: List<Control>, goal: String) = goalUsesVerbOf(start, goal) ?: RUN_WORDS.containsMatchIn(goal)
+/** The goal says to stop or clear: a verb of this cancel control, else CANCEL_WORDS. */
+private fun goalCancels(x: Control, goal: String) = goalUsesVerbOf(listOf(x), goal) ?: CANCEL_WORDS.containsMatchIn(goal)
 private val ARROWS = listOf("arrow_up", "arrow_down")
 
 /**
@@ -339,7 +327,7 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
         if (x.group == "time" && !TIME_WORDS.containsMatchIn(goal) &&
             !goalMentions(goal, printedName(x.label)) && !goalMentions(goal, x.function)
         ) return@filter false
-        if (x.group == "cancel" && !CANCEL_WORDS.containsMatchIn(goal)) return@filter false
+        if (x.group == "cancel" && !goalCancels(x, goal)) return@filter false
         if (isSetting(x) &&
             !(s.required == true && x.confirmed == true) &&
             !goalMentions(goal, printedName(x.label)) &&
@@ -375,7 +363,7 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
                 ?: if (!s.until.isNullOrEmpty()) partialOption(map, x, s.until) else null
             if (valid != null) return@flatMap listOf(s.copy(until = valid))
             // The most specific named option wins ("More Dry" over "Dry").
-            val picked = mostSpecific(x) ?: partialOption(map, x, goal) ?: fabricOption(x, goal) ?: timeOption(x, goal)
+            val picked = mostSpecific(x) ?: partialOption(map, x, goal) ?: aliasOption(x, goal) ?: timeOption(x, goal)
             if (!picked.isNullOrEmpty()) {
                 fire("R4 dial position from the goal")
                 return@flatMap listOf(s.copy(until = picked))
@@ -555,7 +543,7 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
         if (first == -1) {
             val start = map.controls.filter { isStart(it) && it.statusLight != true }
             val setsUp = input8.any { c(it).group in listOf("cycle", "time", "temperature", "option") }
-            if (start.size == 1 && setsUp && (RUN_WORDS.containsMatchIn(goal) || usesApplianceVerb(map, goal))) {
+            if (start.size == 1 && setsUp && (goalRuns(start, goal) || usesApplianceVerb(map, goal))) {
                 fire("R8 Start added for a run goal")
                 val st = start[0]
                 return input8 + if (st.pressMode == "hold") Step(st.id, "hold", seconds = st.holdSeconds, hasSeconds = true)
@@ -590,7 +578,7 @@ fun applyRules(map: PanelMap, goal: String, input: List<Step>, toggles: RuleTogg
         val runs = input.any { c(it).group == "start" }
         val otherCycle = input.any { c(it).group == "cycle" }
         if (!runs || otherCycle || questions.any { it.controlId == d.id }) return input
-        val pos = mostSpecific(d) ?: partialOption(map, d, goal) ?: fabricOption(d, goal) ?: timeOption(d, goal)
+        val pos = mostSpecific(d) ?: partialOption(map, d, goal) ?: aliasOption(d, goal) ?: timeOption(d, goal)
         if (pos.isNullOrEmpty()) {
             fire("R8 cycle dial not set: ask")
             questions.add(dialQuestion(d))

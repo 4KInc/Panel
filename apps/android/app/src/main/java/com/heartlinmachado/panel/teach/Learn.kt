@@ -31,6 +31,15 @@ import com.heartlinmachado.panel.core.photoIssue
 import com.heartlinmachado.panel.core.photoStats
 import com.heartlinmachado.panel.core.tasksForPart
 import com.heartlinmachado.panel.core.writeRecipes
+import com.heartlinmachado.panel.core.learnedMap
+import com.heartlinmachado.panel.core.semanticsReask
+import com.heartlinmachado.panel.core.SEMANTICS_RUNS
+import com.heartlinmachado.panel.ai.TAG
+import android.util.Log
+import com.heartlinmachado.panel.core.SEMANTICS_SCHEMA
+import com.heartlinmachado.panel.core.semanticsPrompt
+import com.heartlinmachado.panel.core.SEMANTICS_SYSTEM
+import com.heartlinmachado.panel.core.needsSemantics
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.CancellationException
@@ -237,6 +246,56 @@ suspend fun secondLook(
     }
 }
 
+/** The semantics call: one short text-only call; past this the map keeps working without it. */
+const val SEMANTICS_TIMEOUT_MS = 30_000L
+
+/**
+ * Aliases, target, roles and the appliance's own words, learned once (a new Scan, or the first open
+ * of a map saved without them; [force] only for "Re-learn this appliance"): [SEMANTICS_RUNS]
+ * text-only calls one at a time through the recipes route (the saved map, never the photo), behind
+ * the kill switch, each asked again once when unusable or when a usual job is a food or an object;
+ * merged two of three and checked in plain code. Throws when no run came back.
+ */
+/** Logcat when running on a phone (unit tests have no Log). */
+private fun note(msg: String) {
+    runCatching { Log.i(TAG, msg) }
+}
+
+suspend fun learnSemantics(
+    s: TeachServices,
+    map: PanelMap,
+    timeoutMs: Long = SEMANTICS_TIMEOUT_MS,
+    force: Boolean = false,
+): PanelMap {
+    if (!force && !needsSemantics(map)) return map
+    if (!s.cloudEnabled()) throw TeachProblem(ProblemKind.PAUSED)
+    val runs = ArrayList<kotlinx.serialization.json.JsonElement?>()
+    var last: Throwable? = null
+    repeat(SEMANTICS_RUNS) { i ->
+        for (attempt in 1..2) {
+            try {
+                val text = withTimeout(timeoutMs) { s.recipesCall(SEMANTICS_SYSTEM, semanticsPrompt(map), SEMANTICS_SCHEMA) }
+                val out = parseJson(text.replace(strip, ""))
+                val why = semanticsReask(out)
+                if (why == null || attempt == 2) {
+                    runs.add(out)
+                    break
+                }
+                note("SEMANTICS run ${i + 1} asked again: $why")
+            } catch (e: CancellationException) {
+                if (e !is TimeoutCancellationException) throw e
+                last = e
+            } catch (e: Throwable) {
+                last = e
+            }
+        }
+    }
+    if (runs.isEmpty()) throw last ?: IllegalStateException("no semantics")
+    val r = learnedMap(map, runs)
+    for (p in r.problems) note("SEMANTICS check: $p")
+    return r.map
+}
+
 /**
  * Teach 3 in the background: 3 parts in parallel, each 60 s with one retry; [onPart] gets the recipes
  * so far each time a part lands. Throws only if every part failed (the panel then keeps no recipes
@@ -244,12 +303,22 @@ suspend fun secondLook(
  */
 suspend fun learnRecipes(
     s: TeachServices,
-    map: PanelMap,
+    scanned: PanelMap,
     tasks: List<String>,
     timeoutMs: Long = RECIPES_TIMEOUT_MS,
     onPart: suspend (PanelMap) -> Unit = {},
 ): PanelMap {
     if (!s.cloudEnabled()) throw TeachProblem(ProblemKind.PAUSED)
+    // The map's semantics first (one short text call), so the recipes and Ask both use them; a
+    // failure keeps the map as it is.
+    val map = try {
+        learnSemantics(s, scanned)
+    } catch (e: CancellationException) {
+        if (e !is TimeoutCancellationException) throw e
+        scanned
+    } catch (e: Throwable) {
+        scanned
+    }
     val lock = Mutex()
     val landed = arrayOfNulls<PanelMap>(RECIPE_PARTS.size)
     suspend fun part(p: RecipePart): PanelMap {

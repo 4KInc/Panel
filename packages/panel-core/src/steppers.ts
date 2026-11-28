@@ -9,7 +9,7 @@
  * - and a goal that names a target is never "can't do".
  * Decided in code, before any model call, so it is the same on the device and in the cloud.
  */
-import { contentWords, numberTarget } from "./goal";
+import { DOWN_WORDS, UP_WORDS, contentWords, isDirectionWord, numberTarget } from "./goal";
 import { displayValue, unitFor } from "./printed";
 import type { Control, PanelMap, Step } from "./types";
 
@@ -24,9 +24,7 @@ const MOVE = new Set(
   ).split(" "),
 );
 
-/** The same target in other words ("fridge" is the refrigerator). */
-const SAME: Record<string, string> = { fridge: "refrigerator", fridges: "refrigerator" };
-const key = (w: string) => SAME[w] ?? w.replace(/s$/, "");
+const key = (w: string) => w.replace(/s$/, "");
 
 /** What the arrow sets ("Freezer"), from its meaning, label or function; null if it doesn't say. */
 export function stepperTarget(c: Control): string | null {
@@ -68,11 +66,58 @@ export function steppers(map: PanelMap): Stepper[] {
   return [...byKey.values()];
 }
 
+/**
+ * The words a person might use for one pair: its target, and the Scan's target and everyday words
+ * for each arrow ("fridge" for Refrigerator ▲/▼), without the words that say which way.
+ */
+function pairWords(s: Stepper): Set<string> {
+  const texts = [s.up, s.down].flatMap((c) => (c ? [c.target ?? "", ...(c.aliases ?? [])] : []));
+  return new Set(
+    texts
+      .flatMap((t) => [...contentWords(t)].map(key))
+      .filter((w) => !MOVE.has(w) && !isDirectionWord(w)),
+  );
+}
+
+/**
+ * The safety floor: the shipped app's lookup, the pair whose target every word of the goal names,
+ * with its one built-in plain word ("fridge" is the refrigerator). Used only when the learned words
+ * find no pair, so learning can add matches but never lose one.
+ */
+const FLOOR_SAME: Record<string, string> = { fridge: "refrigerator", fridges: "refrigerator" };
+const floorKey = (w: string) => FLOOR_SAME[w] ?? w.replace(/s$/, "");
+
+function floorStepper(all: readonly Stepper[], goal: string): Stepper | null {
+  const g = new Set([...contentWords(goal)].map(floorKey));
+  const hit = all.filter((s) => [...contentWords(s.target)].map(floorKey).every((w) => g.has(w)));
+  return hit.length === 1 ? (hit[0] ?? null) : null;
+}
+
+/**
+ * The one pair whose target the goal names ("the fridge" → Refrigerator), and whether the safety
+ * floor found it (the learned words did not); null if none or two.
+ */
+export function stepperMatch(
+  map: PanelMap,
+  goal: string,
+): { stepper: Stepper; floor: boolean } | null {
+  const g = new Set([...contentWords(goal)].map(key));
+  const all = steppers(map);
+  let hit = all.filter((s) => targetKeys(s.target).every((w) => g.has(w)));
+  if (hit.length !== 1) {
+    // The Scan's words for each pair, less the words every pair shares ("temperature", "colder").
+    const words = all.map(pairWords);
+    const shared = (w: string) => words.every((ws) => ws.has(w));
+    hit = all.filter((_, i) => [...(words[i] ?? [])].some((w) => g.has(w) && !shared(w)));
+  }
+  if (hit.length === 1 && hit[0]) return { stepper: hit[0], floor: false };
+  const f = floorStepper(all, goal);
+  return f ? { stepper: f, floor: true } : null;
+}
+
 /** The one pair whose target the goal names ("the fridge" → Refrigerator); null if none or two. */
 export function stepperFor(map: PanelMap, goal: string): Stepper | null {
-  const g = new Set([...contentWords(goal)].map(key));
-  const hit = steppers(map).filter((s) => targetKeys(s.target).every((w) => g.has(w)));
-  return hit.length === 1 ? (hit[0] ?? null) : null;
+  return stepperMatch(map, goal)?.stepper ?? null;
 }
 
 /** "Freezer ▲": an arrow named after what it sets (old saved maps too). Others unchanged. */
@@ -92,9 +137,6 @@ export function namedArrows(map: PanelMap): PanelMap {
     }),
   };
 }
-
-const COLDER = /\b(colder|cooler|lower|less|decrease|down|reduce)\b/i;
-const WARMER = /\b(warmer|hotter|higher|more|increase|up|raise)\b/i;
 
 /**
  * Steps for a goal on a named arrow pair: a stated number ("set the fridge to 36 degrees") or a
@@ -122,8 +164,8 @@ export function stepperAnswer(map: PanelMap, goal: string): Step[] | null {
       },
     ];
   }
-  const down = COLDER.test(goal);
-  const up = WARMER.test(goal);
+  const down = DOWN_WORDS.test(goal);
+  const up = UP_WORDS.test(goal);
   if (down === up) return null;
   const c = down ? s.down : s.up;
   return c ? [{ controlId: c.id, action: "press" }] : null;

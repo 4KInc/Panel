@@ -258,14 +258,18 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
     var reasks = 0
     var error: String? = null
     var composedNothing = false
+    // Controls without the Scan's roles (an old map) use word checks: said in the log.
+    if (usesWordFallback(map)) fired.add("word fallback: controls without roles")
     // The goal names a function no control is: no answer, never Power or Start as a stand-in.
     val absent = missingFunction(map, goal)
+    // Learned words and the safety floor joined: logged when the floor changed the learned answer.
+    if ((absent != null) != (missingByLearned(map, goal) != null)) fired.add("safety floor: missing button")
     if (absent != null) {
         return Answer(
             mode = "none", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
             rawSteps = emptyList(), steps = emptyList(), noAnswer = "missing", missingFunction = absent,
             words = answerWords(map, emptyList(), "none", "missing", missingFn = absent),
-            fired = listOf("no control for the named function"), reasks = 0,
+            fired = fired + "no control for the named function", reasks = 0,
         )
     }
     // A two-button hold the goal asks for ("lock the controls"): both buttons, decided in code.
@@ -274,11 +278,12 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
             mode = "recipe", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
             rawSteps = listOf(pair), steps = listOf(pair), noAnswer = null,
             words = answerWords(map, listOf(pair), "recipe", null),
-            fired = listOf("two-button hold"), reasks = 0,
+            fired = fired + "two-button hold", reasks = 0,
         )
     }
     // A goal on a named arrow pair ("set the fridge to 36 degrees", "make the freezer colder").
     stepperAnswer(map, goal)?.let { stepped ->
+        if (stepperMatch(map, goal)?.floor == true) fired.add("safety floor: arrow pair")
         val n = noteUnits(stepped, units.notes)
         val w = answerWords(map, n.steps, "recipe", null)
         return Answer(
@@ -286,7 +291,7 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
             rawSteps = stepped, steps = n.steps, noAnswer = null,
             unitNotes = units.notes.takeIf { it.isNotEmpty() },
             words = if (n.unplaced.isNotEmpty()) w.take(n.steps.size) + n.unplaced.map(::unitLine) + w.drop(n.steps.size) else w,
-            fired = listOf("arrow pair the goal names"), reasks = 0,
+            fired = fired + "arrow pair the goal names", reasks = 0,
         )
     }
     // A goal that only says what kind of job ("wash my clothes"): one short question, never a guess.
@@ -295,7 +300,7 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
             mode = "none", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
             rawSteps = emptyList(), steps = emptyList(), noAnswer = null, questions = listOf(q),
             words = answerWords(map, emptyList(), "none", null, emptyList(), listOf(q)),
-            fired = listOf("vague goal: one question"), reasks = 0,
+            fired = fired + "vague goal: one question", reasks = 0,
         )
     }
     if (map.recipes.isNotEmpty()) {
@@ -388,7 +393,11 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
         if (mode != "none") fired.add("no steps left after the rules")
         mode = "none"
         // Never "can't" for a goal that names what a control sets (the fridge's own arrows).
-        noAnswer = if (composedNothing && stepperFor(map, goal) == null) "cant" else "unclear"
+        // "Can't" only when nothing on the panel is called or offers what the goal names.
+        // Both checks must agree nothing matches: the learned words and the safety floor's.
+        val step = stepperMatch(map, goal)
+        noAnswer = if (composedNothing && !panelMatches(map, goal) && step == null) "cant" else "unclear"
+        if (composedNothing && !panelMatches(map, goal) && step?.floor == true) fired.add("safety floor: not can't-do")
     }
     return Answer(
         mode = mode,
@@ -424,7 +433,7 @@ private val NON_ALNUM_SPLIT = Js.re("[^a-z0-9]+")
 private fun panelSpeaks(map: PanelMap, goal: String): Boolean {
     val g = contentWords(goal)
     val vocab = listOf(map.appliance) +
-        map.controls.flatMap { c -> listOf(c.label, c.function, c.holdFunction ?: "") + c.options } +
+        map.controls.flatMap { c -> namesOf(c) + c.function + c.options } +
         map.recipes.map { it.goal }
     if (vocab.any { t -> contentWords(t).any { it in g } }) return true
     // Short labels ("A", "Hi") count when the goal uses the whole label as a word.

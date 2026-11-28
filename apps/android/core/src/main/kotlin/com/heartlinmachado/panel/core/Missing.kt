@@ -3,60 +3,77 @@ package com.heartlinmachado.panel.core
 import kotlin.math.hypot
 
 /*
- * Never substitute a control (port of missing.ts). A goal that names a function with its own button
- * (keep warm, defrost, child lock…) is answered with that button or not at all: when no control's
- * label, meaning, printed text, icon or job matches it, there is no answer, never Power or Start as
- * a stand-in. The person can then tap the button on the photo (spotPrompt / addSpotControl).
+ * Never substitute a control (port of missing.ts). A goal that names a function with its own
+ * button is answered with that button or not at all: when nothing on the appliance is it, there is
+ * no answer, never Power or Start as a stand-in. The person can then tap the button on the photo.
+ *
+ * The functions come from two places, joined, so learning can only add: the appliance's own usual
+ * jobs (learned from its Scan) and a small built-in safety floor (the shipped app's list). "Missing"
+ * needs both to find nothing; "safety floor" is logged when the floor changes the answer.
  */
 
-class NamedFunction(val name: String, val goal: Regex, val on: Regex)
+private class FloorFunction(val name: String, val goal: Regex, val on: Regex)
 
-private val FUNCTIONS = listOf(
-    NamedFunction("keep warm", Regex("""\bkeep(?:\s+\w+)?\s+warm\b|\bkeep-warm\b|\bwarming\b"""), Regex("warm")),
-    NamedFunction("defrost", Regex("""\b(defrost|thaw)"""), Regex("defrost|thaw")),
-    NamedFunction(
+private val FLOOR = listOf(
+    FloorFunction("keep warm", Js.re("\\bkeep(?:\\s+\\w+)?\\s+warm\\b|\\bkeep-warm\\b|\\bwarming\\b"), Js.re("warm")),
+    FloorFunction("defrost", Js.re("\\b(defrost|thaw)"), Js.re("defrost|thaw")),
+    FloorFunction(
         "child lock",
-        Regex("""\b(child|kid)[\s-]?lock|\block\s+the\s+(buttons|keys|controls|panel)\b"""),
-        Regex("lock"),
+        Js.re("\\b(child|kid)[\\s-]?lock|\\block\\s+the\\s+(buttons|keys|controls|panel)\\b"),
+        Js.re("lock"),
     ),
-    NamedFunction("popcorn", Regex("""\bpopcorn\b"""), Regex("popcorn")),
-    NamedFunction("reheat", Regex("""\breheat"""), Regex("reheat")),
-    NamedFunction("steam", Regex("""\bsteam"""), Regex("steam")),
-    NamedFunction("grill", Regex("""\b(grill|broil)"""), Regex("grill|broil")),
-    NamedFunction("dehydrate", Regex("""\bdehydrat"""), Regex("dehydrat")),
-    NamedFunction("turbo", Regex("""\bturbo\b"""), Regex("turbo|boost")),
+    FloorFunction("popcorn", Js.re("\\bpopcorn\\b"), Js.re("popcorn")),
+    FloorFunction("reheat", Js.re("\\breheat"), Js.re("reheat")),
+    FloorFunction("steam", Js.re("\\bsteam"), Js.re("steam")),
+    FloorFunction("grill", Js.re("\\b(grill|broil)"), Js.re("grill|broil")),
+    FloorFunction("dehydrate", Js.re("\\bdehydrat"), Js.re("dehydrat")),
+    FloorFunction("turbo", Js.re("\\bturbo\\b"), Js.re("turbo|boost")),
 )
 
-private fun texts(c: Control): List<String> =
-    (listOf(c.label, c.meaning ?: "", c.printedText ?: "", c.icon ?: "", c.function, c.holdFunction ?: "") + c.options)
-        .map { it.lowercase() }
+private fun texts(c: Control): List<String> = (
+    listOf(c.label, c.meaning ?: "", c.printedText ?: "", c.icon ?: "", c.function, c.holdFunction ?: "") + c.options
+    ).map { it.lowercase() }
 
-/** The function the goal names ("keep warm"), if it is one of the functions with their own button. */
-fun namedFunction(goal: String): NamedFunction? {
+private fun floorFunction(goal: String): FloorFunction? {
     val g = goal.lowercase()
-    return FUNCTIONS.firstOrNull { it.goal.containsMatchIn(g) }
+    return FLOOR.firstOrNull { it.goal.containsMatchIn(g) }
 }
 
-/** The controls that are the named function (status lights never count). */
-fun functionControls(map: PanelMap, f: NamedFunction): List<Control> =
-    map.controls.filter { it.statusLight != true && texts(it).any { t -> f.on.containsMatchIn(t) } }
+data class LearnedFunction(val name: String, val controls: List<Control>)
 
-/** "keep warm" when the goal names it and nothing on this appliance is it; else null. */
+/** The function a goal names: the floor's name when it names it, else the job; controls joined. */
+data class NamedFunction(val name: String, val controls: List<Control>, val learned: LearnedFunction?)
+
+fun namedFunction(map: PanelMap, goal: String): NamedFunction? {
+    val job = usualJob(map, goal)
+    val f = floorFunction(goal)
+    if (job == null && f == null) return null
+    val learned = job?.let { LearnedFunction(it, jobControls(map, it)) }
+    val ids = LinkedHashSet<String>()
+    learned?.controls?.forEach { ids.add(it.id) }
+    if (f != null) {
+        for (c in jobControls(map, f.name)) ids.add(c.id)
+        for (c in map.controls) if (c.statusLight != true && texts(c).any { f.on.containsMatchIn(it) }) ids.add(c.id)
+    }
+    return NamedFunction(f?.name ?: job!!, map.controls.filter { it.id in ids }, learned)
+}
+
+/** "keep warm" when the goal names a function and nothing on this appliance is it; else null. */
 fun missingFunction(map: PanelMap, goal: String): String? {
-    val f = namedFunction(goal) ?: return null
-    return if (functionControls(map, f).isEmpty()) f.name else null
+    val n = namedFunction(map, goal) ?: return null
+    return if (n.controls.isEmpty()) n.name else null
+}
+
+/** What the learned words alone would say is missing (to count the floor's changes). */
+fun missingByLearned(map: PanelMap, goal: String): String? {
+    val l = namedFunction(map, goal)?.learned ?: return null
+    return if (l.controls.isEmpty()) l.name else null
 }
 
 data class NoSubstitute(val steps: List<Step>, val missing: String?, val fired: List<String>)
 
-/**
- * After the rules: the steps never stand in for a named function. Missing → no steps. Present but
- * not pressed → press that one button, when there is exactly one.
- */
-fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
-    val f = namedFunction(goal) ?: return NoSubstitute(steps, null, emptyList())
-    val own = functionControls(map, f)
-    if (own.isEmpty()) return NoSubstitute(emptyList(), f.name, listOf("no control for the named function"))
+private fun keepOwn(name: String, own: List<Control>, steps: List<Step>): NoSubstitute {
+    if (own.isEmpty()) return NoSubstitute(emptyList(), name, listOf("no control for the named function"))
     if (steps.any { s -> own.any { it.id == s.controlId } }) return NoSubstitute(steps, null, emptyList())
     if (own.size == 1) {
         val only = own[0]
@@ -66,7 +83,23 @@ fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
             listOf("named function: its own button, no substitute"),
         )
     }
-    return NoSubstitute(emptyList(), null, listOf("named function: no step pressed it"))
+    return NoSubstitute(steps, null, listOf("named function: two buttons, steps kept"))
+}
+
+private fun sameSteps(a: List<Step>, b: List<Step>) =
+    a.size == b.size && a.indices.all { a[it].controlId == b[it].controlId && a[it].action == b[it].action }
+
+/**
+ * After the rules: the steps never stand in for a named function. Missing → no steps. Present but
+ * not pressed → press that one button, when there is exactly one; with two or more, steps are kept.
+ */
+fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
+    val n = namedFunction(map, goal) ?: return NoSubstitute(steps, null, emptyList())
+    val out = keepOwn(n.name, n.controls, steps)
+    val alone = n.learned?.let { keepOwn(it.name, it.controls, steps) } ?: NoSubstitute(steps, null, emptyList())
+    if (!sameSteps(out.steps, alone.steps) || (out.missing != null) != (alone.missing != null))
+        return out.copy(fired = out.fired + "safety floor: no stand-in")
+    return out
 }
 
 /** The one-time look at a tapped spot: only a crop of the photo is sent. */
@@ -111,10 +144,15 @@ fun addSpotControl(map: PanelMap, look: PanelMap, crop: Box, fn: String? = null)
         .minByOrNull { hypot(cx(it) - (box.x + box.w / 2), cy(it) - (box.y + box.h / 2)) }
     var control = there?.copy(confirmed = true, confidence = 1.0, mergedOrUncertain = false)
         ?: seen.copy(id = id, box = box, confirmed = true, confidence = 1.0, mergedOrUncertain = false)
-    // The person pointed at it as the fn button: when the look calls it something else, fn is its meaning.
-    val f = fn?.let(::namedFunction)
-    if (fn != null && f != null && texts(control).none { f.on.containsMatchIn(it) })
-        control = control.copy(meaning = fn, label = control.label.ifBlank { fn.replaceFirstChar { it.uppercase() } })
+    // The person's words for it become its meaning when the look said something else, and are
+    // always one of its everyday names, so the goal finds it next time.
+    val fw = contentWords(fn ?: "")
+    if (fn != null && fw.isNotEmpty()) {
+        val have = controlWords(control)
+        val aliases = LinkedHashSet((control.aliases ?: emptyList()) + fn).toList()
+        control = if (fw.all { it in have }) control.copy(aliases = aliases)
+        else control.copy(meaning = fn, aliases = aliases, label = control.label.ifBlank { fn.replaceFirstChar { it.uppercase() } })
+    }
     val controls = if (there != null) map.controls.map { if (it.id == there.id) control else it } else map.controls + control
     return map.copy(controls = controls) to control
 }

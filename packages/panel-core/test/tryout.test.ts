@@ -17,6 +17,7 @@ import {
   validateFill,
   type AskJson,
   type Recipe,
+  type Step,
 } from "../src";
 import { ctl, microwave } from "./helpers";
 
@@ -260,6 +261,30 @@ describe("try-out 4: the fallback keeps the goal's numbers", () => {
     ]);
     expect(r.fired).toEqual([]);
     expect(r.steps).toHaveLength(4);
+  });
+
+  it('an Enter step becomes the goal\'s one number, typed (never "enter the amount")', () => {
+    const r = fixComposedNumbers(microwave, "enter the code 1234", [
+      { controlId: "digit_1", action: "enter" },
+      { controlId: "start_pause", action: "press" },
+    ]);
+    expect(r.steps.map((s) => [s.controlId, s.action])).toEqual([
+      ["digit_1", "press"],
+      ["digit_2", "press"],
+      ["digit_3", "press"],
+      ["digit_4", "press"],
+      ["start_pause", "press"],
+    ]);
+    expect(r.fired).toEqual(["goal number 1234 typed for an enter step"]);
+  });
+
+  it("an Enter step after a power button is left to the power rule", () => {
+    const steps: Step[] = [
+      { controlId: "power_level", action: "press" },
+      { controlId: "digit_1", action: "enter" },
+      { controlId: "start_pause", action: "press" },
+    ];
+    expect(fixComposedNumbers(microwave, "heat it at power 7", steps).steps).toEqual(steps);
   });
 
   it("1:30 and 30 seconds still match the try-out's right answers", () => {

@@ -75,7 +75,7 @@ export function recipesPrompt(
           `Include a recipe for each of these tasks the owner said they do: ${userTasks.join("; ")}.`,
         ]
       : []),
-    '- id: short snake_case. goal: plain words with {placeholders} for parameters, e.g. "cook for {minutes} min {seconds} s".',
+    '- id: short snake_case. goal: plain words with {placeholders} for parameters, e.g. "bake for {minutes} min".',
     "- params: which of minutes, seconds, power, temperature, count, option the recipe needs.",
     "- options: when a recipe takes {option}, list each option label and the control that selects it.",
     "- steps, each with an action:",

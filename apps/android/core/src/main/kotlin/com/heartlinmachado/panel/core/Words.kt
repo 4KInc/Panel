@@ -8,10 +8,14 @@ const val SAFETY_CHANGE = "Check the display shows the change."
 
 private val START_WORD = Regex("\\bstart\\b", RegexOption.IGNORE_CASE)
 
-/** True when the control is a Start-type control (by its English name or meaning). */
+/**
+ * True when the control is a Start-type control: the Scan's start role. The word check is the
+ * fallback only when no control on the map has that role, so the safety line never disappears.
+ */
 fun isStartControl(map: PanelMap, id: String): Boolean {
     val c = byId(map, id) ?: return false
-    return START_WORD.containsMatchIn("${c.label} ${c.meaning ?: ""}")
+    return if (map.controls.any { it.roles?.contains("start") == true }) c.roles?.contains("start") == true
+    else START_WORD.containsMatchIn("${c.label} ${c.meaning ?: ""}")
 }
 
 /** "Check the display before pressing Start." when a step presses Start (or none), else the change. */

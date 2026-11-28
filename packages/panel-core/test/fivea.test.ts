@@ -369,8 +369,25 @@ describe("dryer dial question: choices, named cycle or fabric, order", () => {
     expect(r.fired).toContain("R8 cycle dial not set: ask");
   });
 
+  // The Scan's everyday words for each position (model-written per map, never a fixed list).
+  const worded = {
+    ...buttonDryer,
+    controls: buttonDryer.controls.map((c) =>
+      c.id === "cycle_dial"
+        ? {
+            ...c,
+            optionAliases: [
+              { option: "Cottons", aliases: ["towels", "sheets", "jeans", "heavy load"] },
+              { option: "Delicates", aliases: ["silk", "wool", "gentle"] },
+              { option: "Normal", aliases: ["everyday clothes", "mixed load"] },
+            ],
+          }
+        : c,
+    ),
+  };
+
   it('a fabric in the goal picks the position: "towels" → Cottons, right after Power', () => {
-    const r = applyRules(buttonDryer, "timed dry towels for 40 min on low", timed);
+    const r = applyRules(worded, "timed dry towels for 40 min on low", timed);
     expect(r.steps.slice(0, 2)).toEqual([
       P("power"),
       { controlId: "cycle_dial", action: "turn_to", until: "Cottons" },
@@ -391,7 +408,11 @@ describe("dryer dial question: choices, named cycle or fabric, order", () => {
   });
 
   it("with no Power step the dial goes first", () => {
-    const r = applyRules(buttonDryer, "dry the sheets", [P("start")]);
+    const r = applyRules(worded, "dry the sheets", [P("start")]);
+    // Without the Scan's words for its positions, nothing is guessed: the dial is asked about.
+    expect(applyRules(buttonDryer, "dry the sheets", [P("start")]).questions?.[0]?.controlId).toBe(
+      "cycle_dial",
+    );
     expect(r.steps).toEqual([
       { controlId: "cycle_dial", action: "turn_to", until: "Cottons" },
       P("start"),

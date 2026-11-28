@@ -11,6 +11,9 @@ import {
   UPRIGHT_PICK_PROMPT,
   UPRIGHT_PICK_SCHEMA,
   writeRecipes as coreWriteRecipes,
+  SEMANTICS_SCHEMA,
+  SEMANTICS_SYSTEM,
+  semanticsPrompt,
   type PanelMap,
 } from "@panel/core";
 import { createRemoteSettings } from "../ai/remote";
@@ -121,6 +124,21 @@ export function createTeachServices(fb: FirebaseServices): TeachServices {
         opts.part,
       );
       return r.map;
+    },
+    // Text only (the saved map, never the photo), routed like recipe writing (ONLY_IN_CLOUD).
+    async writeSemantics(map, { signal }) {
+      const model = createRecipesModel(fb.ai, SEMANTICS_SCHEMA);
+      const { value } = await recordedCall(
+        { step: "recipes", mode: modeFor("recipes"), modelName: DEFAULT_MODELS.recipes },
+        async () => {
+          const res = await model.generateContent(
+            `${SEMANTICS_SYSTEM}\n\n${semanticsPrompt(map)}`,
+            { signal },
+          );
+          return { value: res.response.text(), inferenceSource: res.response.inferenceSource };
+        },
+      );
+      return JSON.parse(strip(value)) as unknown;
     },
   };
 }

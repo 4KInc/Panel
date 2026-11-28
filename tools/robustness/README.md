@@ -40,6 +40,17 @@ photos and a `goals.json`:
   two-button hold, icon-only, touch ring).
 - A folder whose `goals.json` is `{"skip": "why"}` is listed as not counted.
 
+## Never-seen appliance types
+
+`neverseen/` holds six invented, brand-free panels (coffee maker, kettle, air-conditioner remote,
+rice cooker, garage door keypad, car seat heater) drawn by `render.py`, and their `goals.json`.
+Nothing in Panel's code names them: they test that every appliance is learned from its photo.
+
+```sh
+python3 -I tools/robustness/neverseen/render.py ~/Documents/pixel-photos-neverseen
+cp tools/robustness/neverseen/goals.json ~/Documents/pixel-photos-neverseen/
+```
+
 ## Run
 
 ```sh

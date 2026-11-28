@@ -1696,6 +1696,175 @@
       ],
       "recipes": []
     },
+    "buttonDryerWorded": {
+      "appliance": "clothes dryer",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "power",
+          "label": "Power",
+          "kind": "button",
+          "group": "power",
+          "function": "turn the dryer on or off",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "cycle_dial",
+          "label": "Cycle",
+          "kind": "dial",
+          "group": "cycle",
+          "function": "select the drying cycle",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Normal",
+            "Cottons",
+            "Delicates",
+            "Speed Dry"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "optionAliases": [
+            {
+              "option": "Cottons",
+              "aliases": [
+                "towels",
+                "sheets",
+                "jeans"
+              ]
+            },
+            {
+              "option": "Delicates",
+              "aliases": [
+                "silk",
+                "wool",
+                "gentle"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "time_dry",
+          "label": "Time Dry Press To Add More Time",
+          "kind": "button",
+          "group": "time",
+          "function": "adds drying time",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "level",
+          "label": "Level",
+          "kind": "button",
+          "group": "option",
+          "function": "selects dryness level",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Damp",
+            "Less Dry",
+            "Dry",
+            "More Dry"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "temp",
+          "label": "Temp",
+          "kind": "button",
+          "group": "temperature",
+          "function": "selects drying temperature",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [
+            "Extra Low",
+            "Low",
+            "Medium",
+            "High"
+          ],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        },
+        {
+          "id": "start",
+          "label": "Start Pause",
+          "kind": "button",
+          "group": "start",
+          "function": "start pause",
+          "box": {
+            "x": 0,
+            "y": 0,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false
+        }
+      ],
+      "recipes": [],
+      "programWord": "cycle",
+      "genericGoals": [
+        "dry my clothes",
+        "dry a load",
+        "do the laundry"
+      ]
+    },
     "buttonDryerLevelConfirmed": {
       "appliance": "clothes dryer",
       "display": {
@@ -2653,7 +2822,7 @@
     },
     {
       "name": "R8 cycle dial from a fabric word, right after Power",
-      "map": "buttonDryer",
+      "map": "buttonDryerWorded",
       "goal": "timed dry towels for 40 min on low",
       "steps": [
         {
@@ -4771,6 +4940,84 @@
         ],
         "fired": []
       }
+    },
+    {
+      "name": "enter step → the goal's one number",
+      "map": "microwave",
+      "goal": "enter the code 1234",
+      "steps": [
+        {
+          "controlId": "digit_1",
+          "action": "enter"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "digit_1",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_2",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_3",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_4",
+            "action": "press"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": [
+          "goal number 1234 typed for an enter step"
+        ]
+      }
+    },
+    {
+      "name": "enter step after a power button: left to the power rule",
+      "map": "microwave",
+      "goal": "heat it at power 7",
+      "steps": [
+        {
+          "controlId": "power_level",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_1",
+          "action": "enter"
+        },
+        {
+          "controlId": "start_pause",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "power_level",
+            "action": "press"
+          },
+          {
+            "controlId": "digit_1",
+            "action": "enter"
+          },
+          {
+            "controlId": "start_pause",
+            "action": "press"
+          }
+        ],
+        "fired": []
+      }
     }
   ],
   "comboRecipes": [
@@ -4907,6 +5154,10 @@
     },
     {
       "map": "buttonDryer",
+      "expected": []
+    },
+    {
+      "map": "buttonDryerWorded",
       "expected": []
     },
     {
@@ -12200,7 +12451,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Recommended 37°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Freezer temperature up, Refrigerator temperature down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- program: Uit (dial) box_2d [100,100,200,200]\n- start: Start\nStop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. bread maker.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 180, °C); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Set 350°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Ready, Done) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Bake, Knead, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Left zone heat up, Right zone heat down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, sun icon, bell icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, sound on/off) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock\" printed under \"Timer\" → \"lock the buttons\"; quick preheat); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Bake, Dough, Jam); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). For arrows or +/− under a shared heading: the nearest label plus the heading.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- program: Uit (dial) box_2d [100,100,200,200]\n- start: Start\nStop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12260,7 +12511,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Recommended 37°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Freezer temperature up, Refrigerator temperature down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- temp: °C Temp. (button) box_2d [100,100,200,200]\n- start: Start (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. bread maker.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 180, °C); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Set 350°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Ready, Done) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Bake, Knead, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Left zone heat up, Right zone heat down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, sun icon, bell icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, sound on/off) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock\" printed under \"Timer\" → \"lock the buttons\"; quick preheat); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Bake, Dough, Jam); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). For arrows or +/− under a shared heading: the nearest label plus the heading.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- temp: °C Temp. (button) box_2d [100,100,200,200]\n- start: Start (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12341,7 +12592,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Recommended 37°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Freezer temperature up, Refrigerator temperature down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- left: select left option (button) box_2d [100,100,200,200]\n- right: select right option (button) box_2d [100,100,200,200]\n- dial: adjust temperature (dial) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. bread maker.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 180, °C); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Set 350°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Ready, Done) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Bake, Knead, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Left zone heat up, Right zone heat down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, sun icon, bell icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, sound on/off) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock\" printed under \"Timer\" → \"lock the buttons\"; quick preheat); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Bake, Dough, Jam); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). For arrows or +/− under a shared heading: the nearest label plus the heading.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- left: select left option (button) box_2d [100,100,200,200]\n- right: select right option (button) box_2d [100,100,200,200]\n- dial: adjust temperature (dial) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12524,7 +12775,7 @@
         "recipes": []
       },
       "needs": false,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Recommended 37°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Freezer temperature up, Refrigerator temperature down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- power: on off (button) box_2d [100,100,200,200]\n- timer: hourglass (button) box_2d [100,100,200,200]\n- temp: thermometer (button) box_2d [100,100,200,200]\n- weight: weight symbol (button) box_2d [100,100,200,200]\n- program: programme (dial) box_2d [100,100,200,200]\n- ring: navigation ring (dial) box_2d [100,100,200,200]\n- start: start stop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. bread maker.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 180, °C); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Set 350°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Ready, Done) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Bake, Knead, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Left zone heat up, Right zone heat down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, sun icon, bell icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, sound on/off) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock\" printed under \"Timer\" → \"lock the buttons\"; quick preheat); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Bake, Dough, Jam); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). For arrows or +/− under a shared heading: the nearest label plus the heading.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- power: on off (button) box_2d [100,100,200,200]\n- timer: hourglass (button) box_2d [100,100,200,200]\n- temp: thermometer (button) box_2d [100,100,200,200]\n- weight: weight symbol (button) box_2d [100,100,200,200]\n- program: programme (dial) box_2d [100,100,200,200]\n- ring: navigation ring (dial) box_2d [100,100,200,200]\n- start: start stop (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     },
     {
       "map": {
@@ -12654,7 +12905,7 @@
         "recipes": []
       },
       "needs": true,
-      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. front-load washer.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Recommended 37°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Freezer temperature up, Refrigerator temperature down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock Control\" printed under \"Set Clock\" → \"lock control panel\"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- t_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- t_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- m_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- m_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- go: play pause (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
+      "prompt": "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.\nappliance: what it is, generic words only (no brand), e.g. bread maker.\ncutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.\ntextTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.\ndisplay: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 180, °C); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Set 350°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.\nThe panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.\ncontrols: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Ready, Done) are not controls: leave them out.\n- id: short unique snake_case id.\n- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.\n- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).\n- meaning: what printedText means, in short English (1–3 words, e.g. Bake, Knead, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Left zone heat up, Right zone heat down).\n- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, sun icon, bell icon); otherwise null.\n- kind: button | toggle (each press switches between two states, e.g. °C/°F, sound on/off) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.\n- group: power | cycle (picks a program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.\n- function: what pressing it does, plain words, at most 10 words.\n- printedText: never include printed hold text (\"Hold 3 Sec\") or a second printed name; those go in holdSeconds and holdFunction.\n- pressMode: hold if the control must be held to do its main job (e.g. \"Hold to Start\"), or if \"Hold N Sec\" is printed on or under it and no second name is printed for the hold; otherwise press.\n- holdSeconds: seconds printed on, under or next to it (\"Hold 3 Sec\" → 3); otherwise null. Printed \"Hold N Sec\" text always sets this.\n- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. \"Lock\" printed under \"Timer\" → \"lock the buttons\"; quick preheat); otherwise null. Use the printed words, so a person can ask for either name.\n- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with \"3 sec.\" spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.\n- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Bake, Dough, Jam); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.\n- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). For arrows or +/− under a shared heading: the nearest label plus the heading.\n- isIconOnly: true if no printed word on or next to it says what it is.\n- confidence: 0–1, how sure you are of its label and function.\n- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.\n- box_2d: [ymin, xmin, ymax, xmax] normalized to 0–1000.\n\nA first look already found these controls:\n- t_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- t_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- m_up: up arrow (arrow_up) box_2d [100,100,200,200]\n- m_down: down arrow (arrow_down) box_2d [100,100,200,200]\n- go: play pause (button) box_2d [100,100,200,200]\n\nList only physical controls in the photo that are NOT in that list: for example small icon buttons, preset or programme icons around a display, or keys at the edge. Use the same fields. Never repeat a control from the list. If none are missing, return an empty controls list."
     }
   ],
   "secondPassMerge": [
@@ -14944,6 +15195,707 @@
             ],
             "isIconOnly": false,
             "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "optionAliases": [
+              {
+                "option": "Cottons",
+                "aliases": [
+                  "towels",
+                  "sheets",
+                  "jeans"
+                ]
+              },
+              {
+                "option": "Delicates",
+                "aliases": [
+                  "silk",
+                  "wool",
+                  "gentle"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [],
+        "programWord": "cycle",
+        "genericGoals": [
+          "dry my clothes",
+          "dry a load",
+          "do the laundry"
+        ]
+      },
+      "goal": "dry my clothes",
+      "expected": {
+        "text": "Which cycle?",
+        "choices": [
+          "Normal",
+          "Cottons",
+          "Delicates",
+          "Speed Dry"
+        ],
+        "refine": true
+      }
+    },
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "optionAliases": [
+              {
+                "option": "Cottons",
+                "aliases": [
+                  "towels",
+                  "sheets",
+                  "jeans"
+                ]
+              },
+              {
+                "option": "Delicates",
+                "aliases": [
+                  "silk",
+                  "wool",
+                  "gentle"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [],
+        "programWord": "cycle",
+        "genericGoals": [
+          "dry my clothes",
+          "dry a load",
+          "do the laundry"
+        ]
+      },
+      "goal": "quick dry",
+      "expected": null
+    },
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "optionAliases": [
+              {
+                "option": "Cottons",
+                "aliases": [
+                  "towels",
+                  "sheets",
+                  "jeans"
+                ]
+              },
+              {
+                "option": "Delicates",
+                "aliases": [
+                  "silk",
+                  "wool",
+                  "gentle"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [],
+        "programWord": "cycle",
+        "genericGoals": [
+          "dry my clothes",
+          "dry a load",
+          "do the laundry"
+        ]
+      },
+      "goal": "turn it on",
+      "expected": null
+    },
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "optionAliases": [
+              {
+                "option": "Cottons",
+                "aliases": [
+                  "towels",
+                  "sheets",
+                  "jeans"
+                ]
+              },
+              {
+                "option": "Delicates",
+                "aliases": [
+                  "silk",
+                  "wool",
+                  "gentle"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "time_dry",
+            "label": "Time Dry Press To Add More Time",
+            "kind": "button",
+            "group": "time",
+            "function": "adds drying time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "level",
+            "label": "Level",
+            "kind": "button",
+            "group": "option",
+            "function": "selects dryness level",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Damp",
+              "Less Dry",
+              "Dry",
+              "More Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "temp",
+            "label": "Temp",
+            "kind": "button",
+            "group": "temperature",
+            "function": "selects drying temperature",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Extra Low",
+              "Low",
+              "Medium",
+              "High"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "start",
+            "label": "Start Pause",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [],
+        "programWord": "cycle",
+        "genericGoals": [
+          "dry my clothes",
+          "dry a load",
+          "do the laundry"
+        ]
+      },
+      "goal": "dry for 40 minutes",
+      "expected": null
+    },
+    {
+      "map": {
+        "appliance": "clothes dryer",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "power",
+            "label": "Power",
+            "kind": "button",
+            "group": "power",
+            "function": "turn the dryer on or off",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "cycle_dial",
+            "label": "Cycle",
+            "kind": "dial",
+            "group": "cycle",
+            "function": "select the drying cycle",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Normal",
+              "Cottons",
+              "Delicates",
+              "Speed Dry"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
             "mergedOrUncertain": false
           },
           {
@@ -15040,462 +15992,6 @@
         "recipes": []
       },
       "goal": "dry my clothes",
-      "expected": {
-        "text": "Which cycle?",
-        "choices": [
-          "Normal",
-          "Cottons",
-          "Delicates",
-          "Speed Dry"
-        ],
-        "refine": true
-      }
-    },
-    {
-      "map": {
-        "appliance": "clothes dryer",
-        "display": {
-          "currentValue": null,
-          "unit": null
-        },
-        "controls": [
-          {
-            "id": "power",
-            "label": "Power",
-            "kind": "button",
-            "group": "power",
-            "function": "turn the dryer on or off",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "cycle_dial",
-            "label": "Cycle",
-            "kind": "dial",
-            "group": "cycle",
-            "function": "select the drying cycle",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Normal",
-              "Cottons",
-              "Delicates",
-              "Speed Dry"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "time_dry",
-            "label": "Time Dry Press To Add More Time",
-            "kind": "button",
-            "group": "time",
-            "function": "adds drying time",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "level",
-            "label": "Level",
-            "kind": "button",
-            "group": "option",
-            "function": "selects dryness level",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Damp",
-              "Less Dry",
-              "Dry",
-              "More Dry"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "temp",
-            "label": "Temp",
-            "kind": "button",
-            "group": "temperature",
-            "function": "selects drying temperature",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Extra Low",
-              "Low",
-              "Medium",
-              "High"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "start",
-            "label": "Start Pause",
-            "kind": "button",
-            "group": "start",
-            "function": "start pause",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          }
-        ],
-        "recipes": []
-      },
-      "goal": "quick dry",
-      "expected": null
-    },
-    {
-      "map": {
-        "appliance": "clothes dryer",
-        "display": {
-          "currentValue": null,
-          "unit": null
-        },
-        "controls": [
-          {
-            "id": "power",
-            "label": "Power",
-            "kind": "button",
-            "group": "power",
-            "function": "turn the dryer on or off",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "cycle_dial",
-            "label": "Cycle",
-            "kind": "dial",
-            "group": "cycle",
-            "function": "select the drying cycle",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Normal",
-              "Cottons",
-              "Delicates",
-              "Speed Dry"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "time_dry",
-            "label": "Time Dry Press To Add More Time",
-            "kind": "button",
-            "group": "time",
-            "function": "adds drying time",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "level",
-            "label": "Level",
-            "kind": "button",
-            "group": "option",
-            "function": "selects dryness level",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Damp",
-              "Less Dry",
-              "Dry",
-              "More Dry"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "temp",
-            "label": "Temp",
-            "kind": "button",
-            "group": "temperature",
-            "function": "selects drying temperature",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Extra Low",
-              "Low",
-              "Medium",
-              "High"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "start",
-            "label": "Start Pause",
-            "kind": "button",
-            "group": "start",
-            "function": "start pause",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          }
-        ],
-        "recipes": []
-      },
-      "goal": "turn it on",
-      "expected": null
-    },
-    {
-      "map": {
-        "appliance": "clothes dryer",
-        "display": {
-          "currentValue": null,
-          "unit": null
-        },
-        "controls": [
-          {
-            "id": "power",
-            "label": "Power",
-            "kind": "button",
-            "group": "power",
-            "function": "turn the dryer on or off",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "cycle_dial",
-            "label": "Cycle",
-            "kind": "dial",
-            "group": "cycle",
-            "function": "select the drying cycle",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Normal",
-              "Cottons",
-              "Delicates",
-              "Speed Dry"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "time_dry",
-            "label": "Time Dry Press To Add More Time",
-            "kind": "button",
-            "group": "time",
-            "function": "adds drying time",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "level",
-            "label": "Level",
-            "kind": "button",
-            "group": "option",
-            "function": "selects dryness level",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Damp",
-              "Less Dry",
-              "Dry",
-              "More Dry"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "temp",
-            "label": "Temp",
-            "kind": "button",
-            "group": "temperature",
-            "function": "selects drying temperature",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [
-              "Extra Low",
-              "Low",
-              "Medium",
-              "High"
-            ],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          },
-          {
-            "id": "start",
-            "label": "Start Pause",
-            "kind": "button",
-            "group": "start",
-            "function": "start pause",
-            "box": {
-              "x": 0,
-              "y": 0,
-              "w": 0.1,
-              "h": 0.1
-            },
-            "pressMode": "press",
-            "holdSeconds": null,
-            "holdFunction": null,
-            "options": [],
-            "isIconOnly": false,
-            "confidence": 0.9,
-            "mergedOrUncertain": false
-          }
-        ],
-        "recipes": []
-      },
-      "goal": "dry for 40 minutes",
       "expected": null
     },
     {
@@ -15536,7 +16032,10 @@
               "y": 0.1,
               "w": 0.1,
               "h": 0.1
-            }
+            },
+            "offOptions": [
+              "Off"
+            ]
           },
           {
             "pressMode": "press",
@@ -15562,11 +16061,15 @@
             }
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "programWord": "program",
+        "genericGoals": [
+          "dry a load"
+        ]
       },
       "goal": "dry a load",
       "expected": {
-        "text": "Which cycle?",
+        "text": "Which program?",
         "choices": [
           "Kastdroog (Cupboard Dry)",
           "Extra Snel 40' (Extra Fast 40')"
@@ -15603,7 +16106,10 @@
             "mergedOrUncertain": false
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "genericGoals": [
+          "wash my clothes"
+        ]
       },
       "goal": "wash my clothes",
       "expected": null
@@ -16150,6 +16656,13 @@
               200,
               130,
               300
+            ],
+            "roles": [],
+            "target": "freezer temperature",
+            "aliases": [
+              "freezer warmer",
+              "raise freezer temperature",
+              "less cold in the freezer"
             ]
           },
           {
@@ -16174,6 +16687,13 @@
               200,
               200,
               300
+            ],
+            "roles": [],
+            "target": "freezer temperature",
+            "aliases": [
+              "freezer colder",
+              "lower freezer temperature",
+              "make the freezer cooler"
             ]
           },
           {
@@ -16198,6 +16718,16 @@
               620,
               130,
               720
+            ],
+            "roles": [],
+            "target": "refrigerator temperature",
+            "aliases": [
+              "fridge warmer",
+              "raise fridge temperature",
+              "less cold in the fridge",
+              "fresh food section warmer",
+              "raise fresh food section temperature",
+              "less cold in the fresh food section"
             ]
           },
           {
@@ -16222,6 +16752,16 @@
               620,
               200,
               720
+            ],
+            "roles": [],
+            "target": "refrigerator temperature",
+            "aliases": [
+              "fridge colder",
+              "lower fridge temperature",
+              "make the fridge cooler",
+              "fresh food section colder",
+              "lower fresh food section temperature",
+              "make the fresh food section cooler"
             ]
           },
           {
@@ -16601,6 +17141,13 @@
               200,
               130,
               300
+            ],
+            "roles": [],
+            "target": "freezer temperature",
+            "aliases": [
+              "freezer warmer",
+              "raise freezer temperature",
+              "less cold in the freezer"
             ]
           },
           {
@@ -16625,6 +17172,13 @@
               200,
               200,
               300
+            ],
+            "roles": [],
+            "target": "freezer temperature",
+            "aliases": [
+              "freezer colder",
+              "lower freezer temperature",
+              "make the freezer cooler"
             ]
           },
           {
@@ -16649,6 +17203,16 @@
               620,
               130,
               720
+            ],
+            "roles": [],
+            "target": "refrigerator temperature",
+            "aliases": [
+              "fridge warmer",
+              "raise fridge temperature",
+              "less cold in the fridge",
+              "fresh food section warmer",
+              "raise fresh food section temperature",
+              "less cold in the fresh food section"
             ]
           },
           {
@@ -16673,6 +17237,16 @@
               620,
               200,
               720
+            ],
+            "roles": [],
+            "target": "refrigerator temperature",
+            "aliases": [
+              "fridge colder",
+              "lower fridge temperature",
+              "make the fridge cooler",
+              "fresh food section colder",
+              "lower fresh food section temperature",
+              "make the fresh food section cooler"
             ]
           },
           {
@@ -17052,6 +17626,16 @@
               620,
               130,
               720
+            ],
+            "roles": [],
+            "target": "refrigerator temperature",
+            "aliases": [
+              "fridge warmer",
+              "raise fridge temperature",
+              "less cold in the fridge",
+              "fresh food section warmer",
+              "raise fresh food section temperature",
+              "less cold in the fresh food section"
             ]
           },
           {
@@ -17076,6 +17660,16 @@
               620,
               200,
               720
+            ],
+            "roles": [],
+            "target": "refrigerator temperature",
+            "aliases": [
+              "fridge colder",
+              "lower fridge temperature",
+              "make the fridge cooler",
+              "fresh food section colder",
+              "lower fresh food section temperature",
+              "make the fresh food section cooler"
             ]
           },
           {
@@ -28163,7 +28757,10 @@
                 "isIconOnly": false,
                 "confidence": 1,
                 "mergedOrUncertain": false,
-                "confirmed": true
+                "confirmed": true,
+                "aliases": [
+                  "keep warm"
+                ]
               }
             ],
             "recipes": []
@@ -28187,7 +28784,10 @@
             "isIconOnly": false,
             "confidence": 1,
             "mergedOrUncertain": false,
-            "confirmed": true
+            "confirmed": true,
+            "aliases": [
+              "keep warm"
+            ]
           }
         }
       }
@@ -28876,7 +29476,10 @@
                 "mergedOrUncertain": false,
                 "icon": "circle",
                 "confirmed": true,
-                "meaning": "keep warm"
+                "meaning": "keep warm",
+                "aliases": [
+                  "keep warm"
+                ]
               }
             ],
             "recipes": []
@@ -28902,9 +29505,450 @@
             "mergedOrUncertain": false,
             "icon": "circle",
             "confirmed": true,
-            "meaning": "keep warm"
+            "meaning": "keep warm",
+            "aliases": [
+              "keep warm"
+            ]
           }
         }
+      }
+    }
+  ],
+  "semantics": [
+    {
+      "map": {
+        "appliance": "bread maker",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "go",
+            "label": "Begin",
+            "kind": "button",
+            "group": "start",
+            "function": "begin",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "halt",
+            "label": "Halt",
+            "kind": "button",
+            "group": "cancel",
+            "function": "halt",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "crust",
+            "label": "Crust",
+            "kind": "button",
+            "group": "other",
+            "function": "crust",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [
+              "Light",
+              "Medium",
+              "Dark",
+              "Off"
+            ],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          },
+          {
+            "id": "w",
+            "label": "Weight Time",
+            "kind": "button",
+            "group": "time",
+            "function": "weight time",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": []
+      },
+      "out": {
+        "programWord": "Program",
+        "usualJobs": [
+          "keep warm",
+          "bake",
+          "  bake ",
+          7
+        ],
+        "genericGoals": [
+          "bake some bread"
+        ],
+        "controls": [
+          {
+            "id": "go",
+            "target": " baking ",
+            "aliases": [
+              "start it",
+              "bake now",
+              "start it"
+            ],
+            "roles": [
+              "start",
+              "nope"
+            ],
+            "offOptions": [],
+            "optionAliases": [],
+            "noun": "button"
+          },
+          {
+            "id": "halt",
+            "target": "",
+            "aliases": [
+              "stop",
+              "cancel baking"
+            ],
+            "roles": [
+              "cancel"
+            ],
+            "offOptions": [],
+            "optionAliases": [],
+            "noun": "big button"
+          },
+          {
+            "id": "crust",
+            "target": "crust colour",
+            "aliases": [
+              "darker"
+            ],
+            "roles": [
+              "optionSelector"
+            ],
+            "offOptions": [
+              "Off",
+              "Never"
+            ],
+            "optionAliases": [
+              {
+                "option": "Dark",
+                "aliases": [
+                  "burnt",
+                  "well done"
+                ]
+              },
+              {
+                "option": "Nope",
+                "aliases": [
+                  "x"
+                ]
+              }
+            ],
+            "noun": "Knob"
+          },
+          {
+            "id": "w",
+            "target": "loaf size",
+            "aliases": [
+              "bigger loaf"
+            ],
+            "roles": [
+              "setsAmount",
+              "setsTime"
+            ],
+            "offOptions": [],
+            "optionAliases": [],
+            "noun": ""
+          },
+          {
+            "id": "ghost",
+            "target": "nothing",
+            "aliases": [],
+            "roles": [],
+            "offOptions": [],
+            "optionAliases": [],
+            "noun": ""
+          }
+        ]
+      },
+      "expected": {
+        "prompt": "Appliance: bread maker\nControls (id | kind | group | name | meaning | what pressing does | hold | options):\ngo | button | start | Begin | Begin | begin\nhalt | button | cancel | Halt | Halt | halt\ncrust | button | other | Crust | Crust | crust | options: Light, Medium, Dark, Off\nw | button | time | Weight Time | Weight Time | weight time\n\nFor the appliance:\n- programWord: the one word a person uses for its main choices (e.g. program, mode, setting, menu), or an empty string if it has none.\n- usualJobs: 5–15 functions this kind of appliance commonly has its own button for (e.g. keep warm, delay start, child lock), 1–3 words each, including ones that are not in the list above. Each with a kind: \"action\" for a function or action; a food, item or ingredient would be \"food\" or \"object\", and those are never usual jobs.\n- genericGoals: 3–8 everyday requests that only say the kind of job, without choosing one of its main choices (for a bread maker: bake some bread, make a loaf).\nFor each control above, once, with its id:\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). Arrows or +/− under a shared heading: the nearest label plus the heading.\n- aliases: 5–10 short everyday phrasings a person might say for what it does, including plain action words (e.g. darker, lighter, start it, stop, lock, louder, colder, warmer).\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- offOptions: the options that mean off, in any language; else [].\n- optionAliases: for each option, 2–5 everyday words a person might use for it (for a crust position Dark: burnt, well done, extra crispy); [] if it has no options.\n- noun: what a person calls it: button, key, knob, dial, ring, wheel, slider, switch or pad.",
+        "map": {
+          "appliance": "bread maker",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Begin",
+              "kind": "button",
+              "group": "start",
+              "function": "begin",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "roles": [
+                "start"
+              ],
+              "target": "baking",
+              "aliases": [
+                "start it",
+                "bake now"
+              ],
+              "noun": "button"
+            },
+            {
+              "id": "halt",
+              "label": "Halt",
+              "kind": "button",
+              "group": "cancel",
+              "function": "halt",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "roles": [
+                "cancel"
+              ],
+              "aliases": [
+                "stop",
+                "cancel baking"
+              ]
+            },
+            {
+              "id": "crust",
+              "label": "Crust",
+              "kind": "button",
+              "group": "other",
+              "function": "crust",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Light",
+                "Medium",
+                "Dark",
+                "Off"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "roles": [
+                "optionSelector"
+              ],
+              "target": "crust colour",
+              "aliases": [
+                "darker"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "knob"
+            },
+            {
+              "id": "w",
+              "label": "Weight Time",
+              "kind": "button",
+              "group": "time",
+              "function": "weight time",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "roles": [
+                "setsAmount",
+                "setsTime"
+              ],
+              "target": "loaf size",
+              "aliases": [
+                "bigger loaf"
+              ]
+            }
+          ],
+          "recipes": [],
+          "programWord": "program",
+          "usualJobs": [
+            "keep warm",
+            "bake"
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "semantics": 3
+        },
+        "unchanged": true,
+        "goals": [
+          {
+            "goal": "make it darker",
+            "matches": true,
+            "oldMatches": false,
+            "job": null,
+            "missing": null,
+            "runs": false,
+            "option": null
+          },
+          {
+            "goal": "a burnt crust",
+            "matches": true,
+            "oldMatches": true,
+            "job": null,
+            "missing": null,
+            "runs": false,
+            "option": "Dark"
+          },
+          {
+            "goal": "make toast",
+            "matches": false,
+            "oldMatches": false,
+            "job": null,
+            "missing": null,
+            "runs": false,
+            "option": null
+          },
+          {
+            "goal": "bake a loaf",
+            "matches": true,
+            "oldMatches": false,
+            "job": "bake",
+            "missing": null,
+            "runs": true,
+            "option": null
+          },
+          {
+            "goal": "stop it",
+            "matches": true,
+            "oldMatches": false,
+            "job": null,
+            "missing": null,
+            "runs": false,
+            "option": null
+          },
+          {
+            "goal": "start it",
+            "matches": true,
+            "oldMatches": false,
+            "job": null,
+            "missing": null,
+            "runs": true,
+            "option": null
+          },
+          {
+            "goal": "keep warm",
+            "matches": false,
+            "oldMatches": false,
+            "job": "keep warm",
+            "missing": "keep warm",
+            "runs": false,
+            "option": null
+          }
+        ],
+        "start": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "oldStart": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "enter": [
+          "the amount",
+          "the amount",
+          "the amount",
+          "the amount or time"
+        ],
+        "dialNoun": [
+          "button",
+          "dial",
+          "knob",
+          "dial"
+        ],
+        "vague": null
       }
     }
   ],
@@ -29035,7 +30079,12 @@
             }
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "usualJobs": [
+          "keep warm",
+          "child lock",
+          "preheat"
+        ]
       },
       "goal": "keep warm",
       "steps": [
@@ -29046,6 +30095,8 @@
       ],
       "expected": {
         "missingFunction": "keep warm",
+        "missingByLearned": "keep warm",
+        "named": [],
         "steps": [],
         "missing": "keep warm",
         "fired": [
@@ -29179,7 +30230,12 @@
             }
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "usualJobs": [
+          "keep warm",
+          "child lock",
+          "preheat"
+        ]
       },
       "goal": "keep it warm",
       "steps": [
@@ -29190,6 +30246,8 @@
       ],
       "expected": {
         "missingFunction": "keep warm",
+        "missingByLearned": "keep warm",
+        "named": [],
         "steps": [],
         "missing": "keep warm",
         "fired": [
@@ -29323,12 +30381,19 @@
             }
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "usualJobs": [
+          "keep warm",
+          "child lock",
+          "preheat"
+        ]
       },
       "goal": "child lock",
       "steps": [],
       "expected": {
         "missingFunction": "child lock",
+        "missingByLearned": "child lock",
+        "named": [],
         "steps": [],
         "missing": "child lock",
         "fired": [
@@ -29462,7 +30527,12 @@
             }
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "usualJobs": [
+          "keep warm",
+          "child lock",
+          "preheat"
+        ]
       },
       "goal": "cook for 15 minutes",
       "steps": [
@@ -29473,6 +30543,8 @@
       ],
       "expected": {
         "missingFunction": null,
+        "missingByLearned": null,
+        "named": null,
         "steps": [
           {
             "controlId": "go",
@@ -29629,7 +30701,12 @@
             "mergedOrUncertain": false
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "usualJobs": [
+          "keep warm",
+          "child lock",
+          "preheat"
+        ]
       },
       "goal": "keep warm",
       "steps": [
@@ -29640,6 +30717,10 @@
       ],
       "expected": {
         "missingFunction": null,
+        "missingByLearned": null,
+        "named": [
+          "warm"
+        ],
         "steps": [
           {
             "controlId": "warm",
@@ -29649,6 +30730,507 @@
         "missing": null,
         "fired": [
           "named function: its own button, no substitute"
+        ]
+      }
+    },
+    {
+      "name": "no usual jobs written: the safety floor says missing",
+      "map": {
+        "appliance": "air fryer",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "---"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "temperature up",
+            "label": "Temperature up",
+            "printedText": "",
+            "meaning": "temperature up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "temperature down",
+            "label": "Temperature down",
+            "printedText": "",
+            "meaning": "temperature down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_up",
+            "kind": "arrow_up",
+            "group": "time",
+            "function": "time up",
+            "label": "Time up",
+            "printedText": "",
+            "meaning": "time up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_down",
+            "kind": "arrow_down",
+            "group": "time",
+            "function": "time down",
+            "label": "Time down",
+            "printedText": "",
+            "meaning": "time down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "go",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "label": "Start pause",
+            "printedText": "",
+            "meaning": "start pause",
+            "icon": "play pause",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "keep warm",
+      "steps": [
+        {
+          "controlId": "go",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "missingFunction": "keep warm",
+        "missingByLearned": null,
+        "named": [],
+        "steps": [],
+        "missing": "keep warm",
+        "fired": [
+          "no control for the named function",
+          "safety floor: no stand-in"
+        ]
+      }
+    },
+    {
+      "name": "floor: popcorn the learned jobs leave out, Bake as a stand-in",
+      "map": {
+        "appliance": "air fryer",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "---"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "temperature up",
+            "label": "Temperature up",
+            "printedText": "",
+            "meaning": "temperature up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "temperature down",
+            "label": "Temperature down",
+            "printedText": "",
+            "meaning": "temperature down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_up",
+            "kind": "arrow_up",
+            "group": "time",
+            "function": "time up",
+            "label": "Time up",
+            "printedText": "",
+            "meaning": "time up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_down",
+            "kind": "arrow_down",
+            "group": "time",
+            "function": "time down",
+            "label": "Time down",
+            "printedText": "",
+            "meaning": "time down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "go",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "label": "Start pause",
+            "printedText": "",
+            "meaning": "start pause",
+            "icon": "play pause",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "id": "bake",
+            "label": "Bake",
+            "kind": "button",
+            "group": "cycle",
+            "function": "bake",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [],
+        "usualJobs": [
+          "bake",
+          "broil"
+        ]
+      },
+      "goal": "make popcorn",
+      "steps": [
+        {
+          "controlId": "bake",
+          "action": "press"
+        },
+        {
+          "controlId": "go",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "missingFunction": "popcorn",
+        "missingByLearned": null,
+        "named": [],
+        "steps": [],
+        "missing": "popcorn",
+        "fired": [
+          "no control for the named function",
+          "safety floor: no stand-in"
+        ]
+      }
+    },
+    {
+      "name": "floor: a learned job whose words find nothing, the floor's do",
+      "map": {
+        "appliance": "air fryer",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "---"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "temperature up",
+            "label": "Temperature up",
+            "printedText": "",
+            "meaning": "temperature up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "temperature down",
+            "label": "Temperature down",
+            "printedText": "",
+            "meaning": "temperature down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_up",
+            "kind": "arrow_up",
+            "group": "time",
+            "function": "time up",
+            "label": "Time up",
+            "printedText": "",
+            "meaning": "time up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_down",
+            "kind": "arrow_down",
+            "group": "time",
+            "function": "time down",
+            "label": "Time down",
+            "printedText": "",
+            "meaning": "time down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "go",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "label": "Start pause",
+            "printedText": "",
+            "meaning": "start pause",
+            "icon": "play pause",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "id": "steam",
+            "label": "[steam icon]",
+            "kind": "button",
+            "group": "other",
+            "function": "[steam icon]",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "keep warm",
+            "icon": "steam icon"
+          }
+        ],
+        "recipes": [],
+        "usualJobs": [
+          "keep food warm"
+        ]
+      },
+      "goal": "keep food warm",
+      "steps": [
+        {
+          "controlId": "go",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "missingFunction": null,
+        "missingByLearned": "keep food warm",
+        "named": [
+          "steam"
+        ],
+        "steps": [
+          {
+            "controlId": "steam",
+            "action": "press"
+          }
+        ],
+        "missing": null,
+        "fired": [
+          "named function: its own button, no substitute",
+          "safety floor: no stand-in"
         ]
       }
     },
@@ -29798,7 +31380,12 @@
             "mergedOrUncertain": false
           }
         ],
-        "recipes": []
+        "recipes": [],
+        "usualJobs": [
+          "keep warm",
+          "child lock",
+          "preheat"
+        ]
       },
       "goal": "keep warm",
       "steps": [
@@ -29813,6 +31400,10 @@
       ],
       "expected": {
         "missingFunction": null,
+        "missingByLearned": null,
+        "named": [
+          "warm"
+        ],
         "steps": [
           {
             "controlId": "warm",
@@ -29826,6 +31417,2167 @@
         "missing": null,
         "fired": []
       }
+    }
+  ],
+  "learning": {
+    "consensus": [
+      {
+        "runs": [
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "delay start",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "baking",
+                "aliases": [
+                  "start it",
+                  "bake now",
+                  "go"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "bread",
+                "kind": "food"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "Baking",
+                "aliases": [
+                  "start it",
+                  "begin"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "crust colour",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "the loaf",
+                "aliases": [
+                  "bake now",
+                  "start it"
+                ],
+                "roles": [
+                  "start",
+                  "cancel"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          }
+        ],
+        "expected": {
+          "programWord": "program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "baking",
+              "aliases": [
+                "start it",
+                "bake now"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "button"
+            }
+          ]
+        }
+      },
+      {
+        "runs": [
+          null,
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "delay start",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "baking",
+                "aliases": [
+                  "start it",
+                  "bake now",
+                  "go"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "controls": "x"
+          }
+        ],
+        "expected": {
+          "programWord": "program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            },
+            {
+              "job": "delay start",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "baking",
+              "aliases": [
+                "start it",
+                "bake now",
+                "go"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "button"
+            }
+          ]
+        }
+      },
+      {
+        "runs": [
+          {
+            "programWord": "Program",
+            "usualJobs": [],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "a",
+                "aliases": [],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "b",
+                "aliases": [],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "c",
+                "aliases": [],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          }
+        ],
+        "expected": {
+          "programWord": "program",
+          "usualJobs": [],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "",
+              "aliases": [],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "button"
+            }
+          ]
+        }
+      }
+    ],
+    "usualJobs": [
+      {
+        "jobs": [
+          {
+            "job": "keep warm",
+            "kind": "action"
+          },
+          {
+            "job": "chicken",
+            "kind": "food"
+          },
+          {
+            "job": "basket",
+            "kind": "object"
+          },
+          {
+            "job": "dehydrate"
+          },
+          "delay start",
+          {
+            "job": "  ",
+            "kind": "action"
+          }
+        ],
+        "expected": {
+          "kept": [
+            "keep warm",
+            "delay start"
+          ],
+          "rejected": [
+            "chicken",
+            "basket",
+            "dehydrate"
+          ]
+        }
+      }
+    ],
+    "reask": [
+      {
+        "out": {
+          "programWord": "Program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            },
+            {
+              "job": "delay start",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "baking",
+              "aliases": [
+                "start it",
+                "bake now",
+                "go"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "Button"
+            }
+          ]
+        },
+        "expected": null
+      },
+      {
+        "out": {
+          "programWord": "Program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            },
+            {
+              "job": "bread",
+              "kind": "food"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "Baking",
+              "aliases": [
+                "start it",
+                "begin"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "Button"
+            }
+          ]
+        },
+        "expected": "usual jobs that are not actions: bread"
+      },
+      {
+        "out": {
+          "programWord": "Program",
+          "usualJobs": [
+            {
+              "job": "a",
+              "kind": "action"
+            },
+            {
+              "job": "b",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "x",
+              "aliases": [],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "Button"
+            }
+          ]
+        },
+        "expected": "fewer than three usual jobs"
+      },
+      {
+        "out": {
+          "controls": "x"
+        },
+        "expected": "controls is not a list"
+      },
+      {
+        "out": null,
+        "expected": "not an object"
+      }
+    ],
+    "check": [
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "label",
+              "label": "Refrigerator",
+              "kind": "button",
+              "group": "other",
+              "function": "refrigerator",
+              "box": {
+                "x": 0.6,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "statusLight": true
+            },
+            {
+              "id": "up",
+              "label": "Refrigerator temperature up",
+              "kind": "arrow_up",
+              "group": "temperature",
+              "function": "refrigerator temperature up",
+              "box": {
+                "x": 0.6,
+                "y": 0.07,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "",
+              "icon": "up arrow",
+              "target": "refrigerator temperature",
+              "aliases": [
+                "fridge warmer"
+              ]
+            },
+            {
+              "id": "down",
+              "label": "▼",
+              "kind": "arrow_down",
+              "group": "other",
+              "function": "▼",
+              "box": {
+                "x": 0.6,
+                "y": 0.14,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "",
+              "target": "ice maker",
+              "aliases": [
+                "colder"
+              ]
+            },
+            {
+              "id": "quick",
+              "label": "Quick",
+              "kind": "button",
+              "group": "other",
+              "function": "quick",
+              "box": {
+                "x": 0.1,
+                "y": 0.5,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Snel",
+              "meaning": "Quick",
+              "target": "quick program",
+              "aliases": [
+                "fast wash"
+              ]
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "test appliance",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "label",
+                "label": "Refrigerator",
+                "kind": "button",
+                "group": "other",
+                "function": "refrigerator",
+                "box": {
+                  "x": 0.6,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "statusLight": true
+              },
+              {
+                "id": "up",
+                "label": "Refrigerator temperature up",
+                "kind": "arrow_up",
+                "group": "temperature",
+                "function": "refrigerator temperature up",
+                "box": {
+                  "x": 0.6,
+                  "y": 0.07,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "",
+                "icon": "up arrow",
+                "target": "refrigerator temperature",
+                "aliases": [
+                  "fridge warmer"
+                ]
+              },
+              {
+                "id": "down",
+                "label": "▼",
+                "kind": "arrow_down",
+                "group": "other",
+                "function": "▼",
+                "box": {
+                  "x": 0.6,
+                  "y": 0.14,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "",
+                "target": "▼",
+                "aliases": [
+                  "colder"
+                ]
+              },
+              {
+                "id": "quick",
+                "label": "Quick",
+                "kind": "button",
+                "group": "other",
+                "function": "quick",
+                "box": {
+                  "x": 0.1,
+                  "y": 0.5,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Snel",
+                "meaning": "Quick",
+                "target": "quick program",
+                "aliases": [
+                  "Snel",
+                  "fast wash"
+                ]
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "down: target \"ice maker\" not kept (not its label, group, nearest label or positions, or an off position); \"▼\" used",
+            "quick: printed label \"Snel\" added to its aliases"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "drying cycle"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "drying cycle"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": []
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "strijkdroog setting"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "strijkdroog setting"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": []
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "Off"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "dryer program dial"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "program_dial: target \"Off\" not kept (not its label, group, nearest label or positions, or an off position); \"dryer program dial\" used"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "uit"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "dryer program dial"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "program_dial: target \"uit\" not kept (not its label, group, nearest label or positions, or an off position); \"dryer program dial\" used"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "laundry heat"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "dryer program dial"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "program_dial: target \"laundry heat\" not kept (not its label, group, nearest label or positions, or an off position); \"dryer program dial\" used"
+          ]
+        }
+      }
+    ],
+    "learned": [
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": []
+        },
+        "runs": [
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "delay start",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "baking",
+                "aliases": [
+                  "start it",
+                  "bake now",
+                  "go"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "bread",
+                "kind": "food"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "Baking",
+                "aliases": [
+                  "start it",
+                  "begin"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "crust colour",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "the loaf",
+                "aliases": [
+                  "bake now",
+                  "start it"
+                ],
+                "roles": [
+                  "start",
+                  "cancel"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          }
+        ],
+        "expected": {
+          "map": {
+            "appliance": "test appliance",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "go",
+                "label": "Start",
+                "kind": "button",
+                "group": "other",
+                "function": "start",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Start",
+                "roles": [
+                  "start"
+                ],
+                "target": "Start",
+                "aliases": [
+                  "Start",
+                  "start it",
+                  "bake now"
+                ],
+                "noun": "button"
+              }
+            ],
+            "recipes": [],
+            "programWord": "program",
+            "usualJobs": [
+              "keep warm",
+              "bake"
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "semantics": 3
+          },
+          "problems": [
+            "go: target \"baking\" not kept (not its label, group, nearest label or positions, or an off position); \"Start\" used",
+            "go: printed label \"Start\" added to its aliases"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": []
+        },
+        "runs": [
+          null
+        ],
+        "expected": {
+          "map": {
+            "appliance": "test appliance",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "go",
+                "label": "Start",
+                "kind": "button",
+                "group": "other",
+                "function": "start",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Start"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "no usable semantics"
+          ]
+        }
+      }
+    ],
+    "needs": [
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": true
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": [],
+          "semantics": 1
+        },
+        "expected": false
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": [],
+          "semantics": 2
+        },
+        "expected": false
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": [],
+          "semantics": 3
+        },
+        "expected": false
+      }
+    ]
+  },
+  "stepperFloor": [
+    {
+      "name": "learned words find it",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "fridge warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "fridge warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set the fridge to 36 degrees",
+      "expected": {
+        "target": "Refrigerator",
+        "floor": false
+      }
+    },
+    {
+      "name": "learned words don't: the floor",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set the fridge to 36 degrees",
+      "expected": {
+        "target": "Refrigerator",
+        "floor": true
+      }
+    },
+    {
+      "name": "named in full",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set the refrigerator to 36",
+      "expected": {
+        "target": "Refrigerator",
+        "floor": false
+      }
+    },
+    {
+      "name": "names nothing",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set it to 36",
+      "expected": null
     }
   ]
 }

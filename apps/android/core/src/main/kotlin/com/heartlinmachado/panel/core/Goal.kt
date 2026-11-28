@@ -15,6 +15,11 @@ fun contentWords(s: String): Set<String> = LinkedHashSet(
         .map(::stem),
 )
 
+/** Which way a goal moves any stepper: general English direction words, not appliance words. */
+val UP_WORDS = Js.re("\\b(up|more|higher|raise|increase|warmer|hotter|louder|faster|brighter|stronger|longer)\\b", ignoreCase = true)
+val DOWN_WORDS = Js.re("\\b(down|less|lower|reduce|decrease|colder|cooler|quieter|softer|slower|dimmer|weaker|shorter)\\b", ignoreCase = true)
+fun isDirectionWord(w: String): Boolean = UP_WORDS.containsMatchIn(w) || DOWN_WORDS.containsMatchIn(w)
+
 private val PRINTED_HOLD = Js.re("\\s*\\bhold\\s*\\d+\\s*s(?:ec(?:ond)?s?)?\\b.*$", ignoreCase = true)
 
 /** A label without its printed hold hint: "Display On/Off Hold 3 Sec" → "Display On/Off". */
@@ -215,6 +220,8 @@ private val TIME_UNIT = Js.re("\\b(sec|secs|seconds?|min|mins|minutes?|time)\\b"
 fun addsTime(c: Control): Boolean {
     if (c.addsSeconds != null) return true
     if (c.kind != "button") return false
+    // The Scan's addsTime role; maps without roles read "+30 s" / "Add 30 Sec" in its words.
+    c.roles?.let { return "addsTime" in it }
     val t = "${c.label} ${c.function}".lowercase()
     return PLUS_TIME.containsMatchIn(t) || (ADD_WORD.containsMatchIn(t) && TIME_UNIT.containsMatchIn(t))
 }

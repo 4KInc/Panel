@@ -155,6 +155,8 @@ export async function run(
             mode: a.mode,
             noAnswer: a.noAnswer ?? null,
             missingFunction: a.missingFunction ?? null,
+            // The rules that fired (e.g. "safety floor: …"), to count where the floor changed an answer.
+            fired: (a as { fired?: string[] }).fired ?? [],
             questions: (a.questions ?? []).map((q) => ({
               text: (q as { text?: string }).text,
               choices: (q as { choices?: unknown }).choices,

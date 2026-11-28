@@ -9,6 +9,11 @@ val GROUPS = listOf(
     "power", "cycle", "option", "temperature", "time", "keypad", "start", "cancel",
     "navigation", "volume", "channel", "mode", "other",
 )
+/** What part a control plays, from the Scan (see types.ts ROLES): rules check these, not names. */
+val ROLES = listOf(
+    "start", "cancel", "off", "setsTime", "setsPower", "setsAmount", "addsTime", "hasHold", "dial",
+    "programSelector", "optionSelector",
+)
 val RECIPE_ACTIONS = listOf("press", "hold", "press_until", "enter_time", "enter_number", "set_number", "choose")
 val PARAMS = listOf("minutes", "seconds", "power", "temperature", "count", "option")
 
@@ -57,7 +62,21 @@ data class Control(
     val icon: String? = null,
     /** From a Scan: `options` exactly as printed, same order, when printed in another language. */
     val printedOptions: List<String>? = null,
+    /** From a Scan: the part it plays (see [ROLES]). Null on old maps: a logged word fallback. */
+    val roles: List<String>? = null,
+    /** From a Scan: what it acts on ("left zone temperature"). */
+    val target: String? = null,
+    /** From a Scan: 5–10 everyday phrasings a person might use for it. */
+    val aliases: List<String>? = null,
+    /** From a Scan: the options that mean off, in any language. */
+    val offOptions: List<String>? = null,
+    /** From a Scan: everyday words for each option. */
+    val optionAliases: List<OptionAliases>? = null,
+    /** From a Scan: what a person calls it (button, knob, ring, wheel, dial, slider, switch). */
+    val noun: String? = null,
 )
+
+data class OptionAliases(val option: String, val aliases: List<String>)
 
 data class RecipeStep(
     /** One of [RECIPE_ACTIONS]. */
@@ -97,6 +116,14 @@ data class PanelMap(
     val upright: Int? = null,
     /** From a Scan only: some controls look cut off at the edge of the photo. */
     val cutOff: Boolean? = null,
+    /** From a Scan: the word this appliance uses for its main choices ("program"); "" if none. */
+    val programWord: String? = null,
+    /** From a Scan: jobs this kind of appliance usually has its own button for. */
+    val usualJobs: List<String>? = null,
+    /** From a Scan: requests that only say the kind of job, not which program. */
+    val genericGoals: List<String>? = null,
+    /** Set once the per-control semantics were written for this map. */
+    val semantics: Int? = null,
 )
 
 /**

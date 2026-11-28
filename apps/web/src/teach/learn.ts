@@ -14,6 +14,10 @@ import {
   UPRIGHT_PICK_SIZE,
   RECIPE_PARTS,
   tasksForPart,
+  needsSemantics,
+  learnedMap,
+  semanticsReask,
+  SEMANTICS_RUNS,
   type PanelMap,
   type RecipePart,
 } from "@panel/core";
@@ -66,6 +70,11 @@ export interface TeachServices {
     tasks: readonly string[],
     opts?: { signal?: AbortSignal; part?: RecipePart },
   ): Promise<PanelMap>;
+  /**
+   * The per-control semantics (ONLY_IN_CLOUD, text only: the saved map, never the photo): the
+   * model's JSON for SEMANTICS_SCHEMA. Optional; a fake may leave it out.
+   */
+  writeSemantics?(map: PanelMap, opts: { signal: AbortSignal }): Promise<unknown>;
 }
 
 export const MAP_TIMEOUT_MS = 45_000;
@@ -76,6 +85,9 @@ export const PICK_TIMEOUT_MS = 15_000;
  * took 158 s with no limit).
  */
 export const RECIPES_TIMEOUT_MS = 60_000;
+
+/** The semantics call: one short text-only call; past this the map keeps working without it. */
+export const SEMANTICS_TIMEOUT_MS = 30_000;
 
 export type LearnProgress = "finding" | "retrying" | "checking";
 /** The second look's own limit: it only adds, so a slow one is dropped, never retried. */
@@ -201,6 +213,55 @@ export async function learnSpot(
 }
 
 /**
+ * Aliases, target, roles and the appliance's own words for a map that doesn't have them yet (a new
+ * Scan, or a map saved before they existed): one text-only call. The map is returned unchanged
+ * when it already has them; any failure throws, and the caller keeps the map as it is (the rules
+ * fall back to each control's meaning and a few logged word checks).
+ */
+export async function learnSemantics(
+  services: TeachServices,
+  map: PanelMap,
+  opts: { timeoutMs?: number; force?: boolean } = {},
+): Promise<PanelMap> {
+  // Learned once: a map that has semantics keeps them (re-learning is the person's choice only).
+  if ((!opts.force && !needsSemantics(map)) || !services.writeSemantics) return map;
+  if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
+  if (!services.appCheckReady()) throw new TeachProblem("appcheck");
+  const write = services.writeSemantics.bind(services);
+  const once = () =>
+    withTimeout(
+      (signal) => write(map, { signal }),
+      opts.timeoutMs ?? SEMANTICS_TIMEOUT_MS,
+      new AbortController().signal,
+    );
+  // Several runs, one at a time, each asked again once when it is unusable or lists a food or an
+  // object as a usual job; then merged (two of three agree) and checked in plain code.
+  const runs: unknown[] = [];
+  let last: unknown;
+  for (let i = 0; i < SEMANTICS_RUNS; i++) {
+    for (const attempt of [1, 2]) {
+      try {
+        const out = await once();
+        const why = semanticsReask(out);
+        if (!why || attempt === 2) {
+          runs.push(out);
+          break;
+        }
+        console.warn(`[Panel] semantics run ${i + 1} asked again: ${why}`);
+      } catch (e) {
+        last = e;
+        if (attempt === 2) break;
+      }
+    }
+  }
+  if (!runs.length)
+    throw last instanceof TeachProblem ? last : new TeachProblem(classifyProblem(last), last);
+  const { map: learned, problems } = learnedMap(map, runs);
+  for (const p of problems) console.warn(`[Panel] semantics check: ${p}`);
+  return learned;
+}
+
+/**
  * Teach 3 in the background, behind the same kill switch: 60 s per attempt, retried once. If both
  * fail, the caller keeps the map without recipes and tries again the next time the app opens.
  */
@@ -217,6 +278,9 @@ export async function learnRecipes(
   if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
   if (!services.appCheckReady()) throw new TeachProblem("appcheck");
   const ms = opts.timeoutMs ?? RECIPES_TIMEOUT_MS;
+  // The map's semantics first (one short text call), so the recipes and Ask both use them; a
+  // failure keeps the map as it is.
+  map = await learnSemantics(services, map).catch(() => map);
   // One part: its own limit and its own retry, so a slow part never holds up the others.
   async function part(p: RecipePart): Promise<PanelMap> {
     let last: unknown;

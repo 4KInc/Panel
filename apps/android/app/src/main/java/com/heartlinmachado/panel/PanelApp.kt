@@ -20,6 +20,9 @@ import com.heartlinmachado.panel.core.parsePanelMap
 import com.heartlinmachado.panel.core.toJsonString
 import com.heartlinmachado.panel.teach.TeachServices
 import com.heartlinmachado.panel.teach.learnRecipes
+import kotlinx.coroutines.CancellationException
+import com.heartlinmachado.panel.teach.learnSemantics
+import com.heartlinmachado.panel.core.needsSemantics
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -100,9 +103,36 @@ class PanelApp : Application() {
         // Panels saved without recipes (failed, or the app closed while writing): finish them now.
         scope.launch {
             if (BuildConfig.SEED_PANELS) seedDemoPanels()
-            val unfinished = db.panels().allOnce().filter { it.recipes != "ready" }
+            val all = db.panels().allOnce()
+            val unfinished = all.filter { it.recipes != "ready" }
             for (p in unfinished) writeRecipesFor(p.id)
+            // Semantics are never learned on app start: a Scan learns them once, and an old map
+            // without them learns them the first time it is opened ([learnWords]).
         }
+    }
+
+    /** The bundled samples' names: they ship with their semantics and are never learned again. */
+    val sampleNames: Set<String> by lazy {
+        assets.list("panels").orEmpty().filter { it.endsWith(".panel.json") }.mapNotNull { f ->
+            runCatching { parsePanelExport(assets.open("panels/$f").use { it.readBytes().decodeToString() }).name }.getOrNull()
+        }.toSet()
+    }
+
+    /**
+     * Learn one saved map's words (text only, never the photo) and save them on this phone: once on
+     * the first open of a map without them, or when the person picks "Re-learn this appliance".
+     * True when they were saved; throws when the calls failed (the map is kept as it is).
+     */
+    suspend fun learnWords(id: String, force: Boolean): Boolean {
+        val p = db.panels().get(id) ?: return false
+        val old = parsePanelMap(p.mapJson)
+        val map = learnSemantics(teach, old, force = force)
+        if (map === old) return false
+        saving.withLock {
+            db.panels().get(id)?.let { db.panels().put(it.copy(mapJson = map.toJsonString(), updatedAt = System.currentTimeMillis())) }
+        }
+        Log.i(TAG, "SEMANTICS id=$id written")
+        return true
     }
 
     /**
@@ -144,6 +174,20 @@ class PanelApp : Application() {
         }
         prefs.edit().putBoolean("seeded", true).putBoolean("renamed3", true)
             .putStringSet("seededFiles", done + todo).apply()
+        // Samples get their bundled map back whenever it changes (an earlier build re-learned them on
+        // start, or their frozen semantics were re-made). Matched by name; nothing else changes.
+        val frozen = prefs.getStringSet("frozenMaps", null)?.toSet() ?: emptySet()
+        val stamps = HashSet<String>()
+        for (f in files) runCatching {
+            val e = parsePanelExport(assets.open("panels/$f").use { it.readBytes().decodeToString() })
+            val stamp = "$f:${e.map.toString().hashCode()}"
+            stamps.add(stamp)
+            if (!first && stamp !in frozen) {
+                for (x in db.panels().allOnce().filter { it.name == e.name })
+                    db.panels().put(x.copy(mapJson = e.map.toString(), recipes = e.recipes, correctionsJson = e.corrections?.toString()))
+            }
+        }.onFailure { Log.w(TAG, "FROZEN $f failed: ${it.javaClass.simpleName}") }
+        prefs.edit().putStringSet("frozenMaps", stamps).apply()
         // Each install or update of the judge APK starts the demo clean: no "Last time" on Home.
         val stamp = runCatching { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }.getOrDefault(0L)
         if (prefs.getLong("lastTimeCleared", 0L) != stamp) {

@@ -263,6 +263,10 @@ export const STRINGS = {
   "actions.cancel": "Cancel",
   "actions.again": "Read the photo again",
   "actions.export": "Save as a file",
+  "actions.relearn": "Re-learn this appliance",
+  "actions.relearning": "Re-learning this appliance's words. You can keep asking.",
+  "actions.relearned": "Done. This appliance's words were learned again.",
+  "actions.relearnFailed": "Couldn't re-learn this appliance. Check you're online and try again.",
   "actions.delete": "Delete",
   "actions.deleteQ": "Delete {name}?",
   "actions.deleteNote":

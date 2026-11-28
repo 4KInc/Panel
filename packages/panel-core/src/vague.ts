@@ -3,24 +3,19 @@
  * answer is one short question with the panel's own cycles as tap choices, never a guessed cycle.
  * Decided in code, before any model call, so it is the same on the device and in the cloud.
  */
-import { contentWords } from "./goal";
+import { contentWords, goalMentions } from "./goal";
 import { shownOption } from "./printed";
 import type { AskQuestion, Control, PanelMap } from "./types";
 
-/** Words that say what kind of job, not which one ("wash", "my clothes", "a load"). */
-const GENERIC = new Set(
-  (
-    "wash washing dry drying cook cooking heat heating run clean cleaning clothe clothes laundry " +
-    "dish dishes load stuff thing something food cycle program programme meal usual regular " +
-    "want need some again go"
-  )
-    .split(" ")
-    .map((w) => w.replace(/(ing|ed|es|s)$/, "")),
-);
-
-export const VAGUE_LAUNDRY = "Which cycle?";
+/** "Which cycle?": the appliance's own word for its main choices, from the Scan. */
+export const vagueText = (map: PanelMap) =>
+  map.programWord ? `Which ${map.programWord}?` : VAGUE_OTHER;
 export const VAGUE_OTHER = "Which one?";
 const MAX_CHOICES = 6;
+
+/** Positions that mean off (the Scan marks them, in any language). */
+const isOff = (c: Control, o: string) =>
+  (c.offOptions ?? []).some((x) => x.toLowerCase() === o.toLowerCase());
 
 /** A whole-program button or dial position (not an option, not Start). */
 const cycleButton = (c: Control) =>
@@ -31,12 +26,14 @@ const cycleButton = (c: Control) =>
 
 /** The panel's programs, as shown to the person (printed text first when it differs). */
 export function cycleChoices(map: PanelMap): string[] {
-  const dial = map.controls.find(
-    (c) => c.kind === "dial" && c.options.filter((o) => !/^(off|uit|aus)$/i.test(o)).length >= 2,
+  const dials = map.controls.filter(
+    (c) => c.kind === "dial" && c.options.filter((o) => !isOff(c, o)).length >= 2,
   );
+  // The Scan's program selector first, else the first dial with two or more positions.
+  const dial = dials.find((c) => c.roles?.includes("programSelector")) ?? dials[0];
   if (dial)
     return dial.options
-      .filter((o) => !/^(off|uit|aus)$/i.test(o))
+      .filter((o) => !isOff(dial, o))
       .map((o) => shownOption(dial, o))
       .slice(0, MAX_CHOICES);
   return map.controls
@@ -47,17 +44,25 @@ export function cycleChoices(map: PanelMap): string[] {
 
 /**
  * One question for a goal that only says what kind of job ("wash my clothes", "dry a load"), on a
- * panel with two or more programs. Null when the goal names anything (a cycle, an option, a number,
- * on/off) or the panel has one program.
+ * panel with two or more programs. "Only the kind of job" is this appliance's own: every word of
+ * the goal is in the Scan's generic requests, the appliance's name or its word for its programs.
+ * Null when the goal names anything else (a program, an option, a number), the panel has one
+ * program, or the map has no generic requests yet.
  */
 export function vagueQuestion(map: PanelMap, goal: string): AskQuestion | null {
-  if (/\d/.test(goal)) return null;
+  if (/\d/.test(goal) || !map.genericGoals?.length) return null;
+  const generic = new Set(
+    [...map.genericGoals, map.appliance, map.programWord ?? ""].flatMap((t) => [
+      ...contentWords(t),
+    ]),
+  );
   const words = [...contentWords(goal)];
-  if (!words.length || !words.every((w) => GENERIC.has(w))) return null;
+  if (!words.length || !words.every((w) => generic.has(w))) return null;
   const choices = cycleChoices(map);
   if (choices.length < 2) return null;
-  const laundry = /wash|dry|dish|laundry/i.test(map.appliance);
-  return { text: laundry ? VAGUE_LAUNDRY : VAGUE_OTHER, choices, refine: true };
+  // A goal that names one of the choices is not vague.
+  if (choices.some((c) => goalMentions(goal, c))) return null;
+  return { text: vagueText(map), choices, refine: true };
 }
 
 /** The goal asked again after a tap on a choice: "wash my clothes, Towels/Sheets". */

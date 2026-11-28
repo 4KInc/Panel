@@ -4,31 +4,34 @@ import { linkHoldPairs } from "./holds";
 import { uprightFromTextTop, uprightOf } from "./orient";
 import { displayFromText, halfWidth, iconName, isLatinScript } from "./printed";
 import type { Box, Control, Corrections, PanelMap } from "./types";
-import { GROUPS, KINDS } from "./types";
+import { GROUPS, KINDS, ROLES } from "./types";
+import { cleanRoles, cleanTarget } from "./semantics";
 
 export const MAP_PROMPT = [
   "This photo shows the control panel of a home appliance or device. Build a control map for an accessibility app that will highlight which controls to press.",
-  "appliance: what it is, generic words only (no brand), e.g. front-load washer.",
+  "appliance: what it is, generic words only (no brand), e.g. bread maker.",
   "cutOff: true if some of the panel's controls are cut off at the edge of the photo (part of the panel is outside it); otherwise false.",
   "textTop: which edge of the photo the tops of the printed letters on the panel point to: top if the text reads normally; right or left if the photo is sideways; bottom if it is upside down. Boxes are always for the photo exactly as sent.",
-  "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 70, °F); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Recommended 37°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
+  "display: if a screen shows a number (a set temperature, a time), currentValue is that number and unit its unit (e.g. 180, °C); otherwise null for both. If no number is shown but a temperature unit is printed for it (e.g. Set 350°F), unit is that unit. Use the SET value if a set value is shown separately from a measured one. text: everything the display shows, exactly as printed in any script (e.g. 22℃, 0:00, 解凍), or null if it is blank or there is no display.",
   "The panel may be printed in any language or script. Copy printed text exactly as printed; give meanings and options in English.",
-  "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Clean, Sanitized) are not controls: leave them out.",
+  "controls: EVERY physical control a person can press, turn or slide. One entry per physical control: never one entry for two buttons. Do not include controls you cannot see. Status lights that only show a state (e.g. Ready, Done) are not controls: leave them out.",
   "- id: short unique snake_case id.",
   "- printedText: the text printed on or next to it, exactly as printed, in its own script (e.g. Start, 加热, スタート). Empty string if it has only an icon.",
   "- language: the language of printedText in English words (English, Chinese, Japanese, …). Empty string if it has no words (icons only: no language).",
-  "- meaning: what printedText means, in short English (1–3 words, e.g. Heat, Defrost, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Freezer temperature up, Refrigerator temperature down).",
-  "- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, snowflake icon, two tall doors icon); otherwise null.",
-  "- kind: button | toggle (each press switches between two states, e.g. °C/°F, fan on/auto) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
-  "- group: power | cycle (picks a wash/dry/cook program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.",
+  "- meaning: what printedText means, in short English (1–3 words, e.g. Bake, Knead, Start). If printedText is English, copy it. For arrows or +/− buttons with no words of their own, name what they adjust from the nearest printed label and the heading over them (e.g. Left zone heat up, Right zone heat down).",
+  "- icon: if it has only an icon, describe the icon in a few words (e.g. speaker icon, sun icon, bell icon); otherwise null.",
+  "- kind: button | toggle (each press switches between two states, e.g. °C/°F, sound on/off) | arrow_up | arrow_down | dial (a knob) | dial_position (a printed position around a knob; set dial to the knob's id) | keypad_digit | slider.",
+  "- group: power | cycle (picks a program) | option (adds to a program) | temperature | time | keypad | start | cancel | navigation | volume | channel | mode | other.",
   "- function: what pressing it does, plain words, at most 10 words.",
   '- printedText: never include printed hold text ("Hold 3 Sec") or a second printed name; those go in holdSeconds and holdFunction.',
   '- pressMode: hold if the control must be held to do its main job (e.g. "Hold to Start"), or if "Hold N Sec" is printed on or under it and no second name is printed for the hold; otherwise press.',
   '- holdSeconds: seconds printed on, under or next to it ("Hold 3 Sec" → 3); otherwise null. Printed "Hold N Sec" text always sets this.',
-  '- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. "Lock Control" printed under "Set Clock" → "lock control panel"; fast freeze); otherwise null. Use the printed words, so a person can ask for either name.',
+  '- holdFunction: what holding it does, if a second name or icon is printed for the hold (e.g. "Lock" printed under "Timer" → "lock the buttons"; quick preheat); otherwise null. Use the printed words, so a person can ask for either name.',
   '- holdWith: if the hold needs two buttons held together (a bracket, line or key symbol printed across both, e.g. a key icon with "3 sec." spanning two buttons), the id of the other button, and set holdSeconds and holdFunction on both; otherwise null.',
-  "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Heat, Cool, Off); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.",
+  "- options: for a button, the printed options it steps through or selects (lights or words next to it), in order; for a mode button, the modes it steps through (e.g. Bake, Dough, Jam); for a dial (knob) or slider, its printed positions in order (words or numbers, e.g. Low, Medium, High or 10, 20, 40); otherwise []. In English: translate options printed in another language.",
   "- printedOptions: the same options exactly as printed, same order (e.g. 高, 中, 低); [] if there are none.",
+  "- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).",
+  "- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). For arrows or +/− under a shared heading: the nearest label plus the heading.",
   "- isIconOnly: true if no printed word on or next to it says what it is.",
   "- confidence: 0–1, how sure you are of its label and function.",
   "- mergedOrUncertain: true if your box may cover two or more physical buttons, or you are unsure it is one control.",
@@ -75,6 +78,8 @@ export const MAP_SCHEMA = {
           confidence: { type: "number" },
           mergedOrUncertain: { type: "boolean" },
           dial: { type: "string" },
+          roles: { type: "array", items: { type: "string", enum: [...ROLES] } },
+          target: { type: "string" },
           box_2d: BOX2D,
         },
         required: [
@@ -95,6 +100,8 @@ export const MAP_SCHEMA = {
           "isIconOnly",
           "confidence",
           "mergedOrUncertain",
+          "roles",
+          "target",
           "box_2d",
         ],
       },
@@ -104,10 +111,12 @@ export const MAP_SCHEMA = {
 };
 
 /** A control as the Scan model writes it; maps read before printed text existed have `label`. */
-type RawControl = Omit<Control, "box" | "label" | "icon"> & {
+type RawControl = Omit<Control, "box" | "label" | "icon" | "roles" | "target"> & {
   box_2d: number[];
   label?: string;
   icon?: string | null;
+  roles?: unknown;
+  target?: unknown;
 };
 
 const ENGLISH = /^(english|en)\b/i;
@@ -185,8 +194,13 @@ export function fromRawMap(raw: {
   const controls = raw.controls.map(({ box_2d, ...rc }) => {
     // The printed-text fields are added back below only when the model gave them.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { printedText, language, meaning, icon, printedOptions, ...rest } = rc;
-    const c = { ...rest, label: workingLabel(rc) };
+    const { printedText, language, meaning, icon, printedOptions, roles, target, ...rest } = rc;
+    // Roles and target from the Scan: known roles only; absent on maps read before they existed.
+    const sem: Partial<Control> = {};
+    if (roles !== undefined) sem.roles = cleanRoles(roles);
+    const t = cleanTarget(target);
+    if (t) sem.target = t;
+    const c = { ...rest, ...sem, label: workingLabel(rc) };
     let id = c.id || "control";
     for (let n = 2; seen.has(id); n++) id = `${c.id}_${n}`;
     seen.add(id);
@@ -302,7 +316,7 @@ function hasHoldText(c: Control): boolean {
   return (
     (c.holdSeconds !== null && c.holdSeconds !== undefined) ||
     Boolean(c.holdFunction) ||
-    /\b(hold|lock)\b/i.test(`${c.label} ${c.function}`)
+    (c.roles ? c.roles.includes("hasHold") : /\b(hold|lock)\b/i.test(`${c.label} ${c.function}`))
   );
 }
 
