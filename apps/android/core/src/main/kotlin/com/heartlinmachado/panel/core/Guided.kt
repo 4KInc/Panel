@@ -262,7 +262,7 @@ private fun keycapMeaning(c: Control?, printed: String?, icon: String?, v: Voice
     if (printedLang(c) == v.lang || dialNamedByPosition(c)) return null
     val shown = if (c.isIconOnly) "" else Js.trim(c.printedText ?: c.label)
     if (!hasLetters(shown) && icon.isNullOrEmpty()) return null
-    val m = v.tr(c.meaning ?: c.label)
+    val m = trText(v, c.meaning ?: c.label)
     return if (sameWords(m, shown)) null else m
 }
 
@@ -305,7 +305,7 @@ fun stepDetail(map: PanelMap, v: StepView, lang: Voice): String {
     val iconOnly = c != null && isIconControl(c)
     val name = when {
         !v.meaning.isNullOrEmpty() -> upFirst(v.meaning)
-        iconOnly -> say(lang.lang, "detail.iconButton", "icon" to lang.tr(iconName(c!!.icon ?: c.label)))
+        iconOnly -> say(lang.lang, "detail.iconButton", "icon" to trText(lang, iconName(c!!.icon ?: c.label)))
         else -> ""
     }
     val where = when {

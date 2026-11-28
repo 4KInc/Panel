@@ -80,6 +80,45 @@ data class Voice(val lang: String, val tr: (String) -> String)
 
 val ENGLISH: Voice = Voice("en") { it }
 
+/** A number with its unit or mark ("40'", "1:30", "20 °C", "15 min"): never translated. */
+private val NUMBER_UNIT = Js.re("(\\d[\\d:.,]*\\s*(?:'|\"|′|″|°\\s*[CF]?|%|(?:min|sec|kg|lb|ml|h|s|g|l)\\b)?)", ignoreCase = true)
+private val LETTER_RE = Regex("\\p{L}")
+private val LEAD_WS = Js.re("^\\s*")
+private val TRAIL_WS = Js.re("\\s*$")
+
+/** JS `text.split(NUMBER_UNIT)`: the text between numbers at even indexes, the numbers at odd ones. */
+private fun splitNumbers(text: String): List<String> {
+    val out = ArrayList<String>()
+    var last = 0
+    for (m in NUMBER_UNIT.findAll(text)) {
+        out.add(text.substring(last, m.range.first))
+        out.add(m.groupValues[1])
+        last = m.range.last + 1
+    }
+    out.add(text.substring(last))
+    return out
+}
+
+/** The word parts of a text, without its numbers and units (what the translator is given). */
+fun wordParts(text: String): List<String> =
+    splitNumbers(text).filterIndexed { i, _ -> i % 2 == 0 }.map(Js::trim).filter { LETTER_RE.containsMatchIn(it) }
+
+/**
+ * A text in the answer language: its word parts translated on the device, its numbers, units and
+ * times exactly as written ("Super Quick 40'" → "超高速 40'", never "40 feet").
+ */
+fun trText(v: Voice, text: String): String {
+    if (v.lang == "en") return text
+    return splitNumbers(text).mapIndexed { i, p ->
+        if (i % 2 == 1 || !LETTER_RE.containsMatchIn(p)) p
+        else {
+            val lead = LEAD_WS.find(p)?.value ?: ""
+            val trail = TRAIL_WS.find(p)?.value ?: ""
+            "$lead${v.tr(Js.trim(p))}$trail"
+        }
+    }.joinToString("")
+}
+
 private val NAME_TO_LANG = mapOf(
     "English" to "en", "Dutch" to "nl", "Flemish" to "nl", "Spanish" to "es", "German" to "de",
     "French" to "fr", "Chinese" to "zh", "Japanese" to "ja", "Hindi" to "hi",

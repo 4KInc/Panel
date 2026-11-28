@@ -12,7 +12,7 @@ import {
   spokenOption,
   type AnswerLanguage,
 } from "./printed";
-import { ENGLISH, printedLang, say, type Lang, type Voice } from "./locale";
+import { ENGLISH, printedLang, say, trText, wordParts, type Lang, type Voice } from "./locale";
 import { byId, ENTER_WHAT } from "./steps";
 import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
@@ -78,10 +78,10 @@ export function localName(c: Control | undefined, name: string, v: Voice, speech
     const m = /^(.*?)(\s*[▲▼].*)?$/u.exec(name);
     const words = (m?.[1] ?? name).trim();
     const tail = m?.[2] ?? "";
-    return arrows(hasLetters(words) ? `${v.tr(words)}${tail}` : name);
+    return arrows(hasLetters(words) ? `${trText(v, words)}${tail}` : name);
   }
   if (printedLang(c) === v.lang) return arrows(printed);
-  const meaning = v.tr(meaningOfName(c, name));
+  const meaning = trText(v, meaningOfName(c, name));
   return arrows(same(meaning, printed) ? printed : `${printed} (${meaning})`);
 }
 
@@ -96,7 +96,7 @@ export function localOption(c: Control | undefined, option: string, v: Voice): s
   if (c && printedLang(c) === v.lang) return printed;
   // Numbers and units ("40'", "30°C", "15 min") stay as printed, never translated.
   if (!hasLetters(option.replace(/°\s*[CF]\b|\b(min|sec|kg|lb)\b/gi, ""))) return printed;
-  const meaning = v.tr(option);
+  const meaning = trText(v, option);
   return same(meaning, printed) ? printed : `${printed} (${meaning})`;
 }
 
@@ -211,7 +211,7 @@ export function questionWords(map: PanelMap, q: AskQuestion, lang: Lang | Voice 
   const setting = /^Which setting should (.+) be turned to\?$/.exec(q.text);
   if (setting?.[1]) return say(v.lang, "question.setting", { name: localName(c, setting[1], v) });
   const which = /^Which (.+)\?$/.exec(q.text);
-  if (which?.[1]) return say(v.lang, "question.which", { word: v.tr(which[1]) });
+  if (which?.[1]) return say(v.lang, "question.which", { word: trText(v, which[1]) });
   return q.text;
 }
 
@@ -241,7 +241,7 @@ export function wordsToTranslate(
   const out = new Set<string>();
   const add = (s: string | undefined | null) => {
     const t = (s ?? "").replace(/\s*[▲▼].*$/u, "").trim();
-    if (t && hasLetters(t)) out.add(t);
+    for (const w of wordParts(t)) out.add(w);
   };
   for (const s of steps)
     for (const id of [s.controlId, s.withId, s.altId]) {

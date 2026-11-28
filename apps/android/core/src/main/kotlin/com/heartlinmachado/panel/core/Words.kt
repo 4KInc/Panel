@@ -67,10 +67,10 @@ fun localName(c: Control?, name: String, v: Voice, speech: Boolean = false): Str
         val m = ARROW_TAIL.find(name)
         val words = Js.trim(m?.groupValues?.get(1) ?: name)
         val tail = m?.groupValues?.get(2) ?: ""
-        return arrows(if (hasLetters(words)) "${v.tr(words)}$tail" else name)
+        return arrows(if (hasLetters(words)) "${trText(v, words)}$tail" else name)
     }
     if (printedLang(c) == v.lang) return arrows(printed)
-    val meaning = v.tr(meaningOfName(c, name))
+    val meaning = trText(v, meaningOfName(c, name))
     return arrows(if (same(meaning, printed)) printed else "$printed ($meaning)")
 }
 
@@ -85,7 +85,7 @@ fun localOption(c: Control?, option: String, v: Voice): String {
     if (c != null && printedLang(c) == v.lang) return printed
     // Numbers and units ("40'", "30°C", "15 min") stay as printed, never translated.
     if (!hasLetters(Js.replaceAll(option, UNIT_WORDS, ""))) return printed
-    val meaning = v.tr(option)
+    val meaning = trText(v, option)
     return if (same(meaning, printed)) printed else "$printed ($meaning)"
 }
 
@@ -194,7 +194,7 @@ fun questionWords(map: PanelMap, q: AskQuestion, lang: Voice = ENGLISH): String 
         return say(v.lang, "question.setting", "name" to localName(c, it, v))
     }
     WHICH_Q.find(q.text)?.groupValues?.get(1)?.takeIf { it.isNotEmpty() }?.let {
-        return say(v.lang, "question.which", "word" to v.tr(it))
+        return say(v.lang, "question.which", "word" to trText(v, it))
     }
     return q.text
 }
@@ -221,7 +221,7 @@ fun wordsToTranslate(map: PanelMap, steps: List<Step>, lang: String, extra: List
     val out = LinkedHashSet<String>()
     fun add(s: String?) {
         val t = Js.trim(Js.replaceFirst(s ?: "", ARROW_REST, ""))
-        if (t.isNotEmpty() && hasLetters(t)) out.add(t)
+        out.addAll(wordParts(t))
     }
     for (s in steps)
         for (id in listOf(s.controlId, s.withId, s.altId)) {

@@ -848,7 +848,7 @@
     "en": {},
     "nl": {
       "Start Stop": "Start Stop",
-      "Super Quick 40'": "Supersnel 40'",
+      "Super Quick": "Supersnel",
       "Gentle": "Voorzichtig",
       "Cook Time": "Kooktijd",
       "Start": "Start",
@@ -860,7 +860,7 @@
     },
     "ja": {
       "Start Stop": "スタート ストップ",
-      "Super Quick 40'": "超高速 40'",
+      "Super Quick": "超高速",
       "Iron Dry": "アイロン乾燥",
       "Cupboard Dry": "収納乾燥",
       "Gentle": "デリケート",
@@ -1009,7 +1009,7 @@
         ],
         "toTranslate": [
           "Off",
-          "Super Quick 40'",
+          "Super Quick",
           "Gentle",
           "Start Stop",
           "Iron Dry",
@@ -1078,7 +1078,7 @@
         ],
         "toTranslate": [
           "Off",
-          "Super Quick 40'",
+          "Super Quick",
           "Gentle",
           "Start Stop",
           "Iron Dry",

@@ -50,6 +50,35 @@ export interface Voice {
 }
 export const ENGLISH: Voice = { lang: "en", tr: (s) => s };
 
+/** A number with its unit or mark ("40'", "1:30", "20 °C", "15 min"): never translated. */
+const NUMBER = /(\d[\d:.,]*\s*(?:'|"|′|″|°\s*[CF]?|%|(?:min|sec|kg|lb|ml|h|s|g|l)\b)?)/i;
+
+/** The word parts of a text, without its numbers and units (what the translator is given). */
+export function wordParts(text: string): string[] {
+  return text
+    .split(NUMBER)
+    .filter((_, i) => i % 2 === 0)
+    .map((p) => p.trim())
+    .filter((p) => /\p{L}/u.test(p));
+}
+
+/**
+ * A text in the answer language: its word parts translated on the device, its numbers, units and
+ * times exactly as written ("Super Quick 40'" → "超高速 40'", never "40 feet").
+ */
+export function trText(v: Voice, text: string): string {
+  if (v.lang === "en") return text;
+  return text
+    .split(NUMBER)
+    .map((p, i) => {
+      if (i % 2 === 1 || !/\p{L}/u.test(p)) return p;
+      const lead = /^\s*/.exec(p)?.[0] ?? "";
+      const trail = /\s*$/.exec(p)?.[0] ?? "";
+      return `${lead}${v.tr(p.trim())}${trail}`;
+    })
+    .join("");
+}
+
 const NAME_TO_LANG: Readonly<Record<string, Lang>> = {
   English: "en",
   Dutch: "nl",

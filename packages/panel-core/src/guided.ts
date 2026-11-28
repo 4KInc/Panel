@@ -16,7 +16,7 @@ import {
 } from "./printed";
 import { byId, stepIds } from "./steps";
 import type { Box, Control, PanelMap, Step } from "./types";
-import { ordinal, printedLang, say, type Lang, type Voice } from "./locale";
+import { ordinal, printedLang, say, trText, type Lang, type Voice } from "./locale";
 import { hasLetters, isStartControl, localName, stepWords, voiceOf } from "./words";
 
 /** The visible window of the photo, in fractions of the photo (x, y may be < 0 when letterboxed). */
@@ -383,7 +383,7 @@ function keycapMeaning(
   if (printedLang(c) === v.lang || dialNamedByPosition(c)) return null;
   const shown = c.isIconOnly ? "" : (c.printedText ?? c.label).trim();
   if (!hasLetters(shown) && !icon) return null;
-  const m = v.tr(c.meaning ?? c.label);
+  const m = trText(v, c.meaning ?? c.label);
   return sameWords(m, shown) ? null : m;
 }
 
@@ -432,7 +432,7 @@ export function stepDetail(map: PanelMap, v: StepView, lang: Lang | Voice = "en"
   const name = v.meaning
     ? v.meaning.charAt(0).toUpperCase() + v.meaning.slice(1)
     : iconOnly && c
-      ? say(say_.lang, "detail.iconButton", { icon: say_.tr(iconName(c.icon ?? c.label)) })
+      ? say(say_.lang, "detail.iconButton", { icon: trText(say_, iconName(c.icon ?? c.label)) })
       : "";
   const where =
     say_.lang === "en"

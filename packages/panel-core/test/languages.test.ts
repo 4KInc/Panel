@@ -144,7 +144,7 @@ const TR: Readonly<Record<Lang, Readonly<Record<string, string>>>> = {
   en: {},
   nl: {
     "Start Stop": "Start Stop",
-    "Super Quick 40'": "Supersnel 40'",
+    "Super Quick": "Supersnel",
     Gentle: "Voorzichtig",
     "Cook Time": "Kooktijd",
     Start: "Start",
@@ -156,7 +156,7 @@ const TR: Readonly<Record<Lang, Readonly<Record<string, string>>>> = {
   },
   ja: {
     "Start Stop": "スタート ストップ",
-    "Super Quick 40'": "超高速 40'",
+    "Super Quick": "超高速",
     "Iron Dry": "アイロン乾燥",
     "Cupboard Dry": "収納乾燥",
     Gentle: "デリケート",
@@ -324,6 +324,16 @@ describe("answer languages", () => {
     expect(stepWords(fridgeUs, { controlId: "light", action: "press" }, "screen", v)).toBe(
       "Light (ライト) を押す",
     );
+  });
+
+  it("numbers, units and times are never translated, only the words around them", () => {
+    // A translator that mangles numbers ("40'" as feet) is never given them.
+    const v: Voice = { lang: "ja", tr: (s) => (s.includes("40") ? "40フィート" : `〔${s}〕`) };
+    expect(
+      stepWords(dryerNl, { controlId: "program", action: "turn_to", until: "Super Quick 40'" }, "screen", v),
+    ).toBe("ダイヤルを Extra Snel 40' (〔Super Quick〕 40') に合わせる");
+    expect(wordsToTranslate(dryerNl, [], "ja")).toContain("Super Quick");
+    expect(wordsToTranslate(dryerNl, [], "ja")).not.toContain("Super Quick 40'");
   });
 
   it("no translator: the English meaning in brackets", () => {
