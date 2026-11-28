@@ -88,14 +88,13 @@ fun stripBox(map: PanelMap): Box = padBox(unionBox(pressable(map).map { it.box }
 fun toStage(b: Box, f: Frame, stageW: Double, stageH: Double): Box =
     Box(r4(((b.x - f.x) / f.w) * stageW), r4(((b.y - f.y) / f.h) * stageH), r4((b.w / f.w) * stageW), r4((b.h / f.h) * stageH))
 
-private val ORD = listOf("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
-private fun ordinal(n: Int) = ORD.getOrNull(n - 1) ?: "${n}th"
 private fun cap(s: String) = if (s.isEmpty()) s else s.substring(0, 1).uppercase() + s.substring(1)
 
 /** Where to look: "Top row, second from left". See guided.ts locationHint. */
-fun locationHint(map: PanelMap, controlId: String): String {
+fun locationHint(map: PanelMap, controlId: String, lang: String = "en", short: Boolean = false): String {
+    fun t(key: String, vararg p: Pair<String, Any?>) = say(lang, key, *p)
     val c = byId(map, controlId) ?: return ""
-    if (c.kind == "keypad_digit") return "On the number pad"
+    if (c.kind == "keypad_digit") return t("loc.onPad")
     val all = pressable(map).filter { it.kind != "keypad_digit" }
     if (all.none { it.id == c.id }) return ""
     val heights = all.map { it.box.h }.sorted()
@@ -114,20 +113,20 @@ fun locationHint(map: PanelMap, controlId: String): String {
     val i = row.indexOfFirst { it.id == c.id }
     val rowWord = when {
         rows.size < 2 -> ""
-        ri == 0 -> "top row"
-        ri == rows.size - 1 -> "bottom row"
-        rows.size == 3 -> "middle row"
-        else -> "row ${ri + 1} from the top"
+        ri == 0 -> t("loc.top")
+        ri == rows.size - 1 -> t("loc.bottom")
+        rows.size == 3 -> t("loc.middleRow")
+        else -> t(if (short) "loc.rowShort" else "loc.row", "n" to ri + 1)
     }
     val posWord = when {
         n < 2 -> ""
-        i == 0 -> "far left"
-        i == n - 1 -> "far right"
-        n % 2 == 1 && i == (n - 1) / 2 -> "in the middle"
-        i < n / 2.0 -> "${ordinal(i + 1)} from left"
-        else -> "${ordinal(n - i)} from right"
+        i == 0 -> t("loc.farLeft")
+        i == n - 1 -> t("loc.farRight")
+        n % 2 == 1 && i == (n - 1) / 2 -> t("loc.middle")
+        i < n / 2.0 -> t("loc.fromLeft", "ord" to ordinal(lang, i + 1), "n" to i + 1)
+        else -> t("loc.fromRight", "ord" to ordinal(lang, n - i), "n" to n - i)
     }
-    return cap(listOf(rowWord, posWord).filter { it.isNotEmpty() }.joinToString(", "))
+    return cap(listOf(rowWord, posWord).filter { it.isNotEmpty() }.joinToString(t("loc.join")))
 }
 
 /** What the guided card shows for one step. See guided.ts StepView. */
@@ -163,26 +162,30 @@ fun langTag(c: Control?): String? {
     return LANG_TAG[languageName(c.language)]
 }
 
-private fun verbOf(s: Step, c: Control? = null): Pair<String, String> = when {
+private fun verbOf(s: Step, c: Control?, lang: String): Pair<String, String> {
+    fun w(k: String) = say(lang, "verb.$k")
     // A dial is turned, never pressed.
-    c?.kind == "dial" && (s.action == "press" || s.action == "press_until") -> "turn" to "Turn"
-    else -> verbOfAction(s)
-}
-
-private fun verbOfAction(s: Step): Pair<String, String> = when (s.action) {
-    "hold" -> "hold" to "Hold"
-    "press_until" -> "untilLit" to "Press"
-    "turn_to" -> "turn" to "Turn"
-    "slide" -> "slide" to "Slide"
-    "enter" -> "enter" to "Enter"
-    else -> if ((s.times ?: 1) > 1) "pressN" to "Press" else "press" to "Press"
+    if (c?.kind == "dial" && (s.action == "press" || s.action == "press_until")) return "turn" to w("turn")
+    return when (s.action) {
+        "hold" -> "hold" to w("hold")
+        "press_until" -> "untilLit" to w("press")
+        "turn_to" -> "turn" to w("turn")
+        "slide" -> "slide" to w("slide")
+        "enter" -> "enter" to w("enter")
+        else -> if ((s.times ?: 1) > 1) "pressN" to w("press") else "press" to w("press")
+    }
 }
 
 private fun isDigitPress(map: PanelMap, s: Step) =
     s.action == "press" && (s.times ?: 1) == 1 && byId(map, s.controlId)?.kind == "keypad_digit"
 
 /** The answer's steps as guided cards. See guided.ts guidedSteps. */
-fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false): List<StepView> {
+fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false, lang: String = "en"): List<StepView> =
+    guidedSteps(map, steps, groupDigits, voiceOf(lang))
+
+fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean, lang: Voice): List<StepView> {
+    val v = lang
+    fun t(key: String, vararg p: Pair<String, Any?>) = say(v.lang, key, *p)
     val out = ArrayList<StepView>()
     val pad = pressable(map).filter { it.kind == "keypad_digit" }
     var i = 0
@@ -197,16 +200,17 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
                 val keys = run.map { byId(map, it.controlId)?.label?.trim() ?: "" }
                 out.add(
                     StepView(
-                        "type", "Type", "Type ${keys.joinToString(" ")}", "Type ${keys.joinToString(", ")} on the number pad",
+                        "type", t("verb.type"), t("step.type", "keys" to keys.joinToString(" ")),
+                        t("step.typeSpoken", "keys" to keys.joinToString(", ")),
                         run.map { it.controlId }, i, run.size, null, null, null, null, keys.joinToString(" "), null, null, null,
-                        "On the number pad",
+                        t("loc.onPad"),
                     ),
                 )
                 i = j + 1
                 continue
             }
         }
-        val (verb, verbWord) = verbOf(s, byId(map, s.controlId))
+        val (verb, verbWord) = verbOf(s, c, v.lang)
         val until = s.until
         val watch =
             if (verb == "untilLit" && !until.isNullOrEmpty() && !until[0].isDigit())
@@ -220,8 +224,8 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
             StepView(
                 verb = verb,
                 verbWord = verbWord,
-                words = stepWords(map, s),
-                spoken = stepWords(map, s, voice = "speech"),
+                words = stepWords(map, s, "screen", v),
+                spoken = stepWords(map, s, "speech", v),
                 // A two-button hold rings both buttons.
                 targetIds = if (isPad && pad.isNotEmpty()) pad.map { it.id } else stepIds(s),
                 first = i,
@@ -230,11 +234,16 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
                 holdSeconds = if (verb == "hold") s.seconds ?: c?.holdSeconds else null,
                 until = until,
                 watchId = watch?.id,
-                keycap = if (isPad) "0–9" else printed ?: icon ?: c?.label ?: s.controlId,
+                keycap = when {
+                    isPad -> "0–9"
+                    // Nothing printed on it (an arrow): its name in the answer language.
+                    v.lang != "en" && c != null && printed == null && icon == null && c.printedText == "" -> localName(c, c.label, v)
+                    else -> printed ?: icon ?: c?.label ?: s.controlId
+                },
                 lang = if (isPad) null else langTag(c),
-                meaning = if ((!printed.isNullOrEmpty() || !icon.isNullOrEmpty()) && c != null) c.meaning ?: c.label else null,
+                meaning = keycapMeaning(c, printed, icon, v),
                 icon = if (c?.isIconOnly == true) c.icon ?: c.label else null,
-                hint = if (isPad) "On the number pad" else locationHint(map, s.controlId),
+                hint = if (isPad) t("loc.onPad") else locationHint(map, s.controlId, v.lang),
             ),
         )
         i++
@@ -242,10 +251,27 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean = false):
     return out
 }
 
+/**
+ * The keycap's secondary words: the meaning in English (English answers, when the printed text
+ * differs), or in the answer language unless the panel is printed in it.
+ */
+private fun keycapMeaning(c: Control?, printed: String?, icon: String?, v: Voice): String? {
+    if (c == null) return null
+    if (v.lang == "en") return if (!printed.isNullOrEmpty() || !icon.isNullOrEmpty()) c.meaning ?: c.label else null
+    // A dial named after its Off position: its "meaning" is that position, not what it does.
+    if (printedLang(c) == v.lang || dialNamedByPosition(c)) return null
+    val shown = if (c.isIconOnly) "" else Js.trim(c.printedText ?: c.label)
+    if (!hasLetters(shown) && icon.isNullOrEmpty()) return null
+    val m = v.tr(c.meaning ?: c.label)
+    return if (sameWords(m, shown)) null else m
+}
+
+private val TRAILING_STOPS = Regex("[.。।${Js.WS}]+\\z")
+
 /** What read-aloud says on entering a card: position, the step, then where to look. */
-fun stepUtterance(v: StepView, index: Int, total: Int): String {
-    val said = withIconNames(v.spoken).replace(Regex("[.\\s]+$"), "")
-    return "Step ${index + 1} of $total. $said.${if (v.hint.isNotEmpty()) " ${v.hint}." else ""}"
+fun stepUtterance(v: StepView, index: Int, total: Int, lang: String = "en"): String {
+    val said = withIconNames(v.spoken).replace(TRAILING_STOPS, "")
+    return say(lang, if (v.hint.isNotEmpty()) "utterHint" else "utter", "i" to index + 1, "n" to total, "said" to said, "hint" to v.hint)
 }
 
 /** A crop of one control for a keycap: its box grown 15% each side, kept in the photo. */
@@ -272,17 +298,25 @@ fun stepTitle(v: StepView): String {
 private fun shortHint(h: String) = h.replaceFirst(Regex("\\b([Rr])ow (\\d+) from the top\\b"), "$1ow $2")
 
 /** The secondary line: meaning or icon name, then where. "Cook time · row 4, far left". */
-fun stepDetail(map: PanelMap, v: StepView): String {
+fun stepDetail(map: PanelMap, v: StepView, lang: String = "en"): String = stepDetail(map, v, voiceOf(lang))
+
+fun stepDetail(map: PanelMap, v: StepView, lang: Voice): String {
     val c = byId(map, v.targetIds.firstOrNull() ?: "")
     val iconOnly = c != null && isIconControl(c)
     val name = when {
-        v.meaning != null -> upFirst(v.meaning)
-        iconOnly -> "${iconName(c!!.icon ?: c.label)} button"
+        !v.meaning.isNullOrEmpty() -> upFirst(v.meaning)
+        iconOnly -> say(lang.lang, "detail.iconButton", "icon" to lang.tr(iconName(c!!.icon ?: c.label)))
         else -> ""
     }
-    val where = shortHint(v.hint)
+    val where = when {
+        lang.lang == "en" -> shortHint(v.hint)
+        c != null && c.kind != "keypad_digit" && v.verb != "enter" && v.verb != "type" -> locationHint(map, c.id, lang.lang, true)
+        else -> v.hint
+    }
     if (name.isEmpty()) return upFirst(where)
-    return if (where.isNotEmpty()) "$name · ${downFirst(where)}" else name
+    // German capitalises nouns ("Reihe 2"): only English lowers the first letter after the dot.
+    val rest = if (lang.lang == "en") downFirst(where) else where
+    return if (where.isNotEmpty()) "$name · $rest" else name
 }
 
 /** True when the step presses a Start control (by its English name or meaning). */

@@ -57,7 +57,7 @@ fun oneLine(s: String): String = Js.trim(Js.replaceAll(s, WS, " "))
 private fun norm(s: String) = oneLine(s).lowercase()
 private val SPACES = Regex("\\s+")
 /** Same words, only spaced differently ("Towels/ Sheets" and "Towels/Sheets"): not a translation. */
-private fun sameWords(a: String, b: String) = norm(halfWidth(a)).replace(SPACES, "") == norm(halfWidth(b)).replace(SPACES, "")
+fun sameWords(a: String, b: String) = norm(halfWidth(a)).replace(SPACES, "") == norm(halfWidth(b)).replace(SPACES, "")
 
 /** The printed text when it says something the English name doesn't (another language). */
 fun printedDiffers(c: Control): String? {
@@ -227,7 +227,7 @@ fun nameForModel(c: Control): String {
         (if (!icon.isNullOrEmpty() && !c.label.contains(icon)) " (icon: $icon)" else "")
 }
 
-private val ENGLISH = Js.re("^(english|en)\\b", ignoreCase = true)
+private val ENGLISH_LANGUAGE = Js.re("^(english|en)\\b", ignoreCase = true)
 private val BRACKETS = Js.re("^\\[|\\]$")
 
 /**
@@ -247,7 +247,7 @@ fun workingLabel(o: kotlinx.serialization.json.JsonObject): String {
         return if (!m.isNullOrEmpty()) m.substring(0, 1).uppercase() + m.substring(1) else iconName(icon)
     }
     val language = o.str("language")
-    val english = language.isNullOrEmpty() || ENGLISH.containsMatchIn(Js.trim(language))
+    val english = language.isNullOrEmpty() || ENGLISH_LANGUAGE.containsMatchIn(Js.trim(language))
     if (printed.isNotEmpty() && english && isLatinScript(printed)) return printed
     val meaning = o.str("meaning")?.let(Js::trim)
     // Nothing printed, no icon, no meaning: a blank button, never its raw id.

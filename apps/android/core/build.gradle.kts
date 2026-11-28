@@ -11,6 +11,16 @@ java {
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
+// The answer templates (shared/panel-locales/answers.json) ship as a classpath resource, read by
+// Locale.kt at runtime; the app packages the core jar's resources into the APK. Only answers.json:
+// english-main.json in the same folder is a 2 MB test baseline for the TypeScript.
+sourceSets {
+    main {
+        resources.srcDir(rootProject.file("../../shared/panel-locales"))
+        resources.include("answers.json")
+    }
+}
+
 dependencies {
     // JSON for the model's answers (JsonElement API only; no serialization plugin needed).
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
@@ -22,6 +32,7 @@ tasks.test {
     useJUnit()
     // The vectors file lives at the repo root.
     systemProperty("panel.vectors", rootProject.file("../../shared/panel-vectors/vectors.json").absolutePath)
+    systemProperty("panel.languages", rootProject.file("../../shared/panel-vectors/languages.json").absolutePath)
     systemProperty("panel.guided", rootProject.file("../../shared/panel-vectors/guided.json").absolutePath)
     testLogging { events("failed"); showStandardStreams = false }
 }
