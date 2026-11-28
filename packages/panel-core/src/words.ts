@@ -5,6 +5,7 @@ import {
   dialNamedByPosition,
   dialNoun,
   oneLine,
+  iconHeadline,
   printedOption,
   shownName,
   shownOption,
@@ -13,7 +14,7 @@ import {
   type AnswerLanguage,
 } from "./printed";
 import { ENGLISH, printedLang, say, trText, wordParts, type Lang, type Voice } from "./locale";
-import { byId, ENTER_WHAT } from "./steps";
+import { byId, ENTER_WHAT, SUPERLATIVE_UNTIL } from "./steps";
 import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
 export const SAFETY_LINE = say("en", "safety.start");
@@ -39,8 +40,15 @@ export function isStartControl(map: PanelMap, id: string): boolean {
  * The safety line an answer ends with: "Check the display before pressing Start." when a step
  * presses a Start-type control (or there are no steps), else "Check the display shows the change."
  */
-export function safetyLine(map: PanelMap, steps: readonly Step[], lang: Lang = "en"): string {
+export function safetyLine(
+  map: PanelMap,
+  steps: readonly Step[],
+  lang: Lang = "en",
+  suggested = false,
+): string {
   const start = !steps.length || steps.some((s) => isStartControl(map, s.controlId));
+  // Suggested steps (the compose fallback): one line, "Suggested steps: check the display …".
+  if (suggested) return say(lang, start ? "safety.suggestedStart" : "safety.suggestedChange");
   return say(lang, start ? "safety.start" : "safety.change");
 }
 
@@ -67,6 +75,8 @@ export function localName(c: Control | undefined, name: string, v: Voice, speech
           .replace(/\s*▼/g, ` ${say(v.lang, "arrow.down")}`)
       : t;
   if (!c) return arrows(name);
+  const ih = iconHeadline(c);
+  if (ih) return iconWords(ih, v);
   // Maps saved before Scans recorded printed text: the label is what's printed (in English).
   const raw =
     c.printedText === undefined && !c.isIconOnly && !/^\[[^\]]+\]$/.test(c.label.trim())
@@ -83,6 +93,12 @@ export function localName(c: Control | undefined, name: string, v: Voice, speech
   if (printedLang(c) === v.lang) return arrows(printed);
   const meaning = trText(v, meaningOfName(c, name));
   return arrows(same(meaning, printed) ? printed : `${printed} (${meaning})`);
+}
+
+/** "Auto mode (A button)": an icon-only control by its meaning, then a short icon hint. */
+function iconWords(ih: { meaning: string; hint: string }, v: Voice): string {
+  const hint = ih.hint.length > 1 ? trText(v, ih.hint) : ih.hint;
+  return `${trText(v, ih.meaning)} (${say(v.lang, "detail.iconButton", { icon: hint })})`;
 }
 
 /** The English meaning behind a step's name (the name's own words when the Scan gave none). */
@@ -119,6 +135,8 @@ export function stepWords(
   const named = (id: string | undefined, name: string) => {
     const c = byId(map, id);
     if (!en) return localName(c, name, v, voice === "speech");
+    const ih = iconHeadline(c);
+    if (ih) return iconWords(ih, v);
     return voice === "speech" ? spokenName(c, name, "en") : shownName(c, name);
   };
   const opt = (o: string) =>
@@ -139,11 +157,16 @@ export function stepWords(
         : T("noun.dial");
   const name = anon ? theNoun(noun) : named(s.controlId, plain);
   const untilV = s.until ?? "";
-  const until = /^\d/.test(untilV)
-    ? T("step.displayShows", { value: untilV })
-    : x?.group === "mode"
-      ? T("step.modeShows", { value: opt(untilV) })
-      : T("step.isLit", { value: opt(untilV) });
+  const sup = (Object.keys(SUPERLATIVE_UNTIL) as (keyof typeof SUPERLATIVE_UNTIL)[]).find(
+    (k) => SUPERLATIVE_UNTIL[k] === untilV,
+  );
+  const until = sup
+    ? T(sup === "lastLight" ? "step.isLit" : "step.isShown", { value: T(`what.${sup}`) })
+    : /^\d/.test(untilV)
+      ? T("step.displayShows", { value: untilV })
+      : x?.group === "mode"
+        ? T("step.modeShows", { value: opt(untilV) })
+        : T("step.isLit", { value: opt(untilV) });
   switch (s.action) {
     case "hold": {
       // Two buttons held together: "Hold Spin and Ready in together for 3 seconds".

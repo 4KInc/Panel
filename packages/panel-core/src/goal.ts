@@ -324,3 +324,20 @@ export function secondsFromAnswer(text: string): number | null {
   if (v === null) return null;
   return Math.round(/\bmin/.test(t) ? v * 60 : v);
 }
+
+/** Words a goal can start with when it's an instruction ("turn on auto mode", "heat for 1:30"). */
+const VERBS = new Set(
+  (
+    "add adjust air bake begin blend boil boost brew broil cancel change chill clean clear close " +
+    "cook cool crisp defrost delay dim disable do dry drain enable fill finish freeze fry get give " +
+    "grill heat hold increase decrease keep let light lock lower make melt microwave mute open " +
+    "pause pick pop power program put raise reheat remove reset resume rinse roast run schedule " +
+    "select set show soak spin start steam stop switch toast turn unlock unmute use warm wash"
+  ).split(" "),
+);
+
+/** True when the goal starts with a verb ("Turn on auto mode"), not a thing ("highest fan speed"). */
+export function startsWithVerb(goal: string): boolean {
+  const first = /^\s*([A-Za-z]+)/.exec(goal)?.[1]?.toLowerCase();
+  return Boolean(first && VERBS.has(first));
+}

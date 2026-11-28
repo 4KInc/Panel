@@ -151,6 +151,12 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Knopbetekenissen in het {language} tonen (eenmalig downloaden) |
 | `translate.getting` | Downloading… | Downloaden… |
 | `translate.failed` | Couldn't download. Showing English meanings. | Downloaden lukte niet. Betekenissen staan in het Engels. |
+| `step.isShown` | {value} is shown | {value} wordt getoond |
+| `what.highest` | the highest setting | de hoogste stand |
+| `what.lowest` | the lowest setting | de laagste stand |
+| `what.lastLight` | the last light | het laatste lampje |
+| `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Voorgestelde stappen: controleer het display voordat je start. |
+| `safety.suggestedChange` | Suggested steps: check the display shows the change. | Voorgestelde stappen: controleer of het display de wijziging toont. |
 
 ## Español (Spanish)
 
@@ -294,6 +300,12 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Mostrar los significados de los botones en {language} (una descarga) |
 | `translate.getting` | Downloading… | Descargando… |
 | `translate.failed` | Couldn't download. Showing English meanings. | No se pudo descargar. Se muestran los significados en inglés. |
+| `step.isShown` | {value} is shown | se muestre {value} |
+| `what.highest` | the highest setting | el nivel más alto |
+| `what.lowest` | the lowest setting | el nivel más bajo |
+| `what.lastLight` | the last light | la última luz |
+| `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Pasos sugeridos: revisa la pantalla antes de iniciar. |
+| `safety.suggestedChange` | Suggested steps: check the display shows the change. | Pasos sugeridos: comprueba que la pantalla muestra el cambio. |
 
 ## Deutsch (German)
 
@@ -437,6 +449,12 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Tastenbedeutungen auf {language} zeigen (einmal laden) |
 | `translate.getting` | Downloading… | Wird geladen… |
 | `translate.failed` | Couldn't download. Showing English meanings. | Download fehlgeschlagen. Bedeutungen auf Englisch. |
+| `step.isShown` | {value} is shown | {value} angezeigt wird |
+| `what.highest` | the highest setting | die höchste Stufe |
+| `what.lowest` | the lowest setting | die niedrigste Stufe |
+| `what.lastLight` | the last light | die letzte Leuchte |
+| `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Vorgeschlagene Schritte: prüfe die Anzeige, bevor du startest. |
+| `safety.suggestedChange` | Suggested steps: check the display shows the change. | Vorgeschlagene Schritte: prüfe, ob die Anzeige die Änderung zeigt. |
 
 ## Français (French)
 
@@ -580,6 +598,12 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Afficher le sens des boutons en {language} (un téléchargement) |
 | `translate.getting` | Downloading… | Téléchargement… |
 | `translate.failed` | Couldn't download. Showing English meanings. | Téléchargement impossible. Sens affichés en anglais. |
+| `step.isShown` | {value} is shown | {value} s'affiche |
+| `what.highest` | the highest setting | le réglage le plus élevé |
+| `what.lowest` | the lowest setting | le réglage le plus bas |
+| `what.lastLight` | the last light | le dernier voyant |
+| `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Étapes suggérées : vérifiez l'écran avant de lancer. |
+| `safety.suggestedChange` | Suggested steps: check the display shows the change. | Étapes suggérées : vérifiez que l'écran affiche le changement. |
 
 ## 中文 (Chinese)
 
@@ -723,6 +747,12 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | 用{language}显示按钮含义（下载一次） |
 | `translate.getting` | Downloading… | 正在下载… |
 | `translate.failed` | Couldn't download. Showing English meanings. | 无法下载，将以英语显示含义。 |
+| `step.isShown` | {value} is shown | 显示{value} |
+| `what.highest` | the highest setting | 最高档 |
+| `what.lowest` | the lowest setting | 最低档 |
+| `what.lastLight` | the last light | 最后一个指示灯 |
+| `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | 建议步骤：按开始前，请先检查显示屏。 |
+| `safety.suggestedChange` | Suggested steps: check the display shows the change. | 建议步骤：请检查显示屏是否已显示更改。 |
 
 ## 日本語 (Japanese)
 
@@ -866,6 +896,12 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | ボタンの意味を{language}で表示（1回ダウンロード） |
 | `translate.getting` | Downloading… | ダウンロード中… |
 | `translate.failed` | Couldn't download. Showing English meanings. | ダウンロードできませんでした。意味は英語で表示します。 |
+| `step.isShown` | {value} is shown | {value}になる |
+| `what.highest` | the highest setting | 最高の設定 |
+| `what.lowest` | the lowest setting | 最低の設定 |
+| `what.lastLight` | the last light | 最後のランプ |
+| `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | おすすめの手順です。スタートを押す前に表示を確認してください。 |
+| `safety.suggestedChange` | Suggested steps: check the display shows the change. | おすすめの手順です。表示が変わったことを確認してください。 |
 
 ## हिन्दी (Hindi)
 
@@ -1009,3 +1045,9 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | बटन के मतलब {language} में दिखाएँ (एक बार डाउनलोड) |
 | `translate.getting` | Downloading… | डाउनलोड हो रहा है… |
 | `translate.failed` | Couldn't download. Showing English meanings. | डाउनलोड नहीं हो सका। मतलब अंग्रेज़ी में दिखाए जा रहे हैं। |
+| `step.isShown` | {value} is shown | {value} दिखे |
+| `what.highest` | the highest setting | सबसे ऊँची सेटिंग |
+| `what.lowest` | the lowest setting | सबसे नीची सेटिंग |
+| `what.lastLight` | the last light | आख़िरी लाइट |
+| `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | सुझाए गए कदम: शुरू करने से पहले डिस्प्ले देख लें। |
+| `safety.suggestedChange` | Suggested steps: check the display shows the change. | सुझाए गए कदम: देख लें कि डिस्प्ले पर बदलाव दिख रहा है। |

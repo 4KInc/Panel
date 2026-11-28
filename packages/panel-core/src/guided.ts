@@ -7,6 +7,7 @@ import { goalMentions } from "./goal";
 import {
   iconDiffers,
   dialNamedByPosition,
+  iconHeadline,
   iconName,
   isIconControl,
   languageName,
@@ -14,7 +15,7 @@ import {
   sameWords,
   withIconNames,
 } from "./printed";
-import { byId, stepIds } from "./steps";
+import { byId, stepIds, SUPERLATIVE_UNTIL } from "./steps";
 import type { Box, Control, PanelMap, Step } from "./types";
 import { ordinal, printedLang, say, trText, type Lang, type Voice } from "./locale";
 import { hasLetters, isStartControl, localName, stepWords, voiceOf } from "./words";
@@ -328,7 +329,11 @@ export function guidedSteps(
       }
     }
     const [verb, verbWord] = verbOf(s, c, v.lang);
-    const until = s.until ?? null;
+    // "Until the highest setting is shown" is in the words; there's no light to watch for.
+    const until =
+      s.until && (Object.values(SUPERLATIVE_UNTIL) as string[]).includes(s.until)
+        ? null
+        : (s.until ?? null);
     const watch =
       verb === "untilLit" && until && !/^\d/.test(until)
         ? map.controls.find(
@@ -354,10 +359,12 @@ export function guidedSteps(
       watchId: watch?.id ?? null,
       keycap: isPad
         ? "0–9"
-        : // Nothing printed on it (an arrow): its name in the answer language.
-          v.lang !== "en" && c && !printed && !icon && c.printedText === ""
-          ? localName(c, c.label, v)
-          : (printed ?? icon ?? c?.label ?? s.controlId),
+        : v.lang !== "en" && iconHeadline(c)
+          ? trText(v, iconHeadline(c)?.meaning ?? "")
+          : // Nothing printed on it (an arrow): its name in the answer language.
+            v.lang !== "en" && c && !printed && !icon && c.printedText === ""
+            ? localName(c, c.label, v)
+            : (printed ?? icon ?? c?.label ?? s.controlId),
       lang: isPad ? null : langTag(c),
       meaning: keycapMeaning(c, printed, icon, v),
       icon: c?.isIconOnly ? (c.icon ?? c.label) : null,
@@ -429,11 +436,16 @@ export function stepDetail(map: PanelMap, v: StepView, lang: Lang | Voice = "en"
   const say_ = voiceOf(lang);
   const c = byId(map, v.targetIds[0] ?? "");
   const iconOnly = c ? isIconControl(c) : false;
-  const name = v.meaning
-    ? v.meaning.charAt(0).toUpperCase() + v.meaning.slice(1)
-    : iconOnly && c
-      ? say(say_.lang, "detail.iconButton", { icon: trText(say_, iconName(c.icon ?? c.label)) })
-      : "";
+  // "Press Auto mode (A button)": the card's second line is the icon itself, in words.
+  const ih = iconHeadline(c);
+  const name =
+    ih && c
+      ? trText(say_, iconName(c.icon ?? c.label))
+      : v.meaning
+        ? v.meaning.charAt(0).toUpperCase() + v.meaning.slice(1)
+        : iconOnly && c
+          ? say(say_.lang, "detail.iconButton", { icon: trText(say_, iconName(c.icon ?? c.label)) })
+          : "";
   const where =
     say_.lang === "en"
       ? shortHint(v.hint)

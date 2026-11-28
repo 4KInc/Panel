@@ -55,6 +55,38 @@ export function iconDiffers(c: Control): string | null {
   return norm(icon) === norm(iconName(c.label)) ? null : icon;
 }
 
+const ICON_GENERIC = /\b(icon|symbol|sign|shape|logo|glyph|graphic|image|picture|button)\b/gi;
+
+/**
+ * A short name for an icon, for a hint ("A" for "Letter A inside circle with arrows", "moon" for
+ * "Crescent moon with stars"): its letter, else the last word before "with", "inside", "around"….
+ */
+export function iconHint(icon: string): string {
+  const head =
+    icon.split(
+      /\b(?:with|inside|around|over|under|above|below|on|in|and|of|between|surrounded|next)\b/i,
+    )[0] ?? icon;
+  const letter =
+    /\b(?:letter|character|number)\s+([A-Za-z0-9])\b/i.exec(head) ??
+    /^\s*([A-Za-z0-9])\s*$/.exec(head);
+  if (letter?.[1]) return letter[1].toUpperCase();
+  const words = head.replace(ICON_GENERIC, " ").trim().split(/\s+/).filter(Boolean);
+  return (words.at(-1) ?? iconName(icon)).toLowerCase();
+}
+
+/**
+ * An icon-only control said by what it does, with a short icon hint: "Auto mode" and "A" for an
+ * "A in a circle" button ("Press Auto mode (A button)"). Null when nothing better than the icon
+ * description is known (then the icon is the name), and for arrows (named by what they set).
+ */
+export function iconHeadline(c: Control | undefined): { meaning: string; hint: string } | null {
+  if (!c || !isIconControl(c) || c.kind === "arrow_up" || c.kind === "arrow_down") return null;
+  const icon = iconName(c.icon ?? c.label);
+  const m = (c.meaning ?? (/^\[[^\]]+\]$/.test(c.label.trim()) ? "" : c.label)).trim();
+  if (!m || sameWords(m, icon) || sameWords(m, iconName(c.label))) return null;
+  return { meaning: m.charAt(0).toUpperCase() + m.slice(1), hint: iconHint(icon) };
+}
+
 /** The control's English meaning; maps saved before Scan recorded meanings use the name. */
 export function meaningOf(c: Control): string {
   return c.meaning ?? c.label;

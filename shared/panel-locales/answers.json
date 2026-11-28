@@ -197,7 +197,13 @@
       "read.english": "Read in English",
       "translate.get": "Show button meanings in {language} (one download)",
       "translate.getting": "Downloading…",
-      "translate.failed": "Couldn't download. Showing English meanings."
+      "translate.failed": "Couldn't download. Showing English meanings.",
+      "step.isShown": "{value} is shown",
+      "what.highest": "the highest setting",
+      "what.lowest": "the lowest setting",
+      "what.lastLight": "the last light",
+      "safety.suggestedStart": "Suggested steps: check the display before pressing Start.",
+      "safety.suggestedChange": "Suggested steps: check the display shows the change."
     },
     "nl": {
       "step.press": "Druk op {name}",
@@ -337,7 +343,13 @@
       "read.english": "Lees voor in het Engels",
       "translate.get": "Knopbetekenissen in het {language} tonen (eenmalig downloaden)",
       "translate.getting": "Downloaden…",
-      "translate.failed": "Downloaden lukte niet. Betekenissen staan in het Engels."
+      "translate.failed": "Downloaden lukte niet. Betekenissen staan in het Engels.",
+      "step.isShown": "{value} wordt getoond",
+      "what.highest": "de hoogste stand",
+      "what.lowest": "de laagste stand",
+      "what.lastLight": "het laatste lampje",
+      "safety.suggestedStart": "Voorgestelde stappen: controleer het display voordat je start.",
+      "safety.suggestedChange": "Voorgestelde stappen: controleer of het display de wijziging toont."
     },
     "es": {
       "step.press": "Pulsa {name}",
@@ -477,7 +489,13 @@
       "read.english": "Leer en inglés",
       "translate.get": "Mostrar los significados de los botones en {language} (una descarga)",
       "translate.getting": "Descargando…",
-      "translate.failed": "No se pudo descargar. Se muestran los significados en inglés."
+      "translate.failed": "No se pudo descargar. Se muestran los significados en inglés.",
+      "step.isShown": "se muestre {value}",
+      "what.highest": "el nivel más alto",
+      "what.lowest": "el nivel más bajo",
+      "what.lastLight": "la última luz",
+      "safety.suggestedStart": "Pasos sugeridos: revisa la pantalla antes de iniciar.",
+      "safety.suggestedChange": "Pasos sugeridos: comprueba que la pantalla muestra el cambio."
     },
     "de": {
       "step.press": "Drücke {name}",
@@ -617,7 +635,13 @@
       "read.english": "Auf Englisch vorlesen",
       "translate.get": "Tastenbedeutungen auf {language} zeigen (einmal laden)",
       "translate.getting": "Wird geladen…",
-      "translate.failed": "Download fehlgeschlagen. Bedeutungen auf Englisch."
+      "translate.failed": "Download fehlgeschlagen. Bedeutungen auf Englisch.",
+      "step.isShown": "{value} angezeigt wird",
+      "what.highest": "die höchste Stufe",
+      "what.lowest": "die niedrigste Stufe",
+      "what.lastLight": "die letzte Leuchte",
+      "safety.suggestedStart": "Vorgeschlagene Schritte: prüfe die Anzeige, bevor du startest.",
+      "safety.suggestedChange": "Vorgeschlagene Schritte: prüfe, ob die Anzeige die Änderung zeigt."
     },
     "fr": {
       "step.press": "Appuyez sur {name}",
@@ -757,7 +781,13 @@
       "read.english": "Lire en anglais",
       "translate.get": "Afficher le sens des boutons en {language} (un téléchargement)",
       "translate.getting": "Téléchargement…",
-      "translate.failed": "Téléchargement impossible. Sens affichés en anglais."
+      "translate.failed": "Téléchargement impossible. Sens affichés en anglais.",
+      "step.isShown": "{value} s'affiche",
+      "what.highest": "le réglage le plus élevé",
+      "what.lowest": "le réglage le plus bas",
+      "what.lastLight": "le dernier voyant",
+      "safety.suggestedStart": "Étapes suggérées : vérifiez l'écran avant de lancer.",
+      "safety.suggestedChange": "Étapes suggérées : vérifiez que l'écran affiche le changement."
     },
     "zh": {
       "step.press": "按 {name}",
@@ -897,7 +927,13 @@
       "read.english": "用英语朗读",
       "translate.get": "用{language}显示按钮含义（下载一次）",
       "translate.getting": "正在下载…",
-      "translate.failed": "无法下载，将以英语显示含义。"
+      "translate.failed": "无法下载，将以英语显示含义。",
+      "step.isShown": "显示{value}",
+      "what.highest": "最高档",
+      "what.lowest": "最低档",
+      "what.lastLight": "最后一个指示灯",
+      "safety.suggestedStart": "建议步骤：按开始前，请先检查显示屏。",
+      "safety.suggestedChange": "建议步骤：请检查显示屏是否已显示更改。"
     },
     "ja": {
       "step.press": "{name} を押す",
@@ -1037,7 +1073,13 @@
       "read.english": "英語で読み上げる",
       "translate.get": "ボタンの意味を{language}で表示（1回ダウンロード）",
       "translate.getting": "ダウンロード中…",
-      "translate.failed": "ダウンロードできませんでした。意味は英語で表示します。"
+      "translate.failed": "ダウンロードできませんでした。意味は英語で表示します。",
+      "step.isShown": "{value}になる",
+      "what.highest": "最高の設定",
+      "what.lowest": "最低の設定",
+      "what.lastLight": "最後のランプ",
+      "safety.suggestedStart": "おすすめの手順です。スタートを押す前に表示を確認してください。",
+      "safety.suggestedChange": "おすすめの手順です。表示が変わったことを確認してください。"
     },
     "hi": {
       "step.press": "{name} दबाएँ",
@@ -1177,7 +1219,13 @@
       "read.english": "अंग्रेज़ी में पढ़ें",
       "translate.get": "बटन के मतलब {language} में दिखाएँ (एक बार डाउनलोड)",
       "translate.getting": "डाउनलोड हो रहा है…",
-      "translate.failed": "डाउनलोड नहीं हो सका। मतलब अंग्रेज़ी में दिखाए जा रहे हैं।"
+      "translate.failed": "डाउनलोड नहीं हो सका। मतलब अंग्रेज़ी में दिखाए जा रहे हैं।",
+      "step.isShown": "{value} दिखे",
+      "what.highest": "सबसे ऊँची सेटिंग",
+      "what.lowest": "सबसे नीची सेटिंग",
+      "what.lastLight": "आख़िरी लाइट",
+      "safety.suggestedStart": "सुझाए गए कदम: शुरू करने से पहले डिस्प्ले देख लें।",
+      "safety.suggestedChange": "सुझाए गए कदम: देख लें कि डिस्प्ले पर बदलाव दिख रहा है।"
     }
   }
 }

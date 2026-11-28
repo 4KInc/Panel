@@ -15,6 +15,13 @@ export const keypadId = (map: PanelMap): string | undefined =>
   map.controls.find((c) => c.kind === "keypad_digit")?.id;
 
 /** What an "Enter …" step asks for, in plain words. */
+/** "Press Fan until the highest setting is shown": the `until` of a superlative goal's step. */
+export const SUPERLATIVE_UNTIL = {
+  highest: "the highest setting",
+  lowest: "the lowest setting",
+  lastLight: "the last light",
+} as const;
+
 export const ENTER_WHAT: Readonly<Record<string, string>> = {
   time: "the time",
   power: "the power level",

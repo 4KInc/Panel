@@ -51,7 +51,7 @@ import {
   type RecipePart,
 } from "./recipes";
 import { applyRules, dialSpot, type RuleToggles } from "./rules";
-import { byId, expandRecipe } from "./steps";
+import { byId, expandRecipe, SUPERLATIVE_UNTIL } from "./steps";
 import type { AskQuestion, Control, PanelMap, Recipe, Step } from "./types";
 import { safetyLine, stepWords } from "./words";
 
@@ -550,9 +550,11 @@ export async function answerGoal(
   // Arrow pairs named after what they set ("Freezer ▲"), on maps saved before this too.
   map = namedArrows(map);
   const parts = splitGoal(goal);
-  if (parts.length === 1) return { ...(await answerOne(map, goal, ask, toggles)), parts };
+  if (parts.length === 1)
+    return { ...withSuperlative(map, goal, await answerOne(map, goal, ask, toggles)), parts };
   const answers: Answer[] = [];
-  for (const p of parts) answers.push(await answerOne(map, p, ask, toggles));
+  for (const p of parts)
+    answers.push(withSuperlative(map, p, await answerOne(map, p, ask, toggles)));
   const ok = answers.filter((a) => a.mode !== "none");
   const mode: Answer["mode"] = !ok.length
     ? "none"
@@ -603,6 +605,65 @@ export async function answerGoal(
     ...(noAnswer === "missing" && absent ? { missingFunction: absent } : {}),
     ...(questions.length ? { questions } : {}),
     ...(errors.length ? { error: errors.join(" | ") } : {}),
+  };
+}
+
+const SUPERLATIVE =
+  /\b(highest|lowest|max|maximum|min|minimum|fastest|slowest|strongest|quietest|turbo)\b/i;
+const SUPERLATIVE_LOW = /\b(lowest|min|minimum|slowest|quietest)\b/i;
+
+/**
+ * A button that steps through levels each press (fan speed, power level, intensity), not one
+ * that turns something on or off.
+ */
+export function cyclesLevels(c: Control): boolean {
+  if (c.kind !== "button") return false;
+  const fn = (c.function ?? "").toLowerCase();
+  if (/\b(on\/off|on or off|turn on|turn off|start|pause)\b/.test(fn)) return false;
+  const text = `${c.label} ${c.meaning ?? ""} ${fn} ${c.group}`.toLowerCase();
+  return (
+    /\b(speed|speeds|level|levels|intensity|strength)\b/.test(text) ||
+    /\bfan\b/.test(`${c.label} ${c.meaning ?? ""}`.toLowerCase())
+  );
+}
+
+/** The lights that show a cycling button's level (two or more), e.g. four fan-speed dots. */
+function levelLights(map: PanelMap, c: Control): number {
+  return map.controls.filter(
+    (x) =>
+      x.id !== c.id &&
+      x.statusLight &&
+      (x.group === c.group ||
+        /\b(speed|level|fan)\b/i.test(`${x.label} ${x.meaning ?? ""} ${x.function ?? ""}`)),
+  ).length;
+}
+
+/**
+ * "Highest fan speed" on a button that cycles levels: never a single press. "Press Fan until the
+ * highest (lowest) setting is shown", or "until the last light is lit" when level lights show it.
+ */
+export function superlativeSteps(map: PanelMap, goal: string, steps: readonly Step[]): Step[] {
+  if (!SUPERLATIVE.test(goal)) return [...steps];
+  const low = SUPERLATIVE_LOW.test(goal);
+  return steps.map((s) => {
+    const c = byId(map, s.controlId);
+    if (s.action !== "press" || !c || !cyclesLevels(c)) return s;
+    const until = low
+      ? SUPERLATIVE_UNTIL.lowest
+      : levelLights(map, c) >= 2
+        ? SUPERLATIVE_UNTIL.lastLight
+        : SUPERLATIVE_UNTIL.highest;
+    return { controlId: s.controlId, action: "press_until", until };
+  });
+}
+
+function withSuperlative(map: PanelMap, goal: string, a: Answer): Answer {
+  const steps = superlativeSteps(map, goal, a.steps);
+  if (steps.every((s, i) => s === a.steps[i])) return a;
+  return {
+    ...a,
+    steps,
+    words: answerWords(map, steps, a.mode, a.noAnswer, [], a.questions ?? [], a.missingFunction),
   };
 }
 
