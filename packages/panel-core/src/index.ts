@@ -17,3 +17,4 @@ export * from "./steppers";
 export * from "./orient";
 export * from "./quality";
 export * from "./semantics";
+export * from "./locale";

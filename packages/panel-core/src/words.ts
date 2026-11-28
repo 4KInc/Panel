@@ -4,19 +4,21 @@ import {
   iconName,
   dialNamedByPosition,
   dialNoun,
-  PHRASES,
+  oneLine,
+  printedOption,
   shownName,
   shownOption,
   spokenName,
   spokenOption,
   type AnswerLanguage,
 } from "./printed";
-import { byId } from "./steps";
-import type { Control, PanelMap, Step } from "./types";
+import { ENGLISH, printedLang, say, type Lang, type Voice } from "./locale";
+import { byId, ENTER_WHAT } from "./steps";
+import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
-export const SAFETY_LINE = "Check the display before pressing Start.";
+export const SAFETY_LINE = say("en", "safety.start");
 /** The safety line for an answer with no Start-type step: its last step is the check. */
-export const SAFETY_CHANGE = "Check the display shows the change.";
+export const SAFETY_CHANGE = say("en", "safety.change");
 
 /** Start by its English name or meaning: only for maps where no control has the start role. */
 const startByWords = (c: Control) => /\bstart\b/i.test(`${c.label} ${c.meaning ?? ""}`);
@@ -37,29 +39,90 @@ export function isStartControl(map: PanelMap, id: string): boolean {
  * The safety line an answer ends with: "Check the display before pressing Start." when a step
  * presses a Start-type control (or there are no steps), else "Check the display shows the change."
  */
-export function safetyLine(map: PanelMap, steps: readonly Step[]): string {
-  if (!steps.length) return SAFETY_LINE;
-  return steps.some((s) => isStartControl(map, s.controlId)) ? SAFETY_LINE : SAFETY_CHANGE;
+export function safetyLine(map: PanelMap, steps: readonly Step[], lang: Lang = "en"): string {
+  const start = !steps.length || steps.some((s) => isStartControl(map, s.controlId));
+  return say(lang, start ? "safety.start" : "safety.change");
+}
+
+/** "en" or a Voice → a Voice (no translator: English meanings). */
+export const voiceOf = (v: AnswerLanguage | Lang | Voice): Voice =>
+  typeof v === "string" ? (v === "en" ? ENGLISH : { lang: v, tr: (s) => s }) : v;
+
+/** Same words, ignoring case, spacing and full-width forms. */
+const same = (a: string, b: string) =>
+  oneLine(a).toLowerCase().replace(/\s+/g, "") === oneLine(b).toLowerCase().replace(/\s+/g, "");
+export const hasLetters = (s: string) => /\p{L}/u.test(s);
+
+/**
+ * A control's name in an answer that isn't English: the printed text exactly as on the panel,
+ * then its meaning in the answer language in brackets, unless the panel is printed in that
+ * language or the meaning says the same. A control with nothing printed (icons, an arrow) is
+ * called by its meaning in the answer language.
+ */
+export function localName(c: Control | undefined, name: string, v: Voice, speech = false): string {
+  const arrows = (t: string) =>
+    speech
+      ? t
+          .replace(/\s*▲/g, ` ${say(v.lang, "arrow.up")}`)
+          .replace(/\s*▼/g, ` ${say(v.lang, "arrow.down")}`)
+      : t;
+  if (!c) return arrows(name);
+  // Maps saved before Scans recorded printed text: the label is what's printed (in English).
+  const raw =
+    c.printedText === undefined && !c.isIconOnly && !/^\[[^\]]+\]$/.test(c.label.trim())
+      ? name
+      : c.printedText;
+  const printed = raw && !c.isIconOnly ? printedName(oneLine(raw)) : "";
+  if (!printed || !hasLetters(printed)) {
+    // Nothing to read on it: its name ("Freezer ▲", an icon's name) in the answer language.
+    const m = /^(.*?)(\s*[▲▼].*)?$/u.exec(name);
+    const words = (m?.[1] ?? name).trim();
+    const tail = m?.[2] ?? "";
+    return arrows(hasLetters(words) ? `${v.tr(words)}${tail}` : name);
+  }
+  if (printedLang(c) === v.lang) return arrows(printed);
+  const meaning = v.tr(meaningOfName(c, name));
+  return arrows(same(meaning, printed) ? printed : `${printed} (${meaning})`);
+}
+
+/** The English meaning behind a step's name (the name's own words when the Scan gave none). */
+function meaningOfName(c: Control, name: string): string {
+  return printedName(c.meaning ?? name);
+}
+
+/** A dial position in an answer that isn't English: as printed, then its meaning (same rules). */
+export function localOption(c: Control | undefined, option: string, v: Voice): string {
+  const printed = printedOption(c, option) ?? option;
+  if (c && printedLang(c) === v.lang) return printed;
+  // Numbers and units ("40'", "30°C", "15 min") stay as printed, never translated.
+  if (!hasLetters(option.replace(/°\s*[CF]\b|\b(min|sec|kg|lb)\b/gi, ""))) return printed;
+  const meaning = v.tr(option);
+  return same(meaning, printed) ? printed : `${printed} (${meaning})`;
 }
 
 /**
  * One step in plain words. "screen" shows printed text that isn't English next to the English
  * ("Press 加热 (Heat)"); "speech" says the English and where to look ("Press Heat (the button
- * marked with Chinese characters)").
+ * marked with Chinese characters)"). In another answer language (`lang`), every word comes from
+ * its templates and names follow `localName`.
  */
 export function stepWords(
   map: PanelMap,
   s: Step,
   voice: "screen" | "speech" = "screen",
-  lang: AnswerLanguage = "en",
+  lang: AnswerLanguage | Lang | Voice = "en",
 ): string {
-  const P = PHRASES[lang];
+  const v = voiceOf(lang);
+  const en = v.lang === "en";
+  const T = (key: string, p: Record<string, string | number> = {}) => say(v.lang, key, p);
   const x = byId(map, s.controlId);
   const named = (id: string | undefined, name: string) => {
     const c = byId(map, id);
-    return voice === "speech" ? spokenName(c, name, lang) : shownName(c, name);
+    if (!en) return localName(c, name, v, voice === "speech");
+    return voice === "speech" ? spokenName(c, name, "en") : shownName(c, name);
   };
-  const opt = (v: string) => (voice === "speech" ? spokenOption(x, v, lang) : shownOption(x, v));
+  const opt = (o: string) =>
+    !en ? localOption(x, o, v) : voice === "speech" ? spokenOption(x, o, "en") : shownOption(x, o);
   // Printed hints are not part of the name: "°C/°F Hold 3 sec" → "°C/°F".
   const label = x ? x.label : s.controlId;
   // An older map's "[snowflake icon]" name is said as the icon in plain words, never in brackets.
@@ -67,38 +130,130 @@ export function stepWords(
   // A dial named after one of its own positions ("Uit") is "the dial".
   const isDial = x?.kind === "dial";
   const anon = isDial && dialNamedByPosition(x);
-  const name = anon ? `the ${dialNoun(x)}` : named(s.controlId, plain);
-  const until = /^\d/.test(s.until ?? "")
-    ? P.displayShows(s.until ?? "")
+  const noun = x ? dialNoun(x) : "dial";
+  const theNoun = (n: string) =>
+    ["dial", "ring", "knob", "wheel"].includes(n)
+      ? T(`noun.${n}`)
+      : en
+        ? `the ${n}`
+        : T("noun.dial");
+  const name = anon ? theNoun(noun) : named(s.controlId, plain);
+  const untilV = s.until ?? "";
+  const until = /^\d/.test(untilV)
+    ? T("step.displayShows", { value: untilV })
     : x?.group === "mode"
-      ? P.modeShows(opt(s.until ?? ""))
-      : P.isLit(opt(s.until ?? ""));
+      ? T("step.modeShows", { value: opt(untilV) })
+      : T("step.isLit", { value: opt(untilV) });
   switch (s.action) {
     case "hold": {
       // Two buttons held together: "Hold Spin and Ready in together for 3 seconds".
       const other = s.withId ? byId(map, s.withId) : undefined;
-      if (other) return P.holdTogether(name, named(other.id, printedName(other.label)), s.seconds);
+      if (other) {
+        const b = named(other.id, printedName(other.label));
+        return s.seconds
+          ? T("step.holdTogether", { a: name, b, seconds: s.seconds })
+          : T("step.holdTogetherStart", { a: name, b });
+      }
       // "Hold to Start" → "Hold Start …" (the printed word a person looks for is "Start").
       const what = plain.replace(/\bhold to\s+/i, "").trim() || plain;
-      return P.hold(named(s.controlId, what), s.seconds);
+      const n = named(s.controlId, what);
+      return s.seconds
+        ? T("step.hold", { name: n, seconds: s.seconds })
+        : T("step.holdStart", { name: n });
     }
     case "turn_to":
-      if (!s.until) return P.turnDialTo(name);
-      return anon && name === "the dial"
-        ? P.turnDialTo(opt(s.until))
-        : P.turnTo(name, opt(s.until));
+      if (!s.until) return T("step.turnDialTo", { to: name });
+      return anon && noun === "dial"
+        ? T("step.turnDialTo", { to: opt(s.until) })
+        : T("step.turnTo", { name, to: opt(s.until) });
     case "press_until": {
       // A dial is turned, never pressed.
-      if (isDial) return P.turnUntil(name, until);
+      if (isDial) return T("step.turnUntil", { name, until });
       const altC = s.altId ? byId(map, s.altId) : undefined;
       const alt = altC ? named(altC.id, altC.label) : null;
-      return P.pressUntil(name, alt, until);
+      return alt
+        ? T("step.pressOrUntil", { name, alt, until })
+        : T("step.pressUntil", { name, until });
     }
-    case "enter":
-      return P.enter(s.until);
+    case "enter": {
+      const key = Object.entries(ENTER_WHAT).find(([, w]) => w === s.until)?.[0];
+      const what =
+        s.until === undefined
+          ? T("what.amount")
+          : key
+            ? T(`what.${key === "count" ? "number" : key}`)
+            : en
+              ? s.until
+              : T("what.number");
+      return T("step.enter", { what });
+    }
     case "slide":
-      return P.slide(name, s.until ? opt(s.until) : undefined);
+      return s.until ? T("step.slideTo", { name, to: opt(s.until) }) : T("step.slide", { name });
     default:
-      return isDial ? P.turn(name) : P.press(name, s.times ?? 1);
+      return isDial
+        ? T("step.turn", { name })
+        : (s.times ?? 1) > 1
+          ? T("step.pressTimes", { name, times: s.times ?? 1 })
+          : T("step.press", { name });
   }
+}
+
+/**
+ * A question in the answer language (English: as asked). The rules word their questions in
+ * English; the same templates say them in another language, with the control's local name.
+ */
+export function questionWords(map: PanelMap, q: AskQuestion, lang: Lang | Voice = "en"): string {
+  const v = voiceOf(lang);
+  if (v.lang === "en") return q.text;
+  if (q.text === "Which cycle should the dial be on?") return say(v.lang, "question.cycle");
+  if (q.text === "Which one?") return say(v.lang, "question.whichOne");
+  const c = byId(map, q.controlId);
+  const setting = /^Which setting should (.+) be turned to\?$/.exec(q.text);
+  if (setting?.[1]) return say(v.lang, "question.setting", { name: localName(c, setting[1], v) });
+  const which = /^Which (.+)\?$/.exec(q.text);
+  if (which?.[1]) return say(v.lang, "question.which", { word: v.tr(which[1]) });
+  return q.text;
+}
+
+/** A question's tap choice in the answer language: a dial position, as printed (+ meaning). */
+export function choiceWords(
+  map: PanelMap,
+  q: AskQuestion,
+  choice: string,
+  lang: Lang | Voice = "en",
+): string {
+  const v = voiceOf(lang);
+  if (v.lang === "en" || !q.controlId) return choice;
+  return localOption(byId(map, q.controlId), choice, v);
+}
+
+/**
+ * The English words an answer in `lang` needs translated (control meanings, positions, icons,
+ * the appliance and a missing function), for the app's on-device translator. Empty for English.
+ */
+export function wordsToTranslate(
+  map: PanelMap,
+  steps: readonly Step[],
+  lang: Lang,
+  extra: readonly string[] = [],
+): string[] {
+  if (lang === "en") return [];
+  const out = new Set<string>();
+  const add = (s: string | undefined | null) => {
+    const t = (s ?? "").replace(/\s*[▲▼].*$/u, "").trim();
+    if (t && hasLetters(t)) out.add(t);
+  };
+  for (const s of steps)
+    for (const id of [s.controlId, s.withId, s.altId]) {
+      const c = byId(map, id);
+      if (!c || printedLang(c) === lang) continue;
+      add(c.meaning ?? c.label);
+      add(printedName(c.label));
+      if (c.icon) add(iconName(c.icon));
+      if (s.until && !/^\d/.test(s.until)) add(s.until);
+    }
+  for (const c of map.controls)
+    if (c.options.length && printedLang(c) !== lang) c.options.forEach(add);
+  extra.forEach(add);
+  return [...out];
 }

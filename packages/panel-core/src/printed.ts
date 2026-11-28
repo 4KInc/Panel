@@ -64,7 +64,7 @@ export function meaningOf(c: Control): string {
 export const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 const norm = (s: string) => oneLine(s).toLowerCase();
 /** Same words, only spaced differently ("Towels/ Sheets" and "Towels/Sheets"): not a translation. */
-const sameWords = (a: string, b: string) =>
+export const sameWords = (a: string, b: string) =>
   norm(halfWidth(a)).replace(/\s+/g, "") === norm(halfWidth(b)).replace(/\s+/g, "");
 
 /** The printed text when it says something the English name doesn't (another language). */

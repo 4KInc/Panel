@@ -6,15 +6,18 @@
 import { goalMentions } from "./goal";
 import {
   iconDiffers,
+  dialNamedByPosition,
   iconName,
   isIconControl,
   languageName,
   printedDiffers,
+  sameWords,
   withIconNames,
 } from "./printed";
 import { byId, stepIds } from "./steps";
 import type { Box, Control, PanelMap, Step } from "./types";
-import { isStartControl, stepWords } from "./words";
+import { ordinal, printedLang, say, type Lang, type Voice } from "./locale";
+import { hasLetters, isStartControl, localName, stepWords, voiceOf } from "./words";
 
 /** The visible window of the photo, in fractions of the photo (x, y may be < 0 when letterboxed). */
 export interface Frame {
@@ -144,18 +147,22 @@ export function toStage(b: Box, f: Frame, stageW: number, stageH: number): Box {
   };
 }
 
-const ORD = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
-const ordinal = (n: number) => ORD[n - 1] ?? `${n}th`;
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 /**
  * Where to look, in words a person uses: "Top row, second from left". Rows are controls whose
  * centres line up (within half a typical button height). Number-pad keys say "On the number pad".
  */
-export function locationHint(map: PanelMap, controlId: string): string {
+export function locationHint(
+  map: PanelMap,
+  controlId: string,
+  lang: Lang = "en",
+  short = false,
+): string {
+  const T = (key: string, p: Record<string, string | number> = {}) => say(lang, key, p);
   const c = byId(map, controlId);
   if (!c) return "";
-  if (c.kind === "keypad_digit") return "On the number pad";
+  if (c.kind === "keypad_digit") return T("loc.onPad");
   const all = pressable(map).filter((x) => x.kind !== "keypad_digit");
   if (!all.some((x) => x.id === c.id)) return "";
   const heights = all.map((x) => x.box.h).sort((a, b) => a - b);
@@ -177,25 +184,25 @@ export function locationHint(map: PanelMap, controlId: string): string {
     rows.length < 2
       ? ""
       : ri === 0
-        ? "top row"
+        ? T("loc.top")
         : ri === rows.length - 1
-          ? "bottom row"
+          ? T("loc.bottom")
           : rows.length === 3
-            ? "middle row"
-            : `row ${ri + 1} from the top`;
+            ? T("loc.middleRow")
+            : T(short ? "loc.rowShort" : "loc.row", { n: ri + 1 });
   const posWord =
     n < 2
       ? ""
       : i === 0
-        ? "far left"
+        ? T("loc.farLeft")
         : i === n - 1
-          ? "far right"
+          ? T("loc.farRight")
           : n % 2 === 1 && i === (n - 1) / 2
-            ? "in the middle"
+            ? T("loc.middle")
             : i < n / 2
-              ? `${ordinal(i + 1)} from left`
-              : `${ordinal(n - i)} from right`;
-  return cap([rowWord, posWord].filter(Boolean).join(", "));
+              ? T("loc.fromLeft", { ord: ordinal(lang, i + 1), n: i + 1 })
+              : T("loc.fromRight", { ord: ordinal(lang, n - i), n: n - i });
+  return cap([rowWord, posWord].filter(Boolean).join(T("loc.join")));
 }
 
 /** What the guided card shows for one step: the verb, the lit controls, and its words. */
@@ -251,23 +258,24 @@ export function langTag(c: Control | undefined): string | null {
   return LANG_TAG[languageName(c.language)] ?? null;
 }
 
-function verbOf(s: Step, c?: Control): [Verb, string] {
+function verbOf(s: Step, c: Control | undefined, lang: Lang): [Verb, string] {
+  const w = (k: string) => say(lang, `verb.${k}`);
   // A dial is turned, never pressed.
   if (c?.kind === "dial" && (s.action === "press" || s.action === "press_until"))
-    return ["turn", "Turn"];
+    return ["turn", w("turn")];
   switch (s.action) {
     case "hold":
-      return ["hold", "Hold"];
+      return ["hold", w("hold")];
     case "press_until":
-      return ["untilLit", "Press"];
+      return ["untilLit", w("press")];
     case "turn_to":
-      return ["turn", "Turn"];
+      return ["turn", w("turn")];
     case "slide":
-      return ["slide", "Slide"];
+      return ["slide", w("slide")];
     case "enter":
-      return ["enter", "Enter"];
+      return ["enter", w("enter")];
     default:
-      return (s.times ?? 1) > 1 ? ["pressN", "Press"] : ["press", "Press"];
+      return (s.times ?? 1) > 1 ? ["pressN", w("press")] : ["press", w("press")];
   }
 }
 
@@ -282,8 +290,10 @@ const isDigitPress = (map: PanelMap, s: Step) =>
 export function guidedSteps(
   map: PanelMap,
   steps: readonly Step[],
-  opts: { groupDigits?: boolean } = {},
+  opts: { groupDigits?: boolean; lang?: Lang | Voice } = {},
 ): StepView[] {
+  const v = voiceOf(opts.lang ?? "en");
+  const T = (key: string, p: Record<string, string | number> = {}) => say(v.lang, key, p);
   const out: StepView[] = [];
   const pad = pressable(map).filter((c) => c.kind === "keypad_digit");
   for (let i = 0; i < steps.length; i++) {
@@ -297,9 +307,9 @@ export function guidedSteps(
         const keys = run.map((x) => byId(map, x.controlId)?.label.trim() ?? "");
         out.push({
           verb: "type",
-          verbWord: "Type",
-          words: `Type ${keys.join(" ")}`,
-          spoken: `Type ${keys.join(", ")} on the number pad`,
+          verbWord: T("verb.type"),
+          words: T("step.type", { keys: keys.join(" ") }),
+          spoken: T("step.typeSpoken", { keys: keys.join(", ") }),
           targetIds: run.map((x) => x.controlId),
           first: i,
           count: run.length,
@@ -311,13 +321,13 @@ export function guidedSteps(
           lang: null,
           meaning: null,
           icon: null,
-          hint: "On the number pad",
+          hint: T("loc.onPad"),
         });
         i = j;
         continue;
       }
     }
-    const [verb, verbWord] = verbOf(s, c);
+    const [verb, verbWord] = verbOf(s, c, v.lang);
     const until = s.until ?? null;
     const watch =
       verb === "untilLit" && until && !/^\d/.test(until)
@@ -332,8 +342,8 @@ export function guidedSteps(
     out.push({
       verb,
       verbWord,
-      words: stepWords(map, s),
-      spoken: stepWords(map, s, "speech"),
+      words: stepWords(map, s, "screen", v),
+      spoken: stepWords(map, s, "speech", v),
       // A two-button hold rings both buttons.
       targetIds: isPad && pad.length ? pad.map((k) => k.id) : stepIds(s),
       first: i,
@@ -342,20 +352,51 @@ export function guidedSteps(
       holdSeconds: verb === "hold" ? (s.seconds ?? c?.holdSeconds ?? null) : null,
       until,
       watchId: watch?.id ?? null,
-      keycap: isPad ? "0–9" : (printed ?? icon ?? c?.label ?? s.controlId),
+      keycap: isPad
+        ? "0–9"
+        : // Nothing printed on it (an arrow): its name in the answer language.
+          v.lang !== "en" && c && !printed && !icon && c.printedText === ""
+          ? localName(c, c.label, v)
+          : (printed ?? icon ?? c?.label ?? s.controlId),
       lang: isPad ? null : langTag(c),
-      meaning: (printed || icon) && c ? (c.meaning ?? c.label) : null,
+      meaning: keycapMeaning(c, printed, icon, v),
       icon: c?.isIconOnly ? (c.icon ?? c.label) : null,
-      hint: isPad ? "On the number pad" : locationHint(map, s.controlId),
+      hint: isPad ? T("loc.onPad") : locationHint(map, s.controlId, v.lang),
     });
   }
   return out;
 }
 
+/**
+ * The keycap's secondary words: the meaning in English (English answers, when the printed text
+ * differs), or in the answer language unless the panel is printed in it.
+ */
+function keycapMeaning(
+  c: Control | undefined,
+  printed: string | null,
+  icon: string | null,
+  v: Voice,
+): string | null {
+  if (!c) return null;
+  if (v.lang === "en") return printed || icon ? (c.meaning ?? c.label) : null;
+  // A dial named after its Off position: its "meaning" is that position, not what it does.
+  if (printedLang(c) === v.lang || dialNamedByPosition(c)) return null;
+  const shown = c.isIconOnly ? "" : (c.printedText ?? c.label).trim();
+  if (!hasLetters(shown) && !icon) return null;
+  const m = v.tr(c.meaning ?? c.label);
+  return sameWords(m, shown) ? null : m;
+}
+
 /** What read-aloud says on entering a card: position, the step, then where to look. */
-export function stepUtterance(v: StepView, index: number, total: number): string {
-  const said = withIconNames(v.spoken).replace(/[.\s]+$/, "");
-  return `Step ${index + 1} of ${total}. ${said}.${v.hint ? ` ${v.hint}.` : ""}`;
+export function stepUtterance(
+  v: StepView,
+  index: number,
+  total: number,
+  lang: Lang = "en",
+): string {
+  const said = withIconNames(v.spoken).replace(/[.。।\s]+$/u, "");
+  const p = { i: index + 1, n: total, said, hint: v.hint };
+  return say(lang, v.hint ? "utterHint" : "utter", p);
 }
 
 /** A crop of one control for a keycap: its box grown 15% each side, kept in the photo. */
@@ -384,17 +425,25 @@ function shortHint(h: string): string {
 }
 
 /** The secondary line: meaning or icon name, then where. "Cook time · row 4, far left". */
-export function stepDetail(map: PanelMap, v: StepView): string {
+export function stepDetail(map: PanelMap, v: StepView, lang: Lang | Voice = "en"): string {
+  const say_ = voiceOf(lang);
   const c = byId(map, v.targetIds[0] ?? "");
   const iconOnly = c ? isIconControl(c) : false;
   const name = v.meaning
     ? v.meaning.charAt(0).toUpperCase() + v.meaning.slice(1)
     : iconOnly && c
-      ? `${iconName(c.icon ?? c.label)} button`
+      ? say(say_.lang, "detail.iconButton", { icon: say_.tr(iconName(c.icon ?? c.label)) })
       : "";
-  const where = shortHint(v.hint);
+  const where =
+    say_.lang === "en"
+      ? shortHint(v.hint)
+      : c && c.kind !== "keypad_digit" && v.verb !== "enter" && v.verb !== "type"
+        ? locationHint(map, c.id, say_.lang, true)
+        : v.hint;
   if (!name) return where.charAt(0).toUpperCase() + where.slice(1);
-  return where ? `${name} · ${where.charAt(0).toLowerCase()}${where.slice(1)}` : name;
+  // German capitalises nouns ("Reihe 2"): only English lowers the first letter after the dot.
+  const rest = say_.lang === "en" ? `${where.charAt(0).toLowerCase()}${where.slice(1)}` : where;
+  return where ? `${name} · ${rest}` : name;
 }
 
 /** True when the step presses a Start control (by its English name or meaning). */
