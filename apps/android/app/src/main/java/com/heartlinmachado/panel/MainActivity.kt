@@ -1,5 +1,7 @@
 package com.heartlinmachado.panel
 
+import com.heartlinmachado.panel.core.needsSemantics
+
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -239,6 +241,13 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(p.id) { app.ai.refresh(warm = true) }
         // "Saved …" belongs to the appliance just saved, not the next one opened.
         LaunchedEffect(p.id) { exportNote = null }
+        // An old map saved without semantics: learned once, the first time it is opened, then kept.
+        // Samples ship with theirs and are never learned again.
+        LaunchedEffect(p.id) {
+            if (p.recipes != "ready" || p.name in app.sampleNames || !needsSemantics(saved)) return@LaunchedEffect
+            runCatching { app.learnWords(p.id, force = false) }
+                .onFailure { android.util.Log.w(com.heartlinmachado.panel.ai.TAG, "SEMANTICS id=${p.id} not written: ${it.javaClass.simpleName}") }
+        }
         AskScreen(
             createdAt = p.createdAt,
             name = p.name,
@@ -257,6 +266,13 @@ class MainActivity : ComponentActivity() {
                 }
             },
             onExport = { exporting = p; saver.launch(exportFileName(p.name)) },
+            onRelearn = {
+                exportNote = getString(R.string.ask_relearning)
+                app.scope.launch {
+                    val ok = runCatching { app.learnWords(p.id, force = true) }.isSuccess
+                    exportNote = getString(if (ok) R.string.ask_relearned else R.string.ask_relearnFailed)
+                }
+            },
             note = listOfNotNull(p.note, exportNote).joinToString("\n").ifEmpty { null },
             onChoose = { n, c -> asker.choose(map, n, c) },
             onBack = { open = null; asker.clear() },

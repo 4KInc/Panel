@@ -214,14 +214,26 @@ class TeachTest {
         val old = map.copy(semantics = null)
         val id = old.controls.first().id
         val prompts = mutableListOf<String>()
-        val reply = """{"programWord":"program","usualJobs":["keep warm"],"genericGoals":["bake some bread"],"controls":[{"id":"$id","target":"baking","aliases":["start it","bake now"],"roles":["start"],"offOptions":[],"optionAliases":[],"noun":"button"}]}"""
+        val reply = """{"programWord":"program","usualJobs":[{"job":"keep warm","kind":"action"},{"job":"bake","kind":"action"},{"job":"delay start","kind":"action"}],"genericGoals":["bake some bread"],"controls":[{"id":"$id","target":"baking","aliases":["start it","bake now"],"roles":["start"],"offOptions":[],"optionAliases":[],"noun":"button"}]}"""
         val m = learnSemantics(services(recipes = { system, prompt, _ -> prompts.add(system + prompt); reply }), old)
-        assertEquals(1, prompts.size)
+        // Three runs, one at a time, merged two of three.
+        assertEquals(3, prompts.size)
         assertTrue(prompts[0].contains("For each control above"))
         assertEquals(listOf("start it", "bake now"), m.controls.first().aliases)
+        assertEquals(listOf("keep warm", "bake", "delay start"), m.usualJobs)
         assertFalse(needsSemantics(m))
-        // Already done: no second call.
+        // Already learned: never again, unless the person asks.
         learnSemantics(services(recipes = { _, _, _ -> fail("no call expected"); "" }), m)
+        var again = 0
+        learnSemantics(services(recipes = { _, _, _ -> again++; reply }), m, force = true)
+        assertEquals(3, again)
+        // A run with a food as a usual job is asked again once.
+        val food = reply.replace("""{"job":"bake","kind":"action"}""", """{"job":"bread","kind":"food"}""")
+        val replies = mutableListOf(food, reply, reply, reply)
+        var asked = 0
+        val f = learnSemantics(services(recipes = { _, _, _ -> asked++; replies.removeAt(0) }), old)
+        assertEquals(4, asked)
+        assertEquals(listOf("keep warm", "bake", "delay start"), f.usualJobs)
         // Kill switch off: nothing sent.
         assertEquals(ProblemKind.PAUSED, problem { learnSemantics(services(cloud = false, recipes = { _, _, _ -> fail("no call expected"); "" }), old) })
         // A failed call never stops the recipes, and the map keeps its meanings.

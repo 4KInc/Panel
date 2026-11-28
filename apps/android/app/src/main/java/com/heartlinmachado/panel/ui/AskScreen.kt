@@ -151,6 +151,8 @@ fun AskScreen(
     onDelete: () -> Unit = {},
     onRename: (String) -> Unit = {},
     onExport: () -> Unit = {},
+    /** "Re-learn this appliance": its words learned again (the person's choice only). */
+    onRelearn: () -> Unit = {},
     /** When the panel was read online (for "Where this answer came from"). */
     createdAt: Long = 0L,
     /** Couldn't find the named button: checking the spot the person tapped (x, y 0–1, function). */
@@ -249,6 +251,7 @@ fun AskScreen(
                 onSettings = { settings = !settings },
                 onRename = { renaming = true },
                 onExport = onExport,
+                onRelearn = onRelearn,
                 onDelete = { confirmDelete = true },
             )
         }
@@ -332,9 +335,9 @@ fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, onSubmit
     )
 }
 
-/** The ⋯ menu in the top bar: answer settings, rename, save as a file, delete (which confirms). */
+/** The ⋯ menu in the top bar: answer settings, rename, re-learn, save as a file, delete (which confirms). */
 @Composable
-private fun MoreMenu(onSettings: () -> Unit, onRename: () -> Unit, onExport: () -> Unit, onDelete: () -> Unit) {
+private fun MoreMenu(onSettings: () -> Unit, onRename: () -> Unit, onExport: () -> Unit, onRelearn: () -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val more = str(R.string.ask_more)
     Box {
@@ -351,6 +354,7 @@ private fun MoreMenu(onSettings: () -> Unit, onRename: () -> Unit, onExport: () 
                 )
             item(R.string.ask_settings, "menuSettings", onSettings)
             item(R.string.ask_rename, "menuRename", onRename)
+            item(R.string.ask_relearn, "menuRelearn", onRelearn)
             item(R.string.ask_export, "menuExport", onExport)
             item(R.string.ask_delete, "delete", onDelete)
         }

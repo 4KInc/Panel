@@ -82,6 +82,10 @@
     <string name="rename_save">Save name</string>
     <string name="rename_cancel">Cancel</string>
     <string name="ask_export">Save as a file</string>
+    <string name="ask_relearn">Re-learn this appliance</string>
+    <string name="ask_relearning">Re-learning this appliance\'s words. You can keep asking.</string>
+    <string name="ask_relearned">Done. This appliance\'s words were learned again.</string>
+    <string name="ask_relearnFailed">Couldn\'t re-learn this appliance. Check you\'re online and try again.</string>
     <string name="export_done">Saved {name}.</string>
     <string name="export_failed">That file couldn\'t be saved.</string>
     <string name="delete_title">Delete {name}?</string>
