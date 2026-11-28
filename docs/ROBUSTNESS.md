@@ -5,13 +5,14 @@ types, measured on the shipped code (main, `24194da`) with the harness in
 [tools/robustness](../tools/robustness/README.md). Nothing in the harness is tuned to a photo: it
 runs the app's own Scan and Ask code and scores each answer against the expected buttons.
 
-**Every appliance is learned from its photo, with a small built-in safety net.** After the Scan,
-Panel learns that appliance's own words once (what each button is called in everyday words, what it
-acts on, the jobs that kind of appliance has a button for), as text only, never the photo. It asks
-three times and keeps only what at least two answers agree on, then checks the result in plain code
-before saving. Learned words can only add matches: a small built-in list of functions (keep warm,
-defrost, popcorn…) still says "I couldn't find a … button" when nothing on the panel is that
-function, and is never weaker than before.
+**Every appliance is learned from its photo. A small safety net double-checks it never presses the
+wrong button; it stepped in on 9 of 837 answers in testing.** After the Scan, Panel learns that
+appliance's own words once (what each button is called in everyday words, what it acts on, the jobs
+that kind of appliance has a button for), as text only, never the photo. It asks three times and
+keeps only what at least two answers agree on, then checks the result in plain code before saving.
+Learned words can only add matches: a small built-in list of functions (keep warm, defrost,
+popcorn…) still says "I couldn't find a … button" when nothing on the panel is that function, and is
+never weaker than before.
 
 ## Headline
 

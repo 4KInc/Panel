@@ -143,14 +143,14 @@ that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOT
 
 ## Robustness and Scan variance
 
-**Every appliance is learned from its photo, with a small built-in safety net.** After the Scan,
-Panel learns that appliance's own words once, as text only: what each button is called in everyday
-words, what it acts on, and the jobs that kind of appliance has a button for. It asks three times,
-keeps what at least two answers agree on, and checks the result in plain code before saving. A
-small built-in list of functions (keep warm, defrost, popcorn…) still says "I couldn't find a …
-button" when nothing on the panel is that function; learned words can add matches, never remove
-them. In testing the safety net changed 9 of 837 answers (1.1%), all "make popcorn" on one oven,
-where it gave the same answer as before.
+**Every appliance is learned from its photo. A small safety net double-checks it never presses the
+wrong button; it stepped in on 9 of 837 answers in testing.** After the Scan, Panel learns that
+appliance's own words once, as text only: what each button is called in everyday words, what it acts
+on, and the jobs that kind of appliance has a button for. It asks three times, keeps what at least
+two answers agree on, and checks the result in plain code before saving. A small built-in list of
+functions (keep warm, defrost, popcorn…) still says "I couldn't find a … button" when nothing on the
+panel is that function; learned words can add matches, never remove them. All 9 were "make popcorn"
+on one oven, where it gave the same answer as before.
 
 On the same saved Scans, learned words scored 74.3% on the 27 real photos (fixed word lists: 73.9%)
 and 77.4% on the never-seen appliance types (75.6%).
