@@ -55,12 +55,45 @@ const purifier: PanelMap = map(
   ],
   { appliance: "air purifier" },
 );
+/** As a Scan saves it: the label is the meaning ("Auto Mode"), the icon described apart. */
+const scanned: PanelMap = map(
+  [
+    ctl("auto_mode", "Auto Mode", {
+      printedText: "",
+      isIconOnly: true,
+      icon: "letter A inside circle with arrows",
+      meaning: "Auto Mode",
+      group: "option",
+      function: "toggles auto mode",
+      box: at(0.2),
+    }),
+    ctl("fan_speed", "Fan Speed", {
+      printedText: "",
+      isIconOnly: true,
+      icon: "fan icon",
+      meaning: "Fan Speed",
+      group: "option",
+      function: "adjusts the fan speed",
+      box: at(0.4),
+    }),
+    ctl("sleep_mode", "Sleep Mode", {
+      printedText: "",
+      isIconOnly: true,
+      icon: "crescent moon with stars icon",
+      meaning: "Sleep Mode",
+      group: "option",
+      function: "activates sleep mode",
+      box: at(0.6),
+    }),
+  ],
+  { appliance: "air purifier" },
+);
 /** The same purifier without level lights: "until the highest setting is shown". */
 const noLights: PanelMap = {
   ...purifier,
   controls: purifier.controls.filter((c) => !c.statusLight),
 };
-const MAPS = { purifier, noLights } as const;
+const MAPS = { purifier, noLights, scanned } as const;
 
 const press = (controlId: string): Step => ({ controlId, action: "press" });
 const GOALS: { map: keyof typeof MAPS; goal: string; steps: Step[] }[] = [
@@ -71,6 +104,9 @@ const GOALS: { map: keyof typeof MAPS; goal: string; steps: Step[] }[] = [
   { map: "purifier", goal: "turbo", steps: [press("power"), press("fan")] },
   { map: "noLights", goal: "max fan", steps: [press("fan")] },
   { map: "noLights", goal: "fan speed 2", steps: [press("fan")] },
+  { map: "scanned", goal: "turn on auto mode", steps: [press("auto_mode")] },
+  { map: "scanned", goal: "highest fan speed", steps: [press("fan_speed")] },
+  { map: "scanned", goal: "put it in night mode", steps: [press("sleep_mode")] },
 ];
 const LANGS: Lang[] = ["en", "nl", "ja"];
 
@@ -134,6 +170,18 @@ describe("an icon-only air purifier", () => {
     expect(stepDetail(auto.m, auto.v)).toMatch(/^Letter A inside circle with arrows · /);
     expect(card("put it in night mode").words).toBe("Press Sleep mode (moon button)");
     expect(stepWords(purifier, press("auto"), "speech")).toBe("Press Auto mode (A button)");
+  });
+
+  it("as a Scan saves it (label = meaning): the same headlines", () => {
+    const w = (id: string, s: Step = press(id)) => stepWords(scanned, s);
+    expect(w("auto_mode")).toBe("Press Auto Mode (A button)");
+    expect(w("sleep_mode")).toBe("Press Sleep Mode (moon button)");
+    expect(
+      w(
+        "fan_speed",
+        superlativeSteps(scanned, "highest fan speed", [press("fan_speed")])[0] as Step,
+      ),
+    ).toBe("Press Fan Speed (fan button) until the highest setting is shown");
   });
 
   it("same in other languages", () => {

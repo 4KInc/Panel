@@ -116,9 +116,10 @@ describe("answers show both; read-aloud says the English", () => {
   it("English is unchanged; an icon-only control shows its icon and what it does, never brackets", () => {
     expect(stepWords(enNew, press("cycles"))).toBe("Press Cycles");
     expect(stepWords(enNew, press("cycles"), "speech")).toBe("Press Cycles");
-    expect(stepWords(enNew, press("fastcool"))).toBe("Press Snowflake (Fast Cool)");
+    // What it does first, with a short icon hint (never the icon description as the name).
+    expect(stepWords(enNew, press("fastcool"))).toBe("Press Fast Cool (snowflake button)");
     expect(stepWords(enNew, press("fastcool"), "speech")).toBe(
-      "Press Fast Cool (the button with the snowflake icon)",
+      "Press Fast Cool (snowflake button)",
     );
   });
 
@@ -273,7 +274,7 @@ describe("stated values: a time, temperature or amount on a ring, dial or steppe
 
   it("a timer key then the ring, in the display's own format", () => {
     expect(words(iconOven, "set a 10 minute timer", [st("timer")])).toEqual([
-      "Press Hourglass (Timer)",
+      "Press Timer (hourglass button)",
       "Turn the ring until the display shows 10:00",
     ]);
   });

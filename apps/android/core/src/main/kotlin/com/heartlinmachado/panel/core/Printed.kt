@@ -54,7 +54,7 @@ fun iconHeadline(c: Control?): IconHeadline? {
     if (c == null || !isIconControl(c) || c.kind == "arrow_up" || c.kind == "arrow_down") return null
     val icon = iconName(c.icon ?: c.label)
     val m = Js.trim(c.meaning ?: (if (ICON_BRACKETED.containsMatchIn(Js.trim(c.label))) "" else c.label))
-    if (m.isEmpty() || sameWords(m, icon) || sameWords(m, iconName(c.label))) return null
+    if (m.isEmpty() || sameWords(m, icon)) return null
     return IconHeadline(m.substring(0, 1).uppercase() + m.substring(1), iconHint(icon))
 }
 

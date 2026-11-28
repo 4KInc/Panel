@@ -83,7 +83,7 @@ export function iconHeadline(c: Control | undefined): { meaning: string; hint: s
   if (!c || !isIconControl(c) || c.kind === "arrow_up" || c.kind === "arrow_down") return null;
   const icon = iconName(c.icon ?? c.label);
   const m = (c.meaning ?? (/^\[[^\]]+\]$/.test(c.label.trim()) ? "" : c.label)).trim();
-  if (!m || sameWords(m, icon) || sameWords(m, iconName(c.label))) return null;
+  if (!m || sameWords(m, icon)) return null;
   return { meaning: m.charAt(0).toUpperCase() + m.slice(1), hint: iconHint(icon) };
 }
 

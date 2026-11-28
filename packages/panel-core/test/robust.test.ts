@@ -150,12 +150,10 @@ describe("icon-only controls: what it does, never a bracketed placeholder (2d)",
     }
   });
 
-  it("shown with its icon; read aloud by what it does", () => {
+  it("said by what it does, with a short icon hint; read aloud the same", () => {
     const s = { controlId: "fastcool", action: "press" as const };
-    expect(stepWords(enNew, s)).toBe("Press Snowflake (Fast Cool)");
-    expect(stepWords(enNew, s, "speech")).toBe(
-      "Press Fast Cool (the button with the snowflake icon)",
-    );
+    expect(stepWords(enNew, s)).toBe("Press Fast Cool (snowflake button)");
+    expect(stepWords(enNew, s, "speech")).toBe("Press Fast Cool (snowflake button)");
   });
 
   it("an older map's bracketed name is said in plain words", () => {

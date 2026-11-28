@@ -292,6 +292,85 @@
         }
       ],
       "recipes": []
+    },
+    "scanned": {
+      "appliance": "air purifier",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "auto_mode",
+          "label": "Auto Mode",
+          "kind": "button",
+          "group": "option",
+          "function": "toggles auto mode",
+          "box": {
+            "x": 0.2,
+            "y": 0.3,
+            "w": 0.08,
+            "h": 0.08
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": true,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "printedText": "",
+          "icon": "letter A inside circle with arrows",
+          "meaning": "Auto Mode"
+        },
+        {
+          "id": "fan_speed",
+          "label": "Fan Speed",
+          "kind": "button",
+          "group": "option",
+          "function": "adjusts the fan speed",
+          "box": {
+            "x": 0.4,
+            "y": 0.3,
+            "w": 0.08,
+            "h": 0.08
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": true,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "printedText": "",
+          "icon": "fan icon",
+          "meaning": "Fan Speed"
+        },
+        {
+          "id": "sleep_mode",
+          "label": "Sleep Mode",
+          "kind": "button",
+          "group": "option",
+          "function": "activates sleep mode",
+          "box": {
+            "x": 0.6,
+            "y": 0.3,
+            "w": 0.08,
+            "h": 0.08
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": true,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "printedText": "",
+          "icon": "crescent moon with stars icon",
+          "meaning": "Sleep Mode"
+        }
+      ],
+      "recipes": []
     }
   },
   "cases": [
@@ -775,6 +854,205 @@
             ],
             "details": [
               "Fan · いちばん右"
+            ],
+            "suggested": "おすすめの手順です。表示が変わったことを確認してください。"
+          }
+        }
+      }
+    },
+    {
+      "map": "scanned",
+      "goal": "turn on auto mode",
+      "steps": [
+        {
+          "controlId": "auto_mode",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "auto_mode",
+            "action": "press"
+          }
+        ],
+        "startsWithVerb": true,
+        "byLang": {
+          "en": {
+            "screen": [
+              "Press Auto Mode (A button)"
+            ],
+            "speech": [
+              "Press Auto Mode (A button)"
+            ],
+            "titles": [
+              "Press Auto Mode (A button)"
+            ],
+            "details": [
+              "Letter A inside circle with arrows · far left"
+            ],
+            "suggested": "Suggested steps: check the display shows the change."
+          },
+          "nl": {
+            "screen": [
+              "Druk op Auto Mode (knop A)"
+            ],
+            "speech": [
+              "Druk op Auto Mode (knop A)"
+            ],
+            "titles": [
+              "Druk op Auto Mode"
+            ],
+            "details": [
+              "Letter A inside circle with arrows · Helemaal links"
+            ],
+            "suggested": "Voorgestelde stappen: controleer of het display de wijziging toont."
+          },
+          "ja": {
+            "screen": [
+              "Auto Mode (Aボタン) を押す"
+            ],
+            "speech": [
+              "Auto Mode (Aボタン) を押す"
+            ],
+            "titles": [
+              "Auto Mode を押す"
+            ],
+            "details": [
+              "Letter A inside circle with arrows · いちばん左"
+            ],
+            "suggested": "おすすめの手順です。表示が変わったことを確認してください。"
+          }
+        }
+      }
+    },
+    {
+      "map": "scanned",
+      "goal": "highest fan speed",
+      "steps": [
+        {
+          "controlId": "fan_speed",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "fan_speed",
+            "action": "press_until",
+            "until": "the highest setting"
+          }
+        ],
+        "startsWithVerb": false,
+        "byLang": {
+          "en": {
+            "screen": [
+              "Press Fan Speed (fan button) until the highest setting is shown"
+            ],
+            "speech": [
+              "Press Fan Speed (fan button) until the highest setting is shown"
+            ],
+            "titles": [
+              "Press Fan Speed (fan button) until the highest setting is shown"
+            ],
+            "details": [
+              "Fan · in the middle"
+            ],
+            "suggested": "Suggested steps: check the display shows the change."
+          },
+          "nl": {
+            "screen": [
+              "Druk op Fan Speed (knop fan) tot de hoogste stand wordt getoond"
+            ],
+            "speech": [
+              "Druk op Fan Speed (knop fan) tot de hoogste stand wordt getoond"
+            ],
+            "titles": [
+              "Druk op Fan Speed tot de hoogste stand wordt getoond"
+            ],
+            "details": [
+              "Fan · In het midden"
+            ],
+            "suggested": "Voorgestelde stappen: controleer of het display de wijziging toont."
+          },
+          "ja": {
+            "screen": [
+              "最高の設定になるまで Fan Speed (fanボタン) を押す"
+            ],
+            "speech": [
+              "最高の設定になるまで Fan Speed (fanボタン) を押す"
+            ],
+            "titles": [
+              "最高の設定になるまで Fan Speed を押す"
+            ],
+            "details": [
+              "Fan · 真ん中"
+            ],
+            "suggested": "おすすめの手順です。表示が変わったことを確認してください。"
+          }
+        }
+      }
+    },
+    {
+      "map": "scanned",
+      "goal": "put it in night mode",
+      "steps": [
+        {
+          "controlId": "sleep_mode",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "steps": [
+          {
+            "controlId": "sleep_mode",
+            "action": "press"
+          }
+        ],
+        "startsWithVerb": true,
+        "byLang": {
+          "en": {
+            "screen": [
+              "Press Sleep Mode (moon button)"
+            ],
+            "speech": [
+              "Press Sleep Mode (moon button)"
+            ],
+            "titles": [
+              "Press Sleep Mode (moon button)"
+            ],
+            "details": [
+              "Crescent moon with stars · far right"
+            ],
+            "suggested": "Suggested steps: check the display shows the change."
+          },
+          "nl": {
+            "screen": [
+              "Druk op Sleep Mode (knop moon)"
+            ],
+            "speech": [
+              "Druk op Sleep Mode (knop moon)"
+            ],
+            "titles": [
+              "Druk op Sleep Mode"
+            ],
+            "details": [
+              "Crescent moon with stars · Helemaal rechts"
+            ],
+            "suggested": "Voorgestelde stappen: controleer of het display de wijziging toont."
+          },
+          "ja": {
+            "screen": [
+              "Sleep Mode (moonボタン) を押す"
+            ],
+            "speech": [
+              "Sleep Mode (moonボタン) を押す"
+            ],
+            "titles": [
+              "Sleep Mode を押す"
+            ],
+            "details": [
+              "Crescent moon with stars · いちばん右"
             ],
             "suggested": "おすすめの手順です。表示が変わったことを確認してください。"
           }
