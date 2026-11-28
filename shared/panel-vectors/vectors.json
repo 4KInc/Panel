@@ -9950,8 +9950,8 @@
           "controlId": "fastcool",
           "action": "press"
         },
-        "screen": "Press Snowflake (Fast Cool)",
-        "speech": "Press Fast Cool (the button with the snowflake icon)"
+        "screen": "Press Fast Cool (snowflake button)",
+        "speech": "Press Fast Cool (snowflake button)"
       },
       {
         "map": "nlDryer",
@@ -10017,8 +10017,8 @@
           "controlId": "timer",
           "action": "press"
         },
-        "screen": "Press Hourglass (Timer)",
-        "speech": "Press Timer (the button with the hourglass icon)"
+        "screen": "Press Timer (hourglass button)",
+        "speech": "Press Timer (hourglass button)"
       }
     ],
     "spoken": {
@@ -16227,8 +16227,8 @@
         "controlId": "fastcool",
         "action": "press"
       },
-      "screen": "Press Snowflake (Fast Cool)",
-      "speech": "Press Fast Cool (the button with the snowflake icon)"
+      "screen": "Press Fast Cool (snowflake button)",
+      "speech": "Press Fast Cool (snowflake button)"
     },
     {
       "map": {
@@ -16452,8 +16452,8 @@
         "controlId": "timer",
         "action": "press"
       },
-      "screen": "Press Hourglass (Timer)",
-      "speech": "Press Timer (the button with the hourglass icon)"
+      "screen": "Press Timer (hourglass button)",
+      "speech": "Press Timer (hourglass button)"
     }
   ],
   "sameWords": [
