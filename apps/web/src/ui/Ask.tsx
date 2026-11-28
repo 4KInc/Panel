@@ -22,7 +22,13 @@ import {
   type AskProblemKind,
   type AskResult,
 } from "../ask/pipeline";
-import { installVoiceInput, listenOnce, voiceStatus, type VoiceStatus } from "../ask/speech";
+import {
+  installVoiceInput,
+  listen as listenOnDevice,
+  voiceStatus,
+  type Listening,
+  type VoiceStatus,
+} from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
 import { answeredDetail, answeredWhere, cantLine, missingLine } from "./copy";
 import { t } from "./strings";
@@ -50,7 +56,12 @@ export interface AskDeps {
   /** For tests: whether on-device listening is available (default: ask the browser). */
   readonly canListen?: () => Promise<boolean>;
   /** For tests: on-device voice status and install (default: ask the browser). */
-  readonly voice?: { status(): Promise<VoiceStatus>; install(): Promise<boolean> };
+  readonly voice?: {
+    status(lang?: string): Promise<VoiceStatus>;
+    install(lang?: string): Promise<boolean>;
+  };
+  /** For tests: on-device listening (default: the browser's, `processLocally`). */
+  readonly listen?: (lang: string, onWords: (words: string) => void) => Listening;
   /** For tests: shorter Ask time limits. */
   readonly limits?: Parameters<typeof askPanel>[3];
   /**
@@ -179,8 +190,13 @@ export function Ask({
   const [relearn, setRelearn] = useState<"idle" | "working" | "done" | "failed">("idle");
   const [problem, setProblem] = useState<AskProblemKind | null>(null);
   const [voice, setVoice] = useState<VoiceStatus | "installing" | "failed">("unavailable");
+  // The answer language (step 2 makes it a choice); speech is recognised in it.
+  const answerLang: string = "en";
   const mic = voice === "available";
   const [listening, setListening] = useState(false);
+  // "Listening" / "Stopped", announced to screen readers.
+  const [micSaid, setMicSaid] = useState("");
+  const session = useRef<Listening | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // Guided steps are the default answer screen everywhere; the list icon opens the overview.
   const [stepMode, setStepMode] = useState(true);
@@ -202,12 +218,12 @@ export function Ask({
 
   useEffect(() => {
     const status = deps.voice
-      ? deps.voice.status()
+      ? deps.voice.status(answerLang)
       : deps.canListen
         ? deps.canListen().then((ok): VoiceStatus => (ok ? "available" : "unavailable"))
-        : voiceStatus();
+        : voiceStatus(answerLang);
     void status.then(setVoice);
-  }, [deps]);
+  }, [deps, answerLang]);
 
   const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
   const [spotState, setSpotState] = useState<SpotState>("idle");
@@ -258,14 +274,25 @@ export function Ask({
 
   async function getVoice() {
     setVoice("installing");
-    const ok = await (deps.voice?.install ?? installVoiceInput)();
+    const ok = await (deps.voice?.install ?? installVoiceInput)(answerLang);
     setVoice(ok ? "available" : "failed");
   }
 
+  /** Tap the mic: listen (the words appear in the box); tap again, or pause, to ask. */
   async function listen() {
+    if (session.current) {
+      session.current.stop();
+      return;
+    }
+    setGoal("");
     setListening(true);
-    const heard = await listenOnce().result;
+    setMicSaid(t("ask.listening"));
+    const s = (deps.listen ?? listenOnDevice)(answerLang, setGoal);
+    session.current = s;
+    const heard = await s.result;
+    session.current = null;
     setListening(false);
+    setMicSaid(t("ask.stopped"));
     if (heard) askWords(heard);
   }
 
@@ -492,16 +519,18 @@ export function Ask({
               aria-label={t("ask.question")}
               value={goal}
               onInput={(e) => setGoal(e.currentTarget.value)}
-              placeholder={t("ask.question")}
+              placeholder={listening ? t("ask.listening") : t("ask.question")}
               enterKeyHint="send"
+              readOnly={listening}
             />
             {mic ? (
               <button
                 type="button"
-                class="icon-button"
-                aria-label={listening ? t("ask.listening") : t("ask.speak")}
+                class={`icon-button goalbox__mic${listening ? " is-listening" : ""}`}
+                aria-label={listening ? t("ask.stopListening") : t("ask.speak")}
+                aria-pressed={listening}
                 onClick={() => void listen()}
-                disabled={listening || busy}
+                disabled={busy}
               >
                 <Icon name="mic" />
               </button>
@@ -515,6 +544,16 @@ export function Ask({
               <Icon name="send" />
             </button>
           </div>
+          {listening ? (
+            <p class="goalbox__listening" aria-hidden="true">
+              {t("ask.listening")}
+            </p>
+          ) : null}
+          {mic ? (
+            <p class="visually-hidden" role="status" aria-live="polite" data-testid="mic-status">
+              {micSaid}
+            </p>
+          ) : null}
           {voice === "downloadable" || voice === "installing" || voice === "failed" ? (
             <button
               type="button"

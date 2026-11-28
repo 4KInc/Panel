@@ -209,6 +209,8 @@ export const STRINGS = {
   "ask.ask": "Ask",
   "ask.listening": "Listening…",
   "ask.speak": "Speak",
+  "ask.stopListening": "Stop listening and ask",
+  "ask.stopped": "Stopped",
   "ask.voiceGet": "Download voice input",
   "ask.voiceGetting": "Downloading voice input…",
   "ask.voiceFailed": "Voice input couldn't download. You can still type, or try again.",

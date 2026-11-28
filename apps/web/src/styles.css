@@ -2081,6 +2081,23 @@ h3 {
   color: var(--c-ink-muted);
   cursor: default;
 }
+/* The mic, inside the goal box next to send: 48 px; ringed while it listens (not colour alone). */
+.goalbox__mic {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.goalbox__mic.is-listening {
+  background: var(--c-press);
+  color: var(--c-on-press);
+  outline: 3px solid var(--c-ink);
+  outline-offset: 2px;
+}
+.goalbox__listening {
+  margin: var(--s-1) 0 0 var(--s-5);
+  font-weight: 700;
+}
 /* The ⋯ menu. */
 .more {
   position: static;

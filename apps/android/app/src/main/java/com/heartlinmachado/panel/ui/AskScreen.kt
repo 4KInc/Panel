@@ -1,5 +1,13 @@
 package com.heartlinmachado.panel.ui
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.aspectRatio
 
 import androidx.compose.ui.input.pointer.pointerInput
@@ -158,6 +166,10 @@ fun AskScreen(
     /** Couldn't find the named button: checking the spot the person tapped (x, y 0–1, function). */
     spotState: SpotState = SpotState.IDLE,
     onCheckSpot: ((Double, Double, String) -> Unit)? = null,
+    /** The answer language (speech is recognised in it). */
+    answerLang: String = "en",
+    /** For tests: the mic (default: the phone's on-device recognizer). */
+    voiceFactory: (Context) -> VoiceInput = { VoiceInput(DeviceRecognizer(it)) },
 ) {
     KeepScreenOn()
     var confirmDelete by remember { mutableStateOf(false) }
@@ -199,6 +211,22 @@ fun AskScreen(
         )
     }
     var goal by rememberSaveable { mutableStateOf("") }
+    // Voice input on the phone only; the mic shows when the offline recognizer is installed.
+    val ctx = LocalContext.current
+    val voice = remember { voiceFactory(ctx) }
+    LaunchedEffect(answerLang) { voice.refresh(answerLang) }
+    DisposableEffect(voice) { onDispose { voice.close() } }
+    var micDenied by remember { mutableStateOf(false) }
+    var afterGrant by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        micDenied = !ok
+        if (ok) afterGrant?.invoke()
+        afterGrant = null
+    }
+    fun micTap(go: () -> Unit) {
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) go()
+        else { afterGrant = go; askMic.launch(Manifest.permission.RECORD_AUDIO) }
+    }
     var settings by remember { mutableStateOf(false) }
     val chips = remember(map, tasks) { suggestionChips(map, tasks) }
     // The keyboard closes once asked, so the answer (or its question) isn't hidden under it.
@@ -300,25 +328,54 @@ fun AskScreen(
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("suggestions"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (c in chips) Chip(c.label) { submit(c.goal, c.label) }
                 }
-            GoalBox(goal, { goal = it }, enabled = ui !is AskUi.Working && ui !is AskUi.Waiting) { submit(goal) }
+            val busy = ui is AskUi.Working || ui is AskUi.Waiting
+            GoalBox(goal, { goal = it }, enabled = !busy, voice = voice, onMic = { micTap { voice.tap({ goal = it }) { heard -> submit(heard) } } }) { submit(goal) }
+            if (voice.listening) Text(str(R.string.ask_listening), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp).clearAndSetSemantics {})
+            if (voice.status == VoiceStatus.DOWNLOADABLE || voice.downloading || voice.downloadFailed)
+                TextButton(onClick = { voice.download() }, enabled = !voice.downloading, modifier = Modifier.heightIn(min = 48.dp).testTag("voiceGet")) {
+                    Text(str(if (voice.downloading) R.string.ask_voiceGetting else R.string.ask_voiceGet))
+                }
+            if (voice.downloadFailed) Text(str(R.string.ask_voiceFailed), color = panelColors.muted)
+            if (micDenied) Text(str(R.string.ask_micDenied), color = panelColors.muted)
+            // "Listening" / "Stopped", announced by TalkBack.
+            val said = voice.said
+            if (said != null) Text(
+                str(if (said == VoiceInput.Said.LISTENING) R.string.ask_listening else R.string.ask_stopped),
+                modifier = Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("micStatus"),
+                color = androidx.compose.ui.graphics.Color.Transparent,
+            )
         }
     }
 }
 
 /** The goal box, pinned at the bottom like a message box: Enter or the arrow inside it asks. */
 @Composable
-fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, onSubmit: () -> Unit) {
+fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, voice: VoiceInput? = null, onMic: () -> Unit = {}, onSubmit: () -> Unit) {
     val send = str(R.string.ask_button)
     val label = str(R.string.ask_label)
+    val listening = voice?.listening == true
+    val micLabel = str(if (listening) R.string.ask_stopListening else R.string.ask_speak)
     OutlinedTextField(
         value = value,
         onValueChange = onValue,
-        placeholder = { Text(str(R.string.ask_label)) },
+        readOnly = listening,
+        placeholder = { Text(str(if (listening) R.string.ask_listening else R.string.ask_label)) },
         textStyle = MaterialTheme.typography.bodyLarge,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
         keyboardActions = KeyboardActions(onSend = { onSubmit() }),
-        trailingIcon = {
+        trailingIcon = { Row(verticalAlignment = Alignment.CenterVertically) {
+            if (voice?.status == VoiceStatus.AVAILABLE)
+                IconButton(
+                    onClick = onMic,
+                    enabled = enabled,
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = micLabel; stateDescription = if (listening) "On" else "Off" }.testTag("mic"),
+                ) {
+                    Box(
+                        Modifier.size(40.dp).then(if (listening) Modifier.background(panelColors.press, CircleShape).border(3.dp, MaterialTheme.colorScheme.onBackground, CircleShape) else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(painterResource(R.drawable.ic_mic), contentDescription = null, tint = if (listening) panelColors.onPress else MaterialTheme.colorScheme.onBackground) }
+                }
             IconButton(
                 onClick = onSubmit,
                 enabled = enabled && value.isNotBlank(),
@@ -329,7 +386,7 @@ fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, onSubmit
                     contentAlignment = Alignment.Center,
                 ) { Icon(painterResource(R.drawable.ic_send), contentDescription = null, tint = if (enabled && value.isNotBlank()) panelColors.onPress else panelColors.muted) }
             }
-        },
+        } },
         shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).semantics { contentDescription = label }.testTag("goal"),
     )
