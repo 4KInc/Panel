@@ -1,35 +1,114 @@
 /**
- * Never substitute a control. A goal that names one of this appliance's usual jobs (written by the
- * Scan per appliance, e.g. "keep warm" on an air fryer) is answered with that job's own button or
- * not at all: when no control's names, job or options cover it, there is no answer ("I couldn't
+ * Never substitute a control. A goal that names a function with its own button is answered with
+ * that button or not at all: when nothing on the appliance is it, there is no answer ("I couldn't
  * find a keep warm button"), never Power or Start as a stand-in. The person can then tap the button
- * on the photo (see spotPrompt / addSpotControl). No fixed list: maps without usual jobs skip this.
+ * on the photo (see spotPrompt / addSpotControl).
+ *
+ * The functions come from two places, joined, so learning can only add: the appliance's own usual
+ * jobs (learned from its Scan) and a small built-in safety floor of functions many appliances give
+ * their own button (the same list the shipped app uses). A control is the function when either
+ * one's words find it. "Missing" needs both to find nothing. When the floor changes the answer
+ * the learned words alone would give, the `fired` log says "safety floor".
  */
 import type { Box, Control, PanelMap, Step } from "./types";
 import { MAP_PROMPT } from "./map";
 import { contentWords } from "./goal";
 import { controlWords, jobControls, usualJob } from "./semantics";
 
-/** The usual job the goal names when nothing on this appliance is it ("keep warm"); else null. */
-export function missingFunction(map: PanelMap, goal: string): string | null {
-  const job = usualJob(map, goal);
-  return job && jobControls(map, job).length === 0 ? job : null;
+interface FloorFunction {
+  readonly name: string;
+  /** The goal names it. */
+  readonly goal: RegExp;
+  /** A control is it. */
+  readonly on: RegExp;
 }
 
-/**
- * After the rules: the steps never stand in for a named usual job. Missing → no steps. Present but
- * not pressed (the answer pressed Power or Start instead) → press that one button, when there is
- * exactly one; with two or more, the steps are kept.
- */
-export function noSubstitute(
-  map: PanelMap,
-  goal: string,
-  steps: readonly Step[],
-): { steps: Step[]; missing: string | null; fired: string[] } {
+/** The safety floor: functions many appliances give their own button. */
+const FLOOR: readonly FloorFunction[] = [
+  { name: "keep warm", goal: /\bkeep(?:\s+\w+)?\s+warm\b|\bkeep-warm\b|\bwarming\b/, on: /warm/ },
+  { name: "defrost", goal: /\b(defrost|thaw)/, on: /defrost|thaw/ },
+  {
+    name: "child lock",
+    goal: /\b(child|kid)[\s-]?lock|\block\s+the\s+(buttons|keys|controls|panel)\b/,
+    on: /lock/,
+  },
+  { name: "popcorn", goal: /\bpopcorn\b/, on: /popcorn/ },
+  { name: "reheat", goal: /\breheat/, on: /reheat/ },
+  { name: "steam", goal: /\bsteam/, on: /steam/ },
+  { name: "grill", goal: /\b(grill|broil)/, on: /grill|broil/ },
+  { name: "dehydrate", goal: /\bdehydrat/, on: /dehydrat/ },
+  { name: "turbo", goal: /\bturbo\b/, on: /turbo|boost/ },
+];
+
+/** Everything a control is called or does, lower case (the floor's words). */
+function texts(c: Control): string[] {
+  return [
+    c.label,
+    c.meaning ?? "",
+    c.printedText ?? "",
+    c.icon ?? "",
+    c.function,
+    c.holdFunction ?? "",
+    ...c.options,
+  ].map((t) => t.toLowerCase());
+}
+
+/** The floor function the goal names, if any. */
+function floorFunction(goal: string): FloorFunction | null {
+  const g = goal.toLowerCase();
+  return FLOOR.find((f) => f.goal.test(g)) ?? null;
+}
+
+/** The function a goal names, and the controls that are it. */
+export interface NamedFunction {
+  /** As said in "I couldn't find a … button": the floor's name when it names it, else the job. */
+  readonly name: string;
+  /** Joined: the learned job's controls and the floor's. */
+  readonly controls: readonly Control[];
+  /** The learned words alone: the job's name and controls (null when no usual job is named). */
+  readonly learned: { readonly name: string; readonly controls: readonly Control[] } | null;
+}
+
+/** The function the goal names (learned usual job or the floor), or null when it names none. */
+export function namedFunction(map: PanelMap, goal: string): NamedFunction | null {
   const job = usualJob(map, goal);
-  if (!job) return { steps: [...steps], missing: null, fired: [] };
-  const own = jobControls(map, job);
-  if (!own.length) return { steps: [], missing: job, fired: ["no control for the named function"] };
+  const f = floorFunction(goal);
+  if (!job && !f) return null;
+  const learned = job ? { name: job, controls: jobControls(map, job) } : null;
+  const ids = new Set(learned?.controls.map((c) => c.id));
+  if (f) {
+    for (const c of jobControls(map, f.name)) ids.add(c.id);
+    for (const c of map.controls)
+      if (!c.statusLight && texts(c).some((t) => f.on.test(t))) ids.add(c.id);
+  }
+  return {
+    name: f?.name ?? (job as string),
+    controls: map.controls.filter((c) => ids.has(c.id)),
+    learned,
+  };
+}
+
+/** "keep warm" when the goal names a function and nothing on this appliance is it; else null. */
+export function missingFunction(map: PanelMap, goal: string): string | null {
+  const n = namedFunction(map, goal);
+  return n && n.controls.length === 0 ? n.name : null;
+}
+
+/** What the learned words alone would say is missing (to count the floor's changes). */
+export function missingByLearned(map: PanelMap, goal: string): string | null {
+  const l = namedFunction(map, goal)?.learned;
+  return l && l.controls.length === 0 ? l.name : null;
+}
+
+interface Kept {
+  steps: Step[];
+  missing: string | null;
+  fired: string[];
+}
+
+function keepOwn(name: string, own: readonly Control[], steps: readonly Step[]): Kept {
+  if (!own.length)
+    return { steps: [], missing: name, fired: ["no control for the named function"] };
   if (steps.some((s) => own.some((c) => c.id === s.controlId)))
     return { steps: [...steps], missing: null, fired: [] };
   const [only] = own;
@@ -40,6 +119,28 @@ export function noSubstitute(
       fired: ["named function: its own button, no substitute"],
     };
   return { steps: [...steps], missing: null, fired: ["named function: two buttons, steps kept"] };
+}
+
+const sameSteps = (a: readonly Step[], b: readonly Step[]) =>
+  a.length === b.length &&
+  a.every((s, i) => s.controlId === b[i]?.controlId && s.action === b[i]?.action);
+
+/**
+ * After the rules: the steps never stand in for a named function. Missing → no steps. Present but
+ * not pressed (the answer pressed Power or Start instead) → press that one button, when there is
+ * exactly one; with two or more, the steps are kept. "safety floor" is logged when the joined
+ * functions give a different answer than the learned words alone.
+ */
+export function noSubstitute(map: PanelMap, goal: string, steps: readonly Step[]): Kept {
+  const n = namedFunction(map, goal);
+  if (!n) return { steps: [...steps], missing: null, fired: [] };
+  const out = keepOwn(n.name, n.controls, steps);
+  const alone = n.learned
+    ? keepOwn(n.learned.name, n.learned.controls, steps)
+    : { steps: [...steps], missing: null, fired: [] };
+  if (!sameSteps(out.steps, alone.steps) || Boolean(out.missing) !== Boolean(alone.missing))
+    out.fired.push("safety floor: no stand-in");
+  return out;
 }
 
 /** The one-time look at a tapped spot: only a crop of the photo is sent. */

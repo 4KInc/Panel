@@ -74,8 +74,8 @@ describe("no matching control → no substitute", () => {
     expect(missingFunction(mw, "defrost chicken")).toBeNull();
     expect(missingFunction(fryer, "cook for 15 minutes")).toBeNull();
     expect(missingFunction(fryer, "make toast")).toBeNull();
-    // A map without usual jobs (not written yet) never says a button is missing.
-    expect(missingFunction(arrowFryer, "keep warm")).toBeNull();
+    // A map without usual jobs (not learned yet): the safety floor still says it's missing.
+    expect(missingFunction(arrowFryer, "keep warm")).toBe("keep warm");
   });
 
   it("present but not pressed: its own button, not Power or Start", () => {

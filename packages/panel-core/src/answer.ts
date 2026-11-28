@@ -11,7 +11,7 @@
 import { convertGoalUnits, noteUnits, unitLine, type UnitNote } from "./units";
 import { vagueQuestion } from "./vague";
 import { pairHold, withPairs } from "./holds";
-import { namedArrows, stepperAnswer, stepperFor } from "./steppers";
+import { namedArrows, stepperAnswer, stepperMatch } from "./steppers";
 import { namesOf, panelMatches, usesWordFallback } from "./semantics";
 import {
   contentWords,
@@ -22,7 +22,7 @@ import {
   splitGoal,
 } from "./goal";
 import { canonicalizeMap } from "./map";
-import { missingFunction, noSubstitute } from "./missing";
+import { missingByLearned, missingFunction, noSubstitute } from "./missing";
 import {
   COMPOSE_SYSTEM,
   MAX_STEPS,
@@ -318,6 +318,10 @@ async function answerOne(
   // The goal names a function no control is (keep warm on an air fryer whose presets weren't read):
   // no answer, never Power or Start as a stand-in. Decided in code, before any model call.
   const absent = missingFunction(map, goal);
+  // Learned words and the safety floor joined: logged when the floor changed what the learned words
+  // alone would say.
+  if (Boolean(absent) !== Boolean(missingByLearned(map, goal)))
+    a.fired.push("safety floor: missing button");
   if (absent) {
     a.noAnswer = "missing";
     a.missingFunction = absent;
@@ -338,6 +342,7 @@ async function answerOne(
   // A goal on a named arrow pair ("set the fridge to 36 degrees", "make the freezer colder").
   const stepped = stepperAnswer(map, goal);
   if (stepped) {
+    if (stepperMatch(map, goal)?.floor) a.fired.push("safety floor: arrow pair");
     a.mode = "recipe";
     a.rawSteps = stepped;
     const n = noteUnits(stepped, units.notes);
@@ -458,8 +463,11 @@ async function answerOne(
     a.mode = "none";
     // Never "can't" for a goal that names what a control sets (the fridge's own arrows).
     // "Can't" only when nothing on the panel is called or offers what the goal names.
-    a.noAnswer =
-      composedNothing && !panelMatches(map, goal) && !stepperFor(map, goal) ? "cant" : "unclear";
+    // Both checks must agree nothing matches: the learned words and the safety floor's.
+    const step = stepperMatch(map, goal);
+    a.noAnswer = composedNothing && !panelMatches(map, goal) && !step ? "cant" : "unclear";
+    if (composedNothing && !panelMatches(map, goal) && step?.floor)
+      a.fired.push("safety floor: not can't-do");
   }
   a.words = answerWords(map, a.steps, a.mode, a.noAnswer, [], a.questions);
   if (a.steps.length && noted.unplaced.length)

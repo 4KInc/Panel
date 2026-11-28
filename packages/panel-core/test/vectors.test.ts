@@ -30,6 +30,8 @@ import {
   fromRawMap,
   powerFromGoal,
   missingFunction,
+  missingByLearned,
+  namedFunction,
   noSubstitute,
   spotCrop,
   addSpotControl,
@@ -59,6 +61,13 @@ import {
   panelWeightUnit,
   vagueQuestion,
   withSemantics,
+  consensus,
+  usualJobsOf,
+  semanticsReask,
+  checkSemantics,
+  learnedMap,
+  needsSemantics,
+  stepperMatch,
   semanticsPrompt,
   panelMatches,
   usualJob,
@@ -1878,7 +1887,35 @@ function build() {
           steps: go,
         },
         { name: "keep warm present, Start pressed", map: warm, goal: "keep warm", steps: go },
-        { name: "no usual jobs written: unchanged", map: arrowFryer, goal: "keep warm", steps: go },
+        {
+          name: "no usual jobs written: the safety floor says missing",
+          map: arrowFryer,
+          goal: "keep warm",
+          steps: go,
+        },
+        {
+          name: "floor: popcorn the learned jobs leave out, Bake as a stand-in",
+          map: {
+            ...fryer,
+            usualJobs: ["bake", "broil"],
+            controls: [...fryer.controls, ctl("bake", "Bake", { group: "cycle" })],
+          },
+          goal: "make popcorn",
+          steps: [{ controlId: "bake", action: "press" as const }, ...go],
+        },
+        {
+          name: "floor: a learned job whose words find nothing, the floor's do",
+          map: {
+            ...fryer,
+            usualJobs: ["keep food warm"],
+            controls: [
+              ...fryer.controls,
+              ctl("steam", "[steam icon]", { meaning: "keep warm", icon: "steam icon" }),
+            ],
+          },
+          goal: "keep food warm",
+          steps: go,
+        },
         {
           name: "keep warm present and pressed",
           map: warm,
@@ -1889,9 +1926,155 @@ function build() {
         ...c,
         expected: {
           missingFunction: missingFunction(c.map, c.goal),
+          missingByLearned: missingByLearned(c.map, c.goal),
+          named: namedFunction(c.map, c.goal)?.controls.map((x) => x.id) ?? null,
           ...noSubstitute(c.map, c.goal, c.steps),
         },
       }));
+    })(),
+    // Learned once, stable (two of three agree), checked in plain code before saving.
+    learning: (() => {
+      const r = (
+        target: string,
+        aliases: string[],
+        jobs: unknown[],
+        roles: string[] = ["start"],
+      ) => ({
+        programWord: "Program",
+        usualJobs: jobs,
+        genericGoals: ["bake some bread"],
+        controls: [
+          {
+            id: "go",
+            target,
+            aliases,
+            roles,
+            offOptions: [],
+            optionAliases: [{ option: "Dark", aliases: ["burnt", "well done"] }],
+            noun: "Button",
+          },
+        ],
+      });
+      const act = (...j: string[]) => j.map((job) => ({ job, kind: "action" }));
+      const runs = [
+        r("baking", ["start it", "bake now", "go"], act("keep warm", "bake", "delay start")),
+        r(
+          "Baking",
+          ["start it", "begin"],
+          [...act("keep warm", "bake"), { job: "bread", kind: "food" }],
+        ),
+        r("the loaf", ["bake now", "start it"], act("crust colour", "bake"), ["start", "cancel"]),
+      ];
+      const fridge = map([
+        ctl("label", "Refrigerator", { statusLight: true, box: { x: 0.6, y: 0, w: 0.1, h: 0.05 } }),
+        ctl("up", "Refrigerator temperature up", {
+          kind: "arrow_up",
+          group: "temperature",
+          printedText: "",
+          icon: "up arrow",
+          target: "refrigerator temperature",
+          aliases: ["fridge warmer"],
+          box: { x: 0.6, y: 0.07, w: 0.1, h: 0.05 },
+        }),
+        ctl("down", "▼", {
+          kind: "arrow_down",
+          group: "other",
+          printedText: "",
+          target: "ice maker",
+          aliases: ["colder"],
+          box: { x: 0.6, y: 0.14, w: 0.1, h: 0.05 },
+        }),
+        ctl("quick", "Quick", {
+          printedText: "Snel",
+          meaning: "Quick",
+          target: "quick program",
+          aliases: ["fast wash"],
+          box: { x: 0.1, y: 0.5, w: 0.1, h: 0.05 },
+        }),
+      ]);
+      const base = map([ctl("go", "Start", { printedText: "Start" })]);
+      return {
+        consensus: [
+          { runs, expected: consensus(runs) },
+          {
+            runs: [null, runs[0], { controls: "x" }],
+            expected: consensus([null, runs[0], { controls: "x" }]),
+          },
+          {
+            runs: [r("a", [], []), r("b", [], []), r("c", [], [])],
+            expected: consensus([r("a", [], []), r("b", [], []), r("c", [], [])]),
+          },
+        ],
+        usualJobs: [
+          {
+            jobs: [
+              { job: "keep warm", kind: "action" },
+              { job: "chicken", kind: "food" },
+              { job: "basket", kind: "object" },
+              { job: "dehydrate" },
+              "delay start",
+              { job: "  ", kind: "action" },
+            ],
+          },
+        ].map((c) => ({ ...c, expected: usualJobsOf(c.jobs) })),
+        reask: [runs[0], runs[1], r("x", [], act("a", "b")), { controls: "x" }, null].map(
+          (out) => ({ out, expected: semanticsReask(out) }),
+        ),
+        check: [{ map: fridge, expected: checkSemantics(fridge) }],
+        learned: [
+          { map: base, runs, expected: learnedMap(base, runs) },
+          { map: base, runs: [null], expected: learnedMap(base, [null]) },
+        ],
+        needs: [0, 1, 2, 3].map((v) => {
+          const m = v ? { ...base, semantics: v } : base;
+          return { map: m, expected: needsSemantics(m) };
+        }),
+      };
+    })(),
+    // The safety floor for arrow pairs: the shipped lookup when the learned words find none.
+    stepperFloor: (() => {
+      const pair = (aliases: string[]) =>
+        map([
+          ctl("f_up", "Refrigerator temperature up", {
+            kind: "arrow_up",
+            group: "temperature",
+            meaning: "Refrigerator temperature up",
+            aliases,
+            roles: [],
+          }),
+          ctl("f_down", "Refrigerator temperature down", {
+            kind: "arrow_down",
+            group: "temperature",
+            meaning: "Refrigerator temperature down",
+            aliases,
+            roles: [],
+          }),
+          ctl("z_up", "Freezer temperature up", {
+            kind: "arrow_up",
+            group: "temperature",
+            meaning: "Freezer temperature up",
+            aliases: ["warmer"],
+            roles: [],
+          }),
+        ]);
+      const cases = [
+        {
+          name: "learned words find it",
+          map: pair(["fridge warmer"]),
+          goal: "set the fridge to 36 degrees",
+        },
+        {
+          name: "learned words don't: the floor",
+          map: pair(["warmer"]),
+          goal: "set the fridge to 36 degrees",
+        },
+        { name: "named in full", map: pair(["warmer"]), goal: "set the refrigerator to 36" },
+        { name: "names nothing", map: pair(["warmer"]), goal: "set it to 36" },
+      ];
+      return cases.map((c) => {
+        const m = stepperMatch(c.map, c.goal);
+        return { ...c, expected: m ? { target: m.stepper.target, floor: m.floor } : null };
+      });
     })(),
   };
 }

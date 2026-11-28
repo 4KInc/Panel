@@ -375,10 +375,38 @@ class VectorsTest {
             val r = noSubstitute(m, c.s("goal"), steps(c["steps"]))
             jo(
                 "missingFunction" to missingFunction(m, c.s("goal")),
+                "missingByLearned" to missingByLearned(m, c.s("goal")),
+                "named" to (namedFunction(m, c.s("goal"))?.controls?.map { it.id } ?: JsonNull),
                 "steps" to r.steps.map { it.toJson() },
                 "missing" to r.missing,
                 "fired" to r.fired,
             )
+        }
+        // Learned once, stable (two of three agree), checked in plain code before saving.
+        val learning = root["learning"]!!.jsonObject
+        fun lst(k: String) = learning[k]!!.jsonArray.map { it.jsonObject }
+        fun checked(r: CheckedMap) = jo("map" to r.map.toJson(), "problems" to r.problems)
+        for ((i, c) in lst("consensus").withIndex()) add("learning.consensus", "case ${i + 1}", c["expected"]) {
+            consensus(c["runs"]!!.jsonArray.map { it.takeIf { e -> e !is JsonNull } }) ?: JsonNull
+        }
+        for ((i, c) in lst("usualJobs").withIndex()) add("learning.usualJobs", "case ${i + 1}", c["expected"]) {
+            val r = usualJobsOf(c["jobs"])
+            jo("kept" to r.kept, "rejected" to r.rejected)
+        }
+        for ((i, c) in lst("reask").withIndex()) add("learning.reask", "case ${i + 1}", c["expected"]) {
+            strOrNull(semanticsReask(c["out"]?.takeIf { it !is JsonNull }))
+        }
+        for ((i, c) in lst("check").withIndex()) add("learning.check", "case ${i + 1}", c["expected"]) {
+            checked(checkSemantics(mapOf(c["map"])))
+        }
+        for ((i, c) in lst("learned").withIndex()) add("learning.learned", "case ${i + 1}", c["expected"]) {
+            checked(learnedMap(mapOf(c["map"]), c["runs"]!!.jsonArray.map { it.takeIf { e -> e !is JsonNull } }))
+        }
+        for ((i, c) in lst("needs").withIndex()) add("learning.needs", "case ${i + 1}", c["expected"]) {
+            JsonPrimitive(needsSemantics(mapOf(c["map"])))
+        }
+        for (c in list("stepperFloor")) add("stepperFloor", c.s("name"), c["expected"]) {
+            stepperMatch(mapOf(c["map"]), c.s("goal"))?.let { jo("target" to it.stepper.target, "floor" to it.floor) } ?: JsonNull
         }
         return out
     }

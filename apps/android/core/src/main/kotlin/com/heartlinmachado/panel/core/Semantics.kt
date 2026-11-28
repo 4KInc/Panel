@@ -1,17 +1,24 @@
 // Port of packages/panel-core/src/semantics.ts: per-appliance semantics learned from the Scan
 // (aliases, target, roles, the appliance's own words), never fixed lists. The rules read these.
+// Learned once (at Scan, or the first time an old map is opened; never on app start or by version),
+// three runs merged two-of-three (consensus), checked in plain code before saving (checkSemantics).
 package com.heartlinmachado.panel.core
+
+import kotlin.math.hypot
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Bumped when the semantics fields change, so older maps get them written again. */
-const val SEMANTICS_VERSION = 2
+/** The format written now. Older maps keep theirs: a version is never a reason to re-learn. */
+const val SEMANTICS_VERSION = 3
 
-/** Does this map still need its semantics written (one text-only call)? */
-fun needsSemantics(map: PanelMap): Boolean = (map.semantics ?: 0) < SEMANTICS_VERSION
+/** Learned runs merged into one ([consensus]); two of them must agree. */
+const val SEMANTICS_RUNS = 3
+
+/** Does this map still need its semantics written? Only when it has none at all. */
+fun needsSemantics(map: PanelMap): Boolean = (map.semantics ?: 0) == 0
 
 const val SEMANTICS_SYSTEM =
     "You describe one appliance's controls for an accessibility app, so that a person's everyday words find the right control. Answer with JSON only."
@@ -36,7 +43,7 @@ fun semanticsPrompt(map: PanelMap): String = (
         "",
         "For the appliance:",
         "- programWord: the one word a person uses for its main choices (e.g. program, mode, setting, menu), or an empty string if it has none.",
-        "- usualJobs: 5–15 functions this kind of appliance commonly has its own button for (e.g. keep warm, delay start, child lock), 1–3 words each, including ones that are not in the list above; functions only, never foods, items or ingredients.",
+        "- usualJobs: 5–15 functions this kind of appliance commonly has its own button for (e.g. keep warm, delay start, child lock), 1–3 words each, including ones that are not in the list above. Each with a kind: \"action\" for a function or action; a food, item or ingredient would be \"food\" or \"object\", and those are never usual jobs.",
         "- genericGoals: 3–8 everyday requests that only say the kind of job, without choosing one of its main choices (for a bread maker: bake some bread, make a loaf).",
         "For each control above, once, with its id:",
         "- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). Arrows or +/− under a shared heading: the nearest label plus the heading.",
@@ -54,7 +61,17 @@ val SEMANTICS_SCHEMA: JsonObject = jo(
     "type" to "object",
     "properties" to jo(
         "programWord" to jo("type" to "string"),
-        "usualJobs" to STRS,
+        "usualJobs" to jo(
+            "type" to "array",
+            "items" to jo(
+                "type" to "object",
+                "properties" to jo(
+                    "job" to jo("type" to "string"),
+                    "kind" to jo("type" to "string", "enum" to listOf("action", "food", "object")),
+                ),
+                "required" to listOf("job", "kind"),
+            ),
+        ),
         "genericGoals" to STRS,
         "controls" to jo(
             "type" to "array",
@@ -110,6 +127,114 @@ fun validateSemantics(out: JsonElement?): String? {
     return null
 }
 
+/**
+ * A model's usual jobs: the actions kept, the rest (a food or object, or no kind) rejected. Plain
+ * strings (older answers) count as actions.
+ */
+data class UsualJobs(val kept: List<String>, val rejected: List<String>)
+
+fun usualJobsOf(v: JsonElement?): UsualJobs {
+    val kept = mutableListOf<String>()
+    val rejected = mutableListOf<String>()
+    for (x in (v as? JsonArray) ?: JsonArray(emptyList())) {
+        val p = x as? JsonPrimitive
+        val o = x as? JsonObject
+        val job = if (p != null && p.isString) p.content else (o?.get("job") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val kind = if (p != null && p.isString) "action" else (o?.get("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (job == null) continue
+        val j = squash(job)
+        if (j.isEmpty()) continue
+        if (kind == "action") kept.add(j) else rejected.add(j)
+    }
+    return UsualJobs(kept, rejected)
+}
+
+/**
+ * Why one learned run should be asked again (once): not usable, a usual job that is a food or an
+ * object, or fewer than three usual jobs. Null when it is fine.
+ */
+fun semanticsReask(out: JsonElement?): String? {
+    validateSemantics(out)?.let { return it }
+    val (kept, rejected) = usualJobsOf((out as JsonObject)["usualJobs"])
+    if (rejected.isNotEmpty()) return "usual jobs that are not actions: ${rejected.joinToString(", ")}"
+    if (kept.size < 3) return "fewer than three usual jobs"
+    return null
+}
+
+// ---------- Two of three agree ----------
+
+/** The same words, any order or form. */
+private fun sameKey(s: String): String = contentWords(s).sorted().joinToString(" ")
+
+/** The entries at least [need] lists give (each list counted once), first spelling kept. */
+private fun agreed(lists: List<List<String>>, need: Int): List<String> {
+    val count = LinkedHashMap<String, Pair<Int, String>>()
+    for (l in lists) {
+        val seen = HashSet<String>()
+        for (x in l) {
+            val k = sameKey(x).ifEmpty { x.lowercase() }
+            if (!seen.add(k)) continue
+            val e = count[k]
+            count[k] = if (e == null) 1 to x else (e.first + 1) to e.second
+        }
+    }
+    return count.values.filter { it.first >= need }.map { it.second }
+}
+
+/** The one value at least [need] runs give, or null. */
+private fun agreedOne(values: List<String?>, need: Int): String? =
+    agreed(values.map { if (it.isNullOrEmpty()) emptyList() else listOf(it) }, need).firstOrNull()
+
+private fun rawControls(o: JsonElement?): List<JsonObject> =
+    if (validateSemantics(o) != null) emptyList()
+    else ((o as JsonObject)["controls"] as JsonArray).mapNotNull { c ->
+        (c as? JsonObject)?.takeIf { (it["id"] as? JsonPrimitive)?.isString == true }
+    }
+
+private fun rawStr(o: JsonObject, k: String): String? =
+    (o[k] as? JsonPrimitive)?.takeIf { it.isString }?.content?.let(Js::trim)
+
+/**
+ * Several learned runs of the same map merged into one answer in the same shape: what at least two
+ * of them agree on (all of them when there are fewer than two). Unusable runs are left out.
+ */
+fun consensus(outs: List<JsonElement?>): JsonElement? {
+    val ok = outs.filter { validateSemantics(it) == null }.map { it as JsonObject }
+    if (ok.isEmpty()) return outs.firstOrNull()
+    val need = minOf(2, ok.size)
+    val ids = LinkedHashSet(ok.flatMap { o -> rawControls(o).map { (it["id"] as JsonPrimitive).content } }).toList()
+    val controls = ids.map { id ->
+        val runs = ok.mapNotNull { o -> rawControls(o).firstOrNull { (it["id"] as JsonPrimitive).content == id } }
+        fun optionEntries(c: JsonObject) = ((c["optionAliases"] as? JsonArray) ?: JsonArray(emptyList()))
+        val options = LinkedHashSet(runs.flatMap { c ->
+            optionEntries(c).mapNotNull { x -> ((x as? JsonObject)?.get("option") as? JsonPrimitive)?.takeIf { it.isString }?.content?.let(Js::trim) }
+        }).toList()
+        val optionAliases = options.map { option ->
+            option to agreed(runs.map { c ->
+                optionEntries(c).filter { x ->
+                    val opt = ((x as? JsonObject)?.get("option") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                    opt != null && Js.trim(opt).lowercase() == option.lowercase()
+                }.flatMap { x -> strs((x as JsonObject)["aliases"], 20) }
+            }, need)
+        }.filter { it.second.isNotEmpty() }
+        jo(
+            "id" to id,
+            "target" to (agreedOne(runs.map { rawStr(it, "target") }, need) ?: ""),
+            "aliases" to agreed(runs.map { strs(it["aliases"], 50) }, need),
+            "roles" to agreed(runs.map { cleanRoles(it["roles"]) }, need),
+            "offOptions" to agreed(runs.map { strs(it["offOptions"], 50) }, need),
+            "optionAliases" to JsonArray(optionAliases.map { (o, a) -> jo("option" to o, "aliases" to a) }),
+            "noun" to (agreedOne(runs.map { rawStr(it, "noun")?.lowercase() }, need) ?: ""),
+        )
+    }
+    return jo(
+        "programWord" to (agreedOne(ok.map { rawStr(it, "programWord")?.lowercase() }, need) ?: ""),
+        "usualJobs" to JsonArray(agreed(ok.map { usualJobsOf(it["usualJobs"]).kept }, need).map { jo("job" to it, "kind" to "action") }),
+        "genericGoals" to agreed(ok.map { strs(it["genericGoals"], 50) }, need),
+        "controls" to JsonArray(controls),
+    )
+}
+
 private val PROGRAM_WORD = Regex("^[\\p{L}-]{2,20}$")
 
 /**
@@ -152,10 +277,83 @@ fun withSemantics(map: PanelMap, out: JsonElement?): PanelMap {
     return map.copy(
         controls = controls,
         programWord = if (PROGRAM_WORD.matches(pw)) pw else "",
-        usualJobs = strs(o["usualJobs"], 15),
+        usualJobs = usualJobsOf(o["usualJobs"]).kept.distinct().take(15),
         genericGoals = strs(o["genericGoals"], 8),
         semantics = SEMANTICS_VERSION,
     )
+}
+
+// ---------- Checked in plain code before saving ----------
+
+private val BRACKETS = Regex("[\\[\\]]")
+
+private fun centre(c: Control) = (c.box.x + c.box.w / 2) to (c.box.y + c.box.h / 2)
+
+/** A control's own printed or plain words (label, printed text, meaning, icon). */
+private fun ownWords(c: Control): Set<String> = LinkedHashSet(
+    listOf(c.label, c.printedText ?: "", c.meaning ?: "", c.icon ?: "")
+        .flatMap { contentWords(Js.replaceAll(it, BRACKETS, " ")) },
+)
+
+/** The nearest other control with words of its own (status lights included: they are labels). */
+private fun nearestLabel(map: PanelMap, c: Control): Control? {
+    val (x, y) = centre(c)
+    var best: Control? = null
+    var bestD = Double.POSITIVE_INFINITY
+    for (o in map.controls) {
+        if (o.id == c.id || ownWords(o).isEmpty()) continue
+        val (ox, oy) = centre(o)
+        val d = hypot(ox - x, oy - y)
+        if (d < bestD) {
+            bestD = d
+            best = o
+        }
+    }
+    return best
+}
+
+data class CheckedMap(val map: PanelMap, val problems: List<String>)
+
+/**
+ * Generic checks on learned semantics, before the map is saved (no appliance words): a control's
+ * target shares a word with its own label, its group or its nearest label, else its meaning is the
+ * target; a control with a printed label keeps it among its aliases.
+ */
+fun checkSemantics(map: PanelMap): CheckedMap {
+    val problems = mutableListOf<String>()
+    val controls = map.controls.map { c ->
+        if (c.statusLight == true) return@map c
+        var next = c
+        val target = c.target
+        if (!target.isNullOrEmpty()) {
+            val t = contentWords(target)
+            val near = nearestLabel(map, c)
+            val allowed = ownWords(c) + contentWords(c.group) + (near?.let(::ownWords) ?: emptySet())
+            if (t.none { it in allowed }) {
+                val meaning = Js.trim(Js.replaceAll(meaningOf(c), BRACKETS, ""))
+                problems.add("${c.id}: target \"$target\" shares no word with its label; \"$meaning\" used")
+                next = next.copy(target = meaning.ifEmpty { null })
+            }
+        }
+        val printed = squash(c.printedText ?: "")
+        val aliases = c.aliases
+        if (aliases != null && printed.isNotEmpty() && contentWords(printed).isNotEmpty()) {
+            if (aliases.none { it.lowercase() == printed.lowercase() }) {
+                next = next.copy(aliases = listOf(printed) + aliases)
+                problems.add("${c.id}: printed label \"$printed\" added to its aliases")
+            }
+        }
+        next
+    }
+    return CheckedMap(map.copy(controls = controls), problems)
+}
+
+/** The map with its learned semantics: the runs merged, added to the map, then checked. */
+fun learnedMap(map: PanelMap, runs: List<JsonElement?>): CheckedMap {
+    val merged = if (runs.size > 1) consensus(runs) else runs.firstOrNull()
+    val added = withSemantics(map, merged)
+    if (added === map) return CheckedMap(map, listOf("no usable semantics"))
+    return checkSemantics(added)
 }
 
 // ---------- Matching a goal to controls ----------

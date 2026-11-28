@@ -135,20 +135,36 @@ export function App({ deps }: { deps: AppDeps }) {
         await refresh();
         await writeRecipes(p);
       }
-      // Panels saved before per-control semantics existed: one text-only call each (the saved
-      // map, never the photo). On failure the map is kept as it is and tried on the next open.
-      for (const p of all.filter((x) => x.recipes === "ready" && needsSemantics(x.map))) {
-        try {
-          const map = await learnSemantics(deps.teach.services, p.map);
-          const latest = await deps.store.get(p.id);
-          if (latest && map !== p.map) await deps.store.put({ ...latest, map, updatedAt: now() });
-        } catch {
-          console.warn("[Panel] semantics not written; the map keeps its meanings for now");
-        }
-      }
+      // Semantics are never learned on app start: a Scan learns them once, and an old map
+      // without them learns them the first time it is opened (below).
       await refresh();
     })();
   }, []);
+
+  /** Learn this map's words (text only, never the photo) and save them on this device. */
+  async function learnWords(id: string, force: boolean): Promise<boolean> {
+    const p = await deps.store.get(id);
+    if (!p) return false;
+    const map = await learnSemantics(deps.teach.services, p.map, { force });
+    const latest = await deps.store.get(id);
+    if (!latest || map === p.map) return false;
+    const next = { ...latest, map, updatedAt: now() };
+    await deps.store.put(next);
+    setOpen((o) => (o && o.id === id ? next : o));
+    await refresh();
+    return true;
+  }
+  // An old map saved without semantics: learned once, the first time it is opened, then kept.
+  // Samples ship with theirs and are never re-learned.
+  const firstOpen = useRef(new Set<string>());
+  useEffect(() => {
+    if (screen !== "ask" || !open || open.sample || open.recipes !== "ready") return;
+    if (!needsSemantics(open.map) || firstOpen.current.has(open.id)) return;
+    firstOpen.current.add(open.id);
+    learnWords(open.id, false).catch(() =>
+      console.warn("[Panel] semantics not written; the map keeps its meanings for now"),
+    );
+  }, [screen, open]);
 
   return (
     <main class="page">
@@ -193,6 +209,7 @@ export function App({ deps }: { deps: AppDeps }) {
             setScreen("home");
           }}
           onTeachAgain={() => setScreen("again")}
+          onRelearn={() => learnWords(open.id, true)}
           onMapChange={async (map) => {
             // A button the person pointed at on the photo, saved on this device.
             const latest = await deps.store.get(open.id);

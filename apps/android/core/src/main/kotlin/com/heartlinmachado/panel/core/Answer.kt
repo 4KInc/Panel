@@ -262,6 +262,8 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
     if (usesWordFallback(map)) fired.add("word fallback: controls without roles")
     // The goal names a function no control is: no answer, never Power or Start as a stand-in.
     val absent = missingFunction(map, goal)
+    // Learned words and the safety floor joined: logged when the floor changed the learned answer.
+    if ((absent != null) != (missingByLearned(map, goal) != null)) fired.add("safety floor: missing button")
     if (absent != null) {
         return Answer(
             mode = "none", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
@@ -281,6 +283,7 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
     }
     // A goal on a named arrow pair ("set the fridge to 36 degrees", "make the freezer colder").
     stepperAnswer(map, goal)?.let { stepped ->
+        if (stepperMatch(map, goal)?.floor == true) fired.add("safety floor: arrow pair")
         val n = noteUnits(stepped, units.notes)
         val w = answerWords(map, n.steps, "recipe", null)
         return Answer(
@@ -391,7 +394,10 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
         mode = "none"
         // Never "can't" for a goal that names what a control sets (the fridge's own arrows).
         // "Can't" only when nothing on the panel is called or offers what the goal names.
-        noAnswer = if (composedNothing && !panelMatches(map, goal) && stepperFor(map, goal) == null) "cant" else "unclear"
+        // Both checks must agree nothing matches: the learned words and the safety floor's.
+        val step = stepperMatch(map, goal)
+        noAnswer = if (composedNothing && !panelMatches(map, goal) && step == null) "cant" else "unclear"
+        if (composedNothing && !panelMatches(map, goal) && step?.floor == true) fired.add("safety floor: not can't-do")
     }
     return Answer(
         mode = mode,

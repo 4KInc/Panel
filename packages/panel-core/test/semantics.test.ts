@@ -9,6 +9,7 @@ import {
   panelMatches,
   semanticsPrompt,
   stepperFor,
+  stepperMatch,
   withSemantics,
   type AskJson,
 } from "../src";
@@ -137,11 +138,16 @@ describe("can't only when nothing on the panel matches", () => {
     );
   });
 
-  it("the fridge's own words find its arrows; an old map still answers the printed name", () => {
+  it("the fridge's own words find its arrows; an old map gets them from the safety floor", () => {
     expect(stepperFor(usFridgeDispenser, "set the fridge to 36 degrees")?.target).toBe(
       "Refrigerator",
     );
-    expect(stepperFor(usFridgeDispenserOld, "set the fridge to 36 degrees")).toBeNull();
+    // An old map (no learned words): the safety floor still finds them, and says so.
+    expect(stepperMatch(usFridgeDispenserOld, "set the fridge to 36 degrees")).toMatchObject({
+      stepper: { target: "Refrigerator" },
+      floor: true,
+    });
+    expect(stepperMatch(usFridgeDispenser, "set the fridge to 36 degrees")?.floor).toBe(false);
     expect(stepperFor(usFridgeDispenserOld, "set the refrigerator to 36")?.target).toBe(
       "Refrigerator",
     );

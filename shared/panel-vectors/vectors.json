@@ -17875,10 +17875,20 @@
         ],
         "answers": [
           {
-            "steps": null,
-            "words": null,
-            "rings": null,
-            "namesTarget": false,
+            "steps": [
+              {
+                "controlId": "fridge_down",
+                "action": "press_until",
+                "until": "36°F"
+              }
+            ],
+            "words": [
+              "Press Down arrow (Refrigerator temperature down) until the display shows 36°F"
+            ],
+            "rings": [
+              "fridge_down"
+            ],
+            "namesTarget": true,
             "number": 36
           },
           {
@@ -17913,17 +17923,35 @@
             "number": null
           },
           {
-            "steps": null,
-            "words": null,
-            "rings": null,
-            "namesTarget": false,
+            "steps": [
+              {
+                "controlId": "fridge_down",
+                "action": "press"
+              }
+            ],
+            "words": [
+              "Press Down arrow (Refrigerator temperature down)"
+            ],
+            "rings": [
+              "fridge_down"
+            ],
+            "namesTarget": true,
             "number": null
           },
           {
-            "steps": null,
-            "words": null,
-            "rings": null,
-            "namesTarget": false,
+            "steps": [
+              {
+                "controlId": "fridge_up",
+                "action": "press"
+              }
+            ],
+            "words": [
+              "Press Up arrow (Refrigerator temperature up)"
+            ],
+            "rings": [
+              "fridge_up"
+            ],
+            "namesTarget": true,
             "number": null
           },
           {
@@ -29681,7 +29709,7 @@
         ]
       },
       "expected": {
-        "prompt": "Appliance: bread maker\nControls (id | kind | group | name | meaning | what pressing does | hold | options):\ngo | button | start | Begin | Begin | begin\nhalt | button | cancel | Halt | Halt | halt\ncrust | button | other | Crust | Crust | crust | options: Light, Medium, Dark, Off\nw | button | time | Weight Time | Weight Time | weight time\n\nFor the appliance:\n- programWord: the one word a person uses for its main choices (e.g. program, mode, setting, menu), or an empty string if it has none.\n- usualJobs: 5–15 functions this kind of appliance commonly has its own button for (e.g. keep warm, delay start, child lock), 1–3 words each, including ones that are not in the list above; functions only, never foods, items or ingredients.\n- genericGoals: 3–8 everyday requests that only say the kind of job, without choosing one of its main choices (for a bread maker: bake some bread, make a loaf).\nFor each control above, once, with its id:\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). Arrows or +/− under a shared heading: the nearest label plus the heading.\n- aliases: 5–10 short everyday phrasings a person might say for what it does, including plain action words (e.g. darker, lighter, start it, stop, lock, louder, colder, warmer).\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- offOptions: the options that mean off, in any language; else [].\n- optionAliases: for each option, 2–5 everyday words a person might use for it (for a crust position Dark: burnt, well done, extra crispy); [] if it has no options.\n- noun: what a person calls it: button, key, knob, dial, ring, wheel, slider, switch or pad.",
+        "prompt": "Appliance: bread maker\nControls (id | kind | group | name | meaning | what pressing does | hold | options):\ngo | button | start | Begin | Begin | begin\nhalt | button | cancel | Halt | Halt | halt\ncrust | button | other | Crust | Crust | crust | options: Light, Medium, Dark, Off\nw | button | time | Weight Time | Weight Time | weight time\n\nFor the appliance:\n- programWord: the one word a person uses for its main choices (e.g. program, mode, setting, menu), or an empty string if it has none.\n- usualJobs: 5–15 functions this kind of appliance commonly has its own button for (e.g. keep warm, delay start, child lock), 1–3 words each, including ones that are not in the list above. Each with a kind: \"action\" for a function or action; a food, item or ingredient would be \"food\" or \"object\", and those are never usual jobs.\n- genericGoals: 3–8 everyday requests that only say the kind of job, without choosing one of its main choices (for a bread maker: bake some bread, make a loaf).\nFor each control above, once, with its id:\n- target: what it acts on, 1–4 words (e.g. crust colour, left zone temperature, timer). Arrows or +/− under a shared heading: the nearest label plus the heading.\n- aliases: 5–10 short everyday phrasings a person might say for what it does, including plain action words (e.g. darker, lighter, start it, stop, lock, louder, colder, warmer).\n- roles: every one that applies, else []: start (starts or resumes the main job), cancel (stops, pauses or clears), off (switches the appliance off), setsTime (sets a time or timer, then digits or arrows), setsPower (sets a power or heat level), setsAmount (sets an amount, weight or size), addsTime (each press adds a fixed time), hasHold (holding it does something), dial (turned, not pressed), programSelector (picks the main program or mode), optionSelector (adds or changes an option of a program).\n- offOptions: the options that mean off, in any language; else [].\n- optionAliases: for each option, 2–5 everyday words a person might use for it (for a crust position Dark: burnt, well done, extra crispy); [] if it has no options.\n- noun: what a person calls it: button, key, knob, dial, ring, wheel, slider, switch or pad.",
         "map": {
           "appliance": "bread maker",
           "display": {
@@ -29828,7 +29856,7 @@
           "genericGoals": [
             "bake some bread"
           ],
-          "semantics": 2
+          "semantics": 3
         },
         "unchanged": true,
         "goals": [
@@ -30067,6 +30095,8 @@
       ],
       "expected": {
         "missingFunction": "keep warm",
+        "missingByLearned": "keep warm",
+        "named": [],
         "steps": [],
         "missing": "keep warm",
         "fired": [
@@ -30216,6 +30246,8 @@
       ],
       "expected": {
         "missingFunction": "keep warm",
+        "missingByLearned": "keep warm",
+        "named": [],
         "steps": [],
         "missing": "keep warm",
         "fired": [
@@ -30360,6 +30392,8 @@
       "steps": [],
       "expected": {
         "missingFunction": "child lock",
+        "missingByLearned": "child lock",
+        "named": [],
         "steps": [],
         "missing": "child lock",
         "fired": [
@@ -30509,6 +30543,8 @@
       ],
       "expected": {
         "missingFunction": null,
+        "missingByLearned": null,
+        "named": null,
         "steps": [
           {
             "controlId": "go",
@@ -30681,6 +30717,10 @@
       ],
       "expected": {
         "missingFunction": null,
+        "missingByLearned": null,
+        "named": [
+          "warm"
+        ],
         "steps": [
           {
             "controlId": "warm",
@@ -30694,7 +30734,7 @@
       }
     },
     {
-      "name": "no usual jobs written: unchanged",
+      "name": "no usual jobs written: the safety floor says missing",
       "map": {
         "appliance": "air fryer",
         "display": {
@@ -30829,15 +30869,369 @@
         }
       ],
       "expected": {
+        "missingFunction": "keep warm",
+        "missingByLearned": null,
+        "named": [],
+        "steps": [],
+        "missing": "keep warm",
+        "fired": [
+          "no control for the named function",
+          "safety floor: no stand-in"
+        ]
+      }
+    },
+    {
+      "name": "floor: popcorn the learned jobs leave out, Bake as a stand-in",
+      "map": {
+        "appliance": "air fryer",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "---"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "temperature up",
+            "label": "Temperature up",
+            "printedText": "",
+            "meaning": "temperature up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "temperature down",
+            "label": "Temperature down",
+            "printedText": "",
+            "meaning": "temperature down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_up",
+            "kind": "arrow_up",
+            "group": "time",
+            "function": "time up",
+            "label": "Time up",
+            "printedText": "",
+            "meaning": "time up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_down",
+            "kind": "arrow_down",
+            "group": "time",
+            "function": "time down",
+            "label": "Time down",
+            "printedText": "",
+            "meaning": "time down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "go",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "label": "Start pause",
+            "printedText": "",
+            "meaning": "start pause",
+            "icon": "play pause",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "id": "bake",
+            "label": "Bake",
+            "kind": "button",
+            "group": "cycle",
+            "function": "bake",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false
+          }
+        ],
+        "recipes": [],
+        "usualJobs": [
+          "bake",
+          "broil"
+        ]
+      },
+      "goal": "make popcorn",
+      "steps": [
+        {
+          "controlId": "bake",
+          "action": "press"
+        },
+        {
+          "controlId": "go",
+          "action": "press"
+        }
+      ],
+      "expected": {
+        "missingFunction": "popcorn",
+        "missingByLearned": null,
+        "named": [],
+        "steps": [],
+        "missing": "popcorn",
+        "fired": [
+          "no control for the named function",
+          "safety floor: no stand-in"
+        ]
+      }
+    },
+    {
+      "name": "floor: a learned job whose words find nothing, the floor's do",
+      "map": {
+        "appliance": "air fryer",
+        "display": {
+          "currentValue": null,
+          "unit": null,
+          "text": "---"
+        },
+        "controls": [
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "temperature up",
+            "label": "Temperature up",
+            "printedText": "",
+            "meaning": "temperature up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "t_down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "temperature down",
+            "label": "Temperature down",
+            "printedText": "",
+            "meaning": "temperature down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_up",
+            "kind": "arrow_up",
+            "group": "time",
+            "function": "time up",
+            "label": "Time up",
+            "printedText": "",
+            "meaning": "time up",
+            "icon": "up arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "m_down",
+            "kind": "arrow_down",
+            "group": "time",
+            "function": "time down",
+            "label": "Time down",
+            "printedText": "",
+            "meaning": "time down",
+            "icon": "down arrow",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "id": "go",
+            "kind": "button",
+            "group": "start",
+            "function": "start pause",
+            "label": "Start pause",
+            "printedText": "",
+            "meaning": "start pause",
+            "icon": "play pause",
+            "box": {
+              "x": 0.1,
+              "y": 0.1,
+              "w": 0.1,
+              "h": 0.1
+            }
+          },
+          {
+            "id": "steam",
+            "label": "[steam icon]",
+            "kind": "button",
+            "group": "other",
+            "function": "[steam icon]",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "keep warm",
+            "icon": "steam icon"
+          }
+        ],
+        "recipes": [],
+        "usualJobs": [
+          "keep food warm"
+        ]
+      },
+      "goal": "keep food warm",
+      "steps": [
+        {
+          "controlId": "go",
+          "action": "press"
+        }
+      ],
+      "expected": {
         "missingFunction": null,
+        "missingByLearned": "keep food warm",
+        "named": [
+          "steam"
+        ],
         "steps": [
           {
-            "controlId": "go",
+            "controlId": "steam",
             "action": "press"
           }
         ],
         "missing": null,
-        "fired": []
+        "fired": [
+          "named function: its own button, no substitute",
+          "safety floor: no stand-in"
+        ]
       }
     },
     {
@@ -31006,6 +31400,10 @@
       ],
       "expected": {
         "missingFunction": null,
+        "missingByLearned": null,
+        "named": [
+          "warm"
+        ],
         "steps": [
           {
             "controlId": "warm",
@@ -31019,6 +31417,1616 @@
         "missing": null,
         "fired": []
       }
+    }
+  ],
+  "learning": {
+    "consensus": [
+      {
+        "runs": [
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "delay start",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "baking",
+                "aliases": [
+                  "start it",
+                  "bake now",
+                  "go"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "bread",
+                "kind": "food"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "Baking",
+                "aliases": [
+                  "start it",
+                  "begin"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "crust colour",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "the loaf",
+                "aliases": [
+                  "bake now",
+                  "start it"
+                ],
+                "roles": [
+                  "start",
+                  "cancel"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          }
+        ],
+        "expected": {
+          "programWord": "program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "baking",
+              "aliases": [
+                "start it",
+                "bake now"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "button"
+            }
+          ]
+        }
+      },
+      {
+        "runs": [
+          null,
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "delay start",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "baking",
+                "aliases": [
+                  "start it",
+                  "bake now",
+                  "go"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "controls": "x"
+          }
+        ],
+        "expected": {
+          "programWord": "program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            },
+            {
+              "job": "delay start",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "baking",
+              "aliases": [
+                "start it",
+                "bake now",
+                "go"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "button"
+            }
+          ]
+        }
+      },
+      {
+        "runs": [
+          {
+            "programWord": "Program",
+            "usualJobs": [],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "a",
+                "aliases": [],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "b",
+                "aliases": [],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "c",
+                "aliases": [],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          }
+        ],
+        "expected": {
+          "programWord": "program",
+          "usualJobs": [],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "",
+              "aliases": [],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "button"
+            }
+          ]
+        }
+      }
+    ],
+    "usualJobs": [
+      {
+        "jobs": [
+          {
+            "job": "keep warm",
+            "kind": "action"
+          },
+          {
+            "job": "chicken",
+            "kind": "food"
+          },
+          {
+            "job": "basket",
+            "kind": "object"
+          },
+          {
+            "job": "dehydrate"
+          },
+          "delay start",
+          {
+            "job": "  ",
+            "kind": "action"
+          }
+        ],
+        "expected": {
+          "kept": [
+            "keep warm",
+            "delay start"
+          ],
+          "rejected": [
+            "chicken",
+            "basket",
+            "dehydrate"
+          ]
+        }
+      }
+    ],
+    "reask": [
+      {
+        "out": {
+          "programWord": "Program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            },
+            {
+              "job": "delay start",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "baking",
+              "aliases": [
+                "start it",
+                "bake now",
+                "go"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "Button"
+            }
+          ]
+        },
+        "expected": null
+      },
+      {
+        "out": {
+          "programWord": "Program",
+          "usualJobs": [
+            {
+              "job": "keep warm",
+              "kind": "action"
+            },
+            {
+              "job": "bake",
+              "kind": "action"
+            },
+            {
+              "job": "bread",
+              "kind": "food"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "Baking",
+              "aliases": [
+                "start it",
+                "begin"
+              ],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "Button"
+            }
+          ]
+        },
+        "expected": "usual jobs that are not actions: bread"
+      },
+      {
+        "out": {
+          "programWord": "Program",
+          "usualJobs": [
+            {
+              "job": "a",
+              "kind": "action"
+            },
+            {
+              "job": "b",
+              "kind": "action"
+            }
+          ],
+          "genericGoals": [
+            "bake some bread"
+          ],
+          "controls": [
+            {
+              "id": "go",
+              "target": "x",
+              "aliases": [],
+              "roles": [
+                "start"
+              ],
+              "offOptions": [],
+              "optionAliases": [
+                {
+                  "option": "Dark",
+                  "aliases": [
+                    "burnt",
+                    "well done"
+                  ]
+                }
+              ],
+              "noun": "Button"
+            }
+          ]
+        },
+        "expected": "fewer than three usual jobs"
+      },
+      {
+        "out": {
+          "controls": "x"
+        },
+        "expected": "controls is not a list"
+      },
+      {
+        "out": null,
+        "expected": "not an object"
+      }
+    ],
+    "check": [
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "label",
+              "label": "Refrigerator",
+              "kind": "button",
+              "group": "other",
+              "function": "refrigerator",
+              "box": {
+                "x": 0.6,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "statusLight": true
+            },
+            {
+              "id": "up",
+              "label": "Refrigerator temperature up",
+              "kind": "arrow_up",
+              "group": "temperature",
+              "function": "refrigerator temperature up",
+              "box": {
+                "x": 0.6,
+                "y": 0.07,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "",
+              "icon": "up arrow",
+              "target": "refrigerator temperature",
+              "aliases": [
+                "fridge warmer"
+              ]
+            },
+            {
+              "id": "down",
+              "label": "▼",
+              "kind": "arrow_down",
+              "group": "other",
+              "function": "▼",
+              "box": {
+                "x": 0.6,
+                "y": 0.14,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "",
+              "target": "ice maker",
+              "aliases": [
+                "colder"
+              ]
+            },
+            {
+              "id": "quick",
+              "label": "Quick",
+              "kind": "button",
+              "group": "other",
+              "function": "quick",
+              "box": {
+                "x": 0.1,
+                "y": 0.5,
+                "w": 0.1,
+                "h": 0.05
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Snel",
+              "meaning": "Quick",
+              "target": "quick program",
+              "aliases": [
+                "fast wash"
+              ]
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "test appliance",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "label",
+                "label": "Refrigerator",
+                "kind": "button",
+                "group": "other",
+                "function": "refrigerator",
+                "box": {
+                  "x": 0.6,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "statusLight": true
+              },
+              {
+                "id": "up",
+                "label": "Refrigerator temperature up",
+                "kind": "arrow_up",
+                "group": "temperature",
+                "function": "refrigerator temperature up",
+                "box": {
+                  "x": 0.6,
+                  "y": 0.07,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "",
+                "icon": "up arrow",
+                "target": "refrigerator temperature",
+                "aliases": [
+                  "fridge warmer"
+                ]
+              },
+              {
+                "id": "down",
+                "label": "▼",
+                "kind": "arrow_down",
+                "group": "other",
+                "function": "▼",
+                "box": {
+                  "x": 0.6,
+                  "y": 0.14,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "",
+                "target": "▼",
+                "aliases": [
+                  "colder"
+                ]
+              },
+              {
+                "id": "quick",
+                "label": "Quick",
+                "kind": "button",
+                "group": "other",
+                "function": "quick",
+                "box": {
+                  "x": 0.1,
+                  "y": 0.5,
+                  "w": 0.1,
+                  "h": 0.05
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Snel",
+                "meaning": "Quick",
+                "target": "quick program",
+                "aliases": [
+                  "Snel",
+                  "fast wash"
+                ]
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "down: target \"ice maker\" shares no word with its label; \"▼\" used",
+            "quick: printed label \"Snel\" added to its aliases"
+          ]
+        }
+      }
+    ],
+    "learned": [
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": []
+        },
+        "runs": [
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "delay start",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "baking",
+                "aliases": [
+                  "start it",
+                  "bake now",
+                  "go"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "keep warm",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              },
+              {
+                "job": "bread",
+                "kind": "food"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "Baking",
+                "aliases": [
+                  "start it",
+                  "begin"
+                ],
+                "roles": [
+                  "start"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          },
+          {
+            "programWord": "Program",
+            "usualJobs": [
+              {
+                "job": "crust colour",
+                "kind": "action"
+              },
+              {
+                "job": "bake",
+                "kind": "action"
+              }
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "controls": [
+              {
+                "id": "go",
+                "target": "the loaf",
+                "aliases": [
+                  "bake now",
+                  "start it"
+                ],
+                "roles": [
+                  "start",
+                  "cancel"
+                ],
+                "offOptions": [],
+                "optionAliases": [
+                  {
+                    "option": "Dark",
+                    "aliases": [
+                      "burnt",
+                      "well done"
+                    ]
+                  }
+                ],
+                "noun": "Button"
+              }
+            ]
+          }
+        ],
+        "expected": {
+          "map": {
+            "appliance": "test appliance",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "go",
+                "label": "Start",
+                "kind": "button",
+                "group": "other",
+                "function": "start",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Start",
+                "roles": [
+                  "start"
+                ],
+                "target": "Start",
+                "aliases": [
+                  "Start",
+                  "start it",
+                  "bake now"
+                ],
+                "noun": "button"
+              }
+            ],
+            "recipes": [],
+            "programWord": "program",
+            "usualJobs": [
+              "keep warm",
+              "bake"
+            ],
+            "genericGoals": [
+              "bake some bread"
+            ],
+            "semantics": 3
+          },
+          "problems": [
+            "go: target \"baking\" shares no word with its label; \"Start\" used",
+            "go: printed label \"Start\" added to its aliases"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": []
+        },
+        "runs": [
+          null
+        ],
+        "expected": {
+          "map": {
+            "appliance": "test appliance",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "go",
+                "label": "Start",
+                "kind": "button",
+                "group": "other",
+                "function": "start",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Start"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "no usable semantics"
+          ]
+        }
+      }
+    ],
+    "needs": [
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": true
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": [],
+          "semantics": 1
+        },
+        "expected": false
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": [],
+          "semantics": 2
+        },
+        "expected": false
+      },
+      {
+        "map": {
+          "appliance": "test appliance",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "go",
+              "label": "Start",
+              "kind": "button",
+              "group": "other",
+              "function": "start",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Start"
+            }
+          ],
+          "recipes": [],
+          "semantics": 3
+        },
+        "expected": false
+      }
+    ]
+  },
+  "stepperFloor": [
+    {
+      "name": "learned words find it",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "fridge warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "fridge warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set the fridge to 36 degrees",
+      "expected": {
+        "target": "Refrigerator",
+        "floor": false
+      }
+    },
+    {
+      "name": "learned words don't: the floor",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set the fridge to 36 degrees",
+      "expected": {
+        "target": "Refrigerator",
+        "floor": true
+      }
+    },
+    {
+      "name": "named in full",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set the refrigerator to 36",
+      "expected": {
+        "target": "Refrigerator",
+        "floor": false
+      }
+    },
+    {
+      "name": "names nothing",
+      "map": {
+        "appliance": "test appliance",
+        "display": {
+          "currentValue": null,
+          "unit": null
+        },
+        "controls": [
+          {
+            "id": "f_up",
+            "label": "Refrigerator temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "refrigerator temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "f_down",
+            "label": "Refrigerator temperature down",
+            "kind": "arrow_down",
+            "group": "temperature",
+            "function": "refrigerator temperature down",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Refrigerator temperature down",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          },
+          {
+            "id": "z_up",
+            "label": "Freezer temperature up",
+            "kind": "arrow_up",
+            "group": "temperature",
+            "function": "freezer temperature up",
+            "box": {
+              "x": 0,
+              "y": 0,
+              "w": 0.1,
+              "h": 0.1
+            },
+            "pressMode": "press",
+            "holdSeconds": null,
+            "holdFunction": null,
+            "options": [],
+            "isIconOnly": false,
+            "confidence": 0.9,
+            "mergedOrUncertain": false,
+            "meaning": "Freezer temperature up",
+            "aliases": [
+              "warmer"
+            ],
+            "roles": []
+          }
+        ],
+        "recipes": []
+      },
+      "goal": "set it to 36",
+      "expected": null
     }
   ]
 }

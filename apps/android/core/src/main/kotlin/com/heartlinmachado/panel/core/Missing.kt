@@ -3,29 +3,77 @@ package com.heartlinmachado.panel.core
 import kotlin.math.hypot
 
 /*
- * Never substitute a control (port of missing.ts). A goal that names one of this appliance's usual
- * jobs (written by the Scan per appliance) is answered with that job's own button or not at all:
- * when no control's names, job or options cover it, there is no answer, never Power or Start as a
- * stand-in. The person can then tap the button on the photo. No fixed list: maps without usual jobs
- * skip this.
+ * Never substitute a control (port of missing.ts). A goal that names a function with its own
+ * button is answered with that button or not at all: when nothing on the appliance is it, there is
+ * no answer, never Power or Start as a stand-in. The person can then tap the button on the photo.
+ *
+ * The functions come from two places, joined, so learning can only add: the appliance's own usual
+ * jobs (learned from its Scan) and a small built-in safety floor (the shipped app's list). "Missing"
+ * needs both to find nothing; "safety floor" is logged when the floor changes the answer.
  */
 
-/** The usual job the goal names when nothing on this appliance is it ("keep warm"); else null. */
+private class FloorFunction(val name: String, val goal: Regex, val on: Regex)
+
+private val FLOOR = listOf(
+    FloorFunction("keep warm", Js.re("\\bkeep(?:\\s+\\w+)?\\s+warm\\b|\\bkeep-warm\\b|\\bwarming\\b"), Js.re("warm")),
+    FloorFunction("defrost", Js.re("\\b(defrost|thaw)"), Js.re("defrost|thaw")),
+    FloorFunction(
+        "child lock",
+        Js.re("\\b(child|kid)[\\s-]?lock|\\block\\s+the\\s+(buttons|keys|controls|panel)\\b"),
+        Js.re("lock"),
+    ),
+    FloorFunction("popcorn", Js.re("\\bpopcorn\\b"), Js.re("popcorn")),
+    FloorFunction("reheat", Js.re("\\breheat"), Js.re("reheat")),
+    FloorFunction("steam", Js.re("\\bsteam"), Js.re("steam")),
+    FloorFunction("grill", Js.re("\\b(grill|broil)"), Js.re("grill|broil")),
+    FloorFunction("dehydrate", Js.re("\\bdehydrat"), Js.re("dehydrat")),
+    FloorFunction("turbo", Js.re("\\bturbo\\b"), Js.re("turbo|boost")),
+)
+
+private fun texts(c: Control): List<String> = (
+    listOf(c.label, c.meaning ?: "", c.printedText ?: "", c.icon ?: "", c.function, c.holdFunction ?: "") + c.options
+    ).map { it.lowercase() }
+
+private fun floorFunction(goal: String): FloorFunction? {
+    val g = goal.lowercase()
+    return FLOOR.firstOrNull { it.goal.containsMatchIn(g) }
+}
+
+data class LearnedFunction(val name: String, val controls: List<Control>)
+
+/** The function a goal names: the floor's name when it names it, else the job; controls joined. */
+data class NamedFunction(val name: String, val controls: List<Control>, val learned: LearnedFunction?)
+
+fun namedFunction(map: PanelMap, goal: String): NamedFunction? {
+    val job = usualJob(map, goal)
+    val f = floorFunction(goal)
+    if (job == null && f == null) return null
+    val learned = job?.let { LearnedFunction(it, jobControls(map, it)) }
+    val ids = LinkedHashSet<String>()
+    learned?.controls?.forEach { ids.add(it.id) }
+    if (f != null) {
+        for (c in jobControls(map, f.name)) ids.add(c.id)
+        for (c in map.controls) if (c.statusLight != true && texts(c).any { f.on.containsMatchIn(it) }) ids.add(c.id)
+    }
+    return NamedFunction(f?.name ?: job!!, map.controls.filter { it.id in ids }, learned)
+}
+
+/** "keep warm" when the goal names a function and nothing on this appliance is it; else null. */
 fun missingFunction(map: PanelMap, goal: String): String? {
-    val job = usualJob(map, goal) ?: return null
-    return if (jobControls(map, job).isEmpty()) job else null
+    val n = namedFunction(map, goal) ?: return null
+    return if (n.controls.isEmpty()) n.name else null
+}
+
+/** What the learned words alone would say is missing (to count the floor's changes). */
+fun missingByLearned(map: PanelMap, goal: String): String? {
+    val l = namedFunction(map, goal)?.learned ?: return null
+    return if (l.controls.isEmpty()) l.name else null
 }
 
 data class NoSubstitute(val steps: List<Step>, val missing: String?, val fired: List<String>)
 
-/**
- * After the rules: the steps never stand in for a named usual job. Missing → no steps. Present but
- * not pressed → press that one button, when there is exactly one; with two or more, steps are kept.
- */
-fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
-    val job = usualJob(map, goal) ?: return NoSubstitute(steps, null, emptyList())
-    val own = jobControls(map, job)
-    if (own.isEmpty()) return NoSubstitute(emptyList(), job, listOf("no control for the named function"))
+private fun keepOwn(name: String, own: List<Control>, steps: List<Step>): NoSubstitute {
+    if (own.isEmpty()) return NoSubstitute(emptyList(), name, listOf("no control for the named function"))
     if (steps.any { s -> own.any { it.id == s.controlId } }) return NoSubstitute(steps, null, emptyList())
     if (own.size == 1) {
         val only = own[0]
@@ -36,6 +84,22 @@ fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
         )
     }
     return NoSubstitute(steps, null, listOf("named function: two buttons, steps kept"))
+}
+
+private fun sameSteps(a: List<Step>, b: List<Step>) =
+    a.size == b.size && a.indices.all { a[it].controlId == b[it].controlId && a[it].action == b[it].action }
+
+/**
+ * After the rules: the steps never stand in for a named function. Missing → no steps. Present but
+ * not pressed → press that one button, when there is exactly one; with two or more, steps are kept.
+ */
+fun noSubstitute(map: PanelMap, goal: String, steps: List<Step>): NoSubstitute {
+    val n = namedFunction(map, goal) ?: return NoSubstitute(steps, null, emptyList())
+    val out = keepOwn(n.name, n.controls, steps)
+    val alone = n.learned?.let { keepOwn(it.name, it.controls, steps) } ?: NoSubstitute(steps, null, emptyList())
+    if (!sameSteps(out.steps, alone.steps) || (out.missing != null) != (alone.missing != null))
+        return out.copy(fired = out.fired + "safety floor: no stand-in")
+    return out
 }
 
 /** The one-time look at a tapped spot: only a crop of the photo is sent. */

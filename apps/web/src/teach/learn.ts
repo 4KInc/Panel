@@ -15,7 +15,9 @@ import {
   RECIPE_PARTS,
   tasksForPart,
   needsSemantics,
-  withSemantics,
+  learnedMap,
+  semanticsReask,
+  SEMANTICS_RUNS,
   type PanelMap,
   type RecipePart,
 } from "@panel/core";
@@ -219,18 +221,44 @@ export async function learnSpot(
 export async function learnSemantics(
   services: TeachServices,
   map: PanelMap,
-  opts: { timeoutMs?: number } = {},
+  opts: { timeoutMs?: number; force?: boolean } = {},
 ): Promise<PanelMap> {
-  if (!needsSemantics(map) || !services.writeSemantics) return map;
+  // Learned once: a map that has semantics keeps them (re-learning is the person's choice only).
+  if ((!opts.force && !needsSemantics(map)) || !services.writeSemantics) return map;
   if (!(await services.cloudEnabled())) throw new TeachProblem("paused");
   if (!services.appCheckReady()) throw new TeachProblem("appcheck");
   const write = services.writeSemantics.bind(services);
-  const out = await withTimeout(
-    (signal) => write(map, { signal }),
-    opts.timeoutMs ?? SEMANTICS_TIMEOUT_MS,
-    new AbortController().signal,
-  );
-  return withSemantics(map, out);
+  const once = () =>
+    withTimeout(
+      (signal) => write(map, { signal }),
+      opts.timeoutMs ?? SEMANTICS_TIMEOUT_MS,
+      new AbortController().signal,
+    );
+  // Several runs, one at a time, each asked again once when it is unusable or lists a food or an
+  // object as a usual job; then merged (two of three agree) and checked in plain code.
+  const runs: unknown[] = [];
+  let last: unknown;
+  for (let i = 0; i < SEMANTICS_RUNS; i++) {
+    for (const attempt of [1, 2]) {
+      try {
+        const out = await once();
+        const why = semanticsReask(out);
+        if (!why || attempt === 2) {
+          runs.push(out);
+          break;
+        }
+        console.warn(`[Panel] semantics run ${i + 1} asked again: ${why}`);
+      } catch (e) {
+        last = e;
+        if (attempt === 2) break;
+      }
+    }
+  }
+  if (!runs.length)
+    throw last instanceof TeachProblem ? last : new TeachProblem(classifyProblem(last), last);
+  const { map: learned, problems } = learnedMap(map, runs);
+  for (const p of problems) console.warn(`[Panel] semantics check: ${p}`);
+  return learned;
 }
 
 /**

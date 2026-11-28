@@ -55,8 +55,24 @@ private fun pairWords(s: Stepper): Set<String> =
         .filter { it !in MOVE && !isDirectionWord(it) }
         .toCollection(LinkedHashSet())
 
-/** The one pair whose target the goal names ("the fridge" → Refrigerator); null if none or two. */
-fun stepperFor(map: PanelMap, goal: String): Stepper? {
+/**
+ * The safety floor: the shipped app's lookup, the pair whose target every word of the goal names,
+ * with its one built-in plain word ("fridge" is the refrigerator). Used only when the learned words
+ * find no pair.
+ */
+private val FLOOR_SAME = mapOf("fridge" to "refrigerator", "fridges" to "refrigerator")
+private fun floorKey(w: String) = FLOOR_SAME[w] ?: w.removeSuffix("s")
+
+private fun floorStepper(all: List<Stepper>, goal: String): Stepper? {
+    val g = contentWords(goal).map(::floorKey).toSet()
+    val hit = all.filter { s -> contentWords(s.target).map(::floorKey).all { it in g } }
+    return if (hit.size == 1) hit[0] else null
+}
+
+data class StepperMatch(val stepper: Stepper, val floor: Boolean)
+
+/** The one pair whose target the goal names, and whether the safety floor found it; null if none or two. */
+fun stepperMatch(map: PanelMap, goal: String): StepperMatch? {
     val g = contentWords(goal).map(::key).toSet()
     val all = steppers(map)
     var hit = all.filter { s -> targetKeys(s.target).all { it in g } }
@@ -66,8 +82,12 @@ fun stepperFor(map: PanelMap, goal: String): Stepper? {
         fun shared(w: String) = words.all { w in it }
         hit = all.filterIndexed { i, _ -> words[i].any { it in g && !shared(it) } }
     }
-    return if (hit.size == 1) hit[0] else null
+    if (hit.size == 1) return StepperMatch(hit[0], false)
+    return floorStepper(all, goal)?.let { StepperMatch(it, true) }
 }
+
+/** The one pair whose target the goal names ("the fridge" → Refrigerator); null if none or two. */
+fun stepperFor(map: PanelMap, goal: String): Stepper? = stepperMatch(map, goal)?.stepper
 
 private val ONLY_SYMBOLS = Regex("^[\\s▲▼↑↓+−-]*$")
 

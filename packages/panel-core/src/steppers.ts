@@ -79,8 +79,28 @@ function pairWords(s: Stepper): Set<string> {
   );
 }
 
-/** The one pair whose target the goal names ("the fridge" → Refrigerator); null if none or two. */
-export function stepperFor(map: PanelMap, goal: string): Stepper | null {
+/**
+ * The safety floor: the shipped app's lookup, the pair whose target every word of the goal names,
+ * with its one built-in plain word ("fridge" is the refrigerator). Used only when the learned words
+ * find no pair, so learning can add matches but never lose one.
+ */
+const FLOOR_SAME: Record<string, string> = { fridge: "refrigerator", fridges: "refrigerator" };
+const floorKey = (w: string) => FLOOR_SAME[w] ?? w.replace(/s$/, "");
+
+function floorStepper(all: readonly Stepper[], goal: string): Stepper | null {
+  const g = new Set([...contentWords(goal)].map(floorKey));
+  const hit = all.filter((s) => [...contentWords(s.target)].map(floorKey).every((w) => g.has(w)));
+  return hit.length === 1 ? (hit[0] ?? null) : null;
+}
+
+/**
+ * The one pair whose target the goal names ("the fridge" → Refrigerator), and whether the safety
+ * floor found it (the learned words did not); null if none or two.
+ */
+export function stepperMatch(
+  map: PanelMap,
+  goal: string,
+): { stepper: Stepper; floor: boolean } | null {
   const g = new Set([...contentWords(goal)].map(key));
   const all = steppers(map);
   let hit = all.filter((s) => targetKeys(s.target).every((w) => g.has(w)));
@@ -90,7 +110,14 @@ export function stepperFor(map: PanelMap, goal: string): Stepper | null {
     const shared = (w: string) => words.every((ws) => ws.has(w));
     hit = all.filter((_, i) => [...(words[i] ?? [])].some((w) => g.has(w) && !shared(w)));
   }
-  return hit.length === 1 ? (hit[0] ?? null) : null;
+  if (hit.length === 1 && hit[0]) return { stepper: hit[0], floor: false };
+  const f = floorStepper(all, goal);
+  return f ? { stepper: f, floor: true } : null;
+}
+
+/** The one pair whose target the goal names ("the fridge" → Refrigerator); null if none or two. */
+export function stepperFor(map: PanelMap, goal: string): Stepper | null {
+  return stepperMatch(map, goal)?.stepper ?? null;
 }
 
 /** "Freezer ▲": an arrow named after what it sets (old saved maps too). Others unchanged. */
