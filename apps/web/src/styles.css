@@ -2184,3 +2184,40 @@ div.more__panel {
 .ask--answered .question {
   max-width: 44rem;
 }
+
+/* Answer language: English, the panel's own language, the current choice, and all eight. */
+.lang {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-3);
+}
+.lang .chips--row {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin: 0;
+}
+.lang-chip {
+  flex: none;
+  white-space: nowrap;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: var(--t-body-size);
+  cursor: pointer;
+}
+.lang-chip.is-on {
+  background: var(--c-press);
+  color: var(--c-on-press);
+  border-color: var(--c-press);
+}
+.lang-chip.is-on::before {
+  content: "✓";
+  margin-inline-end: var(--s-1);
+}
+.lang-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.guided .lang {
+  margin-top: var(--s-3);
+}

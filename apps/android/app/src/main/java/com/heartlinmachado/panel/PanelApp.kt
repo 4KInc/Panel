@@ -202,6 +202,9 @@ class PanelApp : Application() {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
+    /** The answer language per appliance, kept on this device. */
+    val answerLangs by lazy { com.heartlinmachado.panel.data.AnswerLangs(com.heartlinmachado.panel.data.SharedPrefs(getSharedPreferences("panel", Context.MODE_PRIVATE))) }
+
     /** "Only answer on this device" (off by default), kept on this device. */
     var deviceOnly: Boolean
         get() = getSharedPreferences("panel", Context.MODE_PRIVATE).getBoolean("deviceOnly", false)

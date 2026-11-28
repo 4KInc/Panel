@@ -5,7 +5,7 @@
  * pinned. Presentation only: it reads the answer's steps and the saved map.
  */
 import { Rich } from "./Rich";
-import { t } from "./strings";
+import { tl } from "./strings";
 import {
   frameFor,
   guidedSteps,
@@ -22,6 +22,8 @@ import {
   type PanelMap,
   type Step,
   type StepView,
+  type Lang,
+  type Voice,
 } from "@panel/core";
 import type { ComponentChildren, Ref } from "preact";
 import { useEffect, useId, useMemo, useRef, useState } from "preact/hooks";
@@ -194,6 +196,9 @@ export interface GuidedProps {
   safety: string;
   /** The fallback label and the hybrid chip, at the end of the card. */
   footer?: ComponentChildren;
+  /** The answer language, and its on-device meanings (English when absent). */
+  lang?: Lang;
+  voice?: Voice;
   onShowAll: () => void;
 }
 
@@ -208,14 +213,25 @@ export function Guided({
   safety,
   footer,
   onShowAll,
+  lang = "en",
+  voice: answerVoice,
 }: GuidedProps) {
-  const views = guidedSteps(map, steps, { groupDigits: Boolean(groupDigits) });
+  const words = answerVoice ?? lang;
+  const views = guidedSteps(map, steps, { groupDigits: Boolean(groupDigits), lang: words });
+  // No local voice in the answer language: say so, and offer English (the English steps).
+  const inLang = useLocalVoice(lang);
+  const inEnglish = useLocalVoice("en");
+  const readLang: Lang = inLang ? lang : "en";
+  const english =
+    lang === "en" || inLang
+      ? views
+      : guidedSteps(map, steps, { groupDigits: Boolean(groupDigits) });
   const [i, setI] = useState(0);
   const [replay, setReplay] = useState(0);
   const [hop, setHop] = useState(0);
   const [establish, setEstablish] = useState<"whole" | "strip" | null>(null);
   const [reading, setReading] = useState(false);
-  const voice = useLocalVoice();
+  const voice = inLang || inEnglish;
   const reduced = reducedMotion();
   const stage = useRef<HTMLDivElement>(null);
   const size = useSize(stage);
@@ -253,7 +269,13 @@ export function Guided({
   }, [i, v.verb]);
 
   useEffect(() => {
-    if (reading) speak(stepUtterance(v, i, n));
+    if (reading)
+      speak(
+        readLang === lang
+          ? stepUtterance(v, i, n, lang)
+          : stepUtterance(english[Math.min(i, n - 1)] as StepView, i, n),
+        readLang,
+      );
   }, [i, reading]);
   useEffect(() => () => stopSpeaking(), []);
 
@@ -313,7 +335,7 @@ export function Guided({
   const k = size.w / (frame.w * img.w);
   const watch = v.watchId ? map.controls.find((c) => c.id === v.watchId) : undefined;
   const title = stepTitle(v);
-  const detail = stepDetail(map, v);
+  const detail = stepDetail(map, v, words);
   const name = detail.split(" · ")[0] || title;
 
   // Swipe on the photo: left = Next, right = Back.
@@ -336,19 +358,19 @@ export function Guided({
   const dot = aim ? { x: (aim.x + aim.w / 2) * img.w, y: (aim.y + aim.h / 2) * img.h } : null;
 
   return (
-    <section class="guided" aria-label={t("guided.label")}>
+    <section class="guided" aria-label={tl(lang, "guided.label")}>
       <div class="guided__top">
         <div class="guided__head">
           <p class="guided__goal">{goal}</p>
           <p class="guided__count" ref={heading as never} tabIndex={-1}>
-            {t("guided.count", { i: i + 1, n })}
+            {tl(lang, "guided.count", { i: i + 1, n })}
           </p>
         </div>
         {voice ? (
           <button
             type="button"
             class="icon-button"
-            aria-label={t("guided.read")}
+            aria-label={inLang ? tl(lang, "guided.read") : tl(lang, "read.english")}
             aria-pressed={reading}
             onClick={() => {
               const on = !reading;
@@ -362,7 +384,7 @@ export function Guided({
         <button
           type="button"
           class="icon-button"
-          aria-label={t("result.showAll")}
+          aria-label={tl(lang, "result.showAll")}
           onClick={onShowAll}
         >
           <Icon name="list" />
@@ -394,7 +416,7 @@ export function Guided({
             transform: `translate(${((-frame.x / frame.w) * 100).toFixed(3)}%, ${((-frame.y / frame.w) * 100).toFixed(3)}%) scale(${(1 / frame.w).toFixed(4)})`,
           }}
         >
-          {url ? <img src={url} alt={t("guided.photoAlt", { name })} /> : null}
+          {url ? <img src={url} alt={tl(lang, "guided.photoAlt", { name })} /> : null}
           <svg
             class="spotlight"
             viewBox={`0 0 ${img.w} ${img.h}`}
@@ -474,7 +496,7 @@ export function Guided({
             {detail}
           </p>
         ) : null}
-        <StepControl v={v} key={i} />
+        <StepControl v={v} lang={lang} key={i} />
         {i === safeAt ? (
           <p class="note">
             <Icon name="info" />
@@ -483,7 +505,7 @@ export function Guided({
         ) : null}
         {footer}
       </section>
-      <div class="step-nav" role="group" aria-label={t("guided.nav")}>
+      <div class="step-nav" role="group" aria-label={tl(lang, "guided.nav")}>
         <button
           type="button"
           class="button button--secondary step-nav__back"
@@ -491,7 +513,7 @@ export function Guided({
           onClick={() => go(i - 1)}
         >
           <Icon name="back" />
-          {t("guided.back")}
+          {tl(lang, "guided.back")}
         </button>
         {last ? (
           <button
@@ -502,7 +524,7 @@ export function Guided({
               onShowAll();
             }}
           >
-            {t("guided.done")}
+            {tl(lang, "guided.done")}
             <Icon name="check" />
           </button>
         ) : (
@@ -511,7 +533,7 @@ export function Guided({
             class="button button--primary step-nav__next"
             onClick={() => go(i + 1)}
           >
-            {t("guided.next")}
+            {tl(lang, "guided.next")}
             <Icon name="next" />
           </button>
         )}
@@ -521,19 +543,23 @@ export function Guided({
 }
 
 /** The step's own control: tap-to-count pips, a hold button to practise with, the light to watch. */
-function StepControl({ v }: { v: StepView }) {
+function StepControl({ v, lang }: { v: StepView; lang: Lang }) {
   const [count, setCount] = useState(0);
   if (v.verb === "pressN" && v.times)
     return (
       <div class="modifier">
-        <span>{t("guided.countLabel")}</span>
-        <span class="pips" role="group" aria-label={t("guided.pips", { count, times: v.times })}>
+        <span>{tl(lang, "guided.countLabel")}</span>
+        <span
+          class="pips"
+          role="group"
+          aria-label={tl(lang, "guided.pips", { count, times: v.times })}
+        >
           {Array.from({ length: v.times }, (_, m) => (
             <button
               key={m}
               type="button"
               class={`pip${m < count ? " pip--on" : ""}`}
-              aria-label={t("guided.press", { n: m + 1 })}
+              aria-label={tl(lang, "guided.press", { n: m + 1 })}
               aria-pressed={m < count}
               onClick={() => {
                 setCount(m < count ? m : m + 1);
@@ -544,13 +570,13 @@ function StepControl({ v }: { v: StepView }) {
         </span>
       </div>
     );
-  if (v.verb === "hold" && v.holdSeconds) return <HoldToTry secs={v.holdSeconds} />;
+  if (v.verb === "hold" && v.holdSeconds) return <HoldToTry secs={v.holdSeconds} lang={lang} />;
   if (v.verb === "untilLit" && v.until && !/^\d/.test(v.until))
     return (
       <div class="modifier">
         <span class="lamp" aria-hidden="true" />
         <p>
-          <Rich text={t("guided.watch", { light: v.until })} />
+          <Rich text={tl(lang, "guided.watch", { light: v.until })} />
         </p>
       </div>
     );
@@ -558,7 +584,7 @@ function StepControl({ v }: { v: StepView }) {
 }
 
 /** One round hold button: amber fills it over the hold time while pressed; a tick at the end. */
-function HoldToTry({ secs }: { secs: number }) {
+function HoldToTry({ secs, lang }: { secs: number; lang: Lang }) {
   const [p, setP] = useState(0);
   const [done, setDone] = useState(false);
   const raf = useRef<number | null>(null);
@@ -589,7 +615,7 @@ function HoldToTry({ secs }: { secs: number }) {
     stopLoop();
     if (!done) setP(0);
   };
-  const label = t("guided.hold", { s: secs });
+  const label = tl(lang, "guided.hold", { s: secs });
   return (
     <div class="modifier">
       <button
@@ -611,9 +637,9 @@ function HoldToTry({ secs }: { secs: number }) {
       >
         <Icon name={done ? "check" : "hold"} />
       </button>
-      <span aria-hidden="true">{done ? t("guided.held", { s: secs }) : label}</span>
+      <span aria-hidden="true">{done ? tl(lang, "guided.held", { s: secs }) : label}</span>
       <span class="visually-hidden" aria-live="polite">
-        {done ? t("guided.heldSpoken", { s: secs }) : ""}
+        {done ? tl(lang, "guided.heldSpoken", { s: secs }) : ""}
       </span>
     </div>
   );

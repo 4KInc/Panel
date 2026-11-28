@@ -1,4 +1,6 @@
 /** Per-viewer conveniences kept in localStorage. Storage can be blocked, so every access is guarded. */
+import { isLang, LANG_INFO, type Lang } from "@panel/core";
+
 export const TEXT_SIZES = ["standard", "large", "largest"] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
 
@@ -61,6 +63,33 @@ export function saveOneKeyPerStep(on: boolean, storage: Storage | undefined = sa
   }
 }
 
+const LANG = "panel.answerLang.";
+
+/** The answer language chosen for one appliance (English until the person picks another). */
+export function loadAnswerLang(
+  panelId: string,
+  storage: Storage | undefined = safeStorage(),
+): Lang {
+  try {
+    const v = storage?.getItem(LANG + panelId);
+    return isLang(v) ? v : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function saveAnswerLang(
+  panelId: string,
+  lang: Lang,
+  storage: Storage | undefined = safeStorage(),
+): void {
+  try {
+    storage?.setItem(LANG + panelId, lang);
+  } catch {
+    // Blocked storage: the choice holds for this visit only.
+  }
+}
+
 /** True when the person asked for less motion: zooms become cuts, the ring stops pulsing. */
 export function reducedMotion(): boolean {
   try {
@@ -78,12 +107,21 @@ function safeStorage(): Storage | undefined {
   }
 }
 
-/** A voice that runs on this device (voice.localService). Remote voices are never used. */
-export function localVoice(): SpeechSynthesisVoice | undefined {
+/**
+ * A voice that runs on this device (voice.localService). Remote voices are never used. English
+ * (the default) takes the default local voice; another language needs a local voice in it.
+ */
+export function localVoice(lang: Lang = "en"): SpeechSynthesisVoice | undefined {
   try {
     const synth = globalThis.speechSynthesis as SpeechSynthesis | undefined;
     const voices = synth?.getVoices?.() ?? [];
     const local = voices.filter((v) => v.localService);
+    if (lang !== "en") {
+      const tag = LANG_INFO[lang].speech.toLowerCase();
+      const code = tag.slice(0, 2);
+      const mine = local.filter((v) => v.lang.toLowerCase().replace("_", "-").startsWith(code));
+      return mine.find((v) => v.lang.toLowerCase().replace("_", "-") === tag) ?? mine[0];
+    }
     return local.find((v) => v.default) ?? local.find((v) => /^en/i.test(v.lang)) ?? local[0];
   } catch {
     return undefined;
@@ -91,14 +129,15 @@ export function localVoice(): SpeechSynthesisVoice | undefined {
 }
 
 /** Local, built-in speech with a local voice only (no AI, nothing sent). False if it can't. */
-export function speak(text: string): boolean {
+export function speak(text: string, lang: Lang = "en"): boolean {
   const synth = globalThis.speechSynthesis as SpeechSynthesis | undefined;
   if (!synth || typeof globalThis.SpeechSynthesisUtterance !== "function") return false;
-  const voice = localVoice();
+  const voice = localVoice(lang);
   if (!voice) return false;
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
+  if (lang !== "en") utterance.lang = voice.lang;
   utterance.rate = 0.9;
   synth.speak(utterance);
   return true;

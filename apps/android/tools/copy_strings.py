@@ -35,6 +35,10 @@ ROWS = [
     ("Ask", "rename.save", "Save name"),
     ("Ask", "rename.cancel", "Cancel"),
     ("Ask", "ask.export", "Save as a file"),
+    ("Ask", "ask.relearn", "Re-learn this appliance"),
+    ("Ask", "ask.relearning", "Re-learning this appliance's words. You can keep asking."),
+    ("Ask", "ask.relearned", "Done. This appliance's words were learned again."),
+    ("Ask", "ask.relearnFailed", "Couldn't re-learn this appliance. Check you're online and try again."),
     ("Ask", "export.done", "Saved {name}."),
     ("Ask", "export.failed", "That file couldn't be saved."),
     ("Ask", "delete.title", "Delete {name}?"),
@@ -147,6 +151,14 @@ ROWS = [
     ("Add", "camera.taking", "Taking the photo…"),
     ("Add", "camera.take", "Take photo"),
     ("Add", "camera.choose", "Choose photo"),
+    ("Language", "lang.label", "Answer language"),
+    ("Language", "lang.more", "More languages"),
+    ("Language", "lang.pick", "Answer in"),
+    ("Language", "read.noVoice", "There's no offline {language} voice on this phone."),
+    ("Language", "read.english", "Read in English"),
+    ("Language", "translate.get", "Show button meanings in {language} (one download)"),
+    ("Language", "translate.getting", "Downloading…"),
+    ("Language", "translate.failed", "Couldn't download. Showing English meanings."),
 ]
 
 def parse_rows(md: str, section: str):

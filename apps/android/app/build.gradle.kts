@@ -83,6 +83,8 @@ dependencies {
     implementation("com.google.firebase:firebase-appcheck-debug:20.1.0")
     // ML Kit Prompt API directly, for the compatibility spike (same version firebase-ai-ondevice uses).
     implementation("com.google.mlkit:genai-prompt:1.0.0-beta5")
+    // Button meanings in the answer language, translated on the phone only (never a cloud call).
+    implementation("com.google.mlkit:translate:17.0.3")
 
     implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.material3:material3")

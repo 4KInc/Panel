@@ -3,6 +3,8 @@
  * they match). Placeholders are `{name}`, filled with `t()`. `rich()` turns `code` and **bold**
  * into elements where a string needs them.
  */
+import { say, type Lang } from "@panel/core";
+
 export const STRINGS = {
   // App
   "app.name": "Panel",
@@ -293,9 +295,31 @@ export const STRINGS = {
   "guided.held": "Held for {s} s",
   "guided.heldSpoken": "Held for {s} seconds.",
   "guided.watch": "Watch for the **{light}** light.",
+
+  // Answer language (the chooser stays in English; the answers switch)
+  "lang.label": "Answer language",
+  "lang.more": "More languages",
+  "lang.pick": "Answer in",
+  "read.noVoice": "There's no offline {language} voice on this device.",
+  "read.english": "Read in English",
+  "translate.get": "Show button meanings in {language} (one download)",
+  "translate.getting": "Downloading…",
+  "translate.failed": "Couldn't download. Showing English meanings.",
 } as const;
 
 export type StringKey = keyof typeof STRINGS;
+
+/**
+ * An answer-screen string in the answer language: English from this file, other languages from
+ * the answer templates (shared/panel-locales/answers.json, same keys).
+ */
+export function tl(
+  lang: Lang,
+  key: StringKey,
+  params: Record<string, string | number> = {},
+): string {
+  return lang === "en" ? t(key, params) : say(lang, key, params);
+}
 
 /** The string for `key`, with `{name}` placeholders filled. */
 export function t(key: StringKey, params: Record<string, string | number> = {}): string {

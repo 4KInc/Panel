@@ -56,6 +56,14 @@
     <string name="teach_quality_retake">Take a new photo</string>
     <string name="teach_quality_anyway">Use this photo anyway</string>
     <string name="teach_quality_cutOff">Some buttons may be cut off at the edge of the photo. Try again a little further back, so all the buttons fit.</string>
+    <string name="ask_listening">Listening…</string>
+    <string name="ask_speak">Speak</string>
+    <string name="ask_stopListening">Stop listening and ask</string>
+    <string name="ask_stopped">Stopped</string>
+    <string name="ask_voiceGet">Download voice input</string>
+    <string name="ask_voiceGetting">Downloading voice input…</string>
+    <string name="ask_voiceFailed">Voice input couldn\'t download. You can still type, or try again.</string>
+    <string name="ask_micDenied">To speak your question, allow the microphone. You can still type.</string>
     <string name="status_checking">Getting ready…</string>
     <string name="status_downloadable">Offline answers aren\'t set up on this phone yet, so answers come online.</string>
     <string name="status_downloading">Setting up offline answers…</string>
@@ -94,14 +102,6 @@
     <string name="ask_label">What do you want to do?</string>
     <string name="ask_placeholder">e.g. heat for 1:30</string>
     <string name="ask_button">Ask</string>
-    <string name="ask_speak">Speak</string>
-    <string name="ask_stopListening">Stop listening and ask</string>
-    <string name="ask_listening">Listening…</string>
-    <string name="ask_stopped">Stopped</string>
-    <string name="ask_voiceGet">Download voice input</string>
-    <string name="ask_voiceGetting">Downloading voice input…</string>
-    <string name="ask_voiceFailed">Voice input couldn\'t download. You can still type, or try again.</string>
-    <string name="ask_micDenied">To speak your question, allow the microphone. You can still type.</string>
     <string name="ask_photo">Photo of the {name}</string>
     <string name="ask_photoSteps">Photo of the {name} with the steps numbered</string>
     <string name="ask_working">Working it out…</string>
@@ -204,4 +204,12 @@
     <string name="camera_taking">Taking the photo…</string>
     <string name="camera_take">Take photo</string>
     <string name="camera_choose">Choose photo</string>
+    <string name="lang_label">Answer language</string>
+    <string name="lang_more">More languages</string>
+    <string name="lang_pick">Answer in</string>
+    <string name="read_noVoice">There\'s no offline {language} voice on this phone.</string>
+    <string name="read_english">Read in English</string>
+    <string name="translate_get">Show button meanings in {language} (one download)</string>
+    <string name="translate_getting">Downloading…</string>
+    <string name="translate_failed">Couldn\'t download. Showing English meanings.</string>
 </resources>

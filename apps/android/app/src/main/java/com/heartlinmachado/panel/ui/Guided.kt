@@ -62,7 +62,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -82,6 +81,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.heartlinmachado.panel.R
 import com.heartlinmachado.panel.core.Box as CBox
+import com.heartlinmachado.panel.core.ENGLISH
+import com.heartlinmachado.panel.core.Voice
 import com.heartlinmachado.panel.core.Frame
 import com.heartlinmachado.panel.core.FrameOpts
 import com.heartlinmachado.panel.core.PanelMap
@@ -196,14 +197,21 @@ fun GuidedSteps(
     reader: ReadAloud,
     safetyLine: String,
     onShowAll: () -> Unit,
+    /** The answer's wording: its language and the meanings translated on the phone. */
+    voice: Voice = ENGLISH,
     notes: @Composable () -> Unit,
 ) {
-    val views = remember(map, steps) { guidedSteps(map, steps, false) }
+    val lang = voice.lang
+    val views = remember(map, steps, voice) { guidedSteps(map, steps, false, voice) }
+    // Read in the answer language when the phone has an offline voice for it, else in English.
+    val readLang = readLangFor(lang, reader)
+    val english = remember(map, steps, lang, readLang) { if (lang == "en" || readLang == lang) views else guidedSteps(map, steps, false) }
     if (views.isEmpty()) return
-    var i by rememberSaveable(views) { mutableIntStateOf(0) }
+    // A new language (or meanings arriving) keeps the step the person is on.
+    var i by rememberSaveable(map, steps) { mutableIntStateOf(0) }
     var replay by remember { mutableIntStateOf(0) }
     var reading by rememberSaveable { mutableStateOf(false) }
-    var establish by remember(views) { mutableStateOf<String?>(null) }
+    var establish by remember(map, steps) { mutableStateOf<String?>(null) }
     val n = views.size
     val v = views[i.coerceIn(0, n - 1)]
     val view = LocalView.current
@@ -219,12 +227,15 @@ fun GuidedSteps(
     BackHandler { onShowAll() }
 
     // A whole-appliance photo: whole, then the control strip, then the key (once per answer).
-    LaunchedEffect(views) {
+    LaunchedEffect(map, steps) {
         val s = stripBox(map)
         if (reduced || photo == null || s.w * s.h > 0.35) return@LaunchedEffect
         establish = "whole"; delay(650); establish = "strip"; delay(700); establish = null
     }
-    LaunchedEffect(i, reading) { if (reading) reader.say(listOf(stepUtterance(v, i, n))) }
+    LaunchedEffect(i, reading, readLang) {
+        if (!reading || readLang == null) return@LaunchedEffect
+        reader.say(listOf(if (readLang == lang) stepUtterance(v, i, n, lang) else stepUtterance(english[i.coerceIn(0, english.size - 1)], i, n)), readLang)
+    }
 
     val boxes = boxesOf(map, v)
     val control = map.controls.find { it.id == v.targetIds.firstOrNull() }
@@ -236,12 +247,12 @@ fun GuidedSteps(
     }
     val watch = v.watchId?.let { id -> map.controls.find { it.id == id } }
     val title = stepTitle(v)
-    val detail = stepDetail(map, v)
-    val stepOf = str(R.string.guided_stepOf, "i" to i + 1, "n" to n)
-    val photoLabel = str(R.string.guided_photo, "what" to detail.substringBefore(" · ").ifEmpty { title })
-    val nextLabel = str(R.string.guided_nextStep)
-    val prevLabel = str(R.string.guided_prevStep)
-    val replayLabel = str(R.string.guided_replay)
+    val detail = stepDetail(map, v, voice)
+    val stepOf = tl(lang, R.string.guided_stepOf, "i" to i + 1, "n" to n)
+    val photoLabel = tl(lang, R.string.guided_photo, "what" to detail.substringBefore(" · ").ifEmpty { title })
+    val nextLabel = tl(lang, R.string.guided_nextStep)
+    val prevLabel = tl(lang, R.string.guided_prevStep)
+    val replayLabel = tl(lang, R.string.guided_replay)
 
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // The photo takes the space the card doesn't (about 55% on a phone); the card never takes
@@ -255,15 +266,15 @@ fun GuidedSteps(
                         Text(heading, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(stepOf, style = MaterialTheme.typography.bodyLarge, color = c.muted)
                     }
-                    if (reader.ready) {
-                        val readLabel = str(R.string.guided_read)
-                        val readState = str(if (reading) R.string.guided_on else R.string.guided_off)
+                    if (readLang != null) {
+                        val readLabel = if (readLang == lang) tl(lang, R.string.guided_read) else tlk(lang, R.string.read_english, "read.english")
+                        val readState = tl(lang, if (reading) R.string.guided_on else R.string.guided_off)
                         IconButton(
                             onClick = { reading = !reading; if (!reading) reader.stop() },
                             modifier = Modifier.size(48.dp).semantics { contentDescription = readLabel; stateDescription = readState }.testTag("readStep"),
                         ) { Icon(painterResource(R.drawable.ic_speaker), contentDescription = null, tint = if (reading) c.press else MaterialTheme.colorScheme.onBackground) }
                     }
-                    val showAllLabel = str(R.string.guided_showAll)
+                    val showAllLabel = tl(lang, R.string.guided_showAll)
                     IconButton(onClick = onShowAll, modifier = Modifier.size(48.dp).semantics { contentDescription = showAllLabel }.testTag("showAll")) {
                         Icon(painterResource(R.drawable.ic_list), contentDescription = null)
                     }
@@ -377,7 +388,7 @@ fun GuidedSteps(
                 Column(
                     Modifier.semantics(mergeDescendants = true) {
                         heading()
-                        contentDescription = stepUtterance(v, i, n)
+                        contentDescription = stepUtterance(v, i, n, lang)
                         stateDescription = stepOf
                         liveRegion = LiveRegionMode.Polite
                         customActions = listOf(
@@ -399,7 +410,7 @@ fun GuidedSteps(
                             Text(detail, style = MaterialTheme.typography.bodyLarge, color = c.muted)
                         }
                 }
-                StepControl(v, view)
+                StepControl(v, view, lang)
                 if (i == safeAt)
                     Row(
                         Modifier.fillMaxWidth().background(c.sunken, RoundedCornerShape(Tokens.Radius.card)).padding(horizontal = 12.dp, vertical = 8.dp),
@@ -421,12 +432,12 @@ fun GuidedSteps(
                 FilledTonalButton(
                     onClick = { go(i - 1) }, enabled = i > 0, shape = RoundedCornerShape(Tokens.Radius.control),
                     modifier = Modifier.weight(1f).heightIn(min = Tokens.Size.targetMain),
-                ) { Text(str(R.string.common_back)) }
+                ) { Text(tlk(lang, R.string.common_back, "guided.back")) }
                 Button(
                     onClick = { if (i == n - 1) { PanelHaptics.confirm(view); onShowAll() } else go(i + 1) },
                     shape = RoundedCornerShape(Tokens.Radius.control),
                     modifier = Modifier.weight(2f).heightIn(min = Tokens.Size.targetHero).testTag(if (i == n - 1) "done" else "next"),
-                ) { Text(str(if (i == n - 1) R.string.guided_done else R.string.common_next), style = MaterialTheme.typography.titleLarge) }
+                ) { Text(if (i == n - 1) tl(lang, R.string.guided_done) else tlk(lang, R.string.common_next, "guided.next"), style = MaterialTheme.typography.titleLarge) }
             }
         }
     }
@@ -434,39 +445,40 @@ fun GuidedSteps(
 
 /** The step's own control: press N× pips, a hold button to practise with, the light to watch. */
 @Composable
-private fun StepControl(v: StepView, view: View) {
+private fun StepControl(v: StepView, view: View, lang: String) {
     val c = panelColors
     when {
         v.verb == "pressN" && v.times != null -> {
             var count by remember(v) { mutableIntStateOf(0) }
-            val pressOf = stringResource(R.string.guided_pressOf)
-            val counted = str(R.string.guided_counted)
-            val notYet = str(R.string.guided_notYet)
+            val counted = tl(lang, R.string.guided_counted)
+            val notYet = tl(lang, R.string.guided_notYet)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(str(R.string.guided_count), style = MaterialTheme.typography.bodyLarge)
-                for (k in 0 until v.times!!)
+                Text(tl(lang, R.string.guided_count), style = MaterialTheme.typography.bodyLarge)
+                for (k in 0 until v.times!!) {
+                    val pressOf = tl(lang, R.string.guided_pressOf, "k" to k + 1, "n" to v.times)
                     Box(
                         Modifier.size(48.dp).clip(CircleShape)
                             .pointerInput(v, k) { detectTapGestures { count = if (k < count) k else k + 1; PanelHaptics.key(view) } }
-                            .semantics { contentDescription = pressOf.fill("k" to k + 1, "n" to v.times); stateDescription = if (k < count) counted else notYet; role = Role.Button },
+                            .semantics { contentDescription = pressOf; stateDescription = if (k < count) counted else notYet; role = Role.Button },
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(Modifier.size(28.dp).background(if (k < count) c.press else Color.Transparent, CircleShape).border(3.dp, if (k < count) c.press else c.line, CircleShape))
                     }
+                }
             }
         }
-        v.verb == "hold" && v.holdSeconds != null -> HoldToTry(v, view)
+        v.verb == "hold" && v.holdSeconds != null -> HoldToTry(v, view, lang)
         v.verb == "untilLit" && !v.until.isNullOrEmpty() && !v.until!![0].isDigit() ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(20.dp).background(c.press, CircleShape).border(3.dp, c.halo, CircleShape))
-                Text(str(R.string.guided_watch, "light" to v.until), style = MaterialTheme.typography.bodyLarge)
+                Text(tl(lang, R.string.guided_watch, "light" to v.until), style = MaterialTheme.typography.bodyLarge)
             }
     }
 }
 
 /** One round hold button: amber fills it over the hold time while pressed; a tick at the end. */
 @Composable
-private fun HoldToTry(v: StepView, view: View) {
+private fun HoldToTry(v: StepView, view: View, lang: String) {
     val c = panelColors
     val secs = v.holdSeconds!!.toInt().coerceAtLeast(1)
     val fill = remember(v) { Animatable(0f) }
@@ -481,10 +493,10 @@ private fun HoldToTry(v: StepView, view: View) {
             PanelHaptics.confirm(view)
         } else if (!done) fill.animateTo(0f, tween(200))
     }
-    val label = str(R.string.guided_hold, "s" to secs)
-    val heldFor = str(R.string.guided_heldFor, "s" to secs)
-    val notHeld = str(R.string.guided_notHeld)
-    val practise = str(R.string.guided_practise)
+    val label = tl(lang, R.string.guided_hold, "s" to secs)
+    val heldFor = tl(lang, R.string.guided_heldFor, "s" to secs)
+    val notHeld = tl(lang, R.string.guided_notHeld)
+    val practise = tl(lang, R.string.guided_practise)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(
             Modifier.size(64.dp).clip(CircleShape).background(c.sunken)
@@ -507,6 +519,6 @@ private fun HoldToTry(v: StepView, view: View) {
             if (done) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = c.accentText, modifier = Modifier.size(28.dp))
             else Icon(painterResource(R.drawable.ic_hold), contentDescription = null, modifier = Modifier.size(28.dp))
         }
-        Text(if (done) str(R.string.guided_held, "s" to secs) else label, style = MaterialTheme.typography.titleMedium)
+        Text(if (done) tl(lang, R.string.guided_held, "s" to secs) else label, style = MaterialTheme.typography.titleMedium)
     }
 }

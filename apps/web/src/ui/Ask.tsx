@@ -5,14 +5,22 @@ import {
   refinedGoal,
   safetyLine,
   stepWords,
+  choiceWords,
+  LANG_INFO,
+  panelLang,
+  questionWords,
+  wordsToTranslate,
   type Control,
+  type Lang,
   type PanelMap,
   type Step,
+  type Voice,
   namedArrows,
   stepIds,
   stripBox,
   type Box,
 } from "@panel/core";
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   askPanel,
@@ -30,12 +38,16 @@ import {
   type VoiceStatus,
 } from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
-import { answeredDetail, answeredWhere, cantLine, missingLine } from "./copy";
-import { t } from "./strings";
+import { answeredDetail, answeredWhere, applianceWord, cantLine, missingLine } from "./copy";
+import { t, tl } from "./strings";
+import { LangBar } from "./Lang";
+import { translateStatus, translateWords, type TranslateStatus } from "../ask/translate";
 import { Icon } from "./icons";
 import { Crop, cropStyleFor, useImageSize, WithKeys } from "./crop";
 import { Guided } from "./Guided";
 import {
+  loadAnswerLang,
+  saveAnswerLang,
   loadDeviceOnly,
   loadOneKeyPerStep,
   saveDeviceOnly,
@@ -62,6 +74,11 @@ export interface AskDeps {
   };
   /** For tests: on-device listening (default: the browser's, `processLocally`). */
   readonly listen?: (lang: string, onWords: (words: string) => void) => Listening;
+  /** For tests: the on-device translator (default: Chrome's Translator API). */
+  readonly translate?: {
+    status(lang: Lang): Promise<TranslateStatus>;
+    words(lang: Lang, words: readonly string[], download: boolean): Promise<Record<string, string>>;
+  };
   /** For tests: shorter Ask time limits. */
   readonly limits?: Parameters<typeof askPanel>[3];
   /**
@@ -190,8 +207,16 @@ export function Ask({
   const [relearn, setRelearn] = useState<"idle" | "working" | "done" | "failed">("idle");
   const [problem, setProblem] = useState<AskProblemKind | null>(null);
   const [voice, setVoice] = useState<VoiceStatus | "installing" | "failed">("unavailable");
-  // The answer language (step 2 makes it a choice); speech is recognised in it.
-  const answerLang: string = "en";
+  // The answer language, remembered per appliance; speech is recognised in it.
+  const [answerLang, setAnswerLang] = useState<Lang>(() => loadAnswerLang(panel.id));
+  useEffect(() => setAnswerLang(loadAnswerLang(panel.id)), [panel.id]);
+  const chooseLang = (l: Lang) => {
+    setAnswerLang(l);
+    saveAnswerLang(panel.id, l);
+  };
+  // Button meanings in the answer language, translated on this device (else English).
+  const [meanings, setMeanings] = useState<Record<string, string>>({});
+  const [trState, setTrState] = useState<"ok" | "downloadable" | "getting" | "failed">("ok");
   const mic = voice === "available";
   const [listening, setListening] = useState(false);
   // "Listening" / "Stopped", announced to screen readers.
@@ -214,7 +239,8 @@ export function Ask({
   const ready = deps.env.deviceReady();
   const [deviceOnly, setDeviceOnly] = useState(loadDeviceOnly);
   const [sheet, setSheet] = useState(false);
-  const hasVoice = useLocalVoice();
+  const hasVoice = useLocalVoice(answerLang);
+  const hasEnglishVoice = useLocalVoice("en");
 
   useEffect(() => {
     const status = deps.voice
@@ -316,29 +342,102 @@ export function Ask({
 
   const shown = { ...panel, map };
   const steps = result ? knownSteps(shown, result.answer.steps) : [];
+  const named = namedArrows(map);
+  const toTranslate = (): string[] =>
+    wordsToTranslate(named, steps, answerLang, [
+      applianceWord(panel.name),
+      result?.answer.missingFunction ?? "",
+      ...(result?.answer.questions ?? []).map((q) => /^Which (.+)\?$/.exec(q.text)?.[1] ?? ""),
+    ]);
+  const tr = deps.translate ?? { status: translateStatus, words: translateWords };
+  const trKey = `${answerLang}|${toTranslate().join("|")}`;
+  useEffect(() => {
+    let live = true;
+    if (answerLang === "en") {
+      setMeanings({});
+      setTrState("ok");
+      return;
+    }
+    void (async () => {
+      const status = await tr.status(answerLang);
+      if (!live) return;
+      if (status === "downloadable") {
+        setTrState((s) => (s === "getting" ? s : "downloadable"));
+        return;
+      }
+      // Unavailable: the English meanings are shown.
+      setTrState("ok");
+      if (status === "available") {
+        const got = await tr.words(answerLang, toTranslate(), false);
+        if (live) setMeanings((m) => ({ ...m, ...got }));
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [trKey]);
+  const getMeanings = async () => {
+    setTrState("getting");
+    const got = await tr.words(answerLang, toTranslate(), true);
+    const ok = Object.keys(got).length > 0 || (await tr.status(answerLang)) === "available";
+    setMeanings((m) => ({ ...m, ...got }));
+    setTrState(ok ? "ok" : "failed");
+  };
+  const answerVoice: Voice = { lang: answerLang, tr: (w) => meanings[w] ?? w };
+  const native = LANG_INFO[answerLang].native;
+  const langBar = (
+    <div class="lang">
+      <LangBar lang={answerLang} panelLang={panelLang(map.controls)} onChange={chooseLang} />
+      {(trState === "downloadable" && steps.length) || trState === "getting" ? (
+        <button
+          type="button"
+          class="button button--secondary button--small"
+          disabled={trState === "getting"}
+          onClick={() => void getMeanings()}
+        >
+          {trState === "getting"
+            ? tl(answerLang, "translate.getting")
+            : tl(answerLang, "translate.get", { language: native })}
+        </button>
+      ) : trState === "failed" ? (
+        <p class="muted" role="status">
+          {tl(answerLang, "translate.failed")}
+        </p>
+      ) : null}
+    </div>
+  );
   // Parts of a several-part goal that couldn't be worked out ('I couldn't work out "…".').
   const failed = result
     ? result.answer.words.filter((w) => w.startsWith("I couldn't work out"))
     : [];
   const guided = Boolean(result && stepMode && steps.length);
   // Read aloud lives in the top bar on the overview: the steps, any question, the safety line.
-  const named = namedArrows(map);
-  const readText =
-    result && steps.length && !guided
-      ? [
-          ...steps.map((s, n) =>
-            t("result.stepSpoken", { n: n + 1, words: stepWords(named, s, "speech") }),
-          ),
-          ...(result.answer.questions ?? []).map((q) =>
-            q.choices?.length
-              ? t("result.choices", {
-                  q: q.text,
-                  list: q.choices.map((c) => choiceParts(c)[0]).join(", "),
-                })
-              : q.text,
-          ),
-          safetyLine(map, steps),
-        ].join(" ")
+  // No local voice in the answer language: say so, and offer English.
+  const readIn = (l: Lang) => {
+    if (!result || !steps.length || guided) return "";
+    const v: Voice = l === answerLang ? answerVoice : { lang: l, tr: (w) => w };
+    return [
+      ...steps.map((s, n) =>
+        tl(l, "result.stepSpoken", { n: n + 1, words: stepWords(named, s, "speech", v) }),
+      ),
+      ...(result.answer.questions ?? []).map((q) =>
+        q.choices?.length
+          ? tl(l, "result.choices", {
+              q: questionWords(map, q, v),
+              list: q.choices
+                .map((c) => (l === "en" ? choiceParts(c)[0] : choiceWords(map, q, c, v)))
+                .join(", "),
+            })
+          : questionWords(map, q, v),
+      ),
+      safetyLine(map, steps, l),
+    ].join(" ");
+  };
+  const readLang: Lang = hasVoice ? answerLang : "en";
+  const readText = hasVoice || hasEnglishVoice ? readIn(readLang) : "";
+  const noVoiceNote =
+    readText && !hasVoice && answerLang !== "en"
+      ? tl(answerLang, "read.noVoice", { language: native })
       : "";
 
   return (
@@ -349,12 +448,12 @@ export function Ask({
           {t("ask.back")}
         </button>
         <span class="ask__spacer" />
-        {readText && hasVoice ? (
+        {readText ? (
           <button
             type="button"
             class="icon-button"
-            aria-label={t("guided.read")}
-            onClick={() => speak(readText)}
+            aria-label={hasVoice ? tl(answerLang, "guided.read") : tl(answerLang, "read.english")}
+            onClick={() => speak(readText, readLang)}
           >
             <Icon name="speaker" />
           </button>
@@ -390,6 +489,8 @@ export function Ask({
         ) : null}
       </div>
       {panel.note ? <p class="panel-note">{panel.note}</p> : null}
+      {guided ? null : langBar}
+      {noVoiceNote ? <p class="muted">{noVoiceNote}</p> : null}
       <p role="status" class="progress" hidden={relearn === "idle"}>
         {relearn === "working"
           ? t("actions.relearning")
@@ -476,6 +577,9 @@ export function Ask({
           stepMode={stepMode}
           setStepMode={setStepMode}
           groupDigits={!oneKey}
+          lang={answerLang}
+          voice={answerVoice}
+          langBar={langBar}
           onAsk={(g, words) => void ask(g, words)}
           onChoose={(index, choice) => {
             // A vague goal's choice asks again with it; a dial's choice adds its step.
@@ -626,6 +730,10 @@ function Result(props: {
   stepMode: boolean;
   setStepMode: (on: boolean) => void;
   groupDigits?: boolean;
+  /** The answer language and its on-device meanings; the language chips. */
+  lang: Lang;
+  voice: Voice;
+  langBar: ComponentChildren;
   onChoose: (index: number, choice: string) => void;
   /** A can't-do chip: ask that instead. */
   onAsk: (goal: string, shown: string) => void;
@@ -635,7 +743,7 @@ function Result(props: {
   onPick?: (at: { x: number; y: number }) => void;
   onCheck: (fn: string) => void;
 }) {
-  const { panel, result, steps, failed, url } = props;
+  const { panel, result, steps, failed, url, lang, voice } = props;
   // A new answer (or a chosen dial position) starts the guided steps again from step 1.
   // (Counted during render, not in an effect, so a late effect never resets a step already taken.)
   const seen = useRef<{ result: AskResult | null; gen: number }>({ result: null, gen: 0 });
@@ -643,7 +751,7 @@ function Result(props: {
   const gen = seen.current.gen;
   // Arrow pairs named after what they set ("Freezer ▲"), as in the answer.
   const shownMap = namedArrows(panel.map);
-  const words = steps.map((s) => stepWords(shownMap, s));
+  const words = steps.map((s) => stepWords(shownMap, s, "screen", voice));
   const notes = failed;
   // A step the rules dropped instead of guessing comes back as one short question.
   const questions = result.answer.questions ?? [];
@@ -658,14 +766,14 @@ function Result(props: {
   const noAnswer =
     steps.length === 0 && !onlyQuestion
       ? absent
-        ? missingLine(panel.name, absent)
+        ? missingLine(panel.name, absent, lang, voice.tr)
         : cant
-          ? cantLine(panel.name, props.shown)
-          : t("unclear")
+          ? cantLine(panel.name, props.shown, lang, voice.tr)
+          : tl(lang, "unclear")
       : null;
   // Can't do that: up to 3 things it can do, one tap each.
   const tries = cant ? suggestionChips(panel.map, panel.tasks, 3) : [];
-  const where = answeredWhere(result.ranOn);
+  const where = answeredWhere(result.ranOn, lang);
   const stepMode = props.stepMode && steps.length > 0;
   const photo = photoTargets(panel.map, steps);
   const img = useImageSize(url);
@@ -676,19 +784,31 @@ function Result(props: {
     <div key={q.text} class="question" role="group" aria-labelledby={`q${n}`}>
       {onlyQuestion && n === 0 ? (
         <h3 id={`q${n}`} data-testid="question" ref={props.heading} tabIndex={-1}>
-          {q.text}
+          {questionWords(panel.map, q, voice)}
         </h3>
       ) : (
         <p id={`q${n}`} data-testid="question">
-          {q.text}
+          {questionWords(panel.map, q, voice)}
         </p>
       )}
-      {onlyQuestion ? <p class="muted">{t("question.pick")}</p> : null}
+      {onlyQuestion ? <p class="muted">{tl(lang, "question.pick")}</p> : null}
       {q.choices?.length ? (
         <ul class="chips">
           {q.choices.map((choice) => (
             <li key={choice}>
-              <ChoiceChip choice={choice} onClick={() => props.onChoose(n, choice)} />
+              {lang === "en" ? (
+                <ChoiceChip choice={choice} onClick={() => props.onChoose(n, choice)} />
+              ) : (
+                <button
+                  type="button"
+                  class="button choice"
+                  onClick={() => props.onChoose(n, choice)}
+                >
+                  <span class="choice__english">
+                    {choiceWords(panel.map, q, choiceParts(choice)[0], voice)}
+                  </span>
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -701,15 +821,15 @@ function Result(props: {
         <p key={f}>{f}</p>
       ))}
       {result.answer.mode === "fallback" ? (
-        <p class="label label--warn">{t("result.fallback")}</p>
+        <p class="label label--warn">{tl(lang, "result.fallback")}</p>
       ) : null}
       {/* The hybrid chip: where this answer was worked out; open it for where it came from. */}
-      <WhereSheet result={result} where={where} />
+      <WhereSheet result={result} where={where} lang={lang} />
     </>
   );
   // Before pressing Start when a step presses Start, else that the display shows the change.
   // Only where there are steps to press: never on a question or a can't-do.
-  const safety = safetyLine(panel.map, steps);
+  const safety = safetyLine(panel.map, steps, lang);
 
   if (stepMode) {
     return (
@@ -720,11 +840,18 @@ function Result(props: {
           url={url}
           steps={steps}
           groupDigits={Boolean(props.groupDigits)}
-          goal={echoGoal(props.goal, props.shown, t("guided.goal"))}
+          goal={echoGoal(props.goal, props.shown, tl(lang, "guided.goal"))}
           heading={props.heading}
           asks={asks}
           safety={safety}
-          footer={notesAndWhere}
+          footer={
+            <>
+              {notesAndWhere}
+              {props.langBar}
+            </>
+          }
+          lang={lang}
+          voice={voice}
           onShowAll={() => props.setStepMode(false)}
         />
       </div>
@@ -745,12 +872,12 @@ function Result(props: {
       <h3 ref={props.heading} tabIndex={-1}>
         {noAnswer ??
           (steps.length === 1
-            ? t("result.steps.one", { goal: said })
-            : t("result.steps", { n: steps.length, goal: said }))}
+            ? tl(lang, "result.steps.one", { goal: said })
+            : tl(lang, "result.steps", { n: steps.length, goal: said }))}
       </h3>
       {tries.length ? (
         <div class="tries" role="group" aria-labelledby="tries-h">
-          <p id="tries-h">{t("cant.try")}</p>
+          <p id="tries-h">{tl(lang, "cant.try")}</p>
           <ul class="chips">
             {tries.map((s) => (
               <li key={s.label}>
@@ -773,7 +900,7 @@ function Result(props: {
             controls={[]}
             spot={props.spot}
             onPick={props.onPick}
-            pickLabel={t("spot.photo")}
+            pickLabel={tl(lang, "spot.photo")}
           />
           <button
             type="button"
@@ -781,27 +908,27 @@ function Result(props: {
             disabled={!props.spot || props.spotState === "looking"}
             onClick={() => props.onCheck(absent)}
           >
-            {t("spot.check")}
+            {tl(lang, "spot.check")}
           </button>
-          <p class="muted">{t("spot.privacy")}</p>
+          <p class="muted">{tl(lang, "spot.privacy")}</p>
           <p role="status">
             {props.spotState === "looking"
-              ? t("spot.looking")
+              ? tl(lang, "spot.looking")
               : props.spotState === "none"
-                ? t("spot.none")
+                ? tl(lang, "spot.none")
                 : props.spotState === "offline"
-                  ? t("spot.offline")
+                  ? tl(lang, "spot.offline")
                   : ""}
           </p>
         </div>
       ) : noAnswer && !cant ? (
-        <p class="muted">{t("result.asked", { goal: props.shown })}</p>
+        <p class="muted">{tl(lang, "result.asked", { goal: props.shown })}</p>
       ) : null}
       {steps.length ? (
         <>
           <PhotoBoxes
             url={url}
-            alt={t("result.photoAlt", { n: steps.length })}
+            alt={tl(lang, "result.photoAlt", { n: steps.length })}
             controls={photo.controls}
             highlight={[...new Set(photo.steps.flatMap((s) => stepIds(s)))]}
             numbers={stepNumbers(photo.steps)}
@@ -835,7 +962,7 @@ function Result(props: {
  * The hybrid chip, and what it opens: where this answer came from, as three steps (read online
  * once → saved on this device → answered here), and one honest sentence.
  */
-function WhereSheet({ result, where }: { result: AskResult; where: string }) {
+function WhereSheet({ result, where, lang }: { result: AskResult; where: string; lang: Lang }) {
   const online = result.ranOn === "cloud";
   return (
     <details class={`hybrid${online ? " hybrid--cloud" : " hybrid--device"}`}>
@@ -845,7 +972,7 @@ function WhereSheet({ result, where }: { result: AskResult; where: string }) {
         <Icon name="info" />
       </summary>
       <div class="where">
-        <p>{answeredDetail(result.ranOn, result.latencyMs)}</p>
+        <p>{answeredDetail(result.ranOn, result.latencyMs, lang)}</p>
       </div>
     </details>
   );

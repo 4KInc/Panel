@@ -330,7 +330,12 @@ describe("answer languages", () => {
     // A translator that mangles numbers ("40'" as feet) is never given them.
     const v: Voice = { lang: "ja", tr: (s) => (s.includes("40") ? "40フィート" : `〔${s}〕`) };
     expect(
-      stepWords(dryerNl, { controlId: "program", action: "turn_to", until: "Super Quick 40'" }, "screen", v),
+      stepWords(
+        dryerNl,
+        { controlId: "program", action: "turn_to", until: "Super Quick 40'" },
+        "screen",
+        v,
+      ),
     ).toBe("ダイヤルを Extra Snel 40' (〔Super Quick〕 40') に合わせる");
     expect(wordsToTranslate(dryerNl, [], "ja")).toContain("Super Quick");
     expect(wordsToTranslate(dryerNl, [], "ja")).not.toContain("Super Quick 40'");

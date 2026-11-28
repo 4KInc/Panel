@@ -1,17 +1,19 @@
 import { t } from "./strings";
 import { useEffect, useState } from "preact/hooks";
+import type { Lang } from "@panel/core";
 import { canSpeak, localVoice, speak } from "./settings";
 
 /** Whether a local voice exists; voices load late in some browsers ("voiceschanged"). */
-export function useLocalVoice(): boolean {
-  const [has, setHas] = useState(() => canSpeak() && Boolean(localVoice()));
+export function useLocalVoice(lang: Lang = "en"): boolean {
+  const [has, setHas] = useState(() => canSpeak() && Boolean(localVoice(lang)));
   useEffect(() => {
     const synth = globalThis.speechSynthesis as SpeechSynthesis | undefined;
     if (!synth?.addEventListener) return;
-    const update = () => setHas(canSpeak() && Boolean(localVoice()));
+    const update = () => setHas(canSpeak() && Boolean(localVoice(lang)));
+    update();
     synth.addEventListener("voiceschanged", update);
     return () => synth.removeEventListener("voiceschanged", update);
-  }, []);
+  }, [lang]);
   return has;
 }
 

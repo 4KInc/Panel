@@ -34,16 +34,20 @@ fun cantLine(name: String, goal: String): CantLine {
 }
 
 @Composable
-fun cantText(name: String, goal: String): String {
+fun cantText(name: String, goal: String, lang: String = "en", tr: (String) -> String = { it }): String {
     val c = cantLine(name, goal)
-    return str(c.id, "appliance" to (c.appliance ?: stringResource(R.string.cant_appliance)), "goal" to c.goal)
+    val appliance = c.appliance ?: stringResource(R.string.cant_appliance)
+    if (lang == "en") return str(c.id, "appliance" to appliance, "goal" to c.goal)
+    val a = c.appliance?.let(tr) ?: tl(lang, R.string.cant_appliance)
+    return tl(lang, c.id, "appliance" to a, "goal" to c.goal)
 }
 
 /** The couldn't-find line: no button for the function the goal names; ask for a tap on the photo. */
 @Composable
-fun missingText(name: String, fn: String): String {
-    val appliance = cantLine(name, "x").appliance ?: stringResource(R.string.cant_appliance)
-    return str(R.string.missing_line, "fn" to fn, "appliance" to appliance)
+fun missingText(name: String, fn: String, lang: String = "en", tr: (String) -> String = { it }): String {
+    val appliance = cantLine(name, "x").appliance
+    if (lang == "en") return str(R.string.missing_line, "fn" to fn, "appliance" to (appliance ?: stringResource(R.string.cant_appliance)))
+    return tl(lang, R.string.missing_line, "fn" to tr(fn), "appliance" to (appliance?.let(tr) ?: tl(lang, R.string.cant_appliance)))
 }
 
 /** Checking a spot the person tapped: idle, looking, nothing there, or couldn't look. */

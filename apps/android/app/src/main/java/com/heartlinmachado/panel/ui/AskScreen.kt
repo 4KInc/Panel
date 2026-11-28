@@ -77,6 +77,15 @@ import com.heartlinmachado.panel.core.safetyLine
 import com.heartlinmachado.panel.core.withIconNames
 import com.heartlinmachado.panel.core.Step
 import com.heartlinmachado.panel.core.stepWords
+import com.heartlinmachado.panel.core.ENGLISH
+import com.heartlinmachado.panel.core.Voice
+import com.heartlinmachado.panel.core.choiceWords
+import com.heartlinmachado.panel.core.panelLang
+import com.heartlinmachado.panel.core.questionWords
+import com.heartlinmachado.panel.core.say
+import com.heartlinmachado.panel.core.wordsToTranslate
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -166,8 +175,11 @@ fun AskScreen(
     /** Couldn't find the named button: checking the spot the person tapped (x, y 0–1, function). */
     spotState: SpotState = SpotState.IDLE,
     onCheckSpot: ((Double, Double, String) -> Unit)? = null,
-    /** The answer language (speech is recognised in it). */
+    /** The answer language (speech is recognised in it), and choosing another (kept per appliance). */
     answerLang: String = "en",
+    onAnswerLang: (String) -> Unit = {},
+    /** For tests: the meanings' translator (default: ML Kit, on the phone only). */
+    translator: Translator = MlKitTranslator,
     /** For tests: the mic (default: the phone's on-device recognizer). */
     voiceFactory: (Context) -> VoiceInput = { VoiceInput(DeviceRecognizer(it)) },
 ) {
@@ -243,24 +255,47 @@ fun AskScreen(
     val reader = rememberReadAloud()
     val ids = map.controls.map { it.id }.toSet()
     val doneSteps = doneUi?.result?.answer?.steps.orEmpty().filter { it.controlId in ids }
+    // Button meanings in the answer language, translated on the phone (else the English meaning).
+    val meanings = remember(translator) { Meanings(translator) }
+    val scope = rememberCoroutineScope()
+    val toTranslate = remember(map, doneUi, answerLang, name) {
+        val a = doneUi?.result?.answer
+        wordsToTranslate(map, doneSteps, answerLang, listOfNotNull(
+            applianceWordOf(name), a?.missingFunction,
+        ) + a?.questions.orEmpty().mapNotNull { Regex("^Which (.+)\\?$").find(it.text)?.groupValues?.get(1) })
+    }
+    LaunchedEffect(answerLang, toTranslate) { meanings.refresh(answerLang, toTranslate) }
+    val answerVoice: Voice = remember(answerLang, meanings.dict) { meanings.voice(answerLang) }
+    val thePanelLang = remember(map) { panelLang(map.controls) }
+    // No offline voice in the answer language: say so; read-aloud reads the English steps.
+    val readLang = readLangFor(answerLang, reader)
+    val langBar: @Composable () -> Unit = {
+        LangBar(answerLang, thePanelLang, onAnswerLang)
+        MeaningsNote(answerLang, meanings.state) { scope.launch { meanings.download(answerLang, toTranslate) } }
+        if (doneSteps.isNotEmpty() && noVoiceNote(answerLang, reader)) NoVoiceNote(answerLang)
+    }
     if (doneUi != null && guided && doneSteps.isNotEmpty() && doneUi.result.answer.questions.isNullOrEmpty()) {
-        val where = str(answeredWhere(doneUi.result.ranOn))
-        val heading = echoGoal(doneUi.goal, doneUi.shown, stringResource(R.string.guided_to))
-        GuidedSteps(map, photo, doneSteps, heading, reader, safetyLine(map, doneSteps), onShowAll = { reader.stop(); guided = false }) {
+        val where = tl(answerLang, answeredWhere(doneUi.result.ranOn))
+        val heading = echoGoal(doneUi.goal, doneUi.shown, tl(answerLang, R.string.guided_to))
+        GuidedSteps(map, photo, doneSteps, heading, reader, safetyLine(map, doneSteps, answerLang), onShowAll = { reader.stop(); guided = false }, voice = answerVoice) {
             if (doneUi.result.answer.mode == "fallback")
-                Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
-            HybridChip(doneUi.result.ranOn, where, map, createdAt, doneUi.result.latencyMs)
+                Text(fallbackLabel(answerLang), style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
+            HybridChip(doneUi.result.ranOn, where, map, createdAt, doneUi.result.latencyMs, answerLang)
+            langBar()
         }
         return
     }
     // Read aloud lives in the top bar, on the list of steps (the same words as the screen).
-    val stepLine = stringResource(R.string.read_step)
-    val spoken = doneSteps.map { withIconNames(stepWords(map, it, voice = "speech")) }
+    val readIn = readLang ?: "en"
+    val readVoice = if (readIn == answerLang) answerVoice else ENGLISH
+    val stepLine = tl(readIn, R.string.read_step)
+    val spoken = doneSteps.map { withIconNames(stepWords(map, it, "speech", readVoice)) }
+    val spokenSafety = safetyLine(map, doneSteps, readIn)
     val readAll: (() -> Unit)? =
-        if (doneUi != null && doneSteps.isNotEmpty() && reader.ready) {
+        if (doneUi != null && doneSteps.isNotEmpty() && readLang != null) {
             {
                 if (reader.speaking) reader.stop()
-                else reader.say(spoken.mapIndexed { n, w -> stepLine.fill("n" to n + 1, "words" to w) } + safetyLine(map, doneSteps))
+                else reader.say(spoken.mapIndexed { n, w -> stepLine.fill("n" to n + 1, "words" to w) } + spokenSafety, readIn)
             }
         } else null
     val ready = deviceChipText == R.string.status_ready
@@ -270,7 +305,11 @@ fun AskScreen(
             BackLink(onBack)
             Box(Modifier.weight(1f))
             if (readAll != null) {
-                val readLabel = str(if (reader.speaking) R.string.read_stop else R.string.guided_read)
+                val readLabel = when {
+                    reader.speaking -> tl(answerLang, R.string.read_stop)
+                    readLang == answerLang -> tl(answerLang, R.string.guided_read)
+                    else -> tlk(answerLang, R.string.read_english, "read.english")
+                }
                 IconButton(onClick = readAll, modifier = Modifier.size(48.dp).semantics { contentDescription = readLabel }.testTag("readAloud")) {
                     Icon(painterResource(R.drawable.ic_speaker), contentDescription = null, tint = if (reader.speaking) panelColors.press else MaterialTheme.colorScheme.onBackground)
                 }
@@ -301,6 +340,7 @@ fun AskScreen(
                 }
                 Text(str(R.string.settings_local_note), color = panelColors.muted)
             }
+            langBar()
             when (ui) {
                 AskUi.Idle -> if (photo != null) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
                 AskUi.Working, AskUi.Waiting -> {
@@ -314,7 +354,7 @@ fun AskScreen(
                         str(problemHeading(ui.kind)), str(ASK_PROBLEM_COPY.getValue(ui.kind)),
                     )
                 }
-                is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, tasks = tasks, onAsk = { g, shown -> submit(g, shown) }, spotState = spotState, onCheckSpot = onCheckSpot)
+                is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, tasks = tasks, onAsk = { g, shown -> submit(g, shown) }, spotState = spotState, onCheckSpot = onCheckSpot, lang = answerLang, voice = answerVoice)
             }
             // Room below the last line, so nothing sits under the box at the bottom.
             Box(Modifier.height(16.dp))
@@ -431,18 +471,21 @@ fun AnswerView(
     onAsk: (goal: String, shown: String) -> Unit = { _, _ -> },
     spotState: SpotState = SpotState.IDLE,
     onCheckSpot: ((Double, Double, String) -> Unit)? = null,
+    /** The answer language, and its wording (meanings translated on the phone). */
+    lang: String = "en",
+    voice: Voice = ENGLISH,
 ) {
     val a = done.result.answer
     val ids = map.controls.map { it.id }.toSet()
     val steps = a.steps.filter { it.controlId in ids }
     val questions = a.questions.orEmpty()
-    val where = str(answeredWhere(done.result.ranOn))
+    val where = tl(lang, answeredWhere(done.result.ranOn))
     // Never core's "This panel can't do that.": the appliance's own words, then what it can do.
     // No button for the function the goal names: never a stand-in; ask for a tap on the photo.
     val absent = if (steps.isEmpty() && a.noAnswer == "missing") a.missingFunction else null
     val noAnswerLine =
-        if (absent != null) missingText(name, absent)
-        else if (a.noAnswer == "cant") cantText(name, done.shown) else str(R.string.unclear)
+        if (absent != null) missingText(name, absent, lang, voice.tr)
+        else if (a.noAnswer == "cant") cantText(name, done.shown, lang, voice.tr) else tl(lang, R.string.unclear)
     val tryThese = if (steps.isEmpty() && questions.isEmpty() && a.noAnswer == "cant") suggestionChips(map, tasks, 3) else emptyList()
     // A new answer scrolls into view.
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
@@ -452,12 +495,12 @@ fun AnswerView(
         @Composable
         fun Questions() = questions.forEachIndexed { n, q ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(q.text, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }.testTag("question"))
-                Text(str(R.string.question_pick), style = MaterialTheme.typography.bodyLarge, color = panelColors.muted)
+                Text(questionWords(map, q, voice), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() }.testTag("question"))
+                Text(tl(lang, R.string.question_pick), style = MaterialTheme.typography.bodyLarge, color = panelColors.muted)
                 q.choices?.let { cs ->
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         // A vague goal's choice asks again with it; a dial's choice adds its step.
-                        for (c in cs) ChoiceChip(c) {
+                        for (c in cs) ChoiceChip(c, if (lang == "en") null else choiceWords(map, q, choiceParts(c).first, voice)) {
                             if (q.refine == true) onAsk(refinedGoal(done.goal, c), refinedGoal(done.shown, choiceParts(c).first)) else onChoose(n, c)
                         }
                     }
@@ -471,39 +514,42 @@ fun AnswerView(
             // Can't do it: one gentle "no" buzz, then the calm card. No safety line: nothing to press.
             val v = androidx.compose.ui.platform.LocalView.current
             LaunchedEffect(done) { if (a.noAnswer == "cant") PanelHaptics.reject(v) }
-            Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant" || absent != null) null else str(R.string.ask_youAsked, "goal" to done.shown))
+            Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant" || absent != null) null else tl(lang, R.string.ask_youAsked, "goal" to done.shown))
             if (absent != null && photo != null && onCheckSpot != null) SpotPick(photo, absent, spotState, onCheckSpot)
             if (tryThese.isNotEmpty()) {
-                Text(str(R.string.cant_try), style = MaterialTheme.typography.titleLarge)
+                Text(tl(lang, R.string.cant_try), style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("tryThese")) {
                     for (s in tryThese) Chip(s.label, big = true) { onAsk(s.goal, s.label) }
                 }
             }
         } else {
-            Text(echoGoal(done.goal, done.shown, str(R.string.ask_to)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }.testTag("echo"))
+            Text(echoGoal(done.goal, done.shown, tl(lang, R.string.ask_to)), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }.testTag("echo"))
             if (photo != null) PhotoBoxes(photo, photoMarks(map, steps), str(R.string.ask_photoSteps, "name" to name))
             // Icons in plain words, never "[hourglass icon]" (as on the step card).
             steps.forEachIndexed { n, s ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val b = map.controls.find { it.id == s.controlId }?.box
                     if (photo != null && b != null && s.action != "enter") KeyCrop(photo, b, Modifier.height(40.dp))
-                    val line = withIconNames(stepWords(map, s))
+                    val line = withIconNames(stepWords(map, s, "screen", voice))
                     Text("${n + 1}. $line", style = MaterialTheme.typography.bodyLarge)
                 }
             }
             // A dial's position still to choose, under its steps.
             Questions()
             if (a.mode == "fallback")
-                Text(FALLBACK_LABEL, style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
+                Text(fallbackLabel(lang), style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
             // The safety line only where there is something to press.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("safety")) {
                 Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = panelColors.accentText)
-                Text(safetyLine(map, steps), style = MaterialTheme.typography.titleMedium)
+                Text(safetyLine(map, steps, lang), style = MaterialTheme.typography.titleMedium)
             }
         }
-        HybridChip(done.result.ranOn, where, map, createdAt, done.result.latencyMs)
+        HybridChip(done.result.ranOn, where, map, createdAt, done.result.latencyMs, lang)
     }
 }
+
+/** "Suggested steps — check the display." in the answer language. */
+fun fallbackLabel(lang: String): String = if (lang == "en") FALLBACK_LABEL else say(lang, "line.fallback")
 
 /** A quiet outlined pill: an icon and words (the words carry the meaning). */
 @Composable
@@ -523,11 +569,11 @@ fun Pill(icon: Int, text: String, modifier: Modifier = Modifier) {
  * and "Answered online" otherwise. Tap it for one plain sentence on how this one was answered.
  */
 @Composable
-fun HybridChip(ranOn: RanOn?, where: String, map: PanelMap? = null, createdAt: Long = 0L, latencyMs: Long = 0L) {
+fun HybridChip(ranOn: RanOn?, where: String, map: PanelMap? = null, createdAt: Long = 0L, latencyMs: Long = 0L, lang: String = "en") {
     var open by rememberSaveable { mutableStateOf(false) }
     val online = ranOn == RanOn.CLOUD
     val c = panelColors
-    val more = str(if (open) R.string.where_hide else R.string.where_more)
+    val more = tl(lang, if (open) R.string.where_hide else R.string.where_more)
     val seconds = String.format(Locale.US, "%.1f", latencyMs / 1000.0)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -544,7 +590,7 @@ fun HybridChip(ranOn: RanOn?, where: String, map: PanelMap? = null, createdAt: L
         }
         if (open)
             Text(
-                str(if (online) R.string.where_online_detail else R.string.where_device_detail, "s" to seconds),
+                tl(lang, if (online) R.string.where_online_detail else R.string.where_device_detail, "s" to seconds),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.fillMaxWidth().background(c.sunken, RoundedCornerShape(Tokens.Radius.card)).padding(16.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite }.testTag("whereDetail"),

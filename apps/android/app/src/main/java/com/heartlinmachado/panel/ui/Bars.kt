@@ -82,8 +82,9 @@ fun PhotoHero(photo: ImageBitmap, map: PanelMap, description: String, modifier: 
 
 /** A question's choice: the English first, the printed words smaller below ("kastdroog extra"). */
 @Composable
-fun ChoiceChip(choice: String, onClick: () -> Unit) {
-    val (english, printed) = choiceParts(choice)
+fun ChoiceChip(choice: String, label: String? = null, onClick: () -> Unit) {
+    // [label]: the choice in another answer language (one line, its printed words included).
+    val (english, printed) = if (label != null) label to null else choiceParts(choice)
     Button(
         onClick = onClick,
         shape = RoundedCornerShape(Tokens.Radius.control),

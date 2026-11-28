@@ -230,6 +230,8 @@ class MainActivity : ComponentActivity() {
         var spotState by remember(p.id) { mutableStateOf(com.heartlinmachado.panel.ui.SpotState.IDLE) }
         LaunchedEffect(ui) { if (ui !is com.heartlinmachado.panel.ask.AskUi.Done) spotState = com.heartlinmachado.panel.ui.SpotState.IDLE }
         val tasks = remember(p.id) { runCatching { (Json.parseToJsonElement(p.tasksJson) as JsonArray).map { it.jsonPrimitive.content } }.getOrDefault(emptyList()) }
+        // The answer language, remembered per appliance on this phone.
+        var answerLang by remember(p.id) { mutableStateOf(app.answerLangs.load(p.id)) }
         val photo by produceState<ImageBitmap?>(null, p.photoPath) { value = withContext(Dispatchers.IO) { loadPhoto(p.photoPath) } }
         // Remember the last goal answered, on this phone only, for "Ask again" on Home.
         LaunchedEffect(ui) {
@@ -258,6 +260,8 @@ class MainActivity : ComponentActivity() {
             ui = ui,
             deviceOnly = deviceOnly,
             onDeviceOnly = { deviceOnly = it; app.deviceOnly = it },
+            answerLang = answerLang,
+            onAnswerLang = { answerLang = it; app.answerLangs.save(p.id, it) },
             onAsk = { g, shown -> exportNote = null; scope.launch { asker.ask(map, g, shown) } },
             onRename = { newName ->
                 scope.launch {

@@ -10,8 +10,9 @@ import { ctl, fakeAsk } from "./fakes";
 /** A fake browser recognizer: records its settings; the test feeds it words. */
 class FakeRec {
   static last: FakeRec | null = null;
-  static available = vi.fn(async (o: { langs: string[]; processLocally: boolean }) =>
-    o.processLocally ? "available" : "unavailable",
+  static available = vi.fn(
+    async (o: { langs: string[]; processLocally: boolean }): Promise<string> =>
+      o.processLocally ? "available" : "unavailable",
   );
   static install = vi.fn(
     async (o: { langs: string[]; processLocally: boolean }) => o.processLocally,

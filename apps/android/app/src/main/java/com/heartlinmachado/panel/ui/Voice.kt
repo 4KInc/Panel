@@ -161,7 +161,7 @@ class DeviceRecognizer(private val ctx: Context) : Recognizer {
     }
 
     override fun listen(lang: String, onWords: (String) -> Unit, onDone: (String) -> Unit) {
-        if (!onDevice()) return onDone("")
+        if (!onDevice() || Build.VERSION.SDK_INT < 33) return onDone("")
         val r = SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
         live = r
         var heard = ""
