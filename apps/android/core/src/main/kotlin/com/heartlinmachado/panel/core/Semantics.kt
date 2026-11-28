@@ -314,10 +314,40 @@ private fun nearestLabel(map: PanelMap, c: Control): Control? {
 
 data class CheckedMap(val map: PanelMap, val problems: List<String>)
 
+/** A dial or selector: turned, or picks a program or option, or steps through printed options. */
+private fun isSelector(c: Control): Boolean =
+    c.kind == "dial" || c.options.isNotEmpty() ||
+        (c.roles ?: emptyList()).any { it == "dial" || it == "programSelector" || it == "optionSelector" }
+
+/** A selector's off or zero positions (as written, either language), lower case. */
+private fun offPositions(c: Control): Set<String> {
+    val out = linkedSetOf("off", "0", "zero")
+    for (o in c.offOptions ?: emptyList()) {
+        val k = Js.trim(o).lowercase()
+        out.add(k)
+        val i = c.options.indexOfFirst { Js.trim(it).lowercase() == k }
+        val printed = if (i >= 0) c.printedOptions?.getOrNull(i) else null
+        if (!printed.isNullOrEmpty()) out.add(Js.trim(printed).lowercase())
+    }
+    return out
+}
+
+/** The words of a selector's positions, printed and English, off positions left out. */
+private fun positionWords(c: Control): Set<String> {
+    val off = offPositions(c)
+    return LinkedHashSet(
+        (c.options + (c.printedOptions ?: emptyList()))
+            .filter { Js.trim(it).lowercase() !in off }
+            .flatMap { contentWords(it) },
+    )
+}
+
 /**
  * Generic checks on learned semantics, before the map is saved (no appliance words): a control's
- * target shares a word with its own label, its group or its nearest label, else its meaning is the
- * target; a control with a printed label keeps it among its aliases.
+ * target shares a word with its own label, its group or its nearest label (for a dial or selector,
+ * also its printed positions), else its meaning is the target; a dial's or selector's target is
+ * never an off or zero position, and when neither passes it is "<appliance> program dial"; a
+ * control with a printed label keeps it among its aliases.
  */
 fun checkSemantics(map: PanelMap): CheckedMap {
     val problems = mutableListOf<String>()
@@ -326,13 +356,21 @@ fun checkSemantics(map: PanelMap): CheckedMap {
         var next = c
         val target = c.target
         if (!target.isNullOrEmpty()) {
-            val t = contentWords(target)
+            val sel = isSelector(c)
             val near = nearestLabel(map, c)
-            val allowed = ownWords(c) + contentWords(c.group) + (near?.let(::ownWords) ?: emptySet())
-            if (t.none { it in allowed }) {
+            val allowed = ownWords(c) + contentWords(c.group) + (near?.let(::ownWords) ?: emptySet()) +
+                (if (sel) positionWords(c) else emptySet())
+            val off = if (sel) offPositions(c) else emptySet()
+            fun ok(t: String) = contentWords(t).any { it in allowed } && Js.trim(t).lowercase() !in off
+            if (!ok(target)) {
                 val meaning = Js.trim(Js.replaceAll(meaningOf(c), BRACKETS, ""))
-                problems.add("${c.id}: target \"$target\" shares no word with its label; \"$meaning\" used")
-                next = next.copy(target = meaning.ifEmpty { null })
+                val chosen = when {
+                    !sel -> meaning
+                    meaning.isNotEmpty() && ok(meaning) -> meaning
+                    else -> "${map.appliance} program dial"
+                }
+                problems.add("${c.id}: target \"$target\" not kept (not its label, group, nearest label or positions, or an off position); \"$chosen\" used")
+                next = next.copy(target = chosen.ifEmpty { null })
             }
         }
         val printed = squash(c.printedText ?: "")

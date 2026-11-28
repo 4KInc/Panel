@@ -382,13 +382,42 @@ function nearestLabel(map: PanelMap, c: Control): Control | undefined {
   return best;
 }
 
+/** A dial or selector: turned, or picks a program or option, or steps through printed options. */
+const isSelector = (c: Control) =>
+  c.kind === "dial" ||
+  c.options.length > 0 ||
+  Boolean(c.roles?.some((r) => r === "dial" || r === "programSelector" || r === "optionSelector"));
+
+/** The words of a selector's positions, printed and English, off positions left out. */
+function positionWords(c: Control): Set<string> {
+  const off = offPositions(c);
+  return new Set(
+    [...c.options, ...(c.printedOptions ?? [])]
+      .filter((o) => !off.has(o.trim().toLowerCase()))
+      .flatMap((o) => [...contentWords(o)]),
+  );
+}
+
+/** A selector's off or zero positions (as written, either language), lower case. */
+function offPositions(c: Control): Set<string> {
+  const out = new Set(["off", "0", "zero"]);
+  for (const o of c.offOptions ?? []) {
+    out.add(o.trim().toLowerCase());
+    const i = c.options.findIndex((x) => x.trim().toLowerCase() === o.trim().toLowerCase());
+    const printed = i >= 0 ? c.printedOptions?.[i] : undefined;
+    if (printed) out.add(printed.trim().toLowerCase());
+  }
+  return out;
+}
+
 /**
  * Generic checks on learned semantics, before the map is saved (no appliance words):
- * - a control's target shares a word with its own label (or printed text, meaning, icon), its
- *   group, or its nearest label ("refrigerator temperature" for arrows under Refrigerator); else
- *   the control's meaning is its target;
+ * - a control's target shares a word with its own label, its group or its nearest label (for a
+ *   dial or selector, also its printed positions), else its meaning is the target;
+ * - a dial's or selector's target is never an off or zero position; when neither the learned target
+ *   nor its meaning passes, it is "<appliance> program dial";
  * - a control with a printed label keeps it among its aliases.
- * Returns the map and what was changed, for the log.
+ * Each change is logged in `problems`.
  */
 export function checkSemantics(map: PanelMap): { map: PanelMap; problems: string[] } {
   const problems: string[] = [];
@@ -396,20 +425,29 @@ export function checkSemantics(map: PanelMap): { map: PanelMap; problems: string
     if (c.statusLight) return c;
     let next = c;
     if (c.target) {
-      const t = contentWords(c.target);
+      const sel = isSelector(c);
       const near = nearestLabel(map, c);
       const allowed = new Set([
         ...ownWords(c),
         ...contentWords(c.group),
         ...(near ? ownWords(near) : []),
+        ...(sel ? positionWords(c) : []),
       ]);
-      if (![...t].some((w) => allowed.has(w))) {
+      const off = sel ? offPositions(c) : new Set<string>();
+      const ok = (t: string) =>
+        [...contentWords(t)].some((w) => allowed.has(w)) && !off.has(t.trim().toLowerCase());
+      if (!ok(c.target)) {
         const meaning = meaningOf(c).replace(/[[\]]/g, "").trim();
+        const target = !sel
+          ? meaning
+          : meaning && ok(meaning)
+            ? meaning
+            : `${map.appliance} program dial`;
         problems.push(
-          `${c.id}: target "${c.target}" shares no word with its label; "${meaning}" used`,
+          `${c.id}: target "${c.target}" not kept (not its label, group, nearest label or positions, or an off position); "${target}" used`,
         );
         next = { ...next };
-        if (meaning) next.target = meaning;
+        if (target) next.target = target;
         else delete next.target;
       }
     }

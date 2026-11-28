@@ -230,3 +230,52 @@ describe("safety floor: learning may add matches, never remove the built-in ones
     expect(a.fired).toContain("safety floor: arrow pair");
   });
 });
+
+describe("a dial's target: its printed positions count, never an off position", () => {
+  const dial = (target: string, extra: Partial<Control> = {}) =>
+    map(
+      [
+        ctl("program_dial", "Off", {
+          kind: "dial",
+          group: "cycle",
+          printedText: "Uit",
+          meaning: "Off",
+          options: ["Off", "Easy-Care Extra Dry", "Iron Dry", "Super Quick 40'"],
+          printedOptions: [
+            "Uit",
+            "Kreukherstellend kastdroog extra",
+            "Strijkdroog",
+            "Extra Snel 40'",
+          ],
+          offOptions: ["Off"],
+          roles: ["dial", "programSelector", "off"],
+          target,
+          ...extra,
+        }),
+      ],
+      { appliance: "dryer" },
+    );
+  it("a target from its positions passes", () => {
+    const r = checkSemantics(dial("drying cycle"));
+    expect(r.map.controls[0]?.target).toBe("drying cycle");
+    expect(r.problems).toEqual([]);
+  });
+  it("printed positions count too", () => {
+    expect(checkSemantics(dial("strijkdroog setting")).problems).toEqual([]);
+  });
+  it("an off position is never the target: the neutral program dial", () => {
+    for (const t of ["Off", "uit", "0"]) {
+      const r = checkSemantics(dial(t));
+      expect(r.map.controls[0]?.target, t).toBe("dryer program dial");
+    }
+  });
+  it("nothing passes and the meaning is off: the neutral program dial, logged", () => {
+    const r = checkSemantics(dial("laundry heat"));
+    expect(r.map.controls[0]?.target).toBe("dryer program dial");
+    expect(r.problems[0]).toMatch(/program_dial: target "laundry heat" not kept.*"dryer program dial" used/);
+  });
+  it("a button that isn't a selector keeps the meaning fallback", () => {
+    const m = map([ctl("go", "Start", { target: "laundry heat" })], { appliance: "dryer" });
+    expect(checkSemantics(m).map.controls[0]?.target).toBe("Start");
+  });
+});

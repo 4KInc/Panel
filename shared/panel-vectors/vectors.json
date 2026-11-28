@@ -32215,8 +32215,559 @@
             "recipes": []
           },
           "problems": [
-            "down: target \"ice maker\" shares no word with its label; \"▼\" used",
+            "down: target \"ice maker\" not kept (not its label, group, nearest label or positions, or an off position); \"▼\" used",
             "quick: printed label \"Snel\" added to its aliases"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "drying cycle"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "drying cycle"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": []
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "strijkdroog setting"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "strijkdroog setting"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": []
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "Off"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "dryer program dial"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "program_dial: target \"Off\" not kept (not its label, group, nearest label or positions, or an off position); \"dryer program dial\" used"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "uit"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "dryer program dial"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "program_dial: target \"uit\" not kept (not its label, group, nearest label or positions, or an off position); \"dryer program dial\" used"
+          ]
+        }
+      },
+      {
+        "map": {
+          "appliance": "dryer",
+          "display": {
+            "currentValue": null,
+            "unit": null
+          },
+          "controls": [
+            {
+              "id": "program_dial",
+              "label": "Off",
+              "kind": "dial",
+              "group": "cycle",
+              "function": "off",
+              "box": {
+                "x": 0,
+                "y": 0,
+                "w": 0.1,
+                "h": 0.1
+              },
+              "pressMode": "press",
+              "holdSeconds": null,
+              "holdFunction": null,
+              "options": [
+                "Off",
+                "Easy-Care Extra Dry",
+                "Iron Dry",
+                "Super Quick 40'"
+              ],
+              "isIconOnly": false,
+              "confidence": 0.9,
+              "mergedOrUncertain": false,
+              "printedText": "Uit",
+              "meaning": "Off",
+              "printedOptions": [
+                "Uit",
+                "Kreukherstellend kastdroog extra",
+                "Strijkdroog",
+                "Extra Snel 40'"
+              ],
+              "offOptions": [
+                "Off"
+              ],
+              "roles": [
+                "dial",
+                "programSelector",
+                "off"
+              ],
+              "target": "laundry heat"
+            }
+          ],
+          "recipes": []
+        },
+        "expected": {
+          "map": {
+            "appliance": "dryer",
+            "display": {
+              "currentValue": null,
+              "unit": null
+            },
+            "controls": [
+              {
+                "id": "program_dial",
+                "label": "Off",
+                "kind": "dial",
+                "group": "cycle",
+                "function": "off",
+                "box": {
+                  "x": 0,
+                  "y": 0,
+                  "w": 0.1,
+                  "h": 0.1
+                },
+                "pressMode": "press",
+                "holdSeconds": null,
+                "holdFunction": null,
+                "options": [
+                  "Off",
+                  "Easy-Care Extra Dry",
+                  "Iron Dry",
+                  "Super Quick 40'"
+                ],
+                "isIconOnly": false,
+                "confidence": 0.9,
+                "mergedOrUncertain": false,
+                "printedText": "Uit",
+                "meaning": "Off",
+                "printedOptions": [
+                  "Uit",
+                  "Kreukherstellend kastdroog extra",
+                  "Strijkdroog",
+                  "Extra Snel 40'"
+                ],
+                "offOptions": [
+                  "Off"
+                ],
+                "roles": [
+                  "dial",
+                  "programSelector",
+                  "off"
+                ],
+                "target": "dryer program dial"
+              }
+            ],
+            "recipes": []
+          },
+          "problems": [
+            "program_dial: target \"laundry heat\" not kept (not its label, group, nearest label or positions, or an off position); \"dryer program dial\" used"
           ]
         }
       }
@@ -32438,7 +32989,7 @@
             "semantics": 3
           },
           "problems": [
-            "go: target \"baking\" shares no word with its label; \"Start\" used",
+            "go: target \"baking\" not kept (not its label, group, nearest label or positions, or an off position); \"Start\" used",
             "go: printed label \"Start\" added to its aliases"
           ]
         }

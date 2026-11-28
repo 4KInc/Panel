@@ -174,16 +174,20 @@ class PanelApp : Application() {
         }
         prefs.edit().putBoolean("seeded", true).putBoolean("renamed3", true)
             .putStringSet("seededFiles", done + todo).apply()
-        // Once: samples seeded before their semantics were frozen in the bundle (an earlier build
-        // re-learned them on start) get the bundled map back. Matched by name; nothing else changes.
-        if (!first && !prefs.getBoolean("frozenSemantics", false)) {
-            for (f in files) runCatching {
-                val e = parsePanelExport(assets.open("panels/$f").use { it.readBytes().decodeToString() })
+        // Samples get their bundled map back whenever it changes (an earlier build re-learned them on
+        // start, or their frozen semantics were re-made). Matched by name; nothing else changes.
+        val frozen = prefs.getStringSet("frozenMaps", null)?.toSet() ?: emptySet()
+        val stamps = HashSet<String>()
+        for (f in files) runCatching {
+            val e = parsePanelExport(assets.open("panels/$f").use { it.readBytes().decodeToString() })
+            val stamp = "$f:${e.map.toString().hashCode()}"
+            stamps.add(stamp)
+            if (!first && stamp !in frozen) {
                 for (x in db.panels().allOnce().filter { it.name == e.name })
                     db.panels().put(x.copy(mapJson = e.map.toString(), recipes = e.recipes, correctionsJson = e.corrections?.toString()))
-            }.onFailure { Log.w(TAG, "FROZEN $f failed: ${it.javaClass.simpleName}") }
-            prefs.edit().putBoolean("frozenSemantics", true).apply()
-        }
+            }
+        }.onFailure { Log.w(TAG, "FROZEN $f failed: ${it.javaClass.simpleName}") }
+        prefs.edit().putStringSet("frozenMaps", stamps).apply()
         // Each install or update of the judge APK starts the demo clean: no "Last time" on Home.
         val stamp = runCatching { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }.getOrDefault(0L)
         if (prefs.getLong("lastTimeCleared", 0L) != stamp) {

@@ -2020,7 +2020,32 @@ function build() {
         reask: [runs[0], runs[1], r("x", [], act("a", "b")), { controls: "x" }, null].map(
           (out) => ({ out, expected: semanticsReask(out) }),
         ),
-        check: [{ map: fridge, expected: checkSemantics(fridge) }],
+        check: [
+          fridge,
+          ...["drying cycle", "strijkdroog setting", "Off", "uit", "laundry heat"].map((target) =>
+            map(
+              [
+                ctl("program_dial", "Off", {
+                  kind: "dial",
+                  group: "cycle",
+                  printedText: "Uit",
+                  meaning: "Off",
+                  options: ["Off", "Easy-Care Extra Dry", "Iron Dry", "Super Quick 40'"],
+                  printedOptions: [
+                    "Uit",
+                    "Kreukherstellend kastdroog extra",
+                    "Strijkdroog",
+                    "Extra Snel 40'",
+                  ],
+                  offOptions: ["Off"],
+                  roles: ["dial", "programSelector", "off"],
+                  target,
+                }),
+              ],
+              { appliance: "dryer" },
+            ),
+          ),
+        ].map((m) => ({ map: m, expected: checkSemantics(m) })),
         learned: [
           { map: base, runs, expected: learnedMap(base, runs) },
           { map: base, runs: [null], expected: learnedMap(base, [null]) },
