@@ -51,7 +51,14 @@ describe("suggestion chips", () => {
       echoGoal("Set the fridge to 36 degrees", "Set the fridge to 36 degrees", "To {goal}"),
     ).toBe("To set the fridge to 36 degrees");
     expect(echoGoal("toggle door alarm", "Door alarm", "To {goal}")).toBe("Door alarm");
-    expect(echoGoal("TV volume", "TV volume", "To set {goal}")).toBe("To set TV volume");
+    // "To …" only when the goal starts with a verb; otherwise as typed, capitalised.
+    expect(echoGoal("TV volume", "TV volume", "To {goal}")).toBe("TV volume");
+    expect(echoGoal("highest fan speed", "highest fan speed", "To {goal}")).toBe(
+      "Highest fan speed",
+    );
+    expect(echoGoal("turn on auto mode", "turn on auto mode", "To {goal}")).toBe(
+      "To turn on auto mode",
+    );
     expect(
       echoGoal(
         "dry my clothes, kastdroog extra (Easy-Care Extra Dry)",

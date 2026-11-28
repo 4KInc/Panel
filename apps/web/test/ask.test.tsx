@@ -123,10 +123,13 @@ describe("Ask screen (4a)", () => {
     });
     const user = open(ask);
     await askFor(user, "warm up some snacks");
-    expect(await screen.findByText("Suggested steps — check the display.")).toBeTruthy();
-    // The safety note is on the step that presses Start.
+    await screen.findByRole("button", { name: "Next" });
+    // "Suggested steps" and the safety note are one line, on the step that presses Start.
+    expect(screen.queryByText("Suggested steps — check the display.")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getByText("Check the display before pressing Start.")).toBeTruthy();
+    expect(
+      screen.getByText("Suggested steps: check the display before pressing Start."),
+    ).toBeTruthy();
     expect(
       knownSteps(panel(), [
         { controlId: "ghost", action: "press" },

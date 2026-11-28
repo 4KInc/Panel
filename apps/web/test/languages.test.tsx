@@ -103,7 +103,10 @@ describe("answer language (web)", () => {
     expect(en.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getAllByRole("button", { name: "Nederlands" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { level: 3 }).textContent).toMatch(/steps/);
-    expect(document.body.textContent).toContain("Check the display before pressing Start.");
+    // A composed answer: "Suggested steps" and the safety line are one line.
+    expect(document.body.textContent).toContain(
+      "Suggested steps: check the display before pressing Start.",
+    );
   });
 
   it("Nederlands on a Dutch panel: printed words, no brackets; remembered for this appliance", async () => {
@@ -118,7 +121,9 @@ describe("answer language (web)", () => {
         "Druk op Start Stop",
       ]),
     );
-    expect(document.body.textContent).toContain("Controleer het display voordat je start.");
+    expect(document.body.textContent).toContain(
+      "Voorgestelde stappen: controleer het display voordat je start.",
+    );
     // The chrome stays English.
     expect(screen.getByRole("button", { name: /Your appliances/ })).toBeTruthy();
   });

@@ -3,7 +3,7 @@
  * echo of their goal, and a question's choices. What is asked never changes: a chip still asks
  * with the saved how-to's own goal, so the answer is the same; only the words shown are plainer.
  */
-import type { PanelMap } from "@panel/core";
+import { startsWithVerb, type PanelMap } from "@panel/core";
 
 /** A suggestion chip: the plain words shown, and the goal that is asked. */
 export interface Suggestion {
@@ -107,8 +107,10 @@ export function choiceParts(choice: string): [string, string | null] {
  * `template` ("To {goal}" → "To set the fridge to 36 degrees"); a chip is its plain words.
  */
 export function echoGoal(goal: string, shown: string, template: string): string {
-  // A chip's plain words (always capitalised) stand alone; anything typed reads "To …", also
-  // after a choice is added ("To dry my clothes, Easy-Care Extra Dry").
+  // A chip's plain words (always capitalised) stand alone; a typed goal that starts with a verb
+  // reads "To …", also after a choice is added ("To dry my clothes, Easy-Care Extra Dry"); any
+  // other goal is shown as typed, capitalised ("Highest fan speed").
   if (shown !== goal && /^\p{Lu}/u.test(shown)) return shown;
-  return template.replace("{goal}", shownGoal(shown, shown));
+  const g = shownGoal(shown, shown);
+  return startsWithVerb(g) ? template.replace("{goal}", g) : g.charAt(0).toUpperCase() + g.slice(1);
 }

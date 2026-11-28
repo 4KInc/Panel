@@ -820,7 +820,8 @@ function Result(props: {
       {notes.map((f) => (
         <p key={f}>{f}</p>
       ))}
-      {result.answer.mode === "fallback" ? (
+      {/* With steps, "Suggested steps" is part of the safety line (one line, not two). */}
+      {result.answer.mode === "fallback" && !steps.length ? (
         <p class="label label--warn">{tl(lang, "result.fallback")}</p>
       ) : null}
       {/* The hybrid chip: where this answer was worked out; open it for where it came from. */}
@@ -829,7 +830,7 @@ function Result(props: {
   );
   // Before pressing Start when a step presses Start, else that the display shows the change.
   // Only where there are steps to press: never on a question or a can't-do.
-  const safety = safetyLine(panel.map, steps, lang);
+  const safety = safetyLine(panel.map, steps, lang, result.answer.mode === "fallback");
 
   if (stepMode) {
     return (
