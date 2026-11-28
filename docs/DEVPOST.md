@@ -56,6 +56,12 @@ answering happens every time on the device.
 
 - **Scan:** one photo goes to Gemini through Firebase AI Logic. It returns a structured map of every
   control with its box on the photo. In the background, Gemini also writes 10–15 reusable how-tos.
+- **Every appliance is learned from its photo, with a small built-in safety net.** Once per
+  appliance, as text only, Gemini learns its own words: what each button is called in everyday
+  words, what it acts on, and the jobs that kind of appliance has a button for. It asks three times
+  and keeps what at least two answers agree on; plain code checks it before it's saved. A small
+  built-in list of functions (keep warm, popcorn…) still says "I couldn't find a … button" when
+  nothing on the panel is that function, so learning can add matches but never remove one.
 - **Ask:** Gemini Nano answers through Firebase AI Logic hybrid inference with `PREFER_ON_DEVICE`.
   On the web that's Chrome's Prompt API. On Android it's `firebase-ai-ondevice` with the ML Kit
   GenAI Prompt API on AICore. Nano picks a how-to and fills in the numbers, working only from the
@@ -92,18 +98,21 @@ checks, the same goal was right **5 of 5** times in 1.0–1.2 s.
 icon-only buttons, hold-only functions. Every fix is general, with a synthetic test, never tuned to
 one photo.
 
-**The Scan varies more than the answers.** The same answering code scored 71.4–76.2% on three fresh
+**The Scan varies more than the answers.** The same answering code scored 73.5–75.7% on three fresh
 Scans of the same photos. The one-time cloud Scan is the biggest source of error, which is why Panel
 offers a quick check and tap-to-teach.
 
 ## Accomplishments that we're proud of
 
 - **Works on appliance types it was never tuned on** (6 invented panels: coffee maker, kettle, AC
-  remote, rice cooker, garage keypad, car seat heater): **75.6%** averaged over 3 independent Scans;
-  lowest run **73.3%**. Per panel: rice cooker 100%, garage keypad 97%, car seat heater 75%, AC
-  remote 74%, kettle 60%, coffee maker 56%.
+  remote, rice cooker, garage keypad, car seat heater): **77.4%** averaged over 3 independent Scans;
+  lowest run **73.3%**. Per panel: rice cooker 100%, garage keypad 100%, AC remote 76%, car seat
+  heater 75%, kettle 67%, coffee maker 56%.
 - **27 real appliance photos** (US and EU; English, Dutch and icon-only labels; straight, angled,
-  wide and sideways): **73.9%** averaged over the same 3 Scans; lowest run **71.4%**.
+  wide and sideways): **74.3%** averaged over the same 3 Scans; lowest run **71.4%**.
+- **Learned words beat fixed word lists** on the same saved Scans: 74.3% vs 73.9% on the 27 photos,
+  77.4% vs 75.6% on the never-seen types. The built-in safety net changed 9 of 837 answers (1.1%),
+  all "make popcorn" on one oven, where it gave the same answer as before.
 - **Final build on a Pixel:** 12 demo goals, US and Dutch, **3/3** each, every answer on device.
 
 - **Microwave, 1 minute 30 seconds:** 5/5 on the device in Chrome (1.0–1.2 s) and 5/5 on a Pixel;
@@ -124,8 +133,6 @@ forever, and plain code keeps both honest. Then label where every answer came fr
 
 ## What's next for Panel
 
-- Learning each appliance's vocabulary from its Scan (prototype on a branch: better on hard panels,
-  not yet stable enough on device).
 - Answers in the person's own language, not just English.
 - Sharing a scanned appliance with family.
 - Smarter thermostats (the heat/cool switch) and multi-button combinations.

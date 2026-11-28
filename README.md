@@ -110,8 +110,8 @@ Checked on every build; details in [docs/A11Y.md](docs/A11Y.md).
 
 | Test                                                                                                                                             | Result                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Robustness: 27 real appliance photos (US and EU; English, Dutch, icon-only), 3 independent Scans × 3 runs                                        | **73.9%** averaged over the 3 Scans; lowest run **71.4%** ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md))                                                                                  |
-| Works on appliance types it was never tuned on (6 invented panels: coffee maker, kettle, AC remote, rice cooker, garage keypad, car seat heater) | **75.6%** averaged over 3 independent Scans; lowest run **73.3%** (per panel below)                                                                                                   |
+| Robustness: 27 real appliance photos (US and EU; English, Dutch, icon-only), 3 independent Scans × 3 runs                                        | **74.3%** averaged over the 3 Scans; lowest run **71.4%** ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md))                                                                                  |
+| Works on appliance types it was never tuned on (6 invented panels: coffee maker, kettle, AC remote, rice cooker, garage keypad, car seat heater) | **77.4%** averaged over 3 independent Scans; lowest run **73.3%** (per panel below)                                                                                                   |
 | Final build, demo flows on a Pixel: 12 goals × 3 runs, US and Dutch samples                                                                      | **12/12 goals 3/3**, every answer on device ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md#demo-flows-on-a-pixel-final-build))                                                              |
 | Holdout: 8 new appliance photos, never tuned on                                                                                                  | **5/8** right by hand; **2/8** by the strict automatic scorer (it can't match icon names to words)                                                                                    |
 | Development set: 9 photos                                                                                                                        | **6/9**                                                                                                                                                                               |
@@ -143,23 +143,35 @@ that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOT
 
 ## Robustness and Scan variance
 
+**Every appliance is learned from its photo, with a small built-in safety net.** After the Scan,
+Panel learns that appliance's own words once, as text only: what each button is called in everyday
+words, what it acts on, and the jobs that kind of appliance has a button for. It asks three times,
+keeps what at least two answers agree on, and checks the result in plain code before saving. A
+small built-in list of functions (keep warm, defrost, popcorn…) still says "I couldn't find a …
+button" when nothing on the panel is that function; learned words can add matches, never remove
+them. In testing the safety net changed 9 of 837 answers (1.1%), all "make popcorn" on one oven,
+where it gave the same answer as before.
+
+On the same saved Scans, learned words scored 74.3% on the 27 real photos (fixed word lists: 73.9%)
+and 77.4% on the never-seen appliance types (75.6%).
+
 Never-seen appliance types, averaged over 3 independent Scans, 3 runs each:
 
 | Invented panel  | Goals | Average  | Lowest run |
 | --------------- | ----- | -------- | ---------- |
 | Rice cooker     | 5     | **100%** | 100%       |
-| Garage keypad   | 4     | **97%**  | 75%        |
+| Garage keypad   | 4     | **100%** | 100%       |
+| AC remote       | 6     | **76%**  | 67%        |
 | Car seat heater | 4     | **75%**  | 75%        |
-| AC remote       | 6     | **74%**  | 67%        |
-| Kettle          | 5     | **60%**  | 60%        |
+| Kettle          | 5     | **67%**  | 60%        |
 | Coffee maker    | 6     | **56%**  | 50%        |
 
-The same answering code scored 71.4–76.2% on three fresh Scans of the same photos. The one-time
+The same answering code scored 73.5–75.7% on three fresh Scans of the same photos. The one-time
 cloud Scan is the biggest source of error, which is why Panel offers a quick check and tap-to-teach.
 Per Scan, per photo and the method: [docs/ROBUSTNESS.md](docs/ROBUSTNESS.md).
 
-**What's next:** learning each appliance's vocabulary from its Scan (prototype on a branch: better on
-hard panels, not yet stable enough on device).
+**What's next:** answers in the person's own language, sharing a scanned appliance with family, and
+smarter thermostats.
 
 ## What we tried
 
