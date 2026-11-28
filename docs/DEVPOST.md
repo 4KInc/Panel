@@ -92,7 +92,19 @@ checks, the same goal was right **5 of 5** times in 1.0–1.2 s.
 icon-only buttons, hold-only functions. Every fix is general, with a synthetic test, never tuned to
 one photo.
 
+**The Scan varies more than the answers.** The same answering code scored 71.4–76.2% on three fresh
+Scans of the same photos. The one-time cloud Scan is the biggest source of error, which is why Panel
+offers a quick check and tap-to-teach.
+
 ## Accomplishments that we're proud of
+
+- **Works on appliance types it was never tuned on** (6 invented panels: coffee maker, kettle, AC
+  remote, rice cooker, garage keypad, car seat heater): **75.6%** averaged over 3 independent Scans;
+  lowest run **73.3%**. Per panel: rice cooker 100%, garage keypad 97%, car seat heater 75%, AC
+  remote 74%, kettle 60%, coffee maker 56%.
+- **27 real appliance photos** (US and EU; English, Dutch and icon-only labels; straight, angled,
+  wide and sideways): **73.9%** averaged over the same 3 Scans; lowest run **71.4%**.
+- **Final build on a Pixel:** 12 demo goals, US and Dutch, **3/3** each, every answer on device.
 
 - **Microwave, 1 minute 30 seconds:** 5/5 on the device in Chrome (1.0–1.2 s) and 5/5 on a Pixel;
   the short "heat for 1:30" 3/3 on the Pixel. Answered online on the live site, also right, 2/2.
@@ -100,8 +112,8 @@ one photo.
   online, both right. Median 2.1 s.
 - **US demo flows on a Pixel:** microwave, fridge fast cool and dishwasher quick cycle, **5/5** each.
 - **Real Dutch appliances (°C):** dryer, washer (both goals), dishwasher, oven timer and thermostat
-  **3/3** each, on both web and Pixel. The miss we report: air fryer "keep warm" **0/3**, the case
-  that led us to tap-to-teach.
+  **3/3** each, on both web and Pixel. The miss we report: after a fresh Scan, air fryer "keep
+  warm" **0/3**, the case that led us to tap-to-teach; with the button taught by one tap, **3/3**.
 - **Holdout of 8 photos we never tuned on:** **5/8** right by hand. The strict automatic scorer
   gives **2/8** because it can't match icon names to words. Both are our lowest runs.
 
@@ -112,6 +124,8 @@ forever, and plain code keeps both honest. Then label where every answer came fr
 
 ## What's next for Panel
 
+- Learning each appliance's vocabulary from its Scan (prototype on a branch: better on hard panels,
+  not yet stable enough on device).
 - Answers in the person's own language, not just English.
 - Sharing a scanned appliance with family.
 - Smarter thermostats (the heat/cool switch) and multi-button combinations.

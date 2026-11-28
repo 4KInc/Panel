@@ -108,35 +108,58 @@ Checked on every build; details in [docs/A11Y.md](docs/A11Y.md).
 
 ## Evidence (lowest runs quoted)
 
-| Test                                                                                            | Result                                                                                                                                                                                |
-| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Holdout: 8 new appliance photos, never tuned on                                                 | **5/8** right by hand; **2/8** by the strict automatic scorer (it can't match icon names to words)                                                                                    |
-| Development set: 9 photos                                                                       | **6/9**                                                                                                                                                                               |
-| 100 questions in a row on the saved demo panels (web)                                           | **98 on device**, 2 online after a stall (both right); median 2.1 s, 95th percentile 8.2 s                                                                                            |
-| Simulated foreign-language panels: Chinese microwave, Japanese washer (rendered, check skipped) | **7/10**                                                                                                                                                                              |
-| Simulated foreign-language panel on a real microwave photo (labels added digitally)             | 9/9: "heat for 1:30", "defrost", "make toast" on a Pixel (2 each) and in Chrome (1 each)                                                                                              |
-| Android demo flows on a Pixel                                                                   | Microwave 1:30 **5/5**, fridge fast cool **5/5**, dishwasher quick cycle with heat dry **5/5** (warm runs on device, 0.8–1.5 s; the cold first run of each answered online, labelled) |
-| Raw on-device prompt vs Panel, same goal ("heat for 1 minute 30 seconds")                       | Raw Nano: **wrong** ("Start, +30 Sec"). Panel: **5/5 right**, 1.0–1.2 s                                                                                                               |
+| Test                                                                                                                                             | Result                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Robustness: 27 real appliance photos (US and EU; English, Dutch, icon-only), 3 independent Scans × 3 runs                                        | **73.9%** averaged over the 3 Scans; lowest run **71.4%** ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md))                                                                                  |
+| Works on appliance types it was never tuned on (6 invented panels: coffee maker, kettle, AC remote, rice cooker, garage keypad, car seat heater) | **75.6%** averaged over 3 independent Scans; lowest run **73.3%** (per panel below)                                                                                                   |
+| Final build, demo flows on a Pixel: 12 goals × 3 runs, US and Dutch samples                                                                      | **12/12 goals 3/3**, every answer on device ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md#demo-flows-on-a-pixel-final-build))                                                              |
+| Holdout: 8 new appliance photos, never tuned on                                                                                                  | **5/8** right by hand; **2/8** by the strict automatic scorer (it can't match icon names to words)                                                                                    |
+| Development set: 9 photos                                                                                                                        | **6/9**                                                                                                                                                                               |
+| 100 questions in a row on the saved demo panels (web)                                                                                            | **98 on device**, 2 online after a stall (both right); median 2.1 s, 95th percentile 8.2 s                                                                                            |
+| Simulated foreign-language panels: Chinese microwave, Japanese washer (rendered, check skipped)                                                  | **7/10**                                                                                                                                                                              |
+| Simulated foreign-language panel on a real microwave photo (labels added digitally)                                                              | 9/9: "heat for 1:30", "defrost", "make toast" on a Pixel (2 each) and in Chrome (1 each)                                                                                              |
+| Android demo flows on a Pixel                                                                                                                    | Microwave 1:30 **5/5**, fridge fast cool **5/5**, dishwasher quick cycle with heat dry **5/5** (warm runs on device, 0.8–1.5 s; the cold first run of each answered online, labelled) |
+| Raw on-device prompt vs Panel, same goal ("heat for 1 minute 30 seconds")                                                                        | Raw Nano: **wrong** ("Start, +30 Sec"). Panel: **5/5 right**, 1.0–1.2 s                                                                                                               |
 
 **Europe (real appliances, Dutch labels):** separate from the holdout set above; six real EU
 appliances (°C, 24-hour), each scanned once, 8 goals × 3 runs on a Pixel and in Chrome, every answer
 on device. Lowest of the two platforms:
 
-| Goal (EU panel)                                   | Result                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| Dryer: "quick dry, 40 minutes"                    | **3/3** both; Pixel 0.9 s                                           |
-| Dryer: "make toast" → "This panel can't do that." | **3/3** both                                                        |
-| Washer: "quick wash at 30 degrees"                | **3/3** both: quick dial position → 30°C → Start                    |
-| Washer: "the 15 minute wash"                      | **3/3** both: dial to Extra snel 15'/30' → Start                    |
-| Dishwasher: "quick wash with extra dry"           | **3/3** both: power → Snel → Extra Droog → start                    |
-| Oven: "set a 10 minute timer"                     | **3/3** both: timer → "Turn the ring until the display shows 10:00" |
-| Thermostat: "set it to 20 degrees"                | **3/3** both: "Turn the dial until the display shows 20°C"          |
-| Air fryer: "keep warm"                            | **0/3**: the presets still aren't mapped (a second look found none) |
+| Goal (EU panel)                                   | Result                                                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Dryer: "quick dry, 40 minutes"                    | **3/3** both; Pixel 0.9 s                                                                                                  |
+| Dryer: "make toast" → "This panel can't do that." | **3/3** both                                                                                                               |
+| Washer: "quick wash at 30 degrees"                | **3/3** both: quick dial position → 30°C → Start                                                                           |
+| Washer: "the 15 minute wash"                      | **3/3** both: dial to Extra snel 15'/30' → Start                                                                           |
+| Dishwasher: "quick wash with extra dry"           | **3/3** both: power → Snel → Extra Droog → start                                                                           |
+| Oven: "set a 10 minute timer"                     | **3/3** both: timer → "Turn the ring until the display shows 10:00"                                                        |
+| Thermostat: "set it to 20 degrees"                | **3/3** both: "Turn the dial until the display shows 20°C"                                                                 |
+| Air fryer: "keep warm"                            | **0/3** after a fresh Scan (the presets aren't mapped); **3/3** on a Pixel once the button is taught by a tap on the photo |
 
 Details: [docs/DEMO-NOTES.md §9](docs/DEMO-NOTES.md).
 
 "Right" means the steps reach the expected buttons in the order a person would press them. Numbers
 that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOTES.md).
+
+## Robustness and Scan variance
+
+Never-seen appliance types, averaged over 3 independent Scans, 3 runs each:
+
+| Invented panel  | Goals | Average  | Lowest run |
+| --------------- | ----- | -------- | ---------- |
+| Rice cooker     | 5     | **100%** | 100%       |
+| Garage keypad   | 4     | **97%**  | 75%        |
+| Car seat heater | 4     | **75%**  | 75%        |
+| AC remote       | 6     | **74%**  | 67%        |
+| Kettle          | 5     | **60%**  | 60%        |
+| Coffee maker    | 6     | **56%**  | 50%        |
+
+The same answering code scored 71.4–76.2% on three fresh Scans of the same photos. The one-time
+cloud Scan is the biggest source of error, which is why Panel offers a quick check and tap-to-teach.
+Per Scan, per photo and the method: [docs/ROBUSTNESS.md](docs/ROBUSTNESS.md).
+
+**What's next:** learning each appliance's vocabulary from its Scan (prototype on a branch: better on
+hard panels, not yet stable enough on device).
 
 ## What we tried
 
@@ -161,8 +184,9 @@ that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOT
 - **Fresh reads vary:** 2 of 9 fresh reads of the dishwasher photo merged two buttons into one; the
   Quick check and saved panels cover it.
 - **Small icon rows (EU air fryer):** Scan maps the arrows, menu and power, but not the eight
-  food-preset icons (keep-warm among them), even with the second look for missed controls; "keep
-  warm" then presses the power/start icon, a wrong answer.
+  food-preset icons (keep-warm among them), even with the second look for missed controls. "Keep
+  warm" then says "I couldn't find a keep warm button" and asks for a tap on the photo; once tapped,
+  it's answered 3/3.
 - **Unlabelled buttons:** on the EU thermostat Panel turns the dial and won't guess the two blank
   buttons unless you name them.
 - **The foreign-language demo panel is simulated:** its labels were added digitally to a photo of a
