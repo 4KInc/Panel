@@ -211,7 +211,8 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean, lang: Vo
             }
         }
         val (verb, verbWord) = verbOf(s, c, v.lang)
-        val until = s.until
+        // "Until the highest setting is shown" is in the words; there's no light to watch for.
+        val until = if (!s.until.isNullOrEmpty() && s.until in SUPERLATIVE_UNTIL.values) null else s.until
         val watch =
             if (verb == "untilLit" && !until.isNullOrEmpty() && !until[0].isDigit())
                 map.controls.find { it.id != s.controlId && it.statusLight == true && goalMentions(until, it.label) }
@@ -236,6 +237,7 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean, lang: Vo
                 watchId = watch?.id,
                 keycap = when {
                     isPad -> "0–9"
+                    v.lang != "en" && iconHeadline(c) != null -> trText(v, iconHeadline(c)?.meaning ?: "")
                     // Nothing printed on it (an arrow): its name in the answer language.
                     v.lang != "en" && c != null && printed == null && icon == null && c.printedText == "" -> localName(c, c.label, v)
                     else -> printed ?: icon ?: c?.label ?: s.controlId
@@ -303,7 +305,10 @@ fun stepDetail(map: PanelMap, v: StepView, lang: String = "en"): String = stepDe
 fun stepDetail(map: PanelMap, v: StepView, lang: Voice): String {
     val c = byId(map, v.targetIds.firstOrNull() ?: "")
     val iconOnly = c != null && isIconControl(c)
+    // "Press Auto mode (A button)": the card's second line is the icon itself, in words.
+    val ih = iconHeadline(c)
     val name = when {
+        ih != null && c != null -> trText(lang, iconName(c.icon ?: c.label))
         !v.meaning.isNullOrEmpty() -> upFirst(v.meaning)
         iconOnly -> say(lang.lang, "detail.iconButton", "icon" to trText(lang, iconName(c!!.icon ?: c.label)))
         else -> ""

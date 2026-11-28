@@ -23,6 +23,22 @@ fun isDirectionWord(w: String): Boolean = UP_WORDS.containsMatchIn(w) || DOWN_WO
 private val PRINTED_HOLD = Js.re("\\s*\\bhold\\s*\\d+\\s*s(?:ec(?:ond)?s?)?\\b.*$", ignoreCase = true)
 
 /** A label without its printed hold hint: "Display On/Off Hold 3 Sec" → "Display On/Off". */
+/** Words a goal can start with when it's an instruction ("turn on auto mode", "heat for 1:30"). */
+private val VERBS: Set<String> = (
+    "add adjust air bake begin blend boil boost brew broil cancel change chill clean clear close " +
+        "cook cool crisp defrost delay dim disable do dry drain enable fill finish freeze fry get give " +
+        "grill heat hold increase decrease keep let light lock lower make melt microwave mute open " +
+        "pause pick pop power program put raise reheat remove reset resume rinse roast run schedule " +
+        "select set show soak spin start steam stop switch toast turn unlock unmute use warm wash"
+    ).split(" ").toSet()
+private val FIRST_WORD = Js.re("^\\s*([A-Za-z]+)")
+
+/** True when the goal starts with a verb ("Turn on auto mode"), not a thing ("highest fan speed"). */
+fun startsWithVerb(goal: String): Boolean {
+    val first = FIRST_WORD.find(goal)?.groupValues?.get(1)?.lowercase()
+    return !first.isNullOrEmpty() && first in VERBS
+}
+
 fun printedName(label: String): String {
     val l = oneLine(label)
     return Js.trim(Js.replaceFirst(l, PRINTED_HOLD, "")).ifEmpty { l }

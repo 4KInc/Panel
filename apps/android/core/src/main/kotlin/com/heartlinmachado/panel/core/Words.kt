@@ -23,8 +23,10 @@ fun isStartControl(map: PanelMap, id: String): Boolean {
  * The safety line an answer ends with: "Check the display before pressing Start." when a step
  * presses a Start-type control (or there are no steps), else "Check the display shows the change."
  */
-fun safetyLine(map: PanelMap, steps: List<Step>, lang: String = "en"): String {
+fun safetyLine(map: PanelMap, steps: List<Step>, lang: String = "en", suggested: Boolean = false): String {
     val start = steps.isEmpty() || steps.any { isStartControl(map, it.controlId) }
+    // Suggested steps (the compose fallback): one line, "Suggested steps: check the display …".
+    if (suggested) return say(lang, if (start) "safety.suggestedStart" else "safety.suggestedChange")
     return say(lang, if (start) "safety.start" else "safety.change")
 }
 
@@ -59,6 +61,7 @@ fun localName(c: Control?, name: String, v: Voice, speech: Boolean = false): Str
             DOWN_ARROW.replace(UP_ARROW.replace(t) { " $up" }) { " $down" }
         } else t
     if (c == null) return arrows(name)
+    iconHeadline(c)?.let { return iconWords(it, v) }
     // Maps saved before Scans recorded printed text: the label is what's printed (in English).
     val raw = if (c.printedText == null && !c.isIconOnly && !ICON_LABEL.containsMatchIn(Js.trim(c.label))) name else c.printedText
     val printed = if (!raw.isNullOrEmpty() && !c.isIconOnly) printedName(oneLine(raw)) else ""
@@ -72,6 +75,12 @@ fun localName(c: Control?, name: String, v: Voice, speech: Boolean = false): Str
     if (printedLang(c) == v.lang) return arrows(printed)
     val meaning = trText(v, meaningOfName(c, name))
     return arrows(if (same(meaning, printed)) printed else "$printed ($meaning)")
+}
+
+/** "Auto mode (A button)": an icon-only control by its meaning, then a short icon hint. */
+private fun iconWords(ih: IconHeadline, v: Voice): String {
+    val hint = if (ih.hint.length > 1) trText(v, ih.hint) else ih.hint
+    return "${trText(v, ih.meaning)} (${say(v.lang, "detail.iconButton", "icon" to hint)})"
 }
 
 /** The English meaning behind a step's name (the name's own words when the Scan gave none). */
@@ -109,6 +118,7 @@ fun stepWords(map: PanelMap, s: Step, voice: String, lang: Voice): String {
     fun named(id: String?, name: String): String {
         val c = byId(map, id)
         if (!en) return localName(c, name, v, voice == "speech")
+        iconHeadline(c)?.let { return iconWords(it, v) }
         return if (voice == "speech") spokenName(c, name, "en") else shownName(c, name)
     }
     fun opt(o: String) =
@@ -125,7 +135,9 @@ fun stepWords(map: PanelMap, s: Step, voice: String, lang: Voice): String {
         if (n in listOf("dial", "ring", "knob", "wheel")) t("noun.$n") else if (en) "the $n" else t("noun.dial")
     val name = if (anon) theNoun(noun) else named(s.controlId, plain)
     val untilV = s.until ?: ""
+    val sup = SUPERLATIVE_UNTIL.entries.firstOrNull { it.value == untilV }?.key
     val until = when {
+        sup != null -> t(if (sup == "lastLight") "step.isLit" else "step.isShown", "value" to t("what.$sup"))
         STARTS_DIGIT.containsMatchIn(untilV) -> t("step.displayShows", "value" to untilV)
         x?.group == "mode" -> t("step.modeShows", "value" to opt(untilV))
         else -> t("step.isLit", "value" to opt(untilV))

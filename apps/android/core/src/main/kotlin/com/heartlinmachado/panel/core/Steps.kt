@@ -16,6 +16,13 @@ private fun digitId(map: PanelMap, d: String): String? =
 fun keypadId(map: PanelMap): String? = map.controls.find { it.kind == "keypad_digit" }?.id
 
 /** What an "Enter …" step asks for, in plain words. */
+/** "Press Fan until the highest setting is shown": the `until` of a superlative goal's step. */
+val SUPERLATIVE_UNTIL: Map<String, String> = linkedMapOf(
+    "highest" to "the highest setting",
+    "lowest" to "the lowest setting",
+    "lastLight" to "the last light",
+)
+
 val ENTER_WHAT: Map<String, String> = mapOf(
     "time" to "the time",
     "power" to "the power level",

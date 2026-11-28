@@ -478,9 +478,9 @@ suspend fun answerGoal(map0: PanelMap, goal: String, ask: AskJson, toggles: Rule
     // Arrow pairs named after what they set ("Freezer ▲"), on maps saved before this too.
     val map = namedArrows(map0)
     val parts = splitGoal(goal)
-    if (parts.size == 1) return answerOne(map, goal, ask, toggles).copy(parts = parts)
+    if (parts.size == 1) return withSuperlative(map, goal, answerOne(map, goal, ask, toggles)).copy(parts = parts)
     val answers = ArrayList<Answer>()
-    for (p in parts) answers.add(answerOne(map, p, ask, toggles))
+    for (p in parts) answers.add(withSuperlative(map, p, answerOne(map, p, ask, toggles)))
     val ok = answers.filter { it.mode != "none" }
     val mode = if (ok.isEmpty()) "none" else if (answers.all { it.mode == "recipe" }) "recipe" else "fallback"
     val steps = answers.flatMap { it.steps }
@@ -541,3 +541,53 @@ fun chooseAnswer(map: PanelMap, answer: Answer, index: Int, choice: String): Ans
 /** A fill that picked no saved task. */
 private fun isNone(f: JsonElement?): Boolean =
     ((f as? JsonObject)?.get("recipeId") as? JsonPrimitive)?.let { it.isString && it.content == "none" } == true
+
+private val SUPERLATIVE = Js.re("\\b(highest|lowest|max|maximum|min|minimum|fastest|slowest|strongest|quietest|turbo)\\b", ignoreCase = true)
+private val SUPERLATIVE_LOW = Js.re("\\b(lowest|min|minimum|slowest|quietest)\\b", ignoreCase = true)
+private val ON_OFF_FN = Js.re("\\b(on/off|on or off|turn on|turn off|start|pause)\\b")
+private val LEVEL_WORDS = Js.re("\\b(speed|speeds|level|levels|intensity|strength)\\b")
+private val FAN_WORD = Js.re("\\bfan\\b")
+private val LEVEL_LIGHT = Js.re("\\b(speed|level|fan)\\b", ignoreCase = true)
+
+/**
+ * A button that steps through levels each press (fan speed, power level, intensity), not one
+ * that turns something on or off.
+ */
+fun cyclesLevels(c: Control): Boolean {
+    if (c.kind != "button") return false
+    val fn = c.function.lowercase()
+    if (ON_OFF_FN.containsMatchIn(fn)) return false
+    val text = "${c.label} ${c.meaning ?: ""} $fn ${c.group}".lowercase()
+    return LEVEL_WORDS.containsMatchIn(text) || FAN_WORD.containsMatchIn("${c.label} ${c.meaning ?: ""}".lowercase())
+}
+
+/** The lights that show a cycling button's level (two or more), e.g. four fan-speed dots. */
+private fun levelLights(map: PanelMap, c: Control): Int = map.controls.count { x ->
+    x.id != c.id && x.statusLight == true &&
+        (x.group == c.group || LEVEL_LIGHT.containsMatchIn("${x.label} ${x.meaning ?: ""} ${x.function}"))
+}
+
+/**
+ * "Highest fan speed" on a button that cycles levels: never a single press. "Press Fan until the
+ * highest (lowest) setting is shown", or "until the last light is lit" when level lights show it.
+ */
+fun superlativeSteps(map: PanelMap, goal: String, steps: List<Step>): List<Step> {
+    if (!SUPERLATIVE.containsMatchIn(goal)) return steps.toList()
+    val low = SUPERLATIVE_LOW.containsMatchIn(goal)
+    return steps.map { s ->
+        val c = byId(map, s.controlId)
+        if (s.action != "press" || c == null || !cyclesLevels(c)) return@map s
+        val until = when {
+            low -> SUPERLATIVE_UNTIL.getValue("lowest")
+            levelLights(map, c) >= 2 -> SUPERLATIVE_UNTIL.getValue("lastLight")
+            else -> SUPERLATIVE_UNTIL.getValue("highest")
+        }
+        Step(controlId = s.controlId, action = "press_until", until = until)
+    }
+}
+
+private fun withSuperlative(map: PanelMap, goal: String, a: Answer): Answer {
+    val steps = superlativeSteps(map, goal, a.steps)
+    if (steps.withIndex().all { (i, s) -> s === a.steps.getOrNull(i) }) return a
+    return a.copy(steps = steps, words = answerWords(map, steps, a.mode, a.noAnswer, emptyList(), a.questions ?: emptyList(), a.missingFunction))
+}

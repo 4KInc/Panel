@@ -23,6 +23,41 @@ fun halfWidth(s: String): String {
     return sb.toString()
 }
 
+private val ICON_GENERIC = Js.re("\\b(icon|symbol|sign|shape|logo|glyph|graphic|image|picture|button)\\b", ignoreCase = true)
+private val ICON_JOIN = Js.re("\\b(?:with|inside|around|over|under|above|below|on|in|and|of|between|surrounded|next)\\b", ignoreCase = true)
+private val ICON_LETTER = Js.re("\\b(?:letter|character|number)\\s+([A-Za-z0-9])\\b", ignoreCase = true)
+private val ICON_ONE_CHAR = Js.re("^\\s*([A-Za-z0-9])\\s*$")
+private val ICON_BRACKETED = Js.re("^\\[[^\\]]+\\]$")
+
+/**
+ * A short name for an icon, for a hint ("A" for "Letter A inside circle with arrows", "moon" for
+ * "Crescent moon with stars"): its letter, else the last word before "with", "inside", "around"….
+ */
+fun iconHint(icon: String): String {
+    val head = ICON_JOIN.find(icon)?.let { icon.substring(0, it.range.first) } ?: icon
+    val letter = ICON_LETTER.find(head) ?: ICON_ONE_CHAR.find(head)
+    val l = letter?.groupValues?.get(1)
+    if (!l.isNullOrEmpty()) return l.uppercase()
+    val words = Js.split(Js.trim(Js.replaceAll(head, ICON_GENERIC, " ")), WS).filter { it.isNotEmpty() }
+    return (words.lastOrNull() ?: iconName(icon)).lowercase()
+}
+
+/** What an icon-only control does, and a short hint of its icon (see [iconHeadline]). */
+data class IconHeadline(val meaning: String, val hint: String)
+
+/**
+ * An icon-only control said by what it does, with a short icon hint: "Auto mode" and "A" for an
+ * "A in a circle" button ("Press Auto mode (A button)"). Null when nothing better than the icon
+ * description is known (then the icon is the name), and for arrows (named by what they set).
+ */
+fun iconHeadline(c: Control?): IconHeadline? {
+    if (c == null || !isIconControl(c) || c.kind == "arrow_up" || c.kind == "arrow_down") return null
+    val icon = iconName(c.icon ?: c.label)
+    val m = Js.trim(c.meaning ?: (if (ICON_BRACKETED.containsMatchIn(Js.trim(c.label))) "" else c.label))
+    if (m.isEmpty() || sameWords(m, icon) || sameWords(m, iconName(c.label))) return null
+    return IconHeadline(m.substring(0, 1).uppercase() + m.substring(1), iconHint(icon))
+}
+
 /** The control's English meaning; maps saved before Scan recorded meanings use the name. */
 fun meaningOf(c: Control): String = c.meaning ?: c.label
 

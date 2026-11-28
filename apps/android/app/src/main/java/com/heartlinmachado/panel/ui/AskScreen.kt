@@ -70,7 +70,6 @@ import com.heartlinmachado.panel.ai.answeredWhere
 import com.heartlinmachado.panel.ask.ASK_PROBLEM_COPY
 import com.heartlinmachado.panel.ask.AskProblemKind
 import com.heartlinmachado.panel.ask.AskUi
-import com.heartlinmachado.panel.core.FALLBACK_LABEL
 import com.heartlinmachado.panel.core.PanelMap
 import com.heartlinmachado.panel.core.refinedGoal
 import com.heartlinmachado.panel.core.safetyLine
@@ -82,7 +81,6 @@ import com.heartlinmachado.panel.core.Voice
 import com.heartlinmachado.panel.core.choiceWords
 import com.heartlinmachado.panel.core.panelLang
 import com.heartlinmachado.panel.core.questionWords
-import com.heartlinmachado.panel.core.say
 import com.heartlinmachado.panel.core.wordsToTranslate
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -277,9 +275,9 @@ fun AskScreen(
     if (doneUi != null && guided && doneSteps.isNotEmpty() && doneUi.result.answer.questions.isNullOrEmpty()) {
         val where = tl(answerLang, answeredWhere(doneUi.result.ranOn))
         val heading = echoGoal(doneUi.goal, doneUi.shown, tl(answerLang, R.string.guided_to))
-        GuidedSteps(map, photo, doneSteps, heading, reader, safetyLine(map, doneSteps, answerLang), onShowAll = { reader.stop(); guided = false }, voice = answerVoice) {
-            if (doneUi.result.answer.mode == "fallback")
-                Text(fallbackLabel(answerLang), style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
+        // Suggested steps (the compose fallback): one line, "Suggested steps: check the display …".
+        val suggested = doneUi.result.answer.mode == "fallback"
+        GuidedSteps(map, photo, doneSteps, heading, reader, safetyLine(map, doneSteps, answerLang, suggested), onShowAll = { reader.stop(); guided = false }, voice = answerVoice) {
             HybridChip(doneUi.result.ranOn, where, map, createdAt, doneUi.result.latencyMs, answerLang)
             langBar()
         }
@@ -290,7 +288,7 @@ fun AskScreen(
     val readVoice = if (readIn == answerLang) answerVoice else ENGLISH
     val stepLine = tl(readIn, R.string.read_step)
     val spoken = doneSteps.map { withIconNames(stepWords(map, it, "speech", readVoice)) }
-    val spokenSafety = safetyLine(map, doneSteps, readIn)
+    val spokenSafety = safetyLine(map, doneSteps, readIn, suggested = doneUi?.result?.answer?.mode == "fallback")
     val readAll: (() -> Unit)? =
         if (doneUi != null && doneSteps.isNotEmpty() && readLang != null) {
             {
@@ -536,20 +534,16 @@ fun AnswerView(
             }
             // A dial's position still to choose, under its steps.
             Questions()
-            if (a.mode == "fallback")
-                Text(fallbackLabel(lang), style = MaterialTheme.typography.labelLarge, modifier = Modifier.background(panelColors.sunken, RoundedCornerShape(Tokens.Radius.key)).padding(horizontal = 14.dp, vertical = 8.dp))
-            // The safety line only where there is something to press.
+            // The safety line only where there is something to press; suggested steps (the compose
+            // fallback) merge into it: "Suggested steps: check the display shows the change."
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("safety")) {
                 Icon(painterResource(R.drawable.ic_info), contentDescription = null, tint = panelColors.accentText)
-                Text(safetyLine(map, steps, lang), style = MaterialTheme.typography.titleMedium)
+                Text(safetyLine(map, steps, lang, suggested = a.mode == "fallback"), style = MaterialTheme.typography.titleMedium)
             }
         }
         HybridChip(done.result.ranOn, where, map, createdAt, done.result.latencyMs, lang)
     }
 }
-
-/** "Suggested steps — check the display." in the answer language. */
-fun fallbackLabel(lang: String): String = if (lang == "en") FALLBACK_LABEL else say(lang, "line.fallback")
 
 /** A quiet outlined pill: an icon and words (the words carry the meaning). */
 @Composable

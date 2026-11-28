@@ -51,7 +51,9 @@ class SuggestionsTest {
         assertEquals("To set the fridge to 36 degrees", echoGoal("Set the fridge to 36 degrees", "Set the fridge to 36 degrees", "To {goal}"))
         assertEquals("Door alarm", echoGoal("toggle door alarm", "Door alarm", "To {goal}"))
         assertFalse(echoGoal("toggle door alarm", "Door alarm", "To {goal}").contains("toggle"))
-        assertEquals("To set TV volume", echoGoal("TV volume", "TV volume", "To set {goal}"))
+        // Not an instruction: shown as typed, capitalised, without "To …".
+        assertEquals("TV volume", echoGoal("TV volume", "TV volume", "To set {goal}"))
+        assertEquals("Highest fan speed", echoGoal("highest fan speed", "highest fan speed", "To {goal}"))
         assertEquals("To dry my clothes, Easy-Care Extra Dry", echoGoal("dry my clothes, kastdroog extra (Easy-Care Extra Dry)", "dry my clothes, Easy-Care Extra Dry", "To {goal}"))
     }
 

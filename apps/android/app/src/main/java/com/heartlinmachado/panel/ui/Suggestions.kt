@@ -1,6 +1,7 @@
 package com.heartlinmachado.panel.ui
 
 import com.heartlinmachado.panel.core.PanelMap
+import com.heartlinmachado.panel.core.startsWithVerb
 
 /**
  * Display only, as web `ui/suggest.ts`: the words a person sees on a suggestion chip, the echo of
@@ -73,12 +74,13 @@ fun goalFor(words: String, chips: List<Suggestion>): String =
  * degrees" ([to] is the template with {goal}); a chip as its plain words ("Gentle drying").
  */
 fun echoGoal(goal: String, shown: String, to: String): String {
-    // A chip's plain words (always capitalised) stand alone; anything typed reads "To …", also
-    // after a choice is added ("To dry my clothes, Easy-Care Extra Dry").
+    // A chip's plain words (always capitalised) stand alone; a typed goal that starts with a verb
+    // reads "To …", also after a choice is added ("To dry my clothes, Easy-Care Extra Dry"); any
+    // other goal is shown as typed, capitalised ("Highest fan speed"). As web's suggest.ts.
     if (shown != goal && shown.firstOrNull()?.isUpperCase() == true) return shown
     val g = shown.trim().trimEnd('.', '!', '?')
     val lower = if (g.length > 1 && g[1].isUpperCase()) g else g.replaceFirstChar { it.lowercase() }
-    return to.replace("{goal}", lower)
+    return if (startsWithVerb(lower)) to.replace("{goal}", lower) else lower.replaceFirstChar { it.uppercase() }
 }
 
 /**
