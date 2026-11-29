@@ -3,7 +3,7 @@
  * they match). Placeholders are `{name}`, filled with `t()`. `rich()` turns `code` and **bold**
  * into elements where a string needs them.
  */
-import { say, type Lang } from "@panel/core";
+import { say, template, type Lang } from "@panel/core";
 
 export const STRINGS = {
   // App
@@ -318,7 +318,10 @@ export function tl(
   key: StringKey,
   params: Record<string, string | number> = {},
 ): string {
-  return lang === "en" ? t(key, params) : say(lang, key, params);
+  // A string with no template in the language (screen chrome) stays English, as on Android.
+  return lang === "en" || (template(lang, key) === undefined && template("en", key) === undefined)
+    ? t(key, params)
+    : say(lang, key, params);
 }
 
 /** The string for `key`, with `{name}` placeholders filled. */

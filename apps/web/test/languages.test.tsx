@@ -8,6 +8,7 @@ import { resetTranslations, translateStatus, translateWords } from "../src/ask/t
 import type { SavedPanel } from "../src/store/panels";
 import { Ask } from "../src/ui/Ask";
 import { loadAnswerLang } from "../src/ui/settings";
+import { tl } from "../src/ui/strings";
 import { ctl, fakeAsk } from "./fakes";
 
 beforeEach(() => localStorage.clear());
@@ -200,6 +201,16 @@ describe("answer language (web)", () => {
       text: expect.stringContaining("Draai de knop naar Extra Snel 40'"),
       lang: "nl-NL",
     });
+  });
+});
+
+describe("screen chrome without a template", () => {
+  it("stays English in every language, never a raw key", () => {
+    expect(tl("ja", "result.photoAlt", { n: 5 })).toBe(
+      "Photo with the 5 step buttons outlined and numbered",
+    );
+    expect(tl("nl", "spot.check")).toBe("Check this spot");
+    expect(tl("nl", "lang.more")).toBe("More languages");
   });
 });
 
