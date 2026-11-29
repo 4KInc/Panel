@@ -27,7 +27,7 @@ older adults and anyone facing an unfamiliar appliance.
   on this device" on the Ask screen (off by default). See ARCHITECTURE.md privacy promises.
 
 Design, routing, privacy notes and verified APIs: [ARCHITECTURE.md](ARCHITECTURE.md).
-Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-spike/RESULTS.md](tools/vision-spike/RESULTS.md).
+Build plan: `docs/PLAN-PANEL.md` (local only, git-ignored). Evidence: [tools/vision-spike/RESULTS.md](tools/vision-spike/RESULTS.md).
 
 ## Hard rules
 

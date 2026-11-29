@@ -30,7 +30,7 @@ relative's kitchen, a machine labelled in a language they can't read.
 - **Try it:** https://second-look-3ed8c.web.app (desktop Chrome; see [Setup for judges](#setup-for-judges))
 - **Android:** the judge APK on this repository's Releases page
 - Built for #BuildHybridAI 2026. Design: [ARCHITECTURE.md](ARCHITECTURE.md) · Evidence:
-  [docs/DEMO-NOTES.md](docs/DEMO-NOTES.md), [docs/ANDROID.md](docs/ANDROID.md),
+  [docs/ROBUSTNESS.md](docs/ROBUSTNESS.md), [docs/ANDROID.md](docs/ANDROID.md),
   [tools/vision-spike/RESULTS.md](tools/vision-spike/RESULTS.md)
 
 ## Screenshots
@@ -149,10 +149,10 @@ on device. Lowest of the two platforms:
 | Thermostat: "set it to 20 degrees"                | **3/3** both: "Turn the dial until the display shows 20°C"                                                                 |
 | Air fryer: "keep warm"                            | **0/3** after a fresh Scan (the presets aren't mapped); **3/3** on a Pixel once the button is taught by a tap on the photo |
 
-Details: [docs/DEMO-NOTES.md §9](docs/DEMO-NOTES.md).
+Pixel runs: [docs/ROBUSTNESS.md](docs/ROBUSTNESS.md#demo-flows-on-a-pixel-final-build).
 
 "Right" means the steps reach the expected buttons in the order a person would press them. Numbers
-that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOTES.md).
+that went down are reported as they were; see [docs/ROBUSTNESS.md](docs/ROBUSTNESS.md).
 
 ## Robustness and Scan variance
 

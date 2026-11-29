@@ -67,7 +67,7 @@ The fixed T1/T2 prompts, schemas, `canonicalizeMap`, `postCheck` and `scoreSteps
   `apps/web/test/privacy.test.tsx`). "Only answer on this device" (Ask screen → Answer settings,
   off by default, stored on the device) turns every cloud answer off.
 - **Conflict 1 — `PREFER_ON_DEVICE` sends the question to the cloud when Nano is missing.** Most
-  judges' computers can't run Nano. Decision needed (see `docs/PLAN-PANEL.md`, open question 1):
+  judges' computers can't run Nano. Decision needed:
   recommended — keep `PREFER_ON_DEVICE` so everyone gets an answer, label it on screen
   ("Answered online: this computer can't run the private on-device model"), and word the promise
   as "on devices that support on-device AI". The spike also found the SDK silently goes to the cloud
@@ -195,7 +195,3 @@ cancel button, never a spinner alone.
 - Android package: `com.heartlinmachado.panel` (renamed from `com.heartlinmachado.secondlook` on
   2026-11-24). Never put the git author's handle in package names, app ids or user-facing text.
 - Commits are not rewritten unless the owner asks.
-
-## Open questions
-
-See `docs/PLAN-PANEL.md` → "Open questions for the owner".
