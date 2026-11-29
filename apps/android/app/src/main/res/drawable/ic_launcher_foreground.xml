@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground: the Panel mark's amber ring (web Mark, ui/icons.tsx), scaled so the
+     ink square is the 72 dp visible area of the 108 dp adaptive icon. Also the themed (monochrome) icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M45.7,34.6 H62.3 A11.1,11.1 0 0 1 73.4,45.7 V62.3 A11.1,11.1 0 0 1 62.3,73.4 H45.7 A11.1,11.1 0 0 1 34.6,62.3 V45.7 A11.1,11.1 0 0 1 45.7,34.6 Z"
+        android:strokeColor="#FFB020"
+        android:strokeWidth="8.3"
+        android:fillColor="#00000000" />
+</vector>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ink (design/tokens.json), the Panel mark's square. -->
+    <color name="ic_launcher_background">#15171A</color>
+</resources>
