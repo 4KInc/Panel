@@ -54,6 +54,7 @@ No Play Integrity and no Play Console linking: the APK ships through GitHub Rele
 
 4. **API key restriction** — restrict the Android key to package `com.heartlinmachado.panel` +
    the signing certificate's SHA-1.
-5. **After judging (Dec 16, 2026)** — revoke whatever judging credential Phase 3 ends up using.
+5. **After judging (Dec 16, 2026)** — keep the judge App Check debug token (`judge-2026`) registered
+   (owner's decision, 2026-11-29), so the judge APK keeps working.
 
 See ARCHITECTURE.md → "Android App Check: provider under review" for the decision order.

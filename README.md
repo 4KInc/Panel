@@ -84,7 +84,7 @@ the path that was requested, so a "prefer on device" call the SDK sent to the cl
 | Ask            | `PREFER_ON_DEVICE` with Chrome's built-in Gemini Nano; JSON schema with a per-map enum of button ids | `PREFER_ON_DEVICE` via `firebase-ai-ondevice` (Gemini Nano); ids validated in code |
 | Stall fallback | Cloud call with the question text and saved map only, never the photo                                | Same                                                                               |
 | Labels         | `response.inferenceSource` → the line under every answer                                             | `inferenceSource` → the same line                                                  |
-| App Check      | reCAPTCHA Enterprise; limited-use tokens on every AI call                                            | Debug provider with one token registered for the judging window (see below)        |
+| App Check      | reCAPTCHA Enterprise; limited-use tokens on every AI call                                            | Debug provider with one token registered for the judge build (see below)           |
 | Kill switch    | Remote Config `cloud_checks_enabled` gates every cloud call                                          | Same                                                                               |
 
 The checking logic is one TypeScript package, `@panel/core` (341 unit tests, 87% branch coverage),
@@ -239,8 +239,8 @@ it (or from a computer: `adb install panel-judge.apk`). Four demo panels are alr
 the simulated foreign-language one. Wait for "Ready on this device" (about 30 s), open a panel and
 ask.
 
-**App Check note:** the judge APK carries one App Check **debug token**, registered only for the
-judging window and **revoked after it (Dec 16, 2026)**. If the cloud is refused, Scan says "Cloud
+**App Check note:** the judge APK carries one App Check **debug token**, registered for the judge
+build. It stays registered after judging, so the APK keeps working. If the cloud is refused, Scan says "Cloud
 features unavailable right now" and Ask keeps working on the device.
 
 **Develop:**

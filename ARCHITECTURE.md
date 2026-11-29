@@ -132,8 +132,8 @@ keeps working. Second Look's `scam_pattern_hints`, `warning_banner`, `cloud_chec
   2. a custom provider backed by a small rate-limited Cloud Function behind the kill switch;
   3. never fixed secrets in the debug provider's storage.
 - **Owner's decision (6e, 2026-11-26), replacing the order above for the judging window:** the
-  judge APK carries one debug token, registered for judging only and revoked on Dec 16, 2026; the
-  README says so. It comes from a git-ignored file at build time and is never printed or committed
+  judge APK carries one debug token, registered for the judge build. It stays registered after
+  judging (owner's decision, 2026-11-29), so the APK keeps working; the README says so. It comes from a git-ignored file at build time and is never printed or committed
   ([docs/ANDROID.md](docs/ANDROID.md) → Judge build).
 - App Check failure degrades calmly: Scan can't run, saved panels still work, no raw errors.
 

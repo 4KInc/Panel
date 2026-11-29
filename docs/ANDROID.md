@@ -200,7 +200,7 @@ behind `BuildConfig.DEV_HOOKS`, true only in a plain debug build. Release builds
 
 A separate build type, **`judge`**: release code (not debuggable), signed with a project key, no adb
 hooks (`DEV_HOOKS` false), the demo panels bundled, and **one App Check debug token** registered
-for the judging window, so every judge's install passes App Check.
+for the judge build (kept after judging), so every judge's install passes App Check.
 
 ```sh
 cd apps/android
@@ -253,8 +253,9 @@ cd firebase && env -u GOOGLE_APPLICATION_CREDENTIALS npx firebase-tools appcheck
   --project second-look-3ed8c --app 1:470074965309:android:4b18acce8a25cf4c181954 > /dev/null
 ```
 
-**Revoke it after judging (Dec 16, 2026):** same menu → Manage debug tokens → delete `judge-2026`.
-The README says plainly that the judge APK carries a debug token for the judging window.
+**Keep it after judging (owner's decision, 2026-11-29):** `judge-2026` stays registered past Dec 16,
+2026, so the judge APK keeps working. To stop it later: same menu → Manage debug tokens → delete
+`judge-2026`. The README says plainly that the judge APK carries a debug token.
 
 ### If the cloud refuses (token not registered, revoked, or App Check down)
 
@@ -303,7 +304,7 @@ token:
   Enterprise for Android, or a custom provider); not decided.
 - **Plan for 6e (owner, 2026-11-25): a judge build.** One App Check debug token, made and registered
   in the console for judging only, is injected at build time from a git-ignored file (never in git,
-  never printed), so every judge's install passes App Check. It is revoked after judging (Dec 16,
-  2026), and the README says plainly that the judge APK carries a debug token for the judging window.
+  never printed), so every judge's install passes App Check. It stays registered after judging
+  (owner, 2026-11-29), and the README says plainly that the judge APK carries a debug token.
   **Fallback** if that doesn't work: Ask works on device with demo panels bundled in the APK, and
   Scan shows a calm "cloud features unavailable" message instead of failing.

@@ -52,7 +52,7 @@ android {
         }
         // The APK for the judges: release code (not debuggable), signed, no adb hooks, the demo
         // panels bundled (src/judge/assets/panels, git-ignored) and one App Check debug token
-        // registered for the judging window (revoked after it).
+        // registered for the judge build (kept after judging).
         create("judge") {
             initWith(getByName("release"))
             // -PdebuggableJudge: a local, debuggable copy with the same key, installed over the judge
