@@ -388,7 +388,9 @@ export function Ask({
   const langBar = (
     <div class="lang">
       <LangBar lang={answerLang} panelLang={panelLang(map.controls)} onChange={chooseLang} />
-      {(trState === "downloadable" && steps.length) || trState === "getting" ? (
+      {/* On a panel printed in the answer language every name is already in it: no offer. */}
+      {(trState === "downloadable" && steps.length && panelLang(map.controls) !== answerLang) ||
+      trState === "getting" ? (
         <button
           type="button"
           class="button button--secondary button--small"

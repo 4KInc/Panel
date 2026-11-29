@@ -269,7 +269,10 @@ fun AskScreen(
     val readLang = readLangFor(answerLang, reader)
     val langBar: @Composable () -> Unit = {
         LangBar(answerLang, thePanelLang, onAnswerLang)
-        MeaningsNote(answerLang, meanings.state) { scope.launch { meanings.download(answerLang, toTranslate) } }
+        // On a panel printed in the answer language every name is already in it: no download offer.
+        if (answerLang != thePanelLang) {
+            MeaningsNote(answerLang, meanings.state) { scope.launch { meanings.download(answerLang, toTranslate) } }
+        }
         if (doneSteps.isNotEmpty() && noVoiceNote(answerLang, reader)) NoVoiceNote(answerLang)
     }
     if (doneUi != null && guided && doneSteps.isNotEmpty() && doneUi.result.answer.questions.isNullOrEmpty()) {
