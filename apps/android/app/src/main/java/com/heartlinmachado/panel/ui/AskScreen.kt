@@ -17,6 +17,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.AlertDialog
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.heartlinmachado.panel.core.shownName
+import com.heartlinmachado.panel.core.spokenName
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -241,6 +248,8 @@ fun AskScreen(
         else { afterGrant = go; askMic.launch(Manifest.permission.RECORD_AUDIO) }
     }
     var settings by remember { mutableStateOf(false) }
+    // "Show the buttons": every saved button, numbered on the photo, with what it does.
+    var showButtons by remember { mutableStateOf(false) }
     val chips = remember(map, tasks) { suggestionChips(map, tasks) }
     var chipText: (Suggestion) -> String = { it.label }
     // The keyboard closes once asked, so the answer (or its question) isn't hidden under it.
@@ -308,7 +317,13 @@ fun AskScreen(
     val spoken = doneSteps.map { withIconNames(stepWords(map, it, "speech", readVoice)) }
     val spokenSafety = safetyLine(map, doneSteps, readIn, suggested = doneUi?.result?.answer?.mode == "fallback")
     val readAll: (() -> Unit)? =
-        if (doneUi != null && doneSteps.isNotEmpty() && readLang != null) {
+        // "Show the buttons" open: read every button and what it does (in English, like the list).
+        if (showButtons && map.controls.isNotEmpty()) {
+            {
+                if (reader.speaking) reader.stop()
+                else reader.say(map.controls.mapIndexed { i, c -> "${i + 1}, ${spokenName(c, c.label)}. ${c.function}." }, "en")
+            }
+        } else if (doneUi != null && doneSteps.isNotEmpty() && readLang != null) {
             {
                 if (reader.speaking) reader.stop()
                 else reader.say(spoken.mapIndexed { n, w -> stepLine.fill("n" to n + 1, "words" to w) } + spokenSafety, readIn)
@@ -331,6 +346,8 @@ fun AskScreen(
                 }
             }
             MoreMenu(
+                buttonsOpen = showButtons,
+                onButtons = { showButtons = !showButtons },
                 onSettings = { settings = !settings },
                 onRename = { renaming = true },
                 onExport = onExport,
@@ -356,9 +373,10 @@ fun AskScreen(
                 }
                 Text(str(R.string.settings_local_note), color = panelColors.muted)
             }
+            if (showButtons) ButtonList(map, photo) { showButtons = false }
             langBar()
             when (ui) {
-                AskUi.Idle -> if (photo != null) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
+                AskUi.Idle -> if (photo != null && !showButtons) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
                 AskUi.Working, AskUi.Waiting -> {
                     if (photo != null) PhotoHero(photo, map, str(R.string.ask_photo, "name" to name))
                     Text(str(if (ui == AskUi.Working) R.string.ask_working else R.string.ask_waiting), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -458,7 +476,7 @@ fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, voice: V
 
 /** The ⋯ menu in the top bar: answer settings, rename, re-learn, save as a file, delete (which confirms). */
 @Composable
-private fun MoreMenu(onSettings: () -> Unit, onRename: () -> Unit, onExport: () -> Unit, onRelearn: () -> Unit, onDelete: () -> Unit) {
+private fun MoreMenu(buttonsOpen: Boolean, onButtons: () -> Unit, onSettings: () -> Unit, onRename: () -> Unit, onExport: () -> Unit, onRelearn: () -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     val more = str(R.string.ask_more)
     Box {
@@ -474,6 +492,7 @@ private fun MoreMenu(onSettings: () -> Unit, onRename: () -> Unit, onExport: () 
                     modifier = Modifier.heightIn(min = 48.dp).testTag(tag),
                 )
             item(R.string.ask_settings, "menuSettings", onSettings)
+            item(if (buttonsOpen) R.string.ask_hideButtons else R.string.ask_buttons, "menuButtons", onButtons)
             item(R.string.ask_rename, "menuRename", onRename)
             item(R.string.ask_relearn, "menuRelearn", onRelearn)
             item(R.string.ask_export, "menuExport", onExport)
@@ -706,4 +725,53 @@ private fun SpotPick(photo: ImageBitmap, fn: String, state: SpotState, onCheck: 
         SpotState.IDLE -> ""
     }
     if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+/**
+ * "Show the buttons": the saved photo with every button numbered, and what each one does, the same
+ * as the Scan's check, any time after. Read-only; "Read the photo again" on the website changes it.
+ */
+@Composable
+private fun ButtonList(map: PanelMap, photo: ImageBitmap?, onClose: () -> Unit) {
+    val controls = map.controls
+    // A row tapped: only that button is shown on the photo (a busy panel has many numbers).
+    var picked by remember(map) { mutableStateOf<String?>(null) }
+    val photoView = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val all = remember(controls) { tidyMarks(controls) }
+    Column(Modifier.fillMaxWidth().testTag("buttonList"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(str(R.string.buttons_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        if (controls.isEmpty()) Text(str(R.string.buttons_none))
+        else {
+            Text(str(R.string.buttons_tap), color = panelColors.muted)
+            photo?.let { p ->
+                val i = controls.indexOfFirst { it.id == picked }
+                val marks = if (i < 0) all else controls[i].box.let { b -> listOf(BoxMark(b.x.toFloat(), b.y.toFloat(), b.w.toFloat(), b.h.toFloat(), "${i + 1}")) }
+                Box(Modifier.bringIntoViewRequester(photoView)) { PhotoBoxes(p, marks, str(R.string.buttons_photo)) }
+            }
+            controls.forEachIndexed { i, c ->
+                val on = picked == c.id
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .then(if (on) Modifier.border(2.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(12.dp)) else Modifier)
+                        .selectable(selected = on, role = Role.Button) {
+                            picked = if (on) null else c.id
+                            if (!on) scope.launch { photoView.bringIntoView() }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .testTag("buttonRow"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${i + 1}. ${shownName(c, c.label)}") }
+                            if (c.function.isNotBlank()) append("  ${c.function}")
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+        }
+        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("hideButtons")) { Text(str(R.string.ask_hideButtons)) }
+    }
 }

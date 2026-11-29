@@ -6,7 +6,8 @@ text and read-aloud, answered privately on your device.
 
 **Any appliance, any language, any standard.** Scan reads every button exactly as printed, in any
 script, with its language, a short English meaning, and the icon when there is no text. Answers show
-both names and keep the panel's own units (°C or °F, 24-hour or 12-hour; nothing is converted):
+both names and keep the panel's own units (°C or °F, 24-hour or 12-hour; a temperature you give
+in the other unit is converted, and both are shown: "20 °C (68 °F)"):
 "Turn the dial to Extra Snel 40' (Super Quick 40')" on a real Dutch dryer, with a numbered badge on
 your own photo, and read-aloud says the English plus where to look: "the setting marked Extra Snel
 40". Tested on two continents: US panels (°F, 12-hour, English) and EU panels (°C, 24-hour, Dutch).
@@ -62,6 +63,9 @@ No logos appear in any screenshot.
    settings you didn't ask for). You get numbered highlights on your photo, big-text steps, one step
    at a time if you like, and read-aloud. Every answer ends with "Check the display before pressing
    Start."
+3. **See what every button does (any time, offline).** ⋯ → **Show the buttons** opens your photo
+   with every button numbered and a list of what each one does ("Start Pause: start or pause
+   cooking"), read aloud if you like. Tap a button in the list to see just that one on the photo.
 
 ### Where each question is answered
 

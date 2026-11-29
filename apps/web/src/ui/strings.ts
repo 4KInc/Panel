@@ -263,6 +263,11 @@ export const STRINGS = {
   "where.online": "Answered online",
   "where.online.detail":
     "Your device wasn't ready, so this one was answered online. Only your question was sent, never your photo.",
+  "actions.buttons": "Show the buttons",
+  "actions.hideButtons": "Hide the buttons",
+  "buttons.title": "What each button does",
+  "buttons.tap": "Tap a button in the list to see just that one on the photo.",
+  "buttons.none": "No buttons were saved for this appliance. Use Read the photo again.",
   "actions.rename": "Rename",
   "actions.newName": "New name",
   "actions.saveName": "Save name",

@@ -2268,3 +2268,51 @@ div.more__panel {
 .guided .lang {
   margin-top: var(--s-3);
 }
+
+/* ---------- "Show the buttons": every saved button and what it does ---------- */
+.button-list__rows {
+  list-style: none;
+  padding: 0;
+  margin: var(--s-3) 0;
+  display: grid;
+  gap: var(--s-1);
+}
+.button-list__row {
+  display: flex;
+  gap: var(--s-3);
+  align-items: baseline;
+  width: 100%;
+  min-height: 48px;
+  padding: var(--s-2) var(--s-3);
+  border: 2px solid transparent;
+  border-radius: var(--r-photo);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.button-list__row:hover {
+  background: var(--c-surface-sunken);
+}
+.button-list__row[aria-pressed="true"] {
+  border-color: currentColor;
+  background: var(--c-surface-sunken);
+}
+.button-list__n {
+  min-width: 2ch;
+  font-weight: 700;
+  text-align: right;
+}
+.button-list__photo {
+  margin: var(--s-3) 0;
+}
+@media (min-width: 60rem) {
+  .ask > .button-list__photo {
+    grid-column: 1;
+    grid-row: 1 / span 30;
+    position: sticky;
+    top: var(--s-4);
+    margin-top: var(--s-4);
+  }
+}

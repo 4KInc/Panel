@@ -18,6 +18,8 @@ import {
   namedArrows,
   stepIds,
   stripBox,
+  shownName,
+  spokenName,
   type Box,
   chipParts,
   chipWords,
@@ -71,7 +73,7 @@ import {
 } from "./settings";
 import { PhotoBoxes } from "./PhotoBoxes";
 import { markOnce } from "./marks";
-import { useLocalVoice } from "./ReadAloud";
+import { ReadAloud, useLocalVoice } from "./ReadAloud";
 import {
   choiceParts,
   echoGoal,
@@ -222,6 +224,8 @@ export function Ask({
   onMapChange?: (map: PanelMap) => void | Promise<void>;
 }) {
   const url = useObjectUrl(panel.photo);
+  // "Show the buttons": every saved button, numbered on the photo, with what it does.
+  const [buttons, setButtons] = useState(false);
   // The goal box (cleared once asked), and what was last asked: the goal and the person's words.
   const [goal, setGoal] = useState("");
   const [asked, setAsked] = useState({ goal: "", shown: "" });
@@ -524,6 +528,8 @@ export function Ask({
           name={panel.name}
           settingsOpen={sheet}
           onSettings={() => setSheet(!sheet)}
+          buttonsOpen={buttons}
+          onButtons={() => setButtons(!buttons)}
           onTeachAgain={onTeachAgain}
           onRelearn={
             onRelearn && relearn !== "working"
@@ -593,7 +599,10 @@ export function Ask({
           <p class="muted">{oneKey ? t("settings.oneKey.on") : t("settings.oneKey.off")}</p>
         </section>
       ) : null}
-      {url && (!result || (!steps.length && result.answer.questions?.length)) ? (
+      {buttons && url ? (
+        <ButtonList url={url} controls={map.controls} onClose={() => setButtons(false)} />
+      ) : null}
+      {url && !buttons && (!result || (!steps.length && result.answer.questions?.length)) ? (
         <Hero url={url} map={map} alt={t("ask.photoAlt", { name: panel.name })} />
       ) : null}
       <p role="status" aria-live="polite" class="progress">
@@ -1088,6 +1097,8 @@ function MoreMenu(props: {
   name: string;
   settingsOpen: boolean;
   onSettings: () => void;
+  buttonsOpen: boolean;
+  onButtons: () => void;
   onTeachAgain?: (() => void) | undefined;
   onRelearn?: (() => void) | undefined;
   onRename?: ((name: string) => void | Promise<void>) | undefined;
@@ -1145,6 +1156,10 @@ function MoreMenu(props: {
             },
             true,
           )}
+          {item(props.buttonsOpen ? t("actions.hideButtons") : t("actions.buttons"), () => {
+            props.onButtons();
+            setMode("closed");
+          })}
           {props.onRename ? item(t("actions.rename"), () => setMode("rename")) : null}
           {props.onTeachAgain ? item(t("actions.again"), props.onTeachAgain) : null}
           {props.onRelearn
@@ -1227,5 +1242,87 @@ function MoreMenu(props: {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * "Show the buttons": the saved photo with every button numbered, and a list of what each one
+ * does, the same as the Scan's check, any time after. Read-only; Read the photo again changes it.
+ */
+function ButtonList(props: { url: string; controls: readonly Control[]; onClose: () => void }) {
+  const { controls } = props;
+  const heading = useRef<HTMLHeadingElement | null>(null);
+  useEffect(() => heading.current?.focus(), []);
+  // A row tapped: only that button is shown on the photo (a busy panel has many numbers).
+  const [picked, setPicked] = useState<string | null>(null);
+  const n = picked ? controls.findIndex((c) => c.id === picked) + 1 : 0;
+  const photo = useRef<HTMLDivElement | null>(null);
+  const pick = (id: string) => {
+    const on = picked === id;
+    setPicked(on ? null : id);
+    // On a phone the photo sits above the list: bring it back into view (a laptop keeps it pinned).
+    if (!on) {
+      const still = matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      photo.current?.scrollIntoView?.({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    }
+  };
+  // Three parts, like an answer: on a laptop the photo stays in view on the left.
+  return (
+    <>
+      <section id="button-list" class="sheet button-list" aria-labelledby="button-list-h">
+        <h3 id="button-list-h" ref={heading} tabIndex={-1}>
+          {t("buttons.title")}
+        </h3>
+        {controls.length ? (
+          <>
+            <p class="muted">{t("buttons.tap")}</p>
+            <ReadAloud
+              text={controls
+                .map(
+                  (c, i) =>
+                    `${t("check.spoken", { n: i + 1, name: spokenName(c, c.label) })} ${c.function}.`,
+                )
+                .join(" ")}
+            />
+          </>
+        ) : (
+          <p>{t("buttons.none")}</p>
+        )}
+      </section>
+      {controls.length ? (
+        <div class="button-list__photo" ref={photo}>
+          <PhotoBoxes
+            url={props.url}
+            alt={t("check.numberedAlt")}
+            controls={controls}
+            {...(picked ? { highlight: [picked], numbers: { [picked]: String(n) } } : {})}
+          />
+        </div>
+      ) : null}
+      <div class="button-list__list">
+        {controls.length ? (
+          <ol class="button-list__rows" data-testid="button-list">
+            {controls.map((c, i) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  class="button-list__row"
+                  aria-pressed={picked === c.id}
+                  onClick={() => pick(c.id)}
+                >
+                  <span class="button-list__n">{i + 1}</span>
+                  <span>
+                    <strong>{shownName(c, c.label)}</strong> <span class="muted">{c.function}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+        <button type="button" class="button button--secondary" onClick={props.onClose}>
+          {t("actions.hideButtons")}
+        </button>
+      </div>
+    </>
   );
 }

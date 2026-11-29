@@ -92,6 +92,12 @@
     <string name="rename_save">Save name</string>
     <string name="rename_cancel">Cancel</string>
     <string name="ask_export">Save as a file</string>
+    <string name="ask_buttons">Show the buttons</string>
+    <string name="ask_hideButtons">Hide the buttons</string>
+    <string name="buttons_title">What each button does</string>
+    <string name="buttons_tap">Tap a button in the list to see just that one on the photo.</string>
+    <string name="buttons_none">No buttons were saved for this appliance. Use Read the photo again.</string>
+    <string name="buttons_photo">Your photo with each button numbered</string>
     <string name="ask_relearn">Re-learn this appliance</string>
     <string name="ask_relearning">Re-learning this appliance\'s words. You can keep asking.</string>
     <string name="ask_relearned">Done. This appliance\'s words were learned again.</string>
