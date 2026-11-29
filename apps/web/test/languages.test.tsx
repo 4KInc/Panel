@@ -8,7 +8,7 @@ import { resetTranslations, translateStatus, translateWords } from "../src/ask/t
 import type { SavedPanel } from "../src/store/panels";
 import { Ask } from "../src/ui/Ask";
 import { loadAnswerLang } from "../src/ui/settings";
-import { tl } from "../src/ui/strings";
+import { t, tl } from "../src/ui/strings";
 import { ctl, fakeAsk } from "./fakes";
 
 beforeEach(() => localStorage.clear());
@@ -209,7 +209,10 @@ describe("screen chrome without a template", () => {
     expect(tl("ja", "result.photoAlt", { n: 5 })).toBe(
       "Photo with the 5 step buttons outlined and numbered",
     );
-    expect(tl("nl", "spot.check")).toBe("Check this spot");
+    expect(tl("nl", "actions.rename")).toBe(t("actions.rename"));
+    // The Ask screen itself follows the answer language.
+    expect(tl("nl", "spot.check")).toBe("Deze plek controleren");
+    expect(tl("ja", "ask.question")).toBe("何をしたいですか？");
     expect(tl("nl", "lang.more")).toBe("More languages");
   });
 });

@@ -157,6 +157,37 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `what.lastLight` | the last light | het laatste lampje |
 | `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Voorgestelde stappen: controleer het display voordat je start. |
 | `safety.suggestedChange` | Suggested steps: check the display shows the change. | Voorgestelde stappen: controleer of het display de wijziging toont. |
+| `ask.question` | What do you want to do? | Wat wil je doen? |
+| `ask_label` | What do you want to do? | Wat wil je doen? |
+| `ask.ask` | Ask | Vraag |
+| `ask_button` | Ask | Vraag |
+| `ask.listening` | Listening… | Luisteren… |
+| `ask_listening` | Listening… | Luisteren… |
+| `ask.speak` | Speak | Spreken |
+| `ask_speak` | Speak | Spreken |
+| `ask.stopListening` | Stop listening and ask | Stop met luisteren en vraag |
+| `ask_stopListening` | Stop listening and ask | Stop met luisteren en vraag |
+| `ask.voiceGet` | Download voice input | Spraakinvoer downloaden |
+| `ask_voiceGet` | Download voice input | Spraakinvoer downloaden |
+| `ask.voiceGetting` | Downloading voice input… | Spraakinvoer wordt gedownload… |
+| `ask_voiceGetting` | Downloading voice input… | Spraakinvoer wordt gedownload… |
+| `ask.voiceFailed` | Voice input couldn't download. You can still type, or try again. | Spraakinvoer kon niet worden gedownload. Je kunt nog steeds typen, of het opnieuw proberen. |
+| `ask_voiceFailed` | Voice input couldn't download. You can still type, or try again. | Spraakinvoer kon niet worden gedownload. Je kunt nog steeds typen, of het opnieuw proberen. |
+| `ask_micDenied` | To speak your question, allow the microphone. You can still type. | Sta de microfoon toe om je vraag in te spreken. Je kunt ook typen. |
+| `status.ready` | Works offline | Werkt offline |
+| `status_ready` | Works offline | Werkt offline |
+| `spot.photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Foto. Tik waar de knop zit, of verplaats de markering met de pijltjestoetsen. |
+| `spot_photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Foto. Tik waar de knop zit, of verplaats de markering met de pijltjestoetsen. |
+| `spot.check` | Check this spot | Deze plek controleren |
+| `spot_check` | Check this spot | Deze plek controleren |
+| `spot.privacy` | Only this small part of the photo is sent, once. | Alleen dit kleine stukje van de foto wordt verstuurd, één keer. |
+| `spot_privacy` | Only this small part of the photo is sent, once. | Alleen dit kleine stukje van de foto wordt verstuurd, één keer. |
+| `spot.looking` | Taking a closer look… | Even beter kijken… |
+| `spot_looking` | Taking a closer look… | Even beter kijken… |
+| `spot.none` | We couldn't see a button there. Try tapping right on it. | Daar zagen we geen knop. Tik precies op de knop. |
+| `spot_none` | We couldn't see a button there. Try tapping right on it. | Daar zagen we geen knop. Tik precies op de knop. |
+| `spot.offline` | Can't take a closer look right now. Please try again later. | Beter kijken lukt nu niet. Probeer het later opnieuw. |
+| `spot_offline` | Can't take a closer look right now. Please try again later. | Beter kijken lukt nu niet. Probeer het later opnieuw. |
 
 ## Español (Spanish)
 
@@ -306,6 +337,37 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `what.lastLight` | the last light | la última luz |
 | `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Pasos sugeridos: revisa la pantalla antes de iniciar. |
 | `safety.suggestedChange` | Suggested steps: check the display shows the change. | Pasos sugeridos: comprueba que la pantalla muestra el cambio. |
+| `ask.question` | What do you want to do? | ¿Qué quieres hacer? |
+| `ask_label` | What do you want to do? | ¿Qué quieres hacer? |
+| `ask.ask` | Ask | Preguntar |
+| `ask_button` | Ask | Preguntar |
+| `ask.listening` | Listening… | Escuchando… |
+| `ask_listening` | Listening… | Escuchando… |
+| `ask.speak` | Speak | Hablar |
+| `ask_speak` | Speak | Hablar |
+| `ask.stopListening` | Stop listening and ask | Dejar de escuchar y preguntar |
+| `ask_stopListening` | Stop listening and ask | Dejar de escuchar y preguntar |
+| `ask.voiceGet` | Download voice input | Descargar entrada de voz |
+| `ask_voiceGet` | Download voice input | Descargar entrada de voz |
+| `ask.voiceGetting` | Downloading voice input… | Descargando entrada de voz… |
+| `ask_voiceGetting` | Downloading voice input… | Descargando entrada de voz… |
+| `ask.voiceFailed` | Voice input couldn't download. You can still type, or try again. | No se pudo descargar la entrada de voz. Puedes escribir o volver a intentarlo. |
+| `ask_voiceFailed` | Voice input couldn't download. You can still type, or try again. | No se pudo descargar la entrada de voz. Puedes escribir o volver a intentarlo. |
+| `ask_micDenied` | To speak your question, allow the microphone. You can still type. | Para decir tu pregunta, permite el micrófono. También puedes escribir. |
+| `status.ready` | Works offline | Funciona sin conexión |
+| `status_ready` | Works offline | Funciona sin conexión |
+| `spot.photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Foto. Toca donde está el botón o usa las flechas para mover el marcador. |
+| `spot_photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Foto. Toca donde está el botón o usa las flechas para mover el marcador. |
+| `spot.check` | Check this spot | Comprobar este punto |
+| `spot_check` | Check this spot | Comprobar este punto |
+| `spot.privacy` | Only this small part of the photo is sent, once. | Solo se envía esta pequeña parte de la foto, una vez. |
+| `spot_privacy` | Only this small part of the photo is sent, once. | Solo se envía esta pequeña parte de la foto, una vez. |
+| `spot.looking` | Taking a closer look… | Mirando más de cerca… |
+| `spot_looking` | Taking a closer look… | Mirando más de cerca… |
+| `spot.none` | We couldn't see a button there. Try tapping right on it. | No vimos ningún botón ahí. Toca justo encima. |
+| `spot_none` | We couldn't see a button there. Try tapping right on it. | No vimos ningún botón ahí. Toca justo encima. |
+| `spot.offline` | Can't take a closer look right now. Please try again later. | Ahora no se puede mirar más de cerca. Inténtalo más tarde. |
+| `spot_offline` | Can't take a closer look right now. Please try again later. | Ahora no se puede mirar más de cerca. Inténtalo más tarde. |
 
 ## Deutsch (German)
 
@@ -455,6 +517,37 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `what.lastLight` | the last light | die letzte Leuchte |
 | `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Vorgeschlagene Schritte: prüfe die Anzeige, bevor du startest. |
 | `safety.suggestedChange` | Suggested steps: check the display shows the change. | Vorgeschlagene Schritte: prüfe, ob die Anzeige die Änderung zeigt. |
+| `ask.question` | What do you want to do? | Was möchtest du tun? |
+| `ask_label` | What do you want to do? | Was möchtest du tun? |
+| `ask.ask` | Ask | Fragen |
+| `ask_button` | Ask | Fragen |
+| `ask.listening` | Listening… | Ich höre zu… |
+| `ask_listening` | Listening… | Ich höre zu… |
+| `ask.speak` | Speak | Sprechen |
+| `ask_speak` | Speak | Sprechen |
+| `ask.stopListening` | Stop listening and ask | Zuhören beenden und fragen |
+| `ask_stopListening` | Stop listening and ask | Zuhören beenden und fragen |
+| `ask.voiceGet` | Download voice input | Spracheingabe herunterladen |
+| `ask_voiceGet` | Download voice input | Spracheingabe herunterladen |
+| `ask.voiceGetting` | Downloading voice input… | Spracheingabe wird heruntergeladen… |
+| `ask_voiceGetting` | Downloading voice input… | Spracheingabe wird heruntergeladen… |
+| `ask.voiceFailed` | Voice input couldn't download. You can still type, or try again. | Die Spracheingabe konnte nicht heruntergeladen werden. Du kannst weiter tippen oder es erneut versuchen. |
+| `ask_voiceFailed` | Voice input couldn't download. You can still type, or try again. | Die Spracheingabe konnte nicht heruntergeladen werden. Du kannst weiter tippen oder es erneut versuchen. |
+| `ask_micDenied` | To speak your question, allow the microphone. You can still type. | Erlaube das Mikrofon, um deine Frage zu sprechen. Du kannst auch tippen. |
+| `status.ready` | Works offline | Funktioniert offline |
+| `status_ready` | Works offline | Funktioniert offline |
+| `spot.photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Foto. Tippe dorthin, wo die Taste ist, oder verschiebe die Markierung mit den Pfeiltasten. |
+| `spot_photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Foto. Tippe dorthin, wo die Taste ist, oder verschiebe die Markierung mit den Pfeiltasten. |
+| `spot.check` | Check this spot | Diese Stelle prüfen |
+| `spot_check` | Check this spot | Diese Stelle prüfen |
+| `spot.privacy` | Only this small part of the photo is sent, once. | Nur dieser kleine Teil des Fotos wird gesendet, einmal. |
+| `spot_privacy` | Only this small part of the photo is sent, once. | Nur dieser kleine Teil des Fotos wird gesendet, einmal. |
+| `spot.looking` | Taking a closer look… | Ich sehe genauer hin… |
+| `spot_looking` | Taking a closer look… | Ich sehe genauer hin… |
+| `spot.none` | We couldn't see a button there. Try tapping right on it. | Dort haben wir keine Taste gesehen. Tippe direkt darauf. |
+| `spot_none` | We couldn't see a button there. Try tapping right on it. | Dort haben wir keine Taste gesehen. Tippe direkt darauf. |
+| `spot.offline` | Can't take a closer look right now. Please try again later. | Genauer hinsehen geht gerade nicht. Bitte versuche es später noch einmal. |
+| `spot_offline` | Can't take a closer look right now. Please try again later. | Genauer hinsehen geht gerade nicht. Bitte versuche es später noch einmal. |
 
 ## Français (French)
 
@@ -604,6 +697,37 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `what.lastLight` | the last light | le dernier voyant |
 | `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | Étapes suggérées : vérifiez l'écran avant de lancer. |
 | `safety.suggestedChange` | Suggested steps: check the display shows the change. | Étapes suggérées : vérifiez que l'écran affiche le changement. |
+| `ask.question` | What do you want to do? | Que voulez-vous faire ? |
+| `ask_label` | What do you want to do? | Que voulez-vous faire ? |
+| `ask.ask` | Ask | Demander |
+| `ask_button` | Ask | Demander |
+| `ask.listening` | Listening… | Écoute… |
+| `ask_listening` | Listening… | Écoute… |
+| `ask.speak` | Speak | Parler |
+| `ask_speak` | Speak | Parler |
+| `ask.stopListening` | Stop listening and ask | Arrêter l'écoute et demander |
+| `ask_stopListening` | Stop listening and ask | Arrêter l'écoute et demander |
+| `ask.voiceGet` | Download voice input | Télécharger la saisie vocale |
+| `ask_voiceGet` | Download voice input | Télécharger la saisie vocale |
+| `ask.voiceGetting` | Downloading voice input… | Téléchargement de la saisie vocale… |
+| `ask_voiceGetting` | Downloading voice input… | Téléchargement de la saisie vocale… |
+| `ask.voiceFailed` | Voice input couldn't download. You can still type, or try again. | La saisie vocale n'a pas pu être téléchargée. Vous pouvez toujours taper, ou réessayer. |
+| `ask_voiceFailed` | Voice input couldn't download. You can still type, or try again. | La saisie vocale n'a pas pu être téléchargée. Vous pouvez toujours taper, ou réessayer. |
+| `ask_micDenied` | To speak your question, allow the microphone. You can still type. | Pour dire votre question, autorisez le micro. Vous pouvez aussi taper. |
+| `status.ready` | Works offline | Fonctionne hors ligne |
+| `status_ready` | Works offline | Fonctionne hors ligne |
+| `spot.photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Photo. Touchez l'endroit où se trouve le bouton, ou déplacez le repère avec les flèches. |
+| `spot_photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | Photo. Touchez l'endroit où se trouve le bouton, ou déplacez le repère avec les flèches. |
+| `spot.check` | Check this spot | Vérifier cet endroit |
+| `spot_check` | Check this spot | Vérifier cet endroit |
+| `spot.privacy` | Only this small part of the photo is sent, once. | Seule cette petite partie de la photo est envoyée, une fois. |
+| `spot_privacy` | Only this small part of the photo is sent, once. | Seule cette petite partie de la photo est envoyée, une fois. |
+| `spot.looking` | Taking a closer look… | Examen de plus près… |
+| `spot_looking` | Taking a closer look… | Examen de plus près… |
+| `spot.none` | We couldn't see a button there. Try tapping right on it. | Nous n'avons pas vu de bouton à cet endroit. Touchez-le directement. |
+| `spot_none` | We couldn't see a button there. Try tapping right on it. | Nous n'avons pas vu de bouton à cet endroit. Touchez-le directement. |
+| `spot.offline` | Can't take a closer look right now. Please try again later. | Impossible d'examiner de plus près pour l'instant. Réessayez plus tard. |
+| `spot_offline` | Can't take a closer look right now. Please try again later. | Impossible d'examiner de plus près pour l'instant. Réessayez plus tard. |
 
 ## 中文 (Chinese)
 
@@ -753,6 +877,37 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `what.lastLight` | the last light | 最后一个指示灯 |
 | `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | 建议步骤：按开始前，请先检查显示屏。 |
 | `safety.suggestedChange` | Suggested steps: check the display shows the change. | 建议步骤：请检查显示屏是否已显示更改。 |
+| `ask.question` | What do you want to do? | 你想做什么？ |
+| `ask_label` | What do you want to do? | 你想做什么？ |
+| `ask.ask` | Ask | 提问 |
+| `ask_button` | Ask | 提问 |
+| `ask.listening` | Listening… | 正在听… |
+| `ask_listening` | Listening… | 正在听… |
+| `ask.speak` | Speak | 说话 |
+| `ask_speak` | Speak | 说话 |
+| `ask.stopListening` | Stop listening and ask | 停止聆听并提问 |
+| `ask_stopListening` | Stop listening and ask | 停止聆听并提问 |
+| `ask.voiceGet` | Download voice input | 下载语音输入 |
+| `ask_voiceGet` | Download voice input | 下载语音输入 |
+| `ask.voiceGetting` | Downloading voice input… | 正在下载语音输入… |
+| `ask_voiceGetting` | Downloading voice input… | 正在下载语音输入… |
+| `ask.voiceFailed` | Voice input couldn't download. You can still type, or try again. | 语音输入无法下载。你仍然可以打字，或重试。 |
+| `ask_voiceFailed` | Voice input couldn't download. You can still type, or try again. | 语音输入无法下载。你仍然可以打字，或重试。 |
+| `ask_micDenied` | To speak your question, allow the microphone. You can still type. | 要说出问题，请允许使用麦克风。你也可以打字。 |
+| `status.ready` | Works offline | 可离线使用 |
+| `status_ready` | Works offline | 可离线使用 |
+| `spot.photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | 照片。点按按钮所在位置，或用方向键移动标记。 |
+| `spot_photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | 照片。点按按钮所在位置，或用方向键移动标记。 |
+| `spot.check` | Check this spot | 检查这个位置 |
+| `spot_check` | Check this spot | 检查这个位置 |
+| `spot.privacy` | Only this small part of the photo is sent, once. | 只发送照片的这一小部分，仅一次。 |
+| `spot_privacy` | Only this small part of the photo is sent, once. | 只发送照片的这一小部分，仅一次。 |
+| `spot.looking` | Taking a closer look… | 正在仔细查看… |
+| `spot_looking` | Taking a closer look… | 正在仔细查看… |
+| `spot.none` | We couldn't see a button there. Try tapping right on it. | 那里没有看到按钮。请直接点按按钮。 |
+| `spot_none` | We couldn't see a button there. Try tapping right on it. | 那里没有看到按钮。请直接点按按钮。 |
+| `spot.offline` | Can't take a closer look right now. Please try again later. | 现在无法仔细查看。请稍后再试。 |
+| `spot_offline` | Can't take a closer look right now. Please try again later. | 现在无法仔细查看。请稍后再试。 |
 
 ## 日本語 (Japanese)
 
@@ -902,6 +1057,37 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `what.lastLight` | the last light | 最後のランプ |
 | `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | おすすめの手順です。スタートを押す前に表示を確認してください。 |
 | `safety.suggestedChange` | Suggested steps: check the display shows the change. | おすすめの手順です。表示が変わったことを確認してください。 |
+| `ask.question` | What do you want to do? | 何をしたいですか？ |
+| `ask_label` | What do you want to do? | 何をしたいですか？ |
+| `ask.ask` | Ask | 質問する |
+| `ask_button` | Ask | 質問する |
+| `ask.listening` | Listening… | 聞いています… |
+| `ask_listening` | Listening… | 聞いています… |
+| `ask.speak` | Speak | 話す |
+| `ask_speak` | Speak | 話す |
+| `ask.stopListening` | Stop listening and ask | 聞き取りを終えて質問する |
+| `ask_stopListening` | Stop listening and ask | 聞き取りを終えて質問する |
+| `ask.voiceGet` | Download voice input | 音声入力をダウンロード |
+| `ask_voiceGet` | Download voice input | 音声入力をダウンロード |
+| `ask.voiceGetting` | Downloading voice input… | 音声入力をダウンロード中… |
+| `ask_voiceGetting` | Downloading voice input… | 音声入力をダウンロード中… |
+| `ask.voiceFailed` | Voice input couldn't download. You can still type, or try again. | 音声入力をダウンロードできませんでした。入力するか、もう一度お試しください。 |
+| `ask_voiceFailed` | Voice input couldn't download. You can still type, or try again. | 音声入力をダウンロードできませんでした。入力するか、もう一度お試しください。 |
+| `ask_micDenied` | To speak your question, allow the microphone. You can still type. | 質問を話すには、マイクを許可してください。入力することもできます。 |
+| `status.ready` | Works offline | オフラインで使えます |
+| `status_ready` | Works offline | オフラインで使えます |
+| `spot.photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | 写真。ボタンのある場所をタップするか、矢印キーで印を動かしてください。 |
+| `spot_photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | 写真。ボタンのある場所をタップするか、矢印キーで印を動かしてください。 |
+| `spot.check` | Check this spot | この場所を確認 |
+| `spot_check` | Check this spot | この場所を確認 |
+| `spot.privacy` | Only this small part of the photo is sent, once. | 写真のこの小さな部分だけを、1回だけ送信します。 |
+| `spot_privacy` | Only this small part of the photo is sent, once. | 写真のこの小さな部分だけを、1回だけ送信します。 |
+| `spot.looking` | Taking a closer look… | 詳しく確認しています… |
+| `spot_looking` | Taking a closer look… | 詳しく確認しています… |
+| `spot.none` | We couldn't see a button there. Try tapping right on it. | そこにボタンは見つかりませんでした。ボタンの真上をタップしてください。 |
+| `spot_none` | We couldn't see a button there. Try tapping right on it. | そこにボタンは見つかりませんでした。ボタンの真上をタップしてください。 |
+| `spot.offline` | Can't take a closer look right now. Please try again later. | 今は詳しく確認できません。後でもう一度お試しください。 |
+| `spot_offline` | Can't take a closer look right now. Please try again later. | 今は詳しく確認できません。後でもう一度お試しください。 |
 
 ## हिन्दी (Hindi)
 
@@ -1051,3 +1237,34 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `what.lastLight` | the last light | आख़िरी लाइट |
 | `safety.suggestedStart` | Suggested steps: check the display before pressing Start. | सुझाए गए कदम: शुरू करने से पहले डिस्प्ले देख लें। |
 | `safety.suggestedChange` | Suggested steps: check the display shows the change. | सुझाए गए कदम: देख लें कि डिस्प्ले पर बदलाव दिख रहा है। |
+| `ask.question` | What do you want to do? | आप क्या करना चाहते हैं? |
+| `ask_label` | What do you want to do? | आप क्या करना चाहते हैं? |
+| `ask.ask` | Ask | पूछें |
+| `ask_button` | Ask | पूछें |
+| `ask.listening` | Listening… | सुन रहे हैं… |
+| `ask_listening` | Listening… | सुन रहे हैं… |
+| `ask.speak` | Speak | बोलें |
+| `ask_speak` | Speak | बोलें |
+| `ask.stopListening` | Stop listening and ask | सुनना बंद करें और पूछें |
+| `ask_stopListening` | Stop listening and ask | सुनना बंद करें और पूछें |
+| `ask.voiceGet` | Download voice input | वॉइस इनपुट डाउनलोड करें |
+| `ask_voiceGet` | Download voice input | वॉइस इनपुट डाउनलोड करें |
+| `ask.voiceGetting` | Downloading voice input… | वॉइस इनपुट डाउनलोड हो रहा है… |
+| `ask_voiceGetting` | Downloading voice input… | वॉइस इनपुट डाउनलोड हो रहा है… |
+| `ask.voiceFailed` | Voice input couldn't download. You can still type, or try again. | वॉइस इनपुट डाउनलोड नहीं हो सका। आप अभी भी टाइप कर सकते हैं, या फिर से कोशिश करें। |
+| `ask_voiceFailed` | Voice input couldn't download. You can still type, or try again. | वॉइस इनपुट डाउनलोड नहीं हो सका। आप अभी भी टाइप कर सकते हैं, या फिर से कोशिश करें। |
+| `ask_micDenied` | To speak your question, allow the microphone. You can still type. | अपना सवाल बोलने के लिए माइक्रोफ़ोन की अनुमति दें। आप टाइप भी कर सकते हैं। |
+| `status.ready` | Works offline | ऑफ़लाइन काम करता है |
+| `status_ready` | Works offline | ऑफ़लाइन काम करता है |
+| `spot.photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | फ़ोटो। जहाँ बटन है वहाँ टैप करें, या मार्कर को तीर कुंजियों से हिलाएँ। |
+| `spot_photo` | Photo. Tap where the button is, or use the arrow keys to move the marker. | फ़ोटो। जहाँ बटन है वहाँ टैप करें, या मार्कर को तीर कुंजियों से हिलाएँ। |
+| `spot.check` | Check this spot | यह जगह जाँचें |
+| `spot_check` | Check this spot | यह जगह जाँचें |
+| `spot.privacy` | Only this small part of the photo is sent, once. | फ़ोटो का केवल यह छोटा हिस्सा, एक बार भेजा जाता है। |
+| `spot_privacy` | Only this small part of the photo is sent, once. | फ़ोटो का केवल यह छोटा हिस्सा, एक बार भेजा जाता है। |
+| `spot.looking` | Taking a closer look… | ध्यान से देख रहे हैं… |
+| `spot_looking` | Taking a closer look… | ध्यान से देख रहे हैं… |
+| `spot.none` | We couldn't see a button there. Try tapping right on it. | वहाँ कोई बटन नहीं दिखा। ठीक बटन पर टैप करें। |
+| `spot_none` | We couldn't see a button there. Try tapping right on it. | वहाँ कोई बटन नहीं दिखा। ठीक बटन पर टैप करें। |
+| `spot.offline` | Can't take a closer look right now. Please try again later. | अभी ध्यान से नहीं देख सकते। कृपया बाद में फिर कोशिश करें। |
+| `spot_offline` | Can't take a closer look right now. Please try again later. | अभी ध्यान से नहीं देख सकते। कृपया बाद में फिर कोशिश करें। |

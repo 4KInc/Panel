@@ -19,6 +19,8 @@ import {
   stepIds,
   stripBox,
   type Box,
+  chipParts,
+  chipWords,
 } from "@panel/core";
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -57,7 +59,14 @@ import {
 import { PhotoBoxes } from "./PhotoBoxes";
 import { markOnce } from "./marks";
 import { useLocalVoice } from "./ReadAloud";
-import { choiceParts, echoGoal, goalFor, shownGoal, suggestionChips } from "./suggest";
+import {
+  choiceParts,
+  echoGoal,
+  goalFor,
+  shownGoal,
+  suggestionChips,
+  type Suggestion,
+} from "./suggest";
 import { useObjectUrl } from "./useObjectUrl";
 
 /** Checking a spot the person tapped: idle, looking, nothing there, or couldn't look. */
@@ -215,7 +224,11 @@ export function Ask({
     saveAnswerLang(panel.id, l);
   };
   // Button meanings in the answer language, translated on this device (else English).
-  const [meanings, setMeanings] = useState<Record<string, string>>({});
+  // Kept per language, for this appliance (a switch back needs no new translation).
+  const [meaningsBy, setMeaningsBy] = useState<Partial<Record<Lang, Record<string, string>>>>({});
+  const meanings = meaningsBy[answerLang] ?? {};
+  const addMeanings = (l: Lang, got: Record<string, string>) =>
+    setMeaningsBy((m) => ({ ...m, [l]: { ...m[l], ...got } }));
   const [trState, setTrState] = useState<"ok" | "downloadable" | "getting" | "failed">("ok");
   const mic = voice === "available";
   const [listening, setListening] = useState(false);
@@ -290,7 +303,11 @@ export function Ask({
     }
   }
   /** Words typed (or from "Ask again"): a chip's words ask its how-to's own goal. */
-  const askWords = (words: string) => void ask(goalFor(words, chips), words);
+  const askWords = (words: string) =>
+    void ask(
+      goalFor(words, [...chips, ...chips.map((c) => ({ ...c, label: chipText(c) }))]),
+      words,
+    );
   useEffect(() => {
     if (result || problem) heading.current?.focus();
   }, [result, problem]);
@@ -312,7 +329,7 @@ export function Ask({
     }
     setGoal("");
     setListening(true);
-    setMicSaid(t("ask.listening"));
+    setMicSaid(tl(answerLang, "ask.listening"));
     const s = (deps.listen ?? listenOnDevice)(answerLang, setGoal);
     session.current = s;
     const heard = await s.result;
@@ -343,18 +360,20 @@ export function Ask({
   const shown = { ...panel, map };
   const steps = result ? knownSteps(shown, result.answer.steps) : [];
   const named = namedArrows(map);
-  const toTranslate = (): string[] =>
-    wordsToTranslate(named, steps, answerLang, [
+  const toTranslate = (): string[] => [
+    ...wordsToTranslate(named, steps, answerLang, [
       applianceWord(panel.name),
       result?.answer.missingFunction ?? "",
       ...(result?.answer.questions ?? []).map((q) => /^Which (.+)\?$/.exec(q.text)?.[1] ?? ""),
-    ]);
+    ]),
+    // The suggestion chips' words, numbers kept (display only: a chip asks its English goal).
+    ...chips.flatMap((c) => chipParts(map, c.label, answerLang)),
+  ];
   const tr = deps.translate ?? { status: translateStatus, words: translateWords };
   const trKey = `${answerLang}|${toTranslate().join("|")}`;
   useEffect(() => {
     let live = true;
     if (answerLang === "en") {
-      setMeanings({});
       setTrState("ok");
       return;
     }
@@ -369,7 +388,7 @@ export function Ask({
       setTrState("ok");
       if (status === "available") {
         const got = await tr.words(answerLang, toTranslate(), false);
-        if (live) setMeanings((m) => ({ ...m, ...got }));
+        if (live) addMeanings(answerLang, got);
       }
     })();
     return () => {
@@ -380,16 +399,21 @@ export function Ask({
     setTrState("getting");
     const got = await tr.words(answerLang, toTranslate(), true);
     const ok = Object.keys(got).length > 0 || (await tr.status(answerLang)) === "available";
-    setMeanings((m) => ({ ...m, ...got }));
+    addMeanings(answerLang, got);
     setTrState(ok ? "ok" : "failed");
   };
   const answerVoice: Voice = { lang: answerLang, tr: (w) => meanings[w] ?? w };
+  // A chip in the answer language once every word has a translation; until then, English.
+  const chipText = (s: Suggestion) => chipWords(map, s.label, answerVoice, (w) => w in meanings);
+  const chipsNeedWords =
+    !result && chips.some((c) => chipParts(map, c.label, answerLang).some((w) => !(w in meanings)));
   const native = LANG_INFO[answerLang].native;
   const langBar = (
     <div class="lang">
       <LangBar lang={answerLang} panelLang={panelLang(map.controls)} onChange={chooseLang} />
       {/* On a panel printed in the answer language every name is already in it: no offer. */}
-      {(trState === "downloadable" && steps.length && panelLang(map.controls) !== answerLang) ||
+      {(trState === "downloadable" &&
+        ((steps.length && panelLang(map.controls) !== answerLang) || chipsNeedWords)) ||
       trState === "getting" ? (
         <button
           type="button"
@@ -486,7 +510,7 @@ export function Ask({
         {ready ? (
           <p class="status-dot" data-testid="status">
             <span class="status-dot__dot" aria-hidden="true" />
-            {t("status.ready")}
+            {tl(answerLang, "status.ready")}
           </p>
         ) : null}
       </div>
@@ -542,9 +566,9 @@ export function Ask({
             ? t("ask.waiting")
             : t("ask.working")
           : voice === "installing"
-            ? t("ask.voiceGetting")
+            ? tl(answerLang, "ask.voiceGetting")
             : voice === "failed"
-              ? t("ask.voiceFailed")
+              ? tl(answerLang, "ask.voiceFailed")
               : ""}
       </p>
       {problem ? (
@@ -582,6 +606,7 @@ export function Ask({
           lang={answerLang}
           voice={answerVoice}
           langBar={langBar}
+          chipText={chipText}
           onAsk={(g, words) => void ask(g, words)}
           onChoose={(index, choice) => {
             // A vague goal's choice asks again with it; a dial's choice adds its step.
@@ -612,9 +637,9 @@ export function Ask({
                     type="button"
                     class="button suggestion"
                     disabled={busy}
-                    onClick={() => void ask(s.goal, s.label)}
+                    onClick={() => void ask(s.goal, chipText(s))}
                   >
-                    {s.label}
+                    {chipText(s)}
                   </button>
                 </li>
               ))}
@@ -622,10 +647,12 @@ export function Ask({
           ) : null}
           <div class="goalbox">
             <input
-              aria-label={t("ask.question")}
+              aria-label={tl(answerLang, "ask.question")}
               value={goal}
               onInput={(e) => setGoal(e.currentTarget.value)}
-              placeholder={listening ? t("ask.listening") : t("ask.question")}
+              placeholder={
+                listening ? tl(answerLang, "ask.listening") : tl(answerLang, "ask.question")
+              }
               enterKeyHint="send"
               readOnly={listening}
             />
@@ -633,7 +660,9 @@ export function Ask({
               <button
                 type="button"
                 class={`icon-button goalbox__mic${listening ? " is-listening" : ""}`}
-                aria-label={listening ? t("ask.stopListening") : t("ask.speak")}
+                aria-label={
+                  listening ? tl(answerLang, "ask.stopListening") : tl(answerLang, "ask.speak")
+                }
                 aria-pressed={listening}
                 onClick={() => void listen()}
                 disabled={busy}
@@ -644,7 +673,7 @@ export function Ask({
             <button
               type="submit"
               class="goalbox__send"
-              aria-label={t("ask.ask")}
+              aria-label={tl(answerLang, "ask.ask")}
               disabled={!goal.trim() || busy}
             >
               <Icon name="send" />
@@ -652,7 +681,7 @@ export function Ask({
           </div>
           {listening ? (
             <p class="goalbox__listening" aria-hidden="true">
-              {t("ask.listening")}
+              {tl(answerLang, "ask.listening")}
             </p>
           ) : null}
           {mic ? (
@@ -667,7 +696,9 @@ export function Ask({
               onClick={() => void getVoice()}
               disabled={voice === "installing"}
             >
-              {voice === "installing" ? t("ask.voiceGetting") : t("ask.voiceGet")}
+              {voice === "installing"
+                ? tl(answerLang, "ask.voiceGetting")
+                : tl(answerLang, "ask.voiceGet")}
             </button>
           ) : null}
         </form>
@@ -736,6 +767,8 @@ function Result(props: {
   lang: Lang;
   voice: Voice;
   langBar: ComponentChildren;
+  /** A suggestion chip's words in the answer language (display only). */
+  chipText: (s: Suggestion) => string;
   onChoose: (index: number, choice: string) => void;
   /** A can't-do chip: ask that instead. */
   onAsk: (goal: string, shown: string) => void;
@@ -887,9 +920,9 @@ function Result(props: {
                 <button
                   type="button"
                   class="button button--secondary suggestion"
-                  onClick={() => props.onAsk(s.goal, s.label)}
+                  onClick={() => props.onAsk(s.goal, props.chipText(s))}
                 >
-                  {s.label}
+                  {props.chipText(s)}
                 </button>
               </li>
             ))}

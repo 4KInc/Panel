@@ -13,7 +13,16 @@ import {
   spokenOption,
   type AnswerLanguage,
 } from "./printed";
-import { ENGLISH, printedLang, say, trText, wordParts, type Lang, type Voice } from "./locale";
+import {
+  ENGLISH,
+  numberParts,
+  printedLang,
+  say,
+  trText,
+  wordParts,
+  type Lang,
+  type Voice,
+} from "./locale";
 import { byId, ENTER_WHAT, SUPERLATIVE_UNTIL } from "./steps";
 import type { AskQuestion, Control, PanelMap, Step } from "./types";
 
@@ -279,4 +288,126 @@ export function wordsToTranslate(
     if (c.options.length && printedLang(c) !== lang) c.options.forEach(add);
   extra.forEach(add);
   return [...out];
+}
+
+// ---------- Suggestion chips in the answer language ----------
+
+const CJK = "\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}";
+const CJK_GAP = new RegExp(`(?<=[${CJK}])\\s+(?=[${CJK}])`, "gu");
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * On a panel printed in the answer language, its English names with the printed words: each
+ * control's meaning and each option ("Super Quick 40'" → "Extra Snel 40'"), longest first.
+ */
+function printedPairs(map: PanelMap, lang: Lang): [string, string][] {
+  const out: [string, string][] = [];
+  for (const c of map.controls) {
+    if (printedLang(c) !== lang) continue;
+    const p = c.printedText ? printedName(oneLine(c.printedText)) : "";
+    if (c.meaning && p && hasLetters(p)) out.push([c.meaning, p]);
+    c.options.forEach((o, i) => {
+      const po = c.printedOptions?.[i];
+      if (po?.trim() && hasLetters(po)) out.push([o, oneLine(po)]);
+    });
+  }
+  return out
+    .filter(([e]) => hasLetters(e) && e.trim().length > 2)
+    .sort((a, b) => b[0].length - a[0].length);
+}
+
+/** A chip's text cut into its own words and the printed names it uses (kept as printed). */
+function chipSegments(
+  map: PanelMap,
+  label: string,
+  lang: Lang,
+): { text: string; printed: boolean }[] {
+  let segs = [{ text: label, printed: false }];
+  for (const [english, printed] of printedPairs(map, lang)) {
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(english)}(?![\\p{L}\\p{N}])`, "iu");
+    segs = segs.flatMap((s) => {
+      if (s.printed) return [s];
+      const out: { text: string; printed: boolean }[] = [];
+      let rest = s.text;
+      for (let m = re.exec(rest); m; m = re.exec(rest)) {
+        if (m.index > 0) out.push({ text: rest.slice(0, m.index), printed: false });
+        out.push({ text: printed, printed: true });
+        rest = rest.slice(m.index + m[0].length);
+      }
+      if (rest) out.push({ text: rest, printed: false });
+      return out;
+    });
+  }
+  return segs;
+}
+
+/**
+ * A chip part as the translator is given it: first letter lower, as in the saved goal ("resume
+ * drying"), so a verb isn't read as a noun ("Resume" → "CV"). An acronym ("TV") keeps it.
+ */
+const asGoal = (t: string) =>
+  /^\p{Lu}\p{Ll}/u.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+const lowered = (v: Voice): Voice => ({ lang: v.lang, tr: (w) => v.tr(asGoal(w)) });
+
+/** The digits of a text, in order of size (to compare a translation with what it translates). */
+const digits = (t: string) => (t.match(/\d+/g) ?? []).sort().join(" ");
+
+/**
+ * A chip part with a number, translated whole (so the words can move around it, as Japanese
+ * needs: "30 秒間加熱"), only when every number and unit comes back exactly as written; never
+ * "40 feet" for "40'". Null: translate the words around the numbers instead.
+ */
+function wholeWithNumbers(v: Voice, part: string, known: (w: string) => boolean): string | null {
+  const whole = part.trim();
+  const nums = numberParts(whole);
+  if (!nums.length || !hasLetters(whole) || !known(asGoal(whole))) return null;
+  const out = v.tr(asGoal(whole));
+  return nums.every((n) => out.includes(n)) && digits(out) === digits(whole) ? out : null;
+}
+
+/** The words of a chip to give the on-device translator (no printed names; numbers kept). */
+export function chipParts(map: PanelMap, label: string, lang: Lang): string[] {
+  if (lang === "en") return [];
+  return chipSegments(map, label, lang)
+    .filter((s) => !s.printed)
+    .flatMap((s) => [
+      ...(numberParts(s.text).length && hasLetters(s.text) ? [s.text.trim()] : []),
+      ...wordParts(s.text),
+    ])
+    .map(asGoal);
+}
+
+/**
+ * A suggestion chip's text in the answer language. Display only: tapping it still asks the
+ * how-to's own English goal, so the buttons are the same in every language. Its words come from
+ * the on-device translator (`known` says which have a translation); numbers, times and units stay
+ * as written, and on a panel printed in the answer language its printed names are used ("Extra
+ * Snel 40'"). Any word not translated yet: the whole chip stays English, never half translated.
+ */
+export function chipWords(
+  map: PanelMap,
+  label: string,
+  v: Voice,
+  known: (english: string) => boolean,
+): string {
+  if (v.lang === "en") return label;
+  const out: string[] = [];
+  for (const s of chipSegments(map, label, v.lang)) {
+    if (s.printed) {
+      out.push(s.text);
+      continue;
+    }
+    const whole = wholeWithNumbers(v, s.text, known);
+    if (whole !== null) {
+      const lead = /^\s*/.exec(s.text)?.[0] ?? "";
+      const trail = /\s*$/.exec(s.text)?.[0] ?? "";
+      out.push(`${lead}${whole}${trail}`);
+      continue;
+    }
+    if (!wordParts(s.text).every((w) => known(asGoal(w)))) return label;
+    out.push(trText(lowered(v), s.text));
+  }
+  // No space between Chinese or Japanese words ("制作爆米花", not "制作 爆米花").
+  const text = out.join("").replace(CJK_GAP, "");
+  return text.charAt(0).toLocaleUpperCase(v.lang) + text.slice(1);
 }

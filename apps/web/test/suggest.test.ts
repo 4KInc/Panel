@@ -1,4 +1,6 @@
 // Round 4: chips in plain words, the goal echoed in the person's own words (as Android SuggestionsTest).
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { PanelMap } from "@panel/core";
 import { chipLabel, choiceParts, echoGoal, goalFor, suggestionChips } from "../src/ui/suggest";
@@ -75,5 +77,35 @@ describe("suggestion chips", () => {
     ]);
     expect(choiceParts("Sport")).toEqual(["Sport", null]);
     expect(choiceParts("Cottons (cottons)")).toEqual(["Cottons", null]);
+  });
+});
+
+describe("chips in the answer language (shared/panel-vectors/chips.json)", () => {
+  const vec = JSON.parse(
+    readFileSync(resolve(__dirname, "../../../shared/panel-vectors/chips.json"), "utf8"),
+  ) as {
+    maps: Record<string, PanelMap>;
+    cases: {
+      map: string;
+      label: string;
+      goal: string;
+      byLang: Record<string, { shown: string }>;
+    }[];
+  };
+  it("the chips are the ones the vectors translate", () => {
+    for (const c of vec.cases) {
+      const chips = suggestionChips(vec.maps[c.map] as PanelMap, []);
+      expect(chips).toContainEqual({ label: c.label, goal: c.goal });
+    }
+  });
+  it("a tapped (or typed) localized chip asks the English chip's goal: same steps", () => {
+    for (const c of vec.cases) {
+      const chips = suggestionChips(vec.maps[c.map] as PanelMap, []);
+      for (const [lang, { shown }] of Object.entries(c.byLang)) {
+        const local = chips.map((s) => (s.label === c.label ? { ...s, label: shown } : s));
+        expect(goalFor(shown, [...chips, ...local]), `${lang} ${shown}`).toBe(c.goal);
+      }
+      expect(goalFor(c.label, chips)).toBe(c.goal);
+    }
   });
 });

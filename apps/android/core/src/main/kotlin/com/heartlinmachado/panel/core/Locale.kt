@@ -99,6 +99,10 @@ private fun splitNumbers(text: String): List<String> {
     return out
 }
 
+/** The numbers of a text with their units ("40'", "1:30", "15 min"), as written. */
+fun numberParts(text: String): List<String> =
+    splitNumbers(text).filterIndexed { i, _ -> i % 2 == 1 }.map(Js::trim).filter { it.isNotEmpty() }
+
 /** The word parts of a text, without its numbers and units (what the translator is given). */
 fun wordParts(text: String): List<String> =
     splitNumbers(text).filterIndexed { i, _ -> i % 2 == 0 }.map(Js::trim).filter { LETTER_RE.containsMatchIn(it) }

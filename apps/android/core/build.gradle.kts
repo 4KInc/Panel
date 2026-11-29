@@ -34,6 +34,7 @@ tasks.test {
     systemProperty("panel.vectors", rootProject.file("../../shared/panel-vectors/vectors.json").absolutePath)
     systemProperty("panel.purifier", rootProject.file("../../shared/panel-vectors/purifier.json").absolutePath)
     systemProperty("panel.languages", rootProject.file("../../shared/panel-vectors/languages.json").absolutePath)
+    systemProperty("panel.chips", rootProject.file("../../shared/panel-vectors/chips.json").absolutePath)
     systemProperty("panel.guided", rootProject.file("../../shared/panel-vectors/guided.json").absolutePath)
     testLogging { events("failed"); showStandardStreams = false }
 }

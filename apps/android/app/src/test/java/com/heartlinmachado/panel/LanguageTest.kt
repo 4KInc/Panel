@@ -190,6 +190,6 @@ class LanguageTest {
         assertEquals(say("de", "guided_stepOf", "i" to 2, "n" to 5), answerText("de", xml.getValue("guided_stepOf"), "guided_stepOf", "i" to 2, "n" to 5))
         assertEquals(say("nl", "translate.get", "language" to "Nederlands"), answerText("nl", xml.getValue("translate_get"), "translate.get", "language" to "Nederlands"))
         // A key the language table doesn't have stays English (the chrome).
-        assertEquals(xml.getValue("spot_check"), answerText("nl", xml.getValue("spot_check"), "spot_check"))
+        assertEquals(xml.getValue("ask_rename"), answerText("nl", xml.getValue("ask_rename"), "ask_rename"))
     }
 }

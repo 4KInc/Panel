@@ -62,6 +62,15 @@ export function wordParts(text: string): string[] {
     .filter((p) => /\p{L}/u.test(p));
 }
 
+/** The numbers of a text with their units ("40'", "1:30", "15 min"), as written. */
+export function numberParts(text: string): string[] {
+  return text
+    .split(NUMBER)
+    .filter((_, i) => i % 2 === 1)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
 /**
  * A text in the answer language: its word parts translated on the device, its numbers, units and
  * times exactly as written ("Super Quick 40'" → "超高速 40'", never "40 feet").

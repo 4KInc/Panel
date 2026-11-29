@@ -81,6 +81,8 @@ import com.heartlinmachado.panel.core.Voice
 import com.heartlinmachado.panel.core.choiceWords
 import com.heartlinmachado.panel.core.panelLang
 import com.heartlinmachado.panel.core.questionWords
+import com.heartlinmachado.panel.core.chipParts
+import com.heartlinmachado.panel.core.chipWords
 import com.heartlinmachado.panel.core.wordsToTranslate
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -239,13 +241,14 @@ fun AskScreen(
     }
     var settings by remember { mutableStateOf(false) }
     val chips = remember(map, tasks) { suggestionChips(map, tasks) }
+    var chipText: (Suggestion) -> String = { it.label }
     // The keyboard closes once asked, so the answer (or its question) isn't hidden under it.
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     fun submit(words: String, shown: String = words) {
         if (words.isBlank() || ui is AskUi.Working || ui is AskUi.Waiting) return
         goal = ""
         focus.clearFocus()
-        onAsk(goalFor(words, chips), shown.trim())
+        onAsk(goalFor(words, chips + chips.map { it.copy(label = chipText(it)) }), shown.trim())
     }
     // A new answer opens as guided steps, full screen; the list icon (or Back) returns here.
     val doneUi = ui as? AskUi.Done
@@ -260,17 +263,23 @@ fun AskScreen(
         val a = doneUi?.result?.answer
         wordsToTranslate(map, doneSteps, answerLang, listOfNotNull(
             applianceWordOf(name), a?.missingFunction,
-        ) + a?.questions.orEmpty().mapNotNull { Regex("^Which (.+)\\?$").find(it.text)?.groupValues?.get(1) })
+        ) + a?.questions.orEmpty().mapNotNull { Regex("^Which (.+)\\?$").find(it.text)?.groupValues?.get(1) }) +
+            // The suggestion chips' words, numbers kept (display only: a chip asks its English goal).
+            chips.flatMap { chipParts(map, it.label, answerLang) }.distinct()
     }
     LaunchedEffect(answerLang, toTranslate) { meanings.refresh(answerLang, toTranslate) }
     val answerVoice: Voice = remember(answerLang, meanings.dict) { meanings.voice(answerLang) }
+    // A chip in the answer language once every word has a translation; until then, English.
+    val known = meanings.dict[answerLang].orEmpty()
+    chipText = { c -> chipWords(map, c.label, answerVoice) { it in known } }
+    val chipsNeedWords = doneUi == null && chips.any { c -> chipParts(map, c.label, answerLang).any { it !in known } }
     val thePanelLang = remember(map) { panelLang(map.controls) }
     // No offline voice in the answer language: say so; read-aloud reads the English steps.
     val readLang = readLangFor(answerLang, reader)
     val langBar: @Composable () -> Unit = {
         LangBar(answerLang, thePanelLang, onAnswerLang)
         // On a panel printed in the answer language every name is already in it: no download offer.
-        if (answerLang != thePanelLang) {
+        if (answerLang != thePanelLang || chipsNeedWords) {
             MeaningsNote(answerLang, meanings.state) { scope.launch { meanings.download(answerLang, toTranslate) } }
         }
         if (doneSteps.isNotEmpty() && noVoiceNote(answerLang, reader)) NoVoiceNote(answerLang)
@@ -330,7 +339,7 @@ fun AskScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(name, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).semantics { heading() })
-                StatusDot(str(deviceChipText), ready)
+                StatusDot(if (ready) tl(answerLang, R.string.status_ready) else str(deviceChipText), ready)
             }
             if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = panelColors.muted)
             if (settings) {
@@ -355,7 +364,7 @@ fun AskScreen(
                         str(problemHeading(ui.kind)), str(ASK_PROBLEM_COPY.getValue(ui.kind)),
                     )
                 }
-                is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, tasks = tasks, onAsk = { g, shown -> submit(g, shown) }, spotState = spotState, onCheckSpot = onCheckSpot, lang = answerLang, voice = answerVoice)
+                is AskUi.Done -> AnswerView(name, map, photo, ui, onChoose, createdAt, tasks = tasks, onAsk = { g, shown -> submit(g, shown) }, chipText = chipText, spotState = spotState, onCheckSpot = onCheckSpot, lang = answerLang, voice = answerVoice)
             }
             // Room below the last line, so nothing sits under the box at the bottom.
             Box(Modifier.height(16.dp))
@@ -367,17 +376,17 @@ fun AskScreen(
         ) {
             if (ui !is AskUi.Done && chips.isNotEmpty())
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("suggestions"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (c in chips) Chip(c.label) { submit(c.goal, c.label) }
+                    for (c in chips) Chip(chipText(c)) { submit(c.goal, chipText(c)) }
                 }
             val busy = ui is AskUi.Working || ui is AskUi.Waiting
-            GoalBox(goal, { goal = it }, enabled = !busy, voice = voice, onMic = { micTap { voice.tap({ goal = it }) { heard -> submit(heard) } } }) { submit(goal) }
-            if (voice.listening) Text(str(R.string.ask_listening), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp).clearAndSetSemantics {})
+            GoalBox(goal, { goal = it }, enabled = !busy, voice = voice, lang = answerLang, onMic = { micTap { voice.tap({ goal = it }) { heard -> submit(heard) } } }) { submit(goal) }
+            if (voice.listening) Text(tl(answerLang, R.string.ask_listening), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 20.dp).clearAndSetSemantics {})
             if (voice.status == VoiceStatus.DOWNLOADABLE || voice.downloading || voice.downloadFailed)
                 TextButton(onClick = { voice.download() }, enabled = !voice.downloading, modifier = Modifier.heightIn(min = 48.dp).testTag("voiceGet")) {
-                    Text(str(if (voice.downloading) R.string.ask_voiceGetting else R.string.ask_voiceGet))
+                    Text(tl(answerLang, if (voice.downloading) R.string.ask_voiceGetting else R.string.ask_voiceGet))
                 }
-            if (voice.downloadFailed) Text(str(R.string.ask_voiceFailed), color = panelColors.muted)
-            if (micDenied) Text(str(R.string.ask_micDenied), color = panelColors.muted)
+            if (voice.downloadFailed) Text(tl(answerLang, R.string.ask_voiceFailed), color = panelColors.muted)
+            if (micDenied) Text(tl(answerLang, R.string.ask_micDenied), color = panelColors.muted)
             // "Listening" / "Stopped", announced by TalkBack.
             val said = voice.said
             if (said != null) Text(
@@ -391,16 +400,16 @@ fun AskScreen(
 
 /** The goal box, pinned at the bottom like a message box: Enter or the arrow inside it asks. */
 @Composable
-fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, voice: VoiceInput? = null, onMic: () -> Unit = {}, onSubmit: () -> Unit) {
-    val send = str(R.string.ask_button)
-    val label = str(R.string.ask_label)
+fun GoalBox(value: String, onValue: (String) -> Unit, enabled: Boolean, voice: VoiceInput? = null, lang: String = "en", onMic: () -> Unit = {}, onSubmit: () -> Unit) {
+    val send = tl(lang, R.string.ask_button)
+    val label = tl(lang, R.string.ask_label)
     val listening = voice?.listening == true
-    val micLabel = str(if (listening) R.string.ask_stopListening else R.string.ask_speak)
+    val micLabel = tl(lang, if (listening) R.string.ask_stopListening else R.string.ask_speak)
     OutlinedTextField(
         value = value,
         onValueChange = onValue,
         readOnly = listening,
-        placeholder = { Text(str(if (listening) R.string.ask_listening else R.string.ask_label)) },
+        placeholder = { Text(tl(lang, if (listening) R.string.ask_listening else R.string.ask_label)) },
         textStyle = MaterialTheme.typography.bodyLarge,
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
@@ -470,6 +479,8 @@ fun AnswerView(
     /** The person's own tasks: the can't-do state offers up to 3 of the suggestions to tap. */
     tasks: List<String> = emptyList(),
     onAsk: (goal: String, shown: String) -> Unit = { _, _ -> },
+    /** A suggestion chip's words in the answer language (display only). */
+    chipText: (Suggestion) -> String = { it.label },
     spotState: SpotState = SpotState.IDLE,
     onCheckSpot: ((Double, Double, String) -> Unit)? = null,
     /** The answer language, and its wording (meanings translated on the phone). */
@@ -516,11 +527,11 @@ fun AnswerView(
             val v = androidx.compose.ui.platform.LocalView.current
             LaunchedEffect(done) { if (a.noAnswer == "cant") PanelHaptics.reject(v) }
             Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant" || absent != null) null else tl(lang, R.string.ask_youAsked, "goal" to done.shown))
-            if (absent != null && photo != null && onCheckSpot != null) SpotPick(photo, absent, spotState, onCheckSpot)
+            if (absent != null && photo != null && onCheckSpot != null) SpotPick(photo, absent, spotState, onCheckSpot, lang)
             if (tryThese.isNotEmpty()) {
                 Text(tl(lang, R.string.cant_try), style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("tryThese")) {
-                    for (s in tryThese) Chip(s.label, big = true) { onAsk(s.goal, s.label) }
+                    for (s in tryThese) Chip(chipText(s), big = true) { onAsk(s.goal, chipText(s)) }
                 }
             }
         } else {
@@ -647,7 +658,7 @@ fun StepBar(n: Int, now: Int) {
 
 /** Couldn't find the named button: tap the photo to mark it, then check that spot (only a crop is sent). */
 @Composable
-private fun SpotPick(photo: ImageBitmap, fn: String, state: SpotState, onCheck: (Double, Double, String) -> Unit) {
+private fun SpotPick(photo: ImageBitmap, fn: String, state: SpotState, onCheck: (Double, Double, String) -> Unit, lang: String = "en") {
     var spot by remember(fn) { mutableStateOf<Pair<Float, Float>?>(null) }
     val marks = spot?.let { (x, y) ->
         val b = boxAround(x, y)
@@ -656,18 +667,18 @@ private fun SpotPick(photo: ImageBitmap, fn: String, state: SpotState, onCheck: 
     Box(
         Modifier.fillMaxWidth().aspectRatio(photo.width.toFloat() / photo.height.coerceAtLeast(1)).testTag("spotPhoto")
             .pointerInput(Unit) { detectTapGestures { o -> spot = o.x / size.width to o.y / size.height } },
-    ) { PhotoBoxes(photo, marks, str(R.string.spot_photo)) }
+    ) { PhotoBoxes(photo, marks, tl(lang, R.string.spot_photo)) }
     Button(
         onClick = { spot?.let { (x, y) -> onCheck(x.toDouble(), y.toDouble(), fn) } },
         enabled = spot != null && state != SpotState.LOOKING,
         shape = RoundedCornerShape(Tokens.Radius.control),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("checkSpot"),
-    ) { Text(str(R.string.spot_check)) }
-    Text(str(R.string.spot_privacy), color = panelColors.muted)
+    ) { Text(tl(lang, R.string.spot_check)) }
+    Text(tl(lang, R.string.spot_privacy), color = panelColors.muted)
     val status = when (state) {
-        SpotState.LOOKING -> str(R.string.spot_looking)
-        SpotState.NONE -> str(R.string.spot_none)
-        SpotState.OFFLINE -> str(R.string.spot_offline)
+        SpotState.LOOKING -> tl(lang, R.string.spot_looking)
+        SpotState.NONE -> tl(lang, R.string.spot_none)
+        SpotState.OFFLINE -> tl(lang, R.string.spot_offline)
         SpotState.IDLE -> ""
     }
     if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
