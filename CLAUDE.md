@@ -47,7 +47,7 @@ Build plan: [docs/PLAN-PANEL.md](docs/PLAN-PANEL.md). Evidence: [tools/vision-sp
   Crop brand badges; use generic names ("microwave", "washer") in code, tests, docs and fixtures.
   Raw photos, answer keys and anything transcribed from them stay git-ignored. **App screenshots**
   that show a logo-free photo are allowed (checked by eye; `docs/screenshots/`, JPEG under 300 KB).
-- The repo stays **private**; don't change visibility. Don't rewrite git history unless asked.
+- The repo is **public** (owner made it public on 2026-11-29 for judging); don't change visibility. Don't rewrite git history unless asked.
 
 ## Git
 
