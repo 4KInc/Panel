@@ -28,6 +28,11 @@ export interface AppDeps {
   readonly now?: () => number;
   /** "Try a sample panel": the demo panels from Hosting. */
   readonly samples?: () => Promise<SavedPanel[]>;
+  /**
+   * First visit: add the samples on their own, once, like the judge APK (Try a sample stays for
+   * anyone who deletes them). Remembers that it ran, so deleted samples don't come back.
+   */
+  readonly firstVisit?: { readonly seen: () => boolean; readonly markSeen: () => void };
   /** Dev server with ?reset-demo only: offer "Reset demo state" (clears "Last time", keeps appliances). */
   readonly resetDemo?: boolean;
   /** For tests: start downloading a language's translator (default: Chrome's Translator API). */
@@ -124,6 +129,23 @@ export function App({ deps }: { deps: AppDeps }) {
     setListed(true);
   }, [deps.store]);
   useEffect(() => void refresh(), [refresh]);
+  const seeding = useRef(false);
+  useEffect(() => {
+    const first = deps.firstVisit;
+    if (!listed || !first || !deps.samples || seeding.current || first.seen()) return;
+    seeding.current = true;
+    if (panels.length) return first.markSeen(); // already has appliances: nothing to add
+    void deps
+      .samples()
+      .then(async (list) => {
+        if ((await deps.store.list()).length) return; // added one meanwhile
+        for (const p of list) await deps.store.put(p);
+        await refresh();
+      })
+      // Marked only once they're in, so a failed load tries again next visit (the button is there).
+      .then(() => first.markSeen())
+      .catch(() => undefined);
+  }, [listed, panels.length, deps, refresh]);
   // Warm the on-device model in the background once there is a saved panel to ask about: on
   // load, and right after Teach saves the first one. Only when the model is already available.
   const hasPanels = panels.length > 0;
@@ -249,8 +271,20 @@ export function App({ deps }: { deps: AppDeps }) {
         <div class="header__row">
           <div>
             <h1 class="brand">
-              <Mark />
-              <span class="wordmark">{t("app.name")}</span>
+              {/* The mark and name go back to Your appliances from any screen, like a site logo. */}
+              <a
+                class="brand__home"
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  if (screen === "home") return;
+                  setAgain(null);
+                  back("home", depth());
+                }}
+              >
+                <Mark />
+                <span class="wordmark">{t("app.name")}</span>
+              </a>
             </h1>
             <p class="tagline">{t("app.tagline")}</p>
           </div>

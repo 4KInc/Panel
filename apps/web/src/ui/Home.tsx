@@ -158,7 +158,7 @@ export function Home({
   onTrySamples,
 }: {
   panels: readonly SavedPanel[];
-  /** One tap: add the sample panels (empty Home only). Resolves false if they couldn't load. */
+  /** One tap: add the sample panels (while none is saved). Resolves false if they couldn't load. */
   onTrySamples?: () => Promise<boolean>;
   /** On-device AI state: with none, a calm note says answers come from the cloud. */
   device?: DeviceAiState;
@@ -219,6 +219,10 @@ export function Home({
               />
             ))}
           </ul>
+          {/* Your own appliances first; the samples stay one tap away until any is saved. */}
+          {onTrySamples && !panels.some((p) => p.sample) ? (
+            <TrySamples onTry={onTrySamples} />
+          ) : null}
         </>
       )}
     </section>

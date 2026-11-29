@@ -32,3 +32,23 @@ export async function loadSamples(
   }
   return out;
 }
+
+const SEEN_KEY = "panel.samplesAdded";
+
+/** Whether this browser has had the samples added on its first visit (localStorage; never throws). */
+export const firstVisit = {
+  seen(): boolean {
+    try {
+      return localStorage.getItem(SEEN_KEY) === "1";
+    } catch {
+      return true; // storage blocked: don't add samples on every visit
+    }
+  },
+  markSeen(): void {
+    try {
+      localStorage.setItem(SEEN_KEY, "1");
+    } catch {
+      /* storage blocked: nothing to remember */
+    }
+  },
+};

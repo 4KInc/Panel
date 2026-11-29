@@ -4,7 +4,7 @@ import { createRemoteSettings } from "./ai/remote";
 import { createAskCall } from "./ask/services";
 import { bootstrapFirebase } from "./firebase/app";
 import { idbStore } from "./store/panels";
-import { loadSamples } from "./store/samples";
+import { firstVisit, loadSamples } from "./store/samples";
 import { checkPhoto, preparePhoto, reusePhoto } from "./teach/photo";
 import { createTeachServices } from "./teach/services";
 import { learnSpot } from "./teach/learn";
@@ -34,6 +34,7 @@ if (root) {
         deviceAi,
         store: idbStore(),
         samples: () => loadSamples(),
+        firstVisit,
         // Dev server only (never in a build): ?reset-demo offers "Reset demo state".
         resetDemo: import.meta.env.DEV && new URLSearchParams(location.search).has("reset-demo"),
         teach: {
