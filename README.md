@@ -13,6 +13,17 @@ your own photo, and read-aloud says the English plus where to look: "the setting
 A third panel, "Microwave (Chinese labels)", is a **Simulated foreign-language panel (labels added
 digitally)** to a photo of a real microwave; the app and the video say so whenever it is shown.
 
+**Speak your question, and get steps in your language (8 languages), with recognition, translation and read-aloud all on the device.** Tap the microphone and say "heat for 1:30"; it's recognised on the phone or in Chrome,
+never sent. A chip on the Ask, answer and step-by-step screens picks the answer language: English,
+the panel's own language in one tap (Nederlands on the Dutch dryer: "Draai de knop naar Extra Snel
+40'"), or any of English, Nederlands, Español, Deutsch, Français, 中文, 日本語 and हिन्दी,
+remembered for each appliance. The Ask screen and the suggestion chips follow it; a chip's words are translated on the device, but tapping it asks the same how-to as in English, so the buttons never change with the language. Button names stay as printed. Their meanings are translated on the
+device (Chrome's Translator API or ML Kit, a one-tap download), or shown in English if no translator
+is installed; numbers and units are never translated. Read-aloud uses a voice on the device in that
+language, or says there isn't one and offers English. The rest of the screen stays in English.
+Icon-only buttons are named by what they do, with the icon as a hint ("Press Auto Mode (A button)"),
+and "highest fan speed" says "Press Fan Speed (fan button) until the highest setting is shown".
+
 Panel is for low-vision users, older adults, and anyone facing an unfamiliar appliance: a rental, a
 relative's kitchen, a machine labelled in a language they can't read.
 
@@ -43,8 +54,8 @@ The two "Test" panels on Home are rendered test panels. No logos appear in any s
    min {seconds} s"). An optional **Quick check** lets you fix anything it misread; **Skip** it and
    answers still work. The map and the photo are saved **on the device only**: no account, no sync.
 2. **Ask (any time, offline).** You type or say a goal. The **on-device** model picks a saved how-to
-   and fills in its numbers, or, if none fits, composes steps from the buttons ("Suggested steps —
-   check the display"). Plain code then checks the answer: every button must exist on the map,
+   and fills in its numbers, or, if none fits, composes steps from the buttons ("Suggested steps: check
+   the display …"). Plain code then checks the answer: every button must exist on the map,
    numbers must come from your words, and rules R0–R8 fix known mistakes (power first, Start last, no
    settings you didn't ask for). You get numbered highlights on your photo, big-text steps, one step
    at a time if you like, and read-aloud. Every answer ends with "Check the display before pressing
@@ -58,7 +69,7 @@ The two "Test" panels on Home are rendered test panels. No logos appear in any s
 | On-device AI still loading (about 30 s after opening) | Cloud, if online and allowed                               | "Answered online"                                                     |
 | On-device call stalls (over 10 s)                     | Cloud, if online and allowed; else one fresh on-device try | "Answered online"                                                     |
 | "Only answer on this device" is on, not ready yet     | Nowhere yet                                                | "Getting ready… about 30 s"                                           |
-| No saved how-to fits                                  | As above, composed from the buttons                        | "Suggested steps — check the display."                                |
+| No saved how-to fits                                  | As above, composed from the buttons                        | "Suggested steps: check the display shows the change."                |
 | The panel can't do it ("make toast" on a microwave)   | As above                                                   | "This panel can't do that."                                           |
 
 The label comes from the SDK's report of where the model actually ran (`inferenceSource`), not from
@@ -76,8 +87,8 @@ the path that was requested, so a "prefer on device" call the SDK sent to the cl
 | App Check      | reCAPTCHA Enterprise; limited-use tokens on every AI call                                            | Debug provider with one token registered for the judging window (see below)        |
 | Kill switch    | Remote Config `cloud_checks_enabled` gates every cloud call                                          | Same                                                                               |
 
-The checking logic is one TypeScript package, `@panel/core` (226 unit tests, 87% branch coverage),
-ported to Kotlin and held to it by more than 230 shared test vectors that both platforms run. If the kill
+The checking logic is one TypeScript package, `@panel/core` (341 unit tests, 87% branch coverage),
+ported to Kotlin and held to it by more than 450 shared test vectors that both platforms run. If the kill
 switch is off, App Check fails, or you're offline, Scan says so calmly and keeps your photo, and Ask
 on saved panels keeps working.
 
@@ -89,13 +100,15 @@ on saved panels keeps working.
   online, is a question answered online, and then it's labelled "Answered online". **Only text** is
   sent (your question and the saved button list), **never the photo**; a test pins this.
 - **You can turn online answers off:** Ask screen → Answer settings → "Only answer on this device".
-- Voice input and read-aloud use on-device voices. No accounts, no analytics, no sync.
+- Voice input, translation of button meanings and read-aloud all run on the device; nothing is
+  sent. No accounts, no analytics, no sync.
 
 ## Accessibility
 
 Checked on every build; details in [docs/A11Y.md](docs/A11Y.md).
 
-- **axe: 0 violations** on 21 screens in tests and on 16 live screens in Chrome.
+- **axe: 0 violations** on 21 screens in tests and on 17 live screens in Chrome (answers in English,
+  Nederlands, 中文 and 日本語).
 - **Keyboard only:** the full Scan → Ask → step-by-step flow.
 - **Size:** at 200% zoom with the largest text setting there's no sideways scrolling, the smallest
   text is 24 px, and every control is at least 48 × 48 px. Android: no text under 18 sp, targets of
@@ -110,8 +123,8 @@ Checked on every build; details in [docs/A11Y.md](docs/A11Y.md).
 
 | Test                                                                                                                                             | Result                                                                                                                                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Robustness: 27 real appliance photos (US and EU; English, Dutch, icon-only), 3 independent Scans × 3 runs                                        | **74.3%** averaged over the 3 Scans; lowest run **71.4%** ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md))                                                                                  |
-| Works on appliance types it was never tuned on (6 invented panels: coffee maker, kettle, AC remote, rice cooker, garage keypad, car seat heater) | **77.4%** averaged over 3 independent Scans; lowest run **73.3%** (per panel below)                                                                                                   |
+| Robustness: 27 real appliance photos (US and EU; English, Dutch, icon-only), 3 independent Scans × 3 runs                                        | **74.3%** averaged over the 3 Scans; lowest run **71.4–73.0%** ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md))                                                                             |
+| Works on appliance types it was never tuned on (6 invented panels: coffee maker, kettle, AC remote, rice cooker, garage keypad, car seat heater) | **76.3–77.4%** averaged over 3 independent Scans; lowest run **70.0–73.3%** (per panel below)                                                                                         |
 | Final build, demo flows on a Pixel: 12 goals × 3 runs, US and Dutch samples                                                                      | **12/12 goals 3/3**, every answer on device ([docs/ROBUSTNESS.md](docs/ROBUSTNESS.md#demo-flows-on-a-pixel-final-build))                                                              |
 | Holdout: 8 new appliance photos, never tuned on                                                                                                  | **5/8** right by hand; **2/8** by the strict automatic scorer (it can't match icon names to words)                                                                                    |
 | Development set: 9 photos                                                                                                                        | **6/9**                                                                                                                                                                               |
@@ -143,14 +156,16 @@ that went down are reported as they were; see [docs/DEMO-NOTES.md](docs/DEMO-NOT
 
 ## Robustness and Scan variance
 
-**Every appliance is learned from its photo. A small safety net double-checks it never presses the
-wrong button; it stepped in on 9 of 837 answers in testing.** After the Scan, Panel learns that
+**Every appliance is learned from its photo. A small safety net checks every answer against the
+buttons in the photo and blocks invented buttons, wrong press/hold and stand-ins; it stepped in on
+62 of 837 answers in testing.** After the Scan, Panel learns that
 appliance's own words once, as text only: what each button is called in everyday words, what it acts
 on, and the jobs that kind of appliance has a button for. It asks three times, keeps what at least
 two answers agree on, and checks the result in plain code before saving. A small built-in list of
 functions (keep warm, defrost, popcorn…) still says "I couldn't find a … button" when nothing on the
-panel is that function; learned words can add matches, never remove them. All 9 were "make popcorn"
-on one oven, where it gave the same answer as before.
+panel is that function; learned words can add matches, never remove them. In the latest runs it stepped in
+mostly to say "I couldn't find a … button" instead of using a stand-in; it doesn't make every answer
+right (the misses are in [docs/ROBUSTNESS.md](docs/ROBUSTNESS.md)).
 
 On the same saved Scans, learned words scored 74.3% on the 27 real photos (fixed word lists: 73.9%)
 and 77.4% on the never-seen appliance types (75.6%).
@@ -170,8 +185,7 @@ The same answering code scored 73.5–75.7% on three fresh Scans of the same pho
 cloud Scan is the biggest source of error, which is why Panel offers a quick check and tap-to-teach.
 Per Scan, per photo and the method: [docs/ROBUSTNESS.md](docs/ROBUSTNESS.md).
 
-**What's next:** answers in the person's own language, sharing a scanned appliance with family, and
-smarter thermostats.
+**What's next:** sharing a scanned appliance with family, and smarter thermostats.
 
 ## What we tried
 

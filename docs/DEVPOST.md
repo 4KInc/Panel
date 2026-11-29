@@ -40,6 +40,18 @@ printed (°C or °F, 24-hour or 12-hour), never converted.
 European appliances with Dutch labels (°C). On a Dutch dryer, Panel says "Turn the dial to Extra
 Snel 40' (Super Quick 40')", and read-aloud adds where to look: "the setting marked Extra Snel 40".
 
+**Speak your question, and get steps in your language (8 languages), with recognition, translation and read-aloud all on the device.** Tap the microphone and say "heat for 1:30". A chip on each answer picks the language:
+English, the panel's own language in one tap (Nederlands on the Dutch dryer: "Draai de knop naar
+Extra Snel 40'"), or any of English, Nederlands, Español, Deutsch, Français, 中文, 日本語 and हिन्दी,
+remembered for each appliance. The Ask screen and the suggestion chips follow it; a chip's words are translated on the device, but tapping it asks the same how-to as in English, so the buttons never change with the language. Button names stay as printed; their meanings are translated on the
+device (Chrome's Translator API or ML Kit, one tap to download), and numbers and units are never
+translated. Read-aloud uses a voice on the device in that language, or says there isn't one and
+offers English.
+
+**Icon-only buttons say what they do.** On an air purifier with no words on it, "turn on auto mode"
+gives "Press Auto Mode (A button)", and "highest fan speed" gives "Press Fan Speed (fan button)
+until the highest setting is shown", never a single press.
+
 **It never makes up a button.** Ask a dryer to make toast and it says "This dryer can't make toast.
 Try:" with a few things it can do. If it isn't sure, it asks ("Which cycle should the dial be on?")
 with the printed choices as buttons. It never swaps in a stand-in: if "keep warm" has no
@@ -56,8 +68,9 @@ answering happens every time on the device.
 
 - **Scan:** one photo goes to Gemini through Firebase AI Logic. It returns a structured map of every
   control with its box on the photo. In the background, Gemini also writes 10–15 reusable how-tos.
-- **Every appliance is learned from its photo. A small safety net double-checks it never presses the
-  wrong button; it stepped in on 9 of 837 answers in testing.** Once per appliance, as text only,
+- **Every appliance is learned from its photo. A small safety net checks every answer against the
+  buttons in the photo and blocks invented buttons, wrong press/hold and stand-ins; it stepped in on
+  62 of 837 answers in testing.** Once per appliance, as text only,
   Gemini learns its own words: what each button is called in everyday words, what it acts on, and
   the jobs that kind of appliance has a button for. It asks three times and keeps what at least two
   answers agree on; plain code checks it before it's saved. A small built-in list of functions (keep
@@ -69,8 +82,8 @@ answering happens every time on the device.
   saved map as text.
 - **Plain code checks every answer.** Every button must exist on the map. Every number must come
   from your words. Start comes last. Settings you didn't ask for are dropped, and one button is never
-  swapped for another. The checks live in one shared TypeScript core with 252 unit tests. A Kotlin
-  port runs the same 285 shared test vectors.
+  swapped for another. The checks live in one shared TypeScript core with 341 unit tests. A Kotlin
+  port runs the same 460 shared test vectors, in every answer language.
 - **Honest labels:** each answer's chip comes from the SDK's `inferenceSource`: "Instant ·
   offline-ready" or "Answered online".
 - **App Check** (reCAPTCHA Enterprise on web, a debug provider in the judge APK), a **Remote Config**
@@ -106,14 +119,15 @@ offers a quick check and tap-to-teach.
 ## Accomplishments that we're proud of
 
 - **Works on appliance types it was never tuned on** (6 invented panels: coffee maker, kettle, AC
-  remote, rice cooker, garage keypad, car seat heater): **77.4%** averaged over 3 independent Scans;
-  lowest run **73.3%**. Per panel: rice cooker 100%, garage keypad 100%, AC remote 76%, car seat
-  heater 75%, kettle 67%, coffee maker 56%.
+  remote, rice cooker, garage keypad, car seat heater): **76.3–77.4%** averaged over 3 independent
+  Scans across the last three builds; lowest run **70.0–73.3%**. Per panel (latest): rice cooker
+  100%, garage keypad 100%, car seat heater 75%, AC remote 72%, kettle 67%, coffee maker 56%.
 - **27 real appliance photos** (US and EU; English, Dutch and icon-only labels; straight, angled,
-  wide and sideways): **74.3%** averaged over the same 3 Scans; lowest run **71.4%**.
+  wide and sideways): **74.3%** averaged over the same 3 Scans; lowest run **71.4–73.0%**.
 - **Learned words beat fixed word lists** on the same saved Scans: 74.3% vs 73.9% on the 27 photos,
-  77.4% vs 75.6% on the never-seen types. The safety net stepped in on 9 of 837 answers (1.1%),
-  all "make popcorn" on one oven, where it gave the same answer as before.
+  77.4% vs 75.6% on the never-seen types. The safety net stepped in on 62 of the latest 837 answers
+  (7.4%), mostly saying "I couldn't find a … button" instead of using a stand-in. It doesn't make
+  every answer right; the misses are in [docs/ROBUSTNESS.md](ROBUSTNESS.md).
 - **Final build on a Pixel:** 12 demo goals, US and Dutch, **3/3** each, every answer on device.
 
 - **Microwave, 1 minute 30 seconds:** 5/5 on the device in Chrome (1.0–1.2 s) and 5/5 on a Pixel;
@@ -134,7 +148,6 @@ forever, and plain code keeps both honest. Then label where every answer came fr
 
 ## What's next for Panel
 
-- Answers in the person's own language, not just English.
 - Sharing a scanned appliance with family.
 - Smarter thermostats (the heat/cool switch) and multi-button combinations.
 
@@ -142,7 +155,7 @@ forever, and plain code keeps both honest. Then label where every answer came fr
 
 ## 4. Built with
 
-firebase-ai-logic, gemini, gemini-nano, chrome-prompt-api, ml-kit, aicore, firebase-app-check, recaptcha-enterprise, firebase-remote-config, firebase-hosting, android, kotlin, jetpack-compose, room, typescript, preact, vite, vitest, indexeddb, axe-core
+firebase-ai-logic, gemini, gemini-nano, chrome-prompt-api, ml-kit, aicore, chrome-translator-api, ml-kit-translate, speech-recognition, firebase-app-check, recaptcha-enterprise, firebase-remote-config, firebase-hosting, android, kotlin, jetpack-compose, room, typescript, preact, vite, vitest, indexeddb, axe-core
 
 ---
 
@@ -181,8 +194,10 @@ No account, sign-in or credentials are needed.
    the dial, ringed in amber: "Turn the dial to Extra Snel 40' (Super Quick 40')". Press **Read all
    steps** to hear it.
 4. Go back to **Your appliances**, open **Microwave** and ask `heat for 1:30`.
-5. Ask the dryer to `make toast` to see how Panel says no.
-6. If your browser can't run on-device AI, Home shows a short note ("This browser can't answer
+5. On the dryer's answer, press **Nederlands**: the steps read "Draai de knop naar Extra Snel 40'",
+   and **Voorlezen** reads them in Dutch if your computer has a Dutch voice.
+6. Ask the dryer to `make toast` to see how Panel says no.
+7. If your browser can't run on-device AI, Home shows a short note ("This browser can't answer
    offline, so your answers come online…") and each answer is labelled **Answered online**. Tap the
    label to see what was sent: only your question, never your photo.
 

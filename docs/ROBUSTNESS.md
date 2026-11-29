@@ -1,12 +1,13 @@
 # Robustness
 
 How often Panel's answers are right across appliance types, languages, photo angles and control
-types, measured on the shipped code (main, `24194da`) with the harness in
+types, measured on the shipped code with the harness in
 [tools/robustness](../tools/robustness/README.md). Nothing in the harness is tuned to a photo: it
 runs the app's own Scan and Ask code and scores each answer against the expected buttons.
 
-**Every appliance is learned from its photo. A small safety net double-checks it never presses the
-wrong button; it stepped in on 9 of 837 answers in testing.** After the Scan, Panel learns that
+**Every appliance is learned from its photo. A small safety net checks every answer against the
+buttons in the photo and blocks invented buttons, wrong press/hold and stand-ins; it stepped in on
+62 of 837 answers in testing.** After the Scan, Panel learns that
 appliance's own words once (what each button is called in everyday words, what it acts on, the jobs
 that kind of appliance has a button for), as text only, never the photo. It asks three times and
 keeps only what at least two answers agree on, then checks the result in plain code before saving.
@@ -16,10 +17,15 @@ never weaker than before.
 
 ## Headline
 
-| Set                                                                                                                                                  | Averaged over 3 independent Scans | Lowest run |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------- |
-| **27 real appliance photos** (US and EU; English, Dutch and icon-only labels; straight, angled, wide and sideways shots)                             | **74.3%**                         | **71.4%**  |
-| **Works on appliance types it was never tuned on** (6 invented panels: coffee maker, kettle, AC remote, rice cooker, garage keypad, car seat heater) | **77.4%**                         | **73.3%**  |
+| Set                                                                                                                                                  | Averaged over 3 independent Scans | Lowest run     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | -------------- |
+| **27 real appliance photos** (US and EU; English, Dutch and icon-only labels; straight, angled, wide and sideways shots)                             | **74.3%**                         | **71.4–73.0%** |
+| **Works on appliance types it was never tuned on** (6 invented panels: coffee maker, kettle, AC remote, rice cooker, garage keypad, car seat heater) | **76.3–77.4%**                    | **70.0–73.3%** |
+
+Ranges cover the builds measured on the same 3 saved Scans: the learned-words build (`24194da`),
+main with answers in 8 languages, and main with the keypad-code check (below). The model's answers
+vary from run to run, so the same code scores a little differently each time; the ranges say so
+rather than quote the best run.
 
 A goal passes when the steps reach the expected buttons in the order a person would press them, or
 when the answer correctly says the appliance can't do it, asks the one right question, or reports a
@@ -47,10 +53,37 @@ not the Scan.
 | Previous (fixed word lists, `bfa400a`)       | 73.9%              | 71.4%      | 75.6%                 | 73.3%      |
 | This build (learned words with a safety net) | **74.3%**          | **71.4%**  | **77.4%**             | **73.3%**  |
 
-**How often the safety net changed an answer:** 9 of 837 answers (1.1%), all the same goal on one
-photo: "make popcorn" on the US oven, where the net said "I couldn't find a popcorn button", the same
-answer the previous build gave on every Scan. (The answer key expects "can't do" there, so it is a
-miss in both builds.) Every other answer came from the learned words alone.
+**How often the safety net stepped in** (latest runs, 837 answers: the 27 photos on main with 8
+languages, the never-seen 6 on main with the keypad-code check): **62 of 837 (7.4%)**. In those
+answers it said "I couldn't find a … button" rather than use a stand-in (45, of which 9 were "make
+popcorn" on the US oven), kept a named function on its own button rather than a substitute (7),
+turned a hold into a press where the hold is a different function (4), or flagged an answer that
+used only generic buttons for a goal the panel doesn't mention (15); one answer can count in more
+than one. It doesn't make every answer right: the misses in the tables above are real.
+
+## Main with answers in 8 languages, and the keypad-code check (2026-11-28)
+
+The same 3 saved Scans (no new Scans), answered by main after the languages merge. The model-input
+code is the same as the learned-words build.
+
+| Scan set | 27 photos: pass | 27 photos: runs    | Never-seen 6: pass | Never-seen 6: runs | Never-seen 6 with keypad check | Runs               |
+| -------- | --------------- | ------------------ | ------------------ | ------------------ | ------------------------------ | ------------------ |
+| A        | 74.1%           | 73.0 / 76.2 / 73.0 | 76.7%              | 76.7 / 76.7 / 76.7 | 77.8%                          | 76.7 / 80.0 / 76.7 |
+| B        | 74.1%           | 74.6 / 74.6 / 73.0 | 72.2%              | 73.3 / 73.3 / 70.0 | 73.3%                          | 73.3 / 73.3 / 73.3 |
+| C        | 74.6%           | 74.6 / 73.0 / 76.2 | 80.0%              | 80.0 / 80.0 / 80.0 | 78.9%                          | 80.0 / 80.0 / 76.7 |
+| Average  | **74.3%**       | lowest **73.0%**   | **76.3%**          | lowest **70.0%**   | **76.7%**                      | lowest **73.3%**   |
+
+- **27 photos:** the same average (74.3%), with a higher lowest run (73.0%, was 71.4%).
+- **Never-seen 6:** 76.3% before the keypad check. The drop is model variance, not the code: the
+  AC remote's "set it to 21 degrees" failed 1 of 6 times on both the old and the new main (A/B on
+  the same Scan), set C went up, and set A's first run stalled while the browser tab was in the
+  background.
+- **Set A rerun with the tab in front:** 77.8% (runs 76.7 / 80.0 / 76.7).
+- **Keypad-code check:** "enter the code 1234" on the garage keypad was answered "Hold Lock for 3
+  seconds" on 6 of 51 answers across all earlier runs, old builds included: the model picked the
+  "lock" how-to. An answer to a goal that gives a code (a code word, or 4+ digits that are all keys
+  on the pad) must now type it on the keypad, or the rules fall back. With the check: 9 of 9 answers
+  "Press 1, 2, 3, 4, Enter".
 
 ## Per Scan set
 
