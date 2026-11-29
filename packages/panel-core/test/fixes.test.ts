@@ -6,6 +6,7 @@ import {
   expandRecipe,
   FALLBACK_LABEL,
   fromRawMap,
+  goalCode,
   goalNamesOption,
   parseRuleToggles,
   recipeMismatch,
@@ -380,5 +381,53 @@ describe("rule toggles (Remote Config code_checks)", () => {
       { controlId: "down", action: "press", times: 2 },
     ]);
     expect(applyRules(heater, "set it to 18", steps, { R6: false }).steps).toEqual(steps);
+  });
+});
+
+describe("a code the goal gives is typed on the keypad", () => {
+  // A keypad with a held Lock button, as a Scan saved an invented garage keypad.
+  const garage = map([
+    ...["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) =>
+      ctl(`digit_${d}`, d, {
+        kind: "keypad_digit",
+        group: "keypad",
+        function: `enters digit ${d}`,
+      }),
+    ),
+    ctl("enter_button", "Enter", { function: "confirms selection or entry" }),
+    ctl("lock_button", "Lock", {
+      pressMode: "hold",
+      holdSeconds: 3,
+      function: "locks or unlocks controls",
+    }),
+  ]);
+  const hold = [{ controlId: "lock_button", action: "hold" as const, seconds: 3 }];
+  const typed = ["1", "2", "3", "4"].map((d) => ({
+    controlId: `digit_${d}`,
+    action: "press" as const,
+  }));
+
+  it("a lock hold for 'enter the code 1234' is the wrong recipe (compose instead)", () => {
+    expect(goalCode(garage, "enter the code 1234")).toBe("1234");
+    expect(recipeMismatch(garage, "enter the code 1234", hold)).toContain(
+      "doesn't enter the code 1234 (asked)",
+    );
+    expect(recipeMismatch(garage, "type 1234", hold)).toBe("doesn't enter the code 1234 (asked)");
+    expect(
+      recipeMismatch(garage, "enter the code 1234", [
+        ...typed,
+        { controlId: "enter_button", action: "press" },
+      ]),
+    ).toBeNull();
+    expect(recipeMismatch(garage, "lock the keypad", hold)).toBeNull();
+  });
+
+  it("only codes: not times, temperatures, amounts, or short numbers", () => {
+    expect(goalCode(garage, "heat for 1:30")).toBeNull();
+    expect(goalCode(garage, "bake at 350 degrees")).toBeNull();
+    expect(goalCode(garage, "bake at 350")).toBeNull();
+    expect(goalCode(garage, "cook at 1500 watts")).toBeNull();
+    expect(goalCode(garage, "enter my pin 482")).toBe("482");
+    expect(goalCode(map([ctl("lock", "Lock")]), "enter the code 1234")).toBeNull();
   });
 });

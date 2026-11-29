@@ -4552,6 +4552,54 @@
       "expected": null
     },
     {
+      "name": "a code the goal gives, never typed (a lock hold for a code)",
+      "map": "keypad",
+      "goal": "enter the code 1230",
+      "steps": [
+        {
+          "controlId": "level",
+          "action": "press"
+        }
+      ],
+      "expected": "doesn't enter the code 1230 (asked)"
+    },
+    {
+      "name": "a code the goal gives, typed on the keypad",
+      "map": "keypad",
+      "goal": "enter the code 1230",
+      "steps": [
+        {
+          "controlId": "digit_1",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_2",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_3",
+          "action": "press"
+        },
+        {
+          "controlId": "digit_0",
+          "action": "press"
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "a number with a unit is not a code",
+      "map": "keypad",
+      "goal": "cook at 1500 watts",
+      "steps": [
+        {
+          "controlId": "level",
+          "action": "press"
+        }
+      ],
+      "expected": null
+    },
+    {
       "name": "named control left out (mute task for the display)",
       "map": "microwave",
       "goal": "turn the display off",

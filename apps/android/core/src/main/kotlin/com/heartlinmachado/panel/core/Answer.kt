@@ -116,6 +116,26 @@ private fun isCycleChoice(x: Control) =
 
 private val ALL_DIGITS = Js.re("^\\d+$")
 
+private val CODE_WORD = Regex("\\b(code|pin|passcode|password|combination)\\b", RegexOption.IGNORE_CASE)
+private val BARE_NUMBER = Regex(
+    "(?<![\\d:.,])\\d{3,}(?![\\d:.,])(?!\\s*(?:°|%|degrees?\\b|deg\\b|minutes?\\b|mins?\\b|seconds?\\b|secs?\\b|hours?\\b|hrs?\\b|grams?\\b|g\\b|kg\\b|lbs?\\b|pounds?\\b|oz\\b|ml\\b|l\\b|watts?\\b|w\\b|f\\b|c\\b))",
+    RegexOption.IGNORE_CASE,
+)
+
+/**
+ * A code the goal gives to type on the keypad ("enter the code 1234"): a number said to be a code
+ * (PIN, password, combination), or one of 4 or more digits with no unit and no colon, when the
+ * panel has a key for each of its digits. Null otherwise. (TS goalCode.)
+ */
+fun goalCode(map: PanelMap, goal: String): String? {
+    val keys = map.controls.filter { it.kind == "keypad_digit" }.map { it.label.trim() }.toSet()
+    for (m in BARE_NUMBER.findAll(goal)) {
+        val n = m.value
+        if ((CODE_WORD.containsMatchIn(goal) || n.length >= 4) && n.all { it.toString() in keys }) return n
+    }
+    return null
+}
+
 /**
  * Recipe-mismatch guard: an expanded recipe that presses a cycle the goal didn't name, or leaves
  * out a cycle the goal did name, is the wrong recipe → compose instead. Returns the reason or null.
@@ -158,13 +178,17 @@ fun recipeMismatch(map: PanelMap, goal: String, steps: List<Step>): String? {
     }
     val unnamed = if (namedControls.isNotEmpty() && !namedControls.any { it.id in used }) namedControls.filter { it !in absent }
     else emptyList()
-    if (extra.isEmpty() && absent.isEmpty() && unnamed.isEmpty() && wrongOpt.isEmpty() && missingOpt.isEmpty()) return null
+    // A code the goal gives must be typed: a recipe that never touches the keypad is the wrong one.
+    val code = goalCode(map, goal)
+    val skipsCode = code != null && steps.none { it.action == "enter" || byId(map, it.controlId)?.kind == "keypad_digit" }
+    if (extra.isEmpty() && absent.isEmpty() && unnamed.isEmpty() && wrongOpt.isEmpty() && missingOpt.isEmpty() && !skipsCode) return null
     return listOf(
         if (unnamed.isNotEmpty()) "leaves out ${unnamed.joinToString(", ") { printedName(it.label) }} (named)" else "",
         if (extra.isNotEmpty()) "presses ${extra.joinToString(", ") { it.label }} (not asked)" else "",
         if (absent.isNotEmpty()) "leaves out ${absent.joinToString(", ") { it.label }} (asked)" else "",
         if (wrongOpt.isNotEmpty()) "sets ${wrongOpt.joinToString("; ")} (not asked)" else "",
         if (missingOpt.isNotEmpty()) "doesn't reach ${missingOpt.joinToString(", ")} (asked)" else "",
+        if (skipsCode) "doesn't enter the code $code (asked)" else "",
     ).filter { it.isNotEmpty() }.joinToString("; ")
 }
 

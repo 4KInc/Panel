@@ -869,6 +869,24 @@ const recipeSets: { name: string; map: MapName; out: unknown }[] = [
 const mismatches: { name: string; map: MapName; goal: string; steps: Step[] }[] = [
   { name: "match", map: "washer", goal: "wash cotton", steps: [P("power"), P("cotton")] },
   {
+    name: "a code the goal gives, never typed (a lock hold for a code)",
+    map: "keypad",
+    goal: "enter the code 1230",
+    steps: [P("level")],
+  },
+  {
+    name: "a code the goal gives, typed on the keypad",
+    map: "keypad",
+    goal: "enter the code 1230",
+    steps: [P("digit_1"), P("digit_2"), P("digit_3"), P("digit_0")],
+  },
+  {
+    name: "a number with a unit is not a code",
+    map: "keypad",
+    goal: "cook at 1500 watts",
+    steps: [P("level")],
+  },
+  {
     name: "named control left out (mute task for the display)",
     map: "microwave",
     goal: "turn the display off",

@@ -159,6 +159,26 @@ const isCycleChoice = (x: Control) =>
   (x.kind === "button" || x.kind === "dial_position") &&
   x.options.length === 0;
 
+const CODE_WORD = /\b(code|pin|passcode|password|combination)\b/i;
+const BARE_NUMBER =
+  /(?<![\d:.,])\d{3,}(?![\d:.,])(?!\s*(?:°|%|degrees?\b|deg\b|minutes?\b|mins?\b|seconds?\b|secs?\b|hours?\b|hrs?\b|grams?\b|g\b|kg\b|lbs?\b|pounds?\b|oz\b|ml\b|l\b|watts?\b|w\b|f\b|c\b))/gi;
+
+/**
+ * A code the goal gives to type on the keypad ("enter the code 1234"): a number said to be a code
+ * (PIN, password, combination), or one of 4 or more digits with no unit and no colon, when the
+ * panel has a key for each of its digits. Null otherwise.
+ */
+export function goalCode(map: PanelMap, goal: string): string | null {
+  const keys = new Set(
+    map.controls.filter((c) => c.kind === "keypad_digit").map((c) => c.label.trim()),
+  );
+  for (const m of goal.matchAll(BARE_NUMBER)) {
+    const n = m[0];
+    if ((CODE_WORD.test(goal) || n.length >= 4) && [...n].every((d) => keys.has(d))) return n;
+  }
+  return null;
+}
+
 /**
  * Recipe-mismatch guard: an expanded recipe that presses a cycle the goal didn't name, or leaves
  * out a cycle the goal did name, is the wrong recipe → compose instead. Returns the reason or null.
@@ -227,7 +247,20 @@ export function recipeMismatch(map: PanelMap, goal: string, steps: readonly Step
     named.length > 0 && !named.some((x) => used.has(x.id))
       ? named.filter((x) => !absent.includes(x))
       : [];
-  if (!extra.length && !absent.length && !unnamed.length && !wrongOpt.length && !missingOpt.length)
+  // A code the goal gives must be typed: a recipe that never touches the keypad is the wrong one
+  // ("Hold Lock for 3 seconds" for "enter the code 1234").
+  const code = goalCode(map, goal);
+  const skipsCode =
+    code !== null &&
+    !steps.some((s) => s.action === "enter" || byId(map, s.controlId)?.kind === "keypad_digit");
+  if (
+    !extra.length &&
+    !absent.length &&
+    !unnamed.length &&
+    !wrongOpt.length &&
+    !missingOpt.length &&
+    !skipsCode
+  )
     return null;
   return [
     unnamed.length
@@ -237,6 +270,7 @@ export function recipeMismatch(map: PanelMap, goal: string, steps: readonly Step
     absent.length ? `leaves out ${absent.map((x) => x.label).join(", ")} (asked)` : "",
     wrongOpt.length ? `sets ${wrongOpt.join("; ")} (not asked)` : "",
     missingOpt.length ? `doesn't reach ${missingOpt.join(", ")} (asked)` : "",
+    skipsCode ? `doesn't enter the code ${code} (asked)` : "",
   ]
     .filter(Boolean)
     .join("; ");
