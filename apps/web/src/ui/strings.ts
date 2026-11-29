@@ -64,7 +64,7 @@ export const STRINGS = {
   "empty.adding": "Adding samples…",
   "empty.failed": "The samples couldn't load. Add your own appliance instead.",
   "empty.samplesNote":
-    "Real appliances: a microwave, fridge and dishwasher, and a Dutch dryer, washer, dishwasher, oven, air fryer and thermostat, plus a microwave with Chinese labels added digitally. Delete them any time.",
+    "Real appliances: a microwave, fridge, dishwasher and dryer, and a Dutch dryer, washer, dishwasher, oven, air fryer and thermostat, plus a microwave with Chinese labels added digitally. Delete them any time.",
 
   // How it works (the only place that says how it works)
   "how.open": "How it works",
@@ -244,6 +244,8 @@ export const STRINGS = {
   "cant.verb": "This {appliance} can't {goal}.",
   "cant.do": "This {appliance} can't do “{goal}”.",
   "cant.try": "Try:",
+  "cant.lacks": "This {appliance} doesn't {verb}.",
+  "cant.spin": "{spin} removes water, but it doesn't dry.",
   "cant.appliance": "appliance",
   unclear: "I couldn't work that out. Try saying it another way, or tap a suggestion.",
   "missing.line":

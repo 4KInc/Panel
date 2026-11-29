@@ -7,6 +7,7 @@ import { goalMentions } from "./goal";
 import {
   iconDiffers,
   dialNamedByPosition,
+  dialNoun,
   iconHeadline,
   iconName,
   isIconControl,
@@ -385,6 +386,12 @@ function keycapMeaning(
   v: Voice,
 ): string | null {
   if (!c) return null;
+  // A dial named after one of its positions ("Off"): the card says what it is ("Dial · left
+  // side"), never a setting name as if it were the dial's name.
+  if (v.lang === "en" && dialNamedByPosition(c)) {
+    const noun = dialNoun(c);
+    return noun.charAt(0).toUpperCase() + noun.slice(1);
+  }
   if (v.lang === "en") return printed || icon ? (c.meaning ?? c.label) : null;
   // A dial named after its Off position: its "meaning" is that position, not what it does.
   if (printedLang(c) === v.lang || dialNamedByPosition(c)) return null;

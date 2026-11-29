@@ -38,6 +38,8 @@
     <string name="cant_verb">This {appliance} can\'t {goal}.</string>
     <string name="cant_do">This {appliance} can\'t do “{goal}”.</string>
     <string name="cant_try">Try:</string>
+    <string name="cant_lacks">This {appliance} doesn\'t {verb}.</string>
+    <string name="cant_spin">{spin} removes water, but it doesn\'t dry.</string>
     <string name="cant_appliance">appliance</string>
     <string name="unclear">I couldn\'t work that out. Try saying it another way, or tap a suggestion.</string>
     <string name="missing_line">I couldn\'t find a {fn} button on this {appliance}. If you can see it, tap it on the photo.</string>

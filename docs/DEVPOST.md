@@ -43,9 +43,13 @@ Snel 40' (Super Quick 40')", and read-aloud adds where to look: "the setting mar
 **Speak your question, and get steps in your language (8 languages), with recognition, translation and read-aloud all on the device.** Tap the microphone and say "heat for 1:30". A chip on each answer picks the language:
 English, the panel's own language in one tap (Nederlands on the Dutch dryer: "Draai de knop naar
 Extra Snel 40'"), or any of English, Nederlands, Español, Deutsch, Français, 中文, 日本語 and हिन्दी,
-remembered for each appliance. The Ask screen and the suggestion chips follow it; a chip's words are translated on the device, but tapping it asks the same how-to as in English, so the buttons never change with the language. Button names stay as printed; their meanings are translated on the
-device (Chrome's Translator API or ML Kit, one tap to download), and numbers and units are never
-translated. Read-aloud uses a voice on the device in that language, or says there isn't one and
+remembered for each appliance. The Ask screen and the suggestion chips switch the moment you pick a
+language, before you ask anything. The sample appliances ship their chips in every language, so they
+switch with no download, even offline; on a new appliance the translator downloads on that tap and
+the chips change when it's ready. A new Scan starts in the language you last chose. Tapping a chip
+asks the same how-to as in English, so the buttons never change with the language. Button names stay
+as printed; their meanings are translated on the device (Chrome's Translator API or ML Kit), and
+numbers and units are never translated. Read-aloud uses a voice on the device in that language, or says there isn't one and
 offers English.
 
 **Icon-only buttons say what they do.** On an air purifier with no words on it, "turn on auto mode"
@@ -56,6 +60,9 @@ until the highest setting is shown", never a single press.
 Try:" with a few things it can do. If it isn't sure, it asks ("Which cycle should the dial be on?")
 with the printed choices as buttons. It never swaps in a stand-in: if "keep warm" has no
 button on the map, it says "If you can see it, tap it on the photo", checks that one spot and learns the button.
+A job the appliance doesn't have is a plain no, never a stand-in program: "quick dry" on a washer
+says "This washer doesn't dry." and offers "Quick wash" (and that Spin/Drain removes water but
+doesn't dry); "quick wash with extra dry" on a dryer offers the drying part on its own.
 
 **Disclosure:** one sample, "Microwave (Chinese labels)", is a real microwave photo with its labels
 added digitally. It's always labelled "Simulated foreign-language panel (labels added
@@ -82,8 +89,8 @@ answering happens every time on the device.
   saved map as text.
 - **Plain code checks every answer.** Every button must exist on the map. Every number must come
   from your words. Start comes last. Settings you didn't ask for are dropped, and one button is never
-  swapped for another. The checks live in one shared TypeScript core with 341 unit tests. A Kotlin
-  port runs the same 460 shared test vectors, in every answer language.
+  swapped for another. The checks live in one shared TypeScript core with 343 unit tests. A Kotlin
+  port runs the same shared test vectors (397 cases), in every answer language.
 - **Honest labels:** each answer's chip comes from the SDK's `inferenceSource`: "Instant ·
   offline-ready" or "Answered online".
 - **App Check** (reCAPTCHA Enterprise on web, a debug provider in the judge APK), a **Remote Config**
@@ -128,7 +135,12 @@ offers a quick check and tap-to-teach.
   77.4% vs 75.6% on the never-seen types. The safety net stepped in on 62 of the latest 837 answers
   (7.4%), mostly saying "I couldn't find a … button" instead of using a stand-in. It doesn't make
   every answer right; the misses are in [docs/ROBUSTNESS.md](ROBUSTNESS.md).
-- **Final build on a Pixel:** 12 demo goals, US and Dutch, **3/3** each, every answer on device.
+- **Questions an appliance can't do:** every sample asked the other samples' demo goals, 165
+  questions on device. Stand-in steps for a job the appliance doesn't have went from 34 of 71 to
+  **14 of 71**, with **0 of 11** wrong "can't" answers; the saved Scan scores are unchanged.
+- **Final build on a Pixel:** 12 demo goals, US and Dutch, **3/3** each, every answer on device. After the
+  can't-do fix: the same 16 demo flows word for word, and the two stand-in cases now say "This
+  washer doesn't dry." and "This dryer doesn't wash.", on device.
 
 - **Microwave, 1 minute 30 seconds:** 5/5 on the device in Chrome (1.0–1.2 s) and 5/5 on a Pixel;
   the short "heat for 1:30" 3/3 on the Pixel. Answered online on the live site, also right, 2/2.
@@ -172,11 +184,11 @@ firebase-ai-logic, gemini, gemini-nano, chrome-prompt-api, ml-kit, aicore, chrom
 Panel is built on Firebase AI Logic hybrid inference, on both web and Android. Scan calls Gemini
 through Firebase AI Logic in the cloud, once per appliance, to turn a photo into a structured map of
 its controls and a set of reusable how-tos. Every question then goes through the same SDK with
-`PREFER_ON_DEVICE`: on the web through Chrome's Prompt API, and on Android through
-`firebase-ai-ondevice` with the ML Kit GenAI Prompt API on AICore. So Gemini Nano answers on the
+PREFER_ON_DEVICE: on the web through Chrome's Prompt API, and on Android through
+firebase-ai-ondevice with the ML Kit GenAI Prompt API on AICore. So Gemini Nano answers on the
 device, instantly, privately and offline. If the device is busy or the model isn't ready, the SDK
 falls back to the cloud with the question text only, never the photo. Panel reads the SDK's
-`inferenceSource` to label every answer "Instant · offline-ready" or "Answered online". Firebase App
+inferenceSource to label every answer "Instant · offline-ready" or "Answered online". Firebase App
 Check, a Remote Config kill switch and Firebase Hosting complete the Firebase side.
 
 ---
@@ -185,61 +197,92 @@ Check, a Remote Config kill switch and Firebase Hosting complete the Firebase si
 
 No account, sign-in or credentials are needed.
 
-**Web, no setup (any modern browser)**
+Web, no setup (any modern browser)
 
 1. Open https://second-look-3ed8c.web.app.
-2. On the empty Home screen, press **Try a sample**. Six sample appliances are added, each marked
-   "Sample".
-3. Open **Dryer (Dutch labels)**, type `quick dry, 40 minutes` and press **Ask**. The photo zooms to
-   the dial, ringed in amber: "Turn the dial to Extra Snel 40' (Super Quick 40')". Press **Read all
-   steps** to hear it.
-4. Go back to **Your appliances**, open **Microwave** and ask `heat for 1:30`.
-5. On the dryer's answer, press **Nederlands**: the steps read "Draai de knop naar Extra Snel 40'",
-   and **Voorlezen** reads them in Dutch if your computer has a Dutch voice.
-6. Ask the dryer to `make toast` to see how Panel says no.
+2. The eleven sample appliances are already saved on the first visit, each marked "Sample" (if
+   Home is ever empty, press Try a sample to add them again): six real Dutch appliances (EU: °C,
+   24-hour), Dryer (Dutch), Washer (Dutch), Dishwasher (Dutch), Oven (Dutch), Air fryer (Dutch) and Thermostat (Dutch); a US
+   Microwave, Refrigerator, Dishwasher and Dryer; and Microwave (Chinese labels),
+   a simulated foreign-language panel (labels added digitally).
+3. Open Dryer (Dutch), type quick dry, 40 minutes and press Ask (the arrow). The answer
+   opens one step at a time, with the photo zoomed to the dial, ringed in amber: "Turn the dial to
+   Extra Snel 40' (Super Quick 40')". Press Next, then Done to see all the steps, and
+   Read aloud (the speaker at the top) to hear them.
+4. Go back to Your appliances, open Microwave and ask heat for 1:30.
+5. On the dryer, press Nederlands at the top: the suggestion chips and the Ask screen switch to
+   Dutch at once, with no download. Ask again, and the steps read "Draai de knop naar Extra Snel
+   40'"; Read aloud reads them in Dutch if your computer has a Dutch voice.
+6. Ask the dryer to make toast to see how Panel says no.
 7. If your browser can't run on-device AI, Home shows a short note ("This browser can't answer
-   offline, so your answers come online…") and each answer is labelled **Answered online**. Tap the
+   offline, so your answers come online…") and each answer is labelled Answered online. Tap the
    label to see what was sent: only your question, never your photo.
 
-**On the device, desktop Chrome**
+On the device, desktop Chrome
 
 1. Use up-to-date Chrome on Windows, macOS, Linux or a Chromebook Plus, with about 22 GB of free
    disk and a GPU with more than 4 GB of memory (or 16 GB of RAM and 4 cores).
-2. Open `chrome://on-device-internals` to check that the model is there and ready. If Panel says it
-   can't answer offline, follow **How to turn on offline answers →** in the app.
-3. In Panel, press **Set up offline answers** if it's shown, and wait for the **Works offline**
+2. Open chrome://on-device-internals to check that the model is there and ready. If Panel says it
+   can't answer offline, follow How to turn on offline answers → in the app.
+3. In Panel, press Set up offline answers if it's shown, and wait for the Works offline
    badge (about 30 s the first time, while it says "Warming up… (first time only)").
-4. Ask again. Answers now say **Instant · offline-ready**. Turn off Wi-Fi and ask once more: it still
+4. Ask again. Answers now say Instant · offline-ready. Turn off Wi-Fi and ask once more: it still
    answers.
 
-**Your own appliance**
+Your own appliance
 
-Press **Add an appliance**, then **Take or choose a photo** of its buttons, straight on. Check what
-it found ("Look right? Tap anything we missed.") or press **Looks good**, confirm the name and ask.
+Press Add an appliance, then Take or choose a photo of its buttons, straight on. Check what
+it found ("Look right? Tap anything we missed.") or press Looks good, confirm the name and ask.
 Scanning needs the internet. Asking afterwards doesn't.
 
-**Android judge APK**
+Android judge APK
 
 1. On an Android phone, open https://github.com/4KInc/Panel/releases and download
-   `panel-judge.apk`. Allow "Install unknown apps" when asked, and install it. Or, from a computer:
-   `adb install panel-judge.apk`.
-2. Open Panel. The same six sample appliances are already saved.
-3. Wait for **Works offline**, open an appliance and ask (for example, Dryer (Dutch labels):
-   `quick dry, 40 minutes`).
+   panel-judge.apk. Allow "Install unknown apps" when asked, and install it. Or, from a computer:
+   adb install panel-judge.apk.
+2. Open Panel. The same eleven sample appliances are already saved.
+3. Wait for Works offline, open an appliance and ask (for example, Dryer (Dutch):
+   quick dry, 40 minutes).
 4. On-device answers need a phone with Gemini Nano on AICore (for example, a recent Pixel). On other
-   phones, answers are labelled **Answered online**.
-5. The judge APK carries one App Check debug token, registered for the judging window only and
-   revoked afterwards (December 16, 2026). If cloud features are refused, Scan says so and asking
+   phones, answers are labelled Answered online.
+5. The judge APK carries one App Check debug token, registered for the judge build; it stays
+   registered after judging, so the APK keeps working. If cloud features are refused, Scan says so and asking
    keeps working on the phone.
 
 ---
 
-## 8. License URL
+## 8. URL to a working demo, hosted application or test build
+
+https://second-look-3ed8c.web.app
+
+---
+
+## 9. License URL
 
 https://github.com/4KInc/Panel/blob/main/LICENSE (Apache-2.0)
 
 ---
 
-## 9. Project start date
+## 10. Project start date
 
 11-23-26
+
+---
+
+## 11. Project media
+
+Image gallery (3:2, 1620x1080 JPEG, all under 5 MB; stills from the demo video, brand logos
+blurred). Upload in this order; the first one is the project thumbnail. Captions are under
+140 characters, Devpost's limit.
+
+1. 01-hook-dutch-dryer.jpg: A real dryer in Amsterdam, asked in Dutch. Gemini Nano answers on the phone in Dutch and rings the dial on the saved photo.
+2. 02-never-seen-purifier.jpg: An air purifier Panel had never seen: one cloud Scan reads its buttons, then on-device Nano answers "Press Auto Mode".
+3. 03-offline-airplane.jpg: Airplane mode on, no internet. Panel still answers on the phone with Gemini Nano: which button to press and when to stop.
+4. 04-us-dishwasher.jpg: "Heavy wash with sanitize": three numbered steps on the photo, pressed in order on the real dishwasher.
+5. 05-voice-microwave.jpg: Asked by voice: "heat for 1 minute 30". Five steps, then the same five presses on the real microwave.
+6. 06-amsterdam-dishwasher.jpg: A Dutch dishwasher asked in English. Each step shows the Dutch name as printed, with its English meaning.
+7. 07-chinese-labels.jpg: Any language: a simulated Chinese-labelled panel (labels added digitally), answered and read aloud in Chinese.
+8. 08-cant-make-toast.jpg: Honest answers: "This microwave can't make toast." Panel says no and suggests what the microwave can do.
+9. 09-which-cycle.jpg: When a goal is unclear, Panel asks "Which cycle?" and lists the dryer's real cycles instead of guessing.
+
+Demo video URL: the YouTube link, public or unlisted with no password, once uploaded.

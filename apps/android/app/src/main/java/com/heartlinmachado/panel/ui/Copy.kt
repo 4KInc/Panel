@@ -33,6 +33,19 @@ fun cantLine(name: String, goal: String): CantLine {
     return CantLine(if (doForm) R.string.cant_do else R.string.cant_verb, appliance, g)
 }
 
+/**
+ * A job the appliance doesn't do (decided in code): "This washer doesn't dry." Other languages use
+ * the can't-do template with the job in that language ("Dit apparaat kan “drogen” niet.").
+ */
+@Composable
+fun lacksText(name: String, verb: String, lang: String = "en", tr: (String) -> String = { it }): String {
+    val c = cantLine(name, verb)
+    val appliance = c.appliance ?: stringResource(R.string.cant_appliance)
+    if (lang == "en") return str(R.string.cant_lacks, "appliance" to appliance, "verb" to verb)
+    val a = c.appliance?.let(tr) ?: tl(lang, R.string.cant_appliance)
+    return tl(lang, R.string.cant_verb, "appliance" to a, "goal" to tr(verb))
+}
+
 @Composable
 fun cantText(name: String, goal: String, lang: String = "en", tr: (String) -> String = { it }): String {
     val c = cantLine(name, goal)

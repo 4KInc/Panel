@@ -40,7 +40,14 @@ import {
   type VoiceStatus,
 } from "../ask/speech";
 import type { SavedPanel } from "../store/panels";
-import { answeredDetail, answeredWhere, applianceWord, cantLine, missingLine } from "./copy";
+import {
+  answeredDetail,
+  answeredWhere,
+  applianceWord,
+  cantLine,
+  lacksLine,
+  missingLine,
+} from "./copy";
 import { t, tl } from "./strings";
 import { LangBar } from "./Lang";
 import {
@@ -831,6 +838,8 @@ function Result(props: {
   const onlyQuestion = steps.length === 0 && questions.length > 0;
   // Never a blank list shown as an answer: no steps → say why, plainly, as the heading.
   const cant = steps.length === 0 && result.answer.noAnswer === "cant";
+  // A job this appliance doesn't do ("quick dry" on a washer), decided in code: name the job.
+  const lacks = cant ? result.answer.lacks : undefined;
   // No button for the function the goal names: never a stand-in; ask for a tap on the photo.
   const absent =
     steps.length === 0 && result.answer.noAnswer === "missing"
@@ -840,12 +849,23 @@ function Result(props: {
     steps.length === 0 && !onlyQuestion
       ? absent
         ? missingLine(panel.name, absent, lang, voice.tr)
-        : cant
-          ? cantLine(panel.name, props.shown, lang, voice.tr)
-          : tl(lang, "unclear")
+        : lacks
+          ? lacksLine(panel.name, lacks.verb, lang, voice.tr)
+          : cant
+            ? cantLine(panel.name, props.shown, lang, voice.tr)
+            : tl(lang, "unclear")
       : null;
-  // Can't do that: up to 3 things it can do, one tap each.
-  const tries = cant ? suggestionChips(panel.map, panel.tasks, 3) : [];
+  // Can't do that: up to 3 things it can do, one tap each; the closest one first (the part of the
+  // goal it can do, or the same goal with its own job), never answered silently.
+  const closest = lacks?.tryGoal ? [{ label: lacks.tryGoal, goal: lacks.tryGoal }] : [];
+  const tries = cant
+    ? [
+        ...closest,
+        ...suggestionChips(panel.map, panel.tasks, 3).filter(
+          (s) => !closest.some((c) => c.label.toLowerCase() === s.label.toLowerCase()),
+        ),
+      ].slice(0, 3)
+    : [];
   const where = answeredWhere(result.ranOn, lang);
   const stepMode = props.stepMode && steps.length > 0;
   const photo = photoTargets(panel.map, steps);
@@ -949,6 +969,13 @@ function Result(props: {
             ? tl(lang, "result.steps.one", { goal: said })
             : tl(lang, "result.steps", { n: steps.length, goal: said }))}
       </h3>
+      {lacks?.spin ? (
+        <p class="muted">
+          {lang === "en"
+            ? t("cant.spin", { spin: lacks.spin })
+            : voice.tr(t("cant.spin", { spin: lacks.spin }))}
+        </p>
+      ) : null}
       {tries.length ? (
         <div class="tries" role="group" aria-labelledby="tries-h">
           <p id="tries-h">{tl(lang, "cant.try")}</p>

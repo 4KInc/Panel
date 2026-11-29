@@ -18,25 +18,31 @@ function fakeAsk(answers: unknown[]): AskJson {
   };
 }
 
-const dishwasher = map([
-  ctl("cycles", "Cycles", { group: "cycle", options: ["Heavy", "Normal", "Quick"] }),
-  ctl("options_left", "Options (Heat Dry / Extended Dry)", {
-    group: "option",
-    options: ["Heat Dry", "Extended Dry"],
-  }),
-  ctl("options_right", "Options (Sani Rinse / High Temp)", {
-    group: "option",
-    options: ["Sani Rinse", "High Temp"],
-  }),
-  ctl("start", "Start", { group: "start" }),
-  ctl("clean", "Clean", { group: "other", statusLight: true, options: ["on", "off"] }),
-]);
+const dishwasher = map(
+  [
+    ctl("cycles", "Cycles", { group: "cycle", options: ["Heavy", "Normal", "Quick"] }),
+    ctl("options_left", "Options (Heat Dry / Extended Dry)", {
+      group: "option",
+      options: ["Heat Dry", "Extended Dry"],
+    }),
+    ctl("options_right", "Options (Sani Rinse / High Temp)", {
+      group: "option",
+      options: ["Sani Rinse", "High Temp"],
+    }),
+    ctl("start", "Start", { group: "start" }),
+    ctl("clean", "Clean", { group: "other", statusLight: true, options: ["on", "off"] }),
+  ],
+  { appliance: "dishwasher" },
+);
 /** A different appliance: a washer with a Cycle selector, one option selector and Hold to Start. */
-const washer = map([
-  ctl("cycle", "Cycle", { group: "cycle", options: ["Cottons", "Delicates", "Rinse"] }),
-  ctl("soil", "Soil", { group: "option", options: ["Light", "Normal", "Heavy"] }),
-  ctl("go", "Hold to Start", { group: "start", pressMode: "hold", holdSeconds: 3 }),
-]);
+const washer = map(
+  [
+    ctl("cycle", "Cycle", { group: "cycle", options: ["Cottons", "Delicates", "Rinse"] }),
+    ctl("soil", "Soil", { group: "option", options: ["Light", "Normal", "Heavy"] }),
+    ctl("go", "Hold to Start", { group: "start", pressMode: "hold", holdSeconds: 3 }),
+  ],
+  { appliance: "washer" },
+);
 
 const words = (a: { words: string[] }) => a.words.filter((w) => !/^Check the display/.test(w));
 

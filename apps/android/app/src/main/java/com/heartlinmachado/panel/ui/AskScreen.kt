@@ -509,10 +509,20 @@ fun AnswerView(
     // Never core's "This panel can't do that.": the appliance's own words, then what it can do.
     // No button for the function the goal names: never a stand-in; ask for a tap on the photo.
     val absent = if (steps.isEmpty() && a.noAnswer == "missing") a.missingFunction else null
+    // A job this appliance doesn't do ("quick dry" on a washer), decided in code: name the job.
+    val lacks = if (steps.isEmpty() && a.noAnswer == "cant") a.lacks else null
     val noAnswerLine =
         if (absent != null) missingText(name, absent, lang, voice.tr)
+        else if (lacks != null) lacksText(name, lacks.verb, lang, voice.tr)
         else if (a.noAnswer == "cant") cantText(name, done.shown, lang, voice.tr) else tl(lang, R.string.unclear)
-    val tryThese = if (steps.isEmpty() && questions.isEmpty() && a.noAnswer == "cant") suggestionChips(map, tasks, 3) else emptyList()
+    // Spin isn't drying: said, when the missing job is drying and the appliance spins.
+    val spinNote = lacks?.spin?.let { sp -> str(R.string.cant_spin, "spin" to sp).let { if (lang == "en") it else voice.tr(it) } }
+    // The closest thing first (the part of the goal it can do, or the same goal with its own job),
+    // never answered silently; then what else it can do.
+    val closest = lacks?.tryGoal?.let { listOf(Suggestion(it, it)) } ?: emptyList()
+    val tryThese = if (steps.isEmpty() && questions.isEmpty() && a.noAnswer == "cant")
+        (closest + suggestionChips(map, tasks, 3).filter { s -> closest.none { it.label.equals(s.label, ignoreCase = true) } }).take(3)
+    else emptyList()
     // A new answer scrolls into view.
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     LaunchedEffect(done) { kotlinx.coroutines.delay(150); bring.bringIntoView() }
@@ -540,7 +550,7 @@ fun AnswerView(
             // Can't do it: one gentle "no" buzz, then the calm card. No safety line: nothing to press.
             val v = androidx.compose.ui.platform.LocalView.current
             LaunchedEffect(done) { if (a.noAnswer == "cant") PanelHaptics.reject(v) }
-            Calm(R.drawable.ic_minus, noAnswerLine, if (a.noAnswer == "cant" || absent != null) null else tl(lang, R.string.ask_youAsked, "goal" to done.shown))
+            Calm(R.drawable.ic_minus, noAnswerLine, if (spinNote != null) spinNote else if (a.noAnswer == "cant" || absent != null) null else tl(lang, R.string.ask_youAsked, "goal" to done.shown))
             if (absent != null && photo != null && onCheckSpot != null) SpotPick(photo, absent, spotState, onCheckSpot, lang)
             if (tryThese.isNotEmpty()) {
                 Text(tl(lang, R.string.cant_try), style = MaterialTheme.typography.titleLarge)

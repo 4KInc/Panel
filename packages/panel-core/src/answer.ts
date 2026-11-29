@@ -23,6 +23,7 @@ import {
 } from "./goal";
 import { canonicalizeMap } from "./map";
 import { missingByLearned, missingFunction, noSubstitute } from "./missing";
+import { lacksFunction, lacksLine, spinLine, type Lacks } from "./coverage";
 import {
   COMPOSE_SYSTEM,
   MAX_STEPS,
@@ -289,6 +290,8 @@ export interface Answer {
   noAnswer?: "cant" | "unclear" | "missing" | null;
   /** noAnswer "missing": the function the goal names that no control is ("keep warm"). */
   missingFunction?: string;
+  /** noAnswer "cant" from code: the job nothing on the appliance does ("dry"), and what to try. */
+  lacks?: Lacks;
   /** One short question when a step was dropped instead of guessed (a dial with no position). */
   questions?: AskQuestion[];
   /** Values the goal gave in the other unit, converted to the panel's own (2e). */
@@ -349,6 +352,16 @@ async function answerOne(
   let composedNothing = false;
   // Controls without the Scan's roles (an old map) use word checks: said in the log.
   if (usesWordFallback(map)) a.fired.push("word fallback: controls without roles");
+  // The goal asks for a job nothing on this appliance does ("quick dry" on a washer): can't-do,
+  // naming the job, never a stand-in program. Decided in code, before any model call.
+  const lacks = lacksFunction(map, goal);
+  if (lacks) {
+    a.noAnswer = "cant";
+    a.lacks = lacks;
+    a.fired.push(`can't: no ${lacks.fn}`);
+    a.words = answerWords(map, [], "none", "cant", [], [], undefined, lacks);
+    return a;
+  }
   // The goal names a function no control is (keep warm on an air fryer whose presets weren't read):
   // no answer, never Power or Start as a stand-in. Decided in code, before any model call.
   const absent = missingFunction(map, goal);
@@ -553,14 +566,22 @@ function answerWords(
   failed: readonly string[] = [],
   questions: readonly AskQuestion[] = [],
   missing?: string,
+  lacks?: Lacks,
+  lacking: ReadonlyMap<string, Lacks> = new Map(),
 ): string[] {
+  const doesnt = (l: Lacks) => [lacksLine(map.appliance, l), ...(l.spin ? [spinLine(l.spin)] : [])];
   return [
     ...steps.map((s) => stepWords(map, s)),
     ...questions.map((q) => q.text),
-    ...failed.map((p) => `I couldn't work out "${p}".`),
+    ...failed.flatMap((p) => {
+      const l = lacking.get(p);
+      return l ? doesnt(l) : [`I couldn't work out "${p}".`];
+    }),
     ...(mode === "fallback" ? [FALLBACK_LABEL] : []),
     ...(noAnswer === "cant"
-      ? [CANT_LINE]
+      ? lacks
+        ? doesnt(lacks)
+        : [CANT_LINE]
       : noAnswer === "unclear"
         ? [UNCLEAR_LINE]
         : noAnswer === "missing"
@@ -603,6 +624,13 @@ export async function answerGoal(
   const failed = parts.filter((_, i) => answers[i]?.mode === "none");
   const errors = answers.map((a) => a.error).filter(Boolean);
   const absent = answers.find((a) => a.noAnswer === "missing")?.missingFunction;
+  // A part asking for a job the appliance doesn't do is said as that ("This washer doesn't dry.").
+  const lacking = new Map<string, Lacks>();
+  parts.forEach((p, i) => {
+    const l = answers[i]?.lacks;
+    if (l) lacking.set(p, l);
+  });
+  const lacks = answers.find((a) => a.lacks)?.lacks;
   const noAnswer: Answer["noAnswer"] =
     mode !== "none"
       ? null
@@ -635,8 +663,11 @@ export async function answerGoal(
       mode === "none" ? [] : failed,
       questions,
       absent,
+      noAnswer === "cant" ? lacks : undefined,
+      lacking,
     ),
     ...(noAnswer === "missing" && absent ? { missingFunction: absent } : {}),
+    ...(lacks && (noAnswer === "cant" || mode !== "none") ? { lacks } : {}),
     ...(questions.length ? { questions } : {}),
     ...(errors.length ? { error: errors.join(" | ") } : {}),
   };

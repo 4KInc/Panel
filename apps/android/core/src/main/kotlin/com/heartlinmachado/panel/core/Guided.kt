@@ -259,6 +259,12 @@ fun guidedSteps(map: PanelMap, steps: List<Step>, groupDigits: Boolean, lang: Vo
  */
 private fun keycapMeaning(c: Control?, printed: String?, icon: String?, v: Voice): String? {
     if (c == null) return null
+    // A dial named after one of its positions ("Off"): the card says what it is ("Dial · left
+    // side"), never a setting name as if it were the dial's name.
+    if (v.lang == "en" && dialNamedByPosition(c)) {
+        val noun = dialNoun(c)
+        return noun.substring(0, 1).uppercase() + noun.substring(1)
+    }
     if (v.lang == "en") return if (!printed.isNullOrEmpty() || !icon.isNullOrEmpty()) c.meaning ?: c.label else null
     // A dial named after its Off position: its "meaning" is that position, not what it does.
     if (printedLang(c) == v.lang || dialNamedByPosition(c)) return null

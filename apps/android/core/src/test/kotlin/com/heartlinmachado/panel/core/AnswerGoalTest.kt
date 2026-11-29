@@ -169,6 +169,7 @@ class AnswerGoalTest {
             ctl("start", "Start", group = "start"),
             ctl("clean", "Clean", statusLight = true, options = listOf("on", "off")),
         ),
+        appliance = "dishwasher",
     )
 
     @Test
@@ -225,6 +226,7 @@ class AnswerGoalTest {
                 ctl("soil", "Soil", group = "option", options = listOf("Light", "Normal", "Heavy")),
                 ctl("go", "Hold to Start", group = "start", pressMode = "hold", holdSeconds = 3.0),
             ),
+            appliance = "washer",
         )
         val a = block {
             answerGoal(

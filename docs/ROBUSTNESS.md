@@ -85,6 +85,43 @@ code is the same as the learned-words build.
   on the pad) must now type it on the keypad, or the rules fall back. With the check: 9 of 9 answers
   "Press 1, 2, 3, 4, Enter".
 
+## Questions an appliance can't do (2026-11-29)
+
+Found on the Pixel: a goal asking for a job the appliance doesn't have got a stand-in program. The
+Dutch washer answered "quick dry 40 minutes" with its Quick/Mix wash, and the Dutch dryer answered
+"quick wash with extra dry" with its 40-minute dry. Now each job a goal asks for (wash, dry, spin,
+rinse, cook, cool, freeze, ice, fan; English and the 7 answer languages) must be somewhere in what
+the Scan learned about the appliance, or the answer is a can't-do that names it ("This washer
+doesn't dry."). This is decided in plain code before any model call, on the web and on Android, and
+nothing in it names an appliance. The part of the goal it can do is offered as a chip, never
+answered silently: "Extra dry" on the dryer, "Quick wash" on the washer. Spin is not drying: the
+washer also says "Spin/Drain removes water, but it doesn't dry."
+
+**Cross-appliance probe:** each of the 11 bundled samples was asked the other samples' demo goals,
+plus the two cases above. That is 165 questions, every one answered on device (Chrome's built-in
+model) by the shipped build (`c9c2e68`). 82 have a clear answer from the kind of appliance; 71 of
+those ask for a job the appliance doesn't do (fridge settings on a dryer, laundry on a microwave).
+Goals whose answer depends on the appliance ("make toast", "set a 10 minute timer", "auto mode")
+are left unlabelled rather than guessed.
+
+| Of the 82 labelled questions                                 | Shipped build | This build   |
+| ------------------------------------------------------------ | ------------- | ------------ |
+| A job the appliance doesn't do, answered with stand-in steps | 34 of 71      | **14 of 71** |
+| A job it does, wrongly answered "can't"                      | 0 of 11       | **0 of 11**  |
+
+This build's column is the same on-device answers with the new check applied. The check runs in
+code before the model, and where it doesn't fire the answer path is unchanged. The 14 left name no
+job at all ("set to 36" on an air fryer, "heat for 1:30" on a dishwasher), so a word check can't
+catch them.
+
+**On a Pixel (judge APK of this build):** the two cases above answer "This washer doesn't dry." and
+"This dryer doesn't wash.", on device. The 16 demo flows are word for word the same as the
+previous build's, every answer on device.
+
+**The 3 saved Scan sets (paired, plain code):** the check fires on 2 of the 93 goals in each set
+("make ice" on the kettle and on the dryer). The answer key marks both as can't-dos, and the model
+already answered them "can't", so no score changes. It never fired on a goal whose key expects steps.
+
 ## Per Scan set
 
 | Scan set | 27 photos: pass | 27 photos: runs    | Never-seen 6: pass | Never-seen 6: runs |

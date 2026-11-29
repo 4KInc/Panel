@@ -58,6 +58,21 @@ export function cantLine(
     : tl(lang, "cant.verb", { appliance, goal: g.charAt(0).toLowerCase() + g.slice(1) });
 }
 
+/**
+ * A job the appliance doesn't do (decided in code): "This washer doesn't dry." Other languages use
+ * the can't-do template with the job in that language ("Dit apparaat kan “drogen” niet.").
+ */
+export function lacksLine(
+  name: string,
+  verb: string,
+  lang: Lang = "en",
+  tr: (s: string) => string = (s) => s,
+): string {
+  return lang === "en"
+    ? t("cant.lacks", { appliance: applianceWord(name), verb })
+    : tl(lang, "cant.verb", { appliance: tr(applianceWord(name)), goal: tr(verb) });
+}
+
 /** The appliance's name for a sentence: no brackets, lower case; "appliance" if long or empty. */
 export function applianceWord(name: string): string {
   const bare = name

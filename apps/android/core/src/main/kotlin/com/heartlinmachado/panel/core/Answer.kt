@@ -207,6 +207,8 @@ data class Answer(
     val noAnswer: String? = null,
     /** noAnswer "missing": the function the goal names that no control is ("keep warm"). */
     val missingFunction: String? = null,
+    /** noAnswer "cant" from code: the job nothing on the appliance does ("dry"), and what to try. */
+    val lacks: Lacks? = null,
     /** One short question when a step was dropped instead of guessed. Null when none. */
     val questions: List<AskQuestion>? = null,
     /** Values the goal gave in the other unit, converted to the panel's own (2e). */
@@ -231,6 +233,7 @@ fun Answer.toJson(): JsonObject = jo(
     "steps" to steps.map { it.toJson() },
     "noAnswer" to noAnswer,
     "missingFunction" to opt(missingFunction),
+    "lacks" to opt(lacks?.toJson()),
     "questions" to opt(questions?.map { it.toJson() }),
     "unitNotes" to opt(unitNotes?.map { jo("shown" to it.shown, "asked" to it.asked) }),
     "words" to words,
@@ -284,6 +287,16 @@ suspend fun answerOne(map: PanelMap, asked: String, ask: AskJson, toggles: RuleT
     var composedNothing = false
     // Controls without the Scan's roles (an old map) use word checks: said in the log.
     if (usesWordFallback(map)) fired.add("word fallback: controls without roles")
+    // The goal asks for a job nothing on this appliance does ("quick dry" on a washer): can't-do,
+    // naming the job, never a stand-in program. Decided in code, before any model call.
+    lacksFunction(map, goal)?.let { l ->
+        return Answer(
+            mode = "none", recipeId = null, fill = null, missing = emptyList(), mismatch = null,
+            rawSteps = emptyList(), steps = emptyList(), noAnswer = "cant", lacks = l,
+            words = answerWords(map, emptyList(), "none", "cant", lacks = l),
+            fired = fired + "can't: no ${l.fn}", reasks = 0,
+        )
+    }
     // The goal names a function no control is: no answer, never Power or Start as a stand-in.
     val absent = missingFunction(map, goal)
     // Learned words and the safety floor joined: logged when the floor changed the learned answer.
@@ -481,18 +494,22 @@ private fun answerWords(
     failed: List<String> = emptyList(),
     questions: List<AskQuestion> = emptyList(),
     missingFn: String? = null,
-): List<String> =
-    steps.map { stepWords(map, it) } +
+    lacks: Lacks? = null,
+    lacking: Map<String, Lacks> = emptyMap(),
+): List<String> {
+    fun doesnt(l: Lacks) = listOf(lacksLine(map.appliance, l)) + (l.spin?.let { listOf(spinLine(it)) } ?: emptyList())
+    return steps.map { stepWords(map, it) } +
         questions.map { it.text } +
-        failed.map { "I couldn't work out \"$it\"." } +
+        failed.flatMap { p -> lacking[p]?.let { doesnt(it) } ?: listOf("I couldn't work out \"$p\".") } +
         (if (mode == "fallback") listOf(FALLBACK_LABEL) else emptyList()) +
         when (noAnswer) {
-            "cant" -> listOf(CANT_LINE)
+            "cant" -> lacks?.let { doesnt(it) } ?: listOf(CANT_LINE)
             "unclear" -> listOf(UNCLEAR_LINE)
             "missing" -> listOf(missingLine(missingFn ?: ""))
             else -> emptyList()
         } +
         safetyLine(map, steps)
+}
 
 /**
  * Ask for one goal. A goal with several instructions is split in code into up to 3 ordered parts;
@@ -514,6 +531,10 @@ suspend fun answerGoal(map0: PanelMap, goal: String, ask: AskJson, toggles: Rule
     val failed = parts.filterIndexed { i, _ -> answers.getOrNull(i)?.mode == "none" }
     val errors = answers.mapNotNull { it.error }.filter { it.isNotEmpty() }
     val absent = answers.firstOrNull { it.noAnswer == "missing" }?.missingFunction
+    // A part asking for a job the appliance doesn't do is said as that ("This washer doesn't dry.").
+    val lacking = LinkedHashMap<String, Lacks>()
+    parts.forEachIndexed { i, p -> answers.getOrNull(i)?.lacks?.let { lacking[p] = it } }
+    val lacks = answers.firstOrNull { it.lacks != null }?.lacks
     val noAnswer = when {
         mode != "none" -> null
         absent != null -> "missing"
@@ -532,8 +553,12 @@ suspend fun answerGoal(map0: PanelMap, goal: String, ask: AskJson, toggles: Rule
         noAnswer = noAnswer,
         fired = LinkedHashSet(answers.flatMap { it.fired }).toList(),
         reasks = answers.sumOf { it.reasks },
-        words = answerWords(map, steps, mode, noAnswer, if (mode == "none") emptyList() else failed, questions, absent),
+        words = answerWords(
+            map, steps, mode, noAnswer, if (mode == "none") emptyList() else failed, questions, absent,
+            if (noAnswer == "cant") lacks else null, lacking,
+        ),
         missingFunction = if (noAnswer == "missing") absent else null,
+        lacks = if (lacks != null && (noAnswer == "cant" || mode != "none")) lacks else null,
         questions = questions.ifEmpty { null },
         error = errors.ifEmpty { null }?.joinToString(" | "),
     )

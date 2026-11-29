@@ -136,6 +136,7 @@ const washer = map(
     ctl("go", "Hold to Start", { group: "start", pressMode: "hold" }),
   ],
   {
+    appliance: "washer",
     recipes: [
       {
         id: "cotton_steam",
