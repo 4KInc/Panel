@@ -77,6 +77,25 @@ class LanguageTest {
         assertEquals("Verwarmen", m.voice("nl").tr("Heat"))
     }
 
+    @Test fun choosingALanguageThatNeedsWordsDownloadsItAtOnce() = runTest {
+        val tr = FakeTranslator(TrStatus.DOWNLOADABLE)
+        val m = Meanings(tr)
+        // Chosen, with chips or meanings to show: no offer to tap, it's fetched and translated.
+        m.refresh("nl", words, auto = true)
+        assertEquals(1, tr.downloaded)
+        assertEquals(TrState.OK, m.state)
+        assertEquals("Starten", m.voice("nl").tr("Start"))
+    }
+
+    @Test fun aPhoneThatCantTranslateSaysSo() = runTest {
+        val tr = FakeTranslator(TrStatus.UNAVAILABLE)
+        val m = Meanings(tr)
+        m.refresh("hi", words, auto = true)
+        assertEquals(TrState.NONE, m.state)
+        assertEquals(0, tr.downloaded)
+        assertEquals("Start", m.voice("hi").tr("Start"))
+    }
+
     @Test fun aFailedDownloadKeepsEnglishMeanings() = runTest {
         val m = Meanings(FakeTranslator(TrStatus.DOWNLOADABLE, downloads = false))
         m.refresh("nl", words)
@@ -98,7 +117,8 @@ class LanguageTest {
         val tr = FakeTranslator(TrStatus.UNAVAILABLE)
         val m = Meanings(tr)
         m.refresh("ja", words)
-        assertEquals(TrState.OK, m.state)
+        // NONE: no download button (MeaningsNote shows nothing); the chips say they're English.
+        assertEquals(TrState.NONE, m.state)
         assertEquals("Start", m.voice("ja").tr("Start"))
         assertEquals(0, tr.translated)
     }
@@ -167,6 +187,15 @@ class LanguageTest {
         assertEquals("nl", langs.load("dryer"))
         prefs.m["answerLang.oven"] = "klingon"
         assertEquals("en", langs.load("oven"))
+    }
+
+    @Test fun aNewScanStartsInTheLanguageLastChosen() {
+        val langs = AnswerLangs(MapPrefs())
+        assertEquals("en", langs.last())
+        langs.saveLast("ja")
+        assertEquals("ja", langs.last())
+        langs.saveLast("xx")
+        assertEquals("ja", langs.last())
     }
 
     private val xml: Map<String, String> by lazy {

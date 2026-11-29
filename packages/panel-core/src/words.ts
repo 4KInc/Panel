@@ -365,9 +365,15 @@ function wholeWithNumbers(v: Voice, part: string, known: (w: string) => boolean)
   return nums.every((n) => out.includes(n)) && digits(out) === digits(whole) ? out : null;
 }
 
+/** A chip's text that came with the appliance in this language (the samples ship them). */
+export function storedChip(map: PanelMap, label: string, lang: Lang): string | undefined {
+  const t = lang === "en" ? undefined : map.chipText?.[lang]?.[label];
+  return t?.trim() ? t : undefined;
+}
+
 /** The words of a chip to give the on-device translator (no printed names; numbers kept). */
 export function chipParts(map: PanelMap, label: string, lang: Lang): string[] {
-  if (lang === "en") return [];
+  if (lang === "en" || storedChip(map, label, lang)) return [];
   return chipSegments(map, label, lang)
     .filter((s) => !s.printed)
     .flatMap((s) => [
@@ -391,6 +397,8 @@ export function chipWords(
   known: (english: string) => boolean,
 ): string {
   if (v.lang === "en") return label;
+  const stored = storedChip(map, label, v.lang);
+  if (stored) return stored;
   const out: string[] = [];
   for (const s of chipSegments(map, label, v.lang)) {
     if (s.printed) {

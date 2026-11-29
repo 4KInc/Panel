@@ -20,7 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 /**
  * Button meanings in the answer language, translated on the phone only (ML Kit on-device
  * translation). Never a cloud call. Until the language is downloaded, or where it can't be, the
- * English meaning is shown. The download happens only from a tap.
+ * English meaning is shown. The download starts when the person chooses the language.
  */
 enum class TrStatus { AVAILABLE, DOWNLOADABLE, UNAVAILABLE }
 
@@ -34,8 +34,11 @@ interface Translator {
     suspend fun translate(lang: String, words: List<String>): Map<String, String>
 }
 
-/** What the language bar shows about meanings: nothing, the download button, downloading, or failed. */
-enum class TrState { OK, DOWNLOADABLE, GETTING, FAILED }
+/**
+ * What the language bar shows about meanings: nothing, the download button, downloading, failed, or
+ * NONE: this phone can't translate into the language (English is shown, and said under the chips).
+ */
+enum class TrState { OK, DOWNLOADABLE, GETTING, FAILED, NONE }
 
 /** The meanings for the answer language, and the [Voice] that words an answer with them. */
 class Meanings(private val tr: Translator) {
@@ -54,15 +57,22 @@ class Meanings(private val tr: Translator) {
         dict = dict + (lang to (dict[lang].orEmpty() + got))
     }
 
-    /** Check the language and translate what's needed when it's ready (no download). */
-    suspend fun refresh(lang: String, words: List<String>) {
+    /**
+     * Check the language and translate what's needed when it's ready. [auto]: the language was
+     * chosen and needs words (chips or meanings), so a downloadable one is downloaded now.
+     */
+    suspend fun refresh(lang: String, words: List<String>, auto: Boolean = false) {
         lastLang = lang
         if (lang == "en") { state = TrState.OK; return }
         val s = runCatching { tr.status(lang) }.getOrDefault(TrStatus.UNAVAILABLE)
         when (s) {
-            TrStatus.DOWNLOADABLE -> if (getting != lang) state = TrState.DOWNLOADABLE
+            TrStatus.DOWNLOADABLE -> when {
+                getting == lang -> Unit
+                auto && words.isNotEmpty() -> download(lang, words)
+                else -> state = TrState.DOWNLOADABLE
+            }
             // Unavailable: the English meanings are shown, with nothing to tap.
-            TrStatus.UNAVAILABLE -> state = TrState.OK
+            TrStatus.UNAVAILABLE -> state = TrState.NONE
             TrStatus.AVAILABLE -> {
                 state = TrState.OK
                 val todo = words.filter { it !in dict[lang].orEmpty() }

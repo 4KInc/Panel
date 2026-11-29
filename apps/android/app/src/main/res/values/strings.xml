@@ -212,4 +212,6 @@
     <string name="translate_get">Show button meanings in {language} (one download)</string>
     <string name="translate_getting">Downloading…</string>
     <string name="translate_failed">Couldn\'t download. Showing English meanings.</string>
+    <string name="translate_readying">Getting {language} ready…</string>
+    <string name="translate_unavailable">This device can\'t translate into {language}. Suggestions are in English.</string>
 </resources>

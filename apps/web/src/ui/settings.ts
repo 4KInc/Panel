@@ -64,6 +64,25 @@ export function saveOneKeyPerStep(on: boolean, storage: Storage | undefined = sa
 }
 
 const LANG = "panel.answerLang.";
+const LAST_LANG = "panel.lastAnswerLang";
+
+/** The answer language last chosen on any appliance: a new Scan starts in it. */
+export function loadLastLang(storage: Storage | undefined = safeStorage()): Lang {
+  try {
+    const v = storage?.getItem(LAST_LANG);
+    return isLang(v) ? v : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function saveLastLang(lang: Lang, storage: Storage | undefined = safeStorage()): void {
+  try {
+    storage?.setItem(LAST_LANG, lang);
+  } catch {
+    // Blocked storage: a new Scan starts in English.
+  }
+}
 
 /** The answer language chosen for one appliance (English until the person picks another). */
 export function loadAnswerLang(

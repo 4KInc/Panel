@@ -121,7 +121,7 @@ fun MeaningsNote(lang: String, state: TrState, onGet: () -> Unit) {
             }
         TrState.FAILED ->
             Text(tlk(lang, R.string.translate_failed, "translate.failed"), color = panelColors.muted, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        TrState.OK -> Unit
+        TrState.OK, TrState.NONE -> Unit
     }
 }
 

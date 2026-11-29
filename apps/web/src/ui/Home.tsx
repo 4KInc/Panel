@@ -44,7 +44,7 @@ function PanelCard({
         : t("home.buttons", { n: panel.map.controls.length });
   const last = panel.lastGoal;
   return (
-    <li class="card">
+    <li class="card" data-panel-id={panel.id}>
       <div class="card__crop" aria-hidden="true">
         {url ? <img class="card__photo" src={url} alt="" style={cropStyle(panel)} /> : null}
       </div>

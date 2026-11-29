@@ -88,6 +88,22 @@ export async function translateWords(
   return out;
 }
 
+/**
+ * Start getting `lang` ready now (a Scan saved while another language is chosen: the tap allows the
+ * download), so its chips are translated as soon as the new appliance has them.
+ */
+export function prepareLanguage(lang: Lang): void {
+  if (lang === "en") return;
+  void translateStatus(lang).then((s) => {
+    if (s === "downloadable") void translatorFor(lang);
+  });
+}
+
+/** True while `lang` is being downloaded on this device (from a click elsewhere). */
+export function translatePreparing(lang: Lang): boolean {
+  return made.has(lang);
+}
+
 /** For tests: forget translators and translations. */
 export function resetTranslations(): void {
   made.clear();

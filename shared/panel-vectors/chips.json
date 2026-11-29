@@ -306,6 +306,103 @@
           ]
         }
       ]
+    },
+    "ovenShipped": {
+      "appliance": "oven",
+      "display": {
+        "currentValue": null,
+        "unit": null
+      },
+      "controls": [
+        {
+          "id": "bake",
+          "label": "Bake",
+          "kind": "button",
+          "group": "cycle",
+          "function": "bake",
+          "box": {
+            "x": 0.2,
+            "y": 0.2,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "printedText": "Bake",
+          "language": "English"
+        },
+        {
+          "id": "start",
+          "label": "Start",
+          "kind": "button",
+          "group": "start",
+          "function": "start",
+          "box": {
+            "x": 0.8,
+            "y": 0.2,
+            "w": 0.1,
+            "h": 0.1
+          },
+          "pressMode": "press",
+          "holdSeconds": null,
+          "holdFunction": null,
+          "options": [],
+          "isIconOnly": false,
+          "confidence": 0.9,
+          "mergedOrUncertain": false,
+          "printedText": "Start",
+          "language": "English",
+          "roles": [
+            "start"
+          ]
+        }
+      ],
+      "recipes": [
+        {
+          "id": "bake",
+          "goal": "bake for 25 min",
+          "params": [],
+          "options": [],
+          "steps": [
+            {
+              "action": "press",
+              "controlId": "bake"
+            },
+            {
+              "action": "press",
+              "controlId": "start"
+            }
+          ]
+        },
+        {
+          "id": "warm",
+          "goal": "warm for 30 seconds",
+          "params": [],
+          "options": [],
+          "steps": [
+            {
+              "action": "press",
+              "controlId": "start"
+            }
+          ]
+        }
+      ],
+      "chipText": {
+        "nl": {
+          "Warm for 30 seconds": "30 seconden opwarmen"
+        },
+        "zh": {
+          "Warm for 30 seconds": "加热 30 秒"
+        },
+        "ja": {
+          "Warm for 30 seconds": "30秒温める"
+        }
+      }
     }
   },
   "dict": {
@@ -568,6 +665,35 @@
           ],
           "shown": "30秒間温める",
           "before": "Warm for 30 seconds"
+        }
+      }
+    },
+    {
+      "map": "ovenShipped",
+      "recipeId": "warm",
+      "label": "Warm for 30 seconds",
+      "goal": "warm for 30 seconds",
+      "steps": [
+        {
+          "controlId": "start",
+          "action": "press"
+        }
+      ],
+      "byLang": {
+        "nl": {
+          "parts": [],
+          "shown": "30 seconden opwarmen",
+          "before": "30 seconden opwarmen"
+        },
+        "zh": {
+          "parts": [],
+          "shown": "加热 30 秒",
+          "before": "加热 30 秒"
+        },
+        "ja": {
+          "parts": [],
+          "shown": "30秒温める",
+          "before": "30秒温める"
         }
       }
     }

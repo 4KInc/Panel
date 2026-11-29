@@ -1,6 +1,6 @@
 // Answers in the person's language: the chips, remembered per appliance, meanings translated on
 // the device only (a fake Translator: available, downloadable, unavailable), and read-aloud.
-import { act, render, screen } from "@testing-library/preact";
+import { act, render, screen, waitFor } from "@testing-library/preact";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Lang } from "@panel/core";
@@ -138,18 +138,16 @@ describe("answer language (web)", () => {
     expect(document.body.textContent).toContain("Voorzichtig (デリケート) を押す");
   });
 
-  it("a translator to download: one tap fetches it, then meanings appear", async () => {
+  it("a translator to download: choosing the language fetches it, then meanings appear", async () => {
     const { user, translate } = await askDryer(fakeTranslate("downloadable"));
     await user.click(screen.getAllByRole("button", { name: "More languages" })[0] as HTMLElement);
     await user.click(screen.getAllByRole("button", { name: "日本語" })[0] as HTMLElement);
-    // Until then, the English meaning.
-    expect(document.body.textContent).toContain("Voorzichtig (Gentle) を押す");
-    const get = await screen.findAllByRole("button", { name: /日本語/ });
-    const download = get.find((b) => b.textContent?.includes("ダウンロード")) as HTMLElement;
-    await user.click(download);
+    // No second tap: the language is fetched as it is chosen, then the meanings follow.
     await act(async () => undefined);
-    expect(translate.words).toHaveBeenLastCalledWith("ja", expect.any(Array), true);
-    expect(document.body.textContent).toContain("Voorzichtig (デリケート) を押す");
+    expect(translate.words).toHaveBeenCalledWith("ja", expect.any(Array), true);
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("Voorzichtig (デリケート) を押す"),
+    );
   });
 
   it("no translator on this device: the English meaning, never a cloud call", async () => {

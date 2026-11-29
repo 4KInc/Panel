@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
-import { needsSemantics, type PanelMap } from "@panel/core";
+import { needsSemantics, type Lang, type PanelMap } from "@panel/core";
 import type { DeviceAi, DeviceAiState } from "../ai/availability";
 import { newPanelId, type PanelStore, type SavedPanel } from "../store/panels";
 import { learnRecipes, learnSemantics } from "../teach/learn";
 import { Ask, type AskDeps } from "./Ask";
 import { Home } from "./Home";
 import { markOnce } from "./marks";
-import { loadTextSize, saveTextSize, TEXT_SIZES, type TextSize } from "./settings";
+import {
+  loadLastLang,
+  loadTextSize,
+  saveAnswerLang,
+  saveTextSize,
+  TEXT_SIZES,
+  type TextSize,
+} from "./settings";
+import { prepareLanguage } from "../ask/translate";
 import { Mark } from "./icons";
 import { StatusChip } from "./StatusChip";
 import { t } from "./strings";
@@ -22,6 +30,8 @@ export interface AppDeps {
   readonly samples?: () => Promise<SavedPanel[]>;
   /** Dev server with ?reset-demo only: offer "Reset demo state" (clears "Last time", keeps appliances). */
   readonly resetDemo?: boolean;
+  /** For tests: start downloading a language's translator (default: Chrome's Translator API). */
+  readonly prepareLanguage?: (lang: Lang) => void;
 }
 
 const SIZE_NAMES: Record<TextSize, string> = {
@@ -30,9 +40,12 @@ const SIZE_NAMES: Record<TextSize, string> = {
   largest: t("size.largest"),
 };
 
+type Screen = "home" | "teach" | "ask" | "again";
+type Entry = { panelScreen?: Screen; panelDepth?: number } | null;
+
 export function App({ deps }: { deps: AppDeps }) {
   const [state, setState] = useState<DeviceAiState>(deps.deviceAi.current);
-  const [screen, setScreen] = useState<"home" | "teach" | "ask" | "again">("home");
+  const [screen, setScreen] = useState<Screen>("home");
   const [open, setOpen] = useState<SavedPanel | null>(null);
   // "Ask again" on Home: the goal to ask as soon as the panel opens.
   const [again, setAgain] = useState<string | null>(null);
@@ -41,6 +54,61 @@ export function App({ deps }: { deps: AppDeps }) {
   const [size, setSize] = useState<TextSize>(() => loadTextSize());
   const [resetDone, setResetDone] = useState(false);
   const now = deps.now ?? Date.now;
+
+  // Browser Back: each screen above Home is one history entry, so Back returns one screen, like
+  // the app's own back links. Home comes back where it was, with the appliance's card in view.
+  const homeY = useRef(0);
+  const cameFrom = useRef<string | null>(null);
+  const skipPop = useRef(0);
+  const depth = () => (history.state as Entry)?.panelDepth ?? 0;
+  const enter = (next: Screen, id?: string) => {
+    if (screen === "home") {
+      homeY.current = window.scrollY;
+      cameFrom.current = id ?? null;
+    }
+    history.pushState({ panelScreen: next, panelDepth: depth() + 1 }, "");
+    setScreen(next);
+  };
+  /** Back `steps` screens (or all the way to Home), keeping browser history in step. */
+  const back = (to: Screen, steps = 1) => {
+    const n = Math.min(steps, depth());
+    if (n > 0) {
+      skipPop.current += 1;
+      history.go(-n);
+    }
+    setScreen(to);
+  };
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      if (skipPop.current > 0) {
+        skipPop.current -= 1;
+        return;
+      }
+      const s = (e.state as Entry)?.panelScreen ?? "home";
+      if (s === "home") setAgain(null);
+      setScreen(s);
+    };
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
+  useEffect(() => {
+    const id = cameFrom.current;
+    if (screen !== "home" || !id) return;
+    const show = () => {
+      try {
+        window.scrollTo(0, homeY.current);
+      } catch {
+        // No scrolling here (tests): the card still gets focus.
+      }
+      const card = document.querySelector<HTMLElement>(`[data-panel-id="${id}"]`);
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) card.scrollIntoView?.({ block: "center" });
+      card.querySelector<HTMLElement>(".card__open")?.focus({ preventScroll: true });
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(show);
+    else show();
+  }, [screen]);
 
   useEffect(() => {
     const off = deps.deviceAi.subscribe(setState);
@@ -87,7 +155,16 @@ export function App({ deps }: { deps: AppDeps }) {
       ...(note ? { note } : {}),
     };
     await deps.store.put(panel);
-    setScreen("home");
+    if (!existing) {
+      // A new Scan starts in the language last chosen; its download starts now (the tap allows it),
+      // so the chips are in that language as soon as the appliance has them.
+      const lang = loadLastLang();
+      if (lang !== "en") {
+        saveAnswerLang(panel.id, lang);
+        (deps.prepareLanguage ?? prepareLanguage)(lang);
+      }
+    }
+    back("home", depth());
     await refresh();
     await writeRecipes(panel);
   }
@@ -206,9 +283,9 @@ export function App({ deps }: { deps: AppDeps }) {
           }}
           onBack={() => {
             setAgain(null);
-            setScreen("home");
+            back("home");
           }}
-          onTeachAgain={() => setScreen("again")}
+          onTeachAgain={() => enter("again")}
           onRelearn={() => learnWords(open.id, true)}
           onMapChange={async (map) => {
             // A button the person pointed at on the photo, saved on this device.
@@ -229,7 +306,8 @@ export function App({ deps }: { deps: AppDeps }) {
           onDelete={async () => {
             await deps.store.delete(open.id);
             setOpen(null);
-            setScreen("home");
+            cameFrom.current = null;
+            back("home", depth());
             await refresh();
           }}
         />
@@ -244,7 +322,7 @@ export function App({ deps }: { deps: AppDeps }) {
             corrections: open.corrections,
           }}
           onDone={(r) => void saved(r, open)}
-          onCancel={() => setScreen("ask")}
+          onCancel={() => back("ask")}
         />
       ) : screen === "home" ? (
         <Home
@@ -264,20 +342,20 @@ export function App({ deps }: { deps: AppDeps }) {
                 },
               }
             : {})}
-          onTeach={() => setScreen("teach")}
+          onTeach={() => enter("teach")}
           onOpen={(p) => {
             setAgain(null);
             setOpen(p);
-            setScreen("ask");
+            enter("ask", p.id);
           }}
           onAskAgain={(p, goal) => {
             setAgain(goal);
             setOpen(p);
-            setScreen("ask");
+            enter("ask", p.id);
           }}
         />
       ) : (
-        <Teach deps={deps.teach} onDone={(r) => void saved(r)} onCancel={() => setScreen("home")} />
+        <Teach deps={deps.teach} onDone={(r) => void saved(r)} onCancel={() => back("home")} />
       )}
       {screen === "home" && deps.resetDemo ? (
         <section class="debug-reset">

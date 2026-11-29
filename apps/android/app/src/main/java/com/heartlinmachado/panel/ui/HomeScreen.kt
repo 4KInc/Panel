@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import com.heartlinmachado.panel.core.PanelMap
 import com.heartlinmachado.panel.core.Stage
 import com.heartlinmachado.panel.core.languageName
@@ -115,12 +117,16 @@ fun HomeScreen(
     onAskAgain: (PanelEntity, String) -> Unit = { p, _ -> onOpen(p) },
     /** Debug builds only: clear "Last time" on every appliance, keep the appliances. */
     onResetDemo: (() -> Unit)? = null,
+    /** The list's place, kept by the caller so coming back from an appliance returns to it. */
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    /** The appliance just left: its card is brought into view if it isn't. */
+    returnTo: String? = null,
 ) {
     val c = panelColors
     var how by rememberSaveable { mutableStateOf(false) }
     if (how) HowItWorks(onClose = { how = false })
     Column(
-        Modifier.padding(horizontal = 16.dp, vertical = 12.dp).verticalScroll(rememberScrollState()),
+        Modifier.padding(horizontal = 16.dp, vertical = 12.dp).verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -147,7 +153,13 @@ fun HomeScreen(
             }
         Text(str(R.string.home_title), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
         if (panels.isEmpty()) Text(str(R.string.empty_lead), style = MaterialTheme.typography.titleLarge)
-        for (p in panels) PanelCard(p, onOpen = { onOpen(p) }, onAskAgain = { g -> onAskAgain(p, g) })
+        for (p in panels) {
+            val bring = remember(p.id) { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+            if (p.id == returnTo) LaunchedEffect(returnTo) { bring.bringIntoView() }
+            Box(Modifier.bringIntoViewRequester(bring).testTag("card-${p.id}")) {
+                PanelCard(p, onOpen = { onOpen(p) }, onAskAgain = { g -> onAskAgain(p, g) })
+            }
+        }
         Button(onClick = onTeach, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp), shape = RoundedCornerShape(Tokens.Radius.control)) {
             Text(str(R.string.home_add))
         }

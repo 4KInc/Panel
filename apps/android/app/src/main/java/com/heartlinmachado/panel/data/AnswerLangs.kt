@@ -23,5 +23,12 @@ class AnswerLangs(private val prefs: Prefs) {
         if (isLang(lang)) prefs.put(key(panelId), lang)
     }
 
+    /** The language last chosen on any appliance: a new Scan starts in it. */
+    fun last(): String = prefs.get("answerLang.last")?.takeIf(::isLang) ?: "en"
+
+    fun saveLast(lang: String) {
+        if (isLang(lang)) prefs.put("answerLang.last", lang)
+    }
+
     private fun key(panelId: String) = "answerLang.$panelId"
 }

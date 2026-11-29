@@ -43,13 +43,19 @@ import type { SavedPanel } from "../store/panels";
 import { answeredDetail, answeredWhere, applianceWord, cantLine, missingLine } from "./copy";
 import { t, tl } from "./strings";
 import { LangBar } from "./Lang";
-import { translateStatus, translateWords, type TranslateStatus } from "../ask/translate";
+import {
+  translatePreparing,
+  translateStatus,
+  translateWords,
+  type TranslateStatus,
+} from "../ask/translate";
 import { Icon } from "./icons";
 import { Crop, cropStyleFor, useImageSize, WithKeys } from "./crop";
 import { Guided } from "./Guided";
 import {
   loadAnswerLang,
   saveAnswerLang,
+  saveLastLang,
   loadDeviceOnly,
   loadOneKeyPerStep,
   saveDeviceOnly,
@@ -87,6 +93,8 @@ export interface AskDeps {
   readonly translate?: {
     status(lang: Lang): Promise<TranslateStatus>;
     words(lang: Lang, words: readonly string[], download: boolean): Promise<Record<string, string>>;
+    /** True while the language is already being downloaded (started by a Scan). */
+    preparing?(lang: Lang): boolean;
   };
   /** For tests: shorter Ask time limits. */
   readonly limits?: Parameters<typeof askPanel>[3];
@@ -222,6 +230,15 @@ export function Ask({
   const chooseLang = (l: Lang) => {
     setAnswerLang(l);
     saveAnswerLang(panel.id, l);
+    saveLastLang(l);
+    // The words it needs are got right away (the tap allows the download): chips and meanings
+    // follow the language before anything is asked.
+    if (l === "en") return;
+    const need = chipsNeed(l) || (panelLang(map.controls) !== l && steps.length > 0);
+    if (!need) return;
+    void tr.status(l).then((st) => {
+      if (st === "downloadable") void getMeanings(l);
+    });
   };
   // Button meanings in the answer language, translated on this device (else English).
   // Kept per language, for this appliance (a switch back needs no new translation).
@@ -229,7 +246,10 @@ export function Ask({
   const meanings = meaningsBy[answerLang] ?? {};
   const addMeanings = (l: Lang, got: Record<string, string>) =>
     setMeaningsBy((m) => ({ ...m, [l]: { ...m[l], ...got } }));
-  const [trState, setTrState] = useState<"ok" | "downloadable" | "getting" | "failed">("ok");
+  // "none": this device can't translate into the answer language (English is shown).
+  const [trState, setTrState] = useState<"ok" | "downloadable" | "getting" | "failed" | "none">(
+    "ok",
+  );
   const mic = voice === "available";
   const [listening, setListening] = useState(false);
   // "Listening" / "Stopped", announced to screen readers.
@@ -360,16 +380,24 @@ export function Ask({
   const shown = { ...panel, map };
   const steps = result ? knownSteps(shown, result.answer.steps) : [];
   const named = namedArrows(map);
-  const toTranslate = (): string[] => [
-    ...wordsToTranslate(named, steps, answerLang, [
+  const toTranslate = (lang: Lang = answerLang): string[] => [
+    ...wordsToTranslate(named, steps, lang, [
       applianceWord(panel.name),
       result?.answer.missingFunction ?? "",
       ...(result?.answer.questions ?? []).map((q) => /^Which (.+)\?$/.exec(q.text)?.[1] ?? ""),
     ]),
     // The suggestion chips' words, numbers kept (display only: a chip asks its English goal).
-    ...chips.flatMap((c) => chipParts(map, c.label, answerLang)),
+    ...chips.flatMap((c) => chipParts(map, c.label, lang)),
   ];
-  const tr = deps.translate ?? { status: translateStatus, words: translateWords };
+  // Chips this language still needs words for (the samples ship theirs: none).
+  const chipsNeed = (lang: Lang) =>
+    !result &&
+    chips.some((c) => chipParts(map, c.label, lang).some((w) => !(w in (meaningsBy[lang] ?? {}))));
+  const tr = deps.translate ?? {
+    status: translateStatus,
+    words: translateWords,
+    preparing: translatePreparing,
+  };
   const trKey = `${answerLang}|${toTranslate().join("|")}`;
   useEffect(() => {
     let live = true;
@@ -381,11 +409,13 @@ export function Ask({
       const status = await tr.status(answerLang);
       if (!live) return;
       if (status === "downloadable") {
-        setTrState((s) => (s === "getting" ? s : "downloadable"));
+        // Already being downloaded (picked after a Scan): its words follow when it's ready.
+        if (tr.preparing?.(answerLang)) void getMeanings();
+        else setTrState((s) => (s === "getting" ? s : "downloadable"));
         return;
       }
-      // Unavailable: the English meanings are shown.
-      setTrState("ok");
+      // Unavailable: the English meanings are shown (and said, when chips stay English).
+      setTrState(status === "available" ? "ok" : "none");
       if (status === "available") {
         const got = await tr.words(answerLang, toTranslate(), false);
         if (live) addMeanings(answerLang, got);
@@ -395,18 +425,17 @@ export function Ask({
       live = false;
     };
   }, [trKey]);
-  const getMeanings = async () => {
+  const getMeanings = async (lang: Lang = answerLang) => {
     setTrState("getting");
-    const got = await tr.words(answerLang, toTranslate(), true);
-    const ok = Object.keys(got).length > 0 || (await tr.status(answerLang)) === "available";
-    addMeanings(answerLang, got);
+    const got = await tr.words(lang, toTranslate(lang), true);
+    const ok = Object.keys(got).length > 0 || (await tr.status(lang)) === "available";
+    addMeanings(lang, got);
     setTrState(ok ? "ok" : "failed");
   };
   const answerVoice: Voice = { lang: answerLang, tr: (w) => meanings[w] ?? w };
   // A chip in the answer language once every word has a translation; until then, English.
   const chipText = (s: Suggestion) => chipWords(map, s.label, answerVoice, (w) => w in meanings);
-  const chipsNeedWords =
-    !result && chips.some((c) => chipParts(map, c.label, answerLang).some((w) => !(w in meanings)));
+  const chipsNeedWords = chipsNeed(answerLang);
   const native = LANG_INFO[answerLang].native;
   const langBar = (
     <div class="lang">
@@ -629,6 +658,15 @@ export function Ask({
             askWords(goal);
           }}
         >
+          {!result && chips.length && chipsNeedWords && trState === "getting" ? (
+            <p class="muted chips__note" role="status">
+              {tl(answerLang, "translate.readying", { language: native })}
+            </p>
+          ) : !result && chips.length && chipsNeedWords && trState === "none" ? (
+            <p class="muted chips__note" role="status">
+              {tl(answerLang, "translate.unavailable", { language: native })}
+            </p>
+          ) : null}
           {!result && chips.length ? (
             <ul class="chips chips--row" aria-label="Suggestions">
               {chips.map((s) => (

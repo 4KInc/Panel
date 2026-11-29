@@ -69,6 +69,14 @@ class PanelApp : Application() {
      * Recipes in the background (3 parts, each saved as it lands, so Ask uses them at once). On
      * failure the panel stays saved without them and they are tried again on the next open.
      */
+    /** Fetch [lang]'s on-device translator in the background (a Scan saved in that language). */
+    fun prepareLanguage(lang: String) {
+        scope.launch {
+            val tr = com.heartlinmachado.panel.ui.MlKitTranslator
+            if (tr.status(lang) == com.heartlinmachado.panel.ui.TrStatus.DOWNLOADABLE) tr.download(lang)
+        }
+    }
+
     fun writeRecipesFor(id: String) {
         scope.launch {
             val dao = db.panels()

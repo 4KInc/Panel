@@ -209,6 +209,7 @@ fun PanelMap.toJson(): JsonObject = jo(
     "usualJobs" to opt(usualJobs),
     "genericGoals" to opt(genericGoals),
     "semantics" to opt(semantics),
+    "chipText" to opt(chipText),
 )
 
 fun panelMapFromJson(e: JsonElement): PanelMap {
@@ -223,6 +224,9 @@ fun panelMapFromJson(e: JsonElement): PanelMap {
         usualJobs = o.strings("usualJobs"),
         genericGoals = o.strings("genericGoals"),
         semantics = o.num("semantics")?.toInt(),
+        chipText = o["chipText"].obj()?.mapNotNull { (l, m) ->
+            m.obj()?.let { inner -> l to inner.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { k to it } }.toMap() }
+        }?.toMap(),
     )
 }
 

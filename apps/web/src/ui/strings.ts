@@ -305,6 +305,9 @@ export const STRINGS = {
   "translate.get": "Show button meanings in {language} (one download)",
   "translate.getting": "Downloading…",
   "translate.failed": "Couldn't download. Showing English meanings.",
+  "translate.readying": "Getting {language} ready…",
+  "translate.unavailable":
+    "This device can't translate into {language}. Suggestions are in English.",
 } as const;
 
 export type StringKey = keyof typeof STRINGS;

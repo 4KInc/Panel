@@ -80,6 +80,7 @@ import com.heartlinmachado.panel.core.ENGLISH
 import com.heartlinmachado.panel.core.Voice
 import com.heartlinmachado.panel.core.choiceWords
 import com.heartlinmachado.panel.core.panelLang
+import com.heartlinmachado.panel.core.LANG_INFO
 import com.heartlinmachado.panel.core.questionWords
 import com.heartlinmachado.panel.core.chipParts
 import com.heartlinmachado.panel.core.chipWords
@@ -267,7 +268,12 @@ fun AskScreen(
             // The suggestion chips' words, numbers kept (display only: a chip asks its English goal).
             chips.flatMap { chipParts(map, it.label, answerLang) }.distinct()
     }
-    LaunchedEffect(answerLang, toTranslate) { meanings.refresh(answerLang, toTranslate) }
+    // Chosen: a language that needs words (chips, or meanings on a panel printed in another one) is
+    // got right away, so the chips follow it before anything is asked.
+    LaunchedEffect(answerLang, toTranslate) {
+        val auto = answerLang != panelLang(map.controls) || chips.any { chipParts(map, it.label, answerLang).isNotEmpty() }
+        meanings.refresh(answerLang, toTranslate, auto)
+    }
     val answerVoice: Voice = remember(answerLang, meanings.dict) { meanings.voice(answerLang) }
     // A chip in the answer language once every word has a translation; until then, English.
     val known = meanings.dict[answerLang].orEmpty()
@@ -374,6 +380,14 @@ fun AskScreen(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).imePadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (ui !is AskUi.Done && chips.isNotEmpty() && chipsNeedWords) {
+                val native = LANG_INFO[answerLang]?.native ?: ""
+                when (meanings.state) {
+                    TrState.GETTING -> Text(tlk(answerLang, R.string.translate_readying, "translate.readying", "language" to native), color = panelColors.muted, modifier = Modifier.testTag("chipsNote").semantics { liveRegion = LiveRegionMode.Polite })
+                    TrState.NONE -> Text(tlk(answerLang, R.string.translate_unavailable, "translate.unavailable", "language" to native), color = panelColors.muted, modifier = Modifier.testTag("chipsNote").semantics { liveRegion = LiveRegionMode.Polite })
+                    else -> Unit
+                }
+            }
             if (ui !is AskUi.Done && chips.isNotEmpty())
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("suggestions"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (c in chips) Chip(chipText(c)) { submit(c.goal, chipText(c)) }

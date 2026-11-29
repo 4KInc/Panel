@@ -14,6 +14,7 @@ text-only call and kept as <exports dir>/semantics/<file>.map.json (the whole ma
 that file exists, its map is bundled instead of the source's.
 
 Usage: python3 -I tools/judge-panels/bundle.py <backup dir> <out dir> [<exports dir>]
+       python3 -I tools/judge-panels/bundle.py --chips <chip text json> <judge panels dir>
        python3 -I tools/judge-panels/bundle.py --web <judge panels dir> <web samples dir>"""
 import base64
 import io
@@ -47,9 +48,13 @@ EU = {
     # The owner's own fridge, saved as a file on the Pixel. It keeps the old sample's file name, so a
     # phone that already had that sample doesn't import this one again.
     "us/refrigerator.panel.json": ("3-fridge", "Refrigerator", None),
+    # A US dryer with a cycle knob (web Scan, 2026-11-25): "dry my clothes" asks which cycle.
+    "us/dryer-us.panel.json": ("10-dryer", "Dryer", None),
 }
 # Areas to blur, as fractions of the photo (x0, y0, x1, y1). Checked by eye on each photo.
 BLUR = {
+    # Branded detergent packs on top of the dryer, along the photo's top edge. Away from buttons.
+    "us/dryer-us.panel.json": [(0.27, 0.0, 0.75, 0.05)],
     "Fridge": [(0.78, 0.06, 0.93, 0.12), (0.0, 0.0, 0.16, 0.06), (0.78, 0.13, 0.91, 0.25), (0.75, 0.25, 0.87, 0.34)],
     # Badge in the middle of the control strip; rating sticker inside the tub. Away from buttons.
     "us/dishwasher-home.panel.json": [(0.41, 0.50, 0.49, 0.60), (0.17, 0.30, 0.235, 0.42)],
@@ -154,6 +159,7 @@ WEB_SAMPLES = [
     "2-microwave",
     "3-fridge",
     "4-dishwasher",
+    "10-dryer",
     "6-washer-dutch",
     "7-oven-dutch",
     "8-air-fryer-dutch",
@@ -176,7 +182,25 @@ def main_web(panels_dir: str, web_dir: str) -> None:
     print(len(files), "web samples")
 
 
+def main_chips(chips_file: str, panels_dir: str) -> None:
+    """The samples' suggestion chips in every answer language, written by hand and checked
+    (apps/web/test/sample-chips.test.ts): added to each map, so they need no download."""
+    chips = json.loads(Path(chips_file).read_text())["chips"]
+    for p in sorted(Path(panels_dir).glob("*.panel.json")):
+        e = json.loads(p.read_text())
+        t = chips.get(p.name.removesuffix(".panel.json"))
+        if not t:
+            print("no chips for", p.name)
+            continue
+        e["map"]["chipText"] = t
+        p.write_text(json.dumps(e))
+        print(p.name, sum(len(v) for v in t.values()), "chip texts")
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--chips":
+        main_chips(sys.argv[2], sys.argv[3])
+        sys.exit(0)
     if sys.argv[1] == "--web":
         main_web(sys.argv[2], sys.argv[3])
         sys.exit(0)

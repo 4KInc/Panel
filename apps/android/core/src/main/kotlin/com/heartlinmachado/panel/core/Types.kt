@@ -124,6 +124,8 @@ data class PanelMap(
     val genericGoals: List<String>? = null,
     /** Set once the per-control semantics were written for this map. */
     val semantics: Int? = null,
+    /** Suggestion chips already in other languages (lang → English chip → text); samples ship them. */
+    val chipText: Map<String, Map<String, String>>? = null,
 )
 
 /**

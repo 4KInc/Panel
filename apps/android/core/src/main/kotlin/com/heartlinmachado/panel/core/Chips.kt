@@ -73,9 +73,13 @@ private fun wholeWithNumbers(v: Voice, part: String, known: (String) -> Boolean)
     return if (nums.all { it in out } && digits(out) == digits(whole)) out else null
 }
 
+/** A chip's text that came with the appliance in this language (the samples ship them). */
+fun storedChip(map: PanelMap, label: String, lang: String): String? =
+    if (lang == "en") null else map.chipText?.get(lang)?.get(label)?.takeIf { it.isNotBlank() }
+
 /** The words of a chip to give the on-device translator (no printed names; numbers kept). */
 fun chipParts(map: PanelMap, label: String, lang: String): List<String> =
-    if (lang == "en") emptyList()
+    if (lang == "en" || storedChip(map, label, lang) != null) emptyList()
     else chipSegments(map, label, lang).filter { !it.printed }.flatMap { s ->
         (if (numberParts(s.text).isNotEmpty() && hasLetters(s.text)) listOf(s.text.trim()) else emptyList()) + wordParts(s.text)
     }.map(::asGoal)
@@ -87,6 +91,7 @@ fun chipParts(map: PanelMap, label: String, lang: String): List<String> =
  */
 fun chipWords(map: PanelMap, label: String, v: Voice, known: (String) -> Boolean): String {
     if (v.lang == "en") return label
+    storedChip(map, label, v.lang)?.let { return it }
     val out = StringBuilder()
     for (s in chipSegments(map, label, v.lang)) {
         if (s.printed) { out.append(s.text); continue }

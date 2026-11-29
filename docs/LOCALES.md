@@ -151,6 +151,8 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Knopbetekenissen in het {language} tonen (eenmalig downloaden) |
 | `translate.getting` | Downloading… | Downloaden… |
 | `translate.failed` | Couldn't download. Showing English meanings. | Downloaden lukte niet. Betekenissen staan in het Engels. |
+| `translate.readying` | Getting {language} ready… | {language} wordt klaargezet… |
+| `translate.unavailable` | This device can't translate into {language}. Suggestions are in English. | Dit apparaat kan niet naar het {language} vertalen. Suggesties staan in het Engels. |
 | `step.isShown` | {value} is shown | {value} wordt getoond |
 | `what.highest` | the highest setting | de hoogste stand |
 | `what.lowest` | the lowest setting | de laagste stand |
@@ -331,6 +333,8 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Mostrar los significados de los botones en {language} (una descarga) |
 | `translate.getting` | Downloading… | Descargando… |
 | `translate.failed` | Couldn't download. Showing English meanings. | No se pudo descargar. Se muestran los significados en inglés. |
+| `translate.readying` | Getting {language} ready… | Preparando {language}… |
+| `translate.unavailable` | This device can't translate into {language}. Suggestions are in English. | Este dispositivo no puede traducir al {language}. Las sugerencias están en inglés. |
 | `step.isShown` | {value} is shown | se muestre {value} |
 | `what.highest` | the highest setting | el nivel más alto |
 | `what.lowest` | the lowest setting | el nivel más bajo |
@@ -511,6 +515,8 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Tastenbedeutungen auf {language} zeigen (einmal laden) |
 | `translate.getting` | Downloading… | Wird geladen… |
 | `translate.failed` | Couldn't download. Showing English meanings. | Download fehlgeschlagen. Bedeutungen auf Englisch. |
+| `translate.readying` | Getting {language} ready… | {language} wird vorbereitet… |
+| `translate.unavailable` | This device can't translate into {language}. Suggestions are in English. | Dieses Gerät kann nicht ins {language} übersetzen. Vorschläge auf Englisch. |
 | `step.isShown` | {value} is shown | {value} angezeigt wird |
 | `what.highest` | the highest setting | die höchste Stufe |
 | `what.lowest` | the lowest setting | die niedrigste Stufe |
@@ -691,6 +697,8 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | Afficher le sens des boutons en {language} (un téléchargement) |
 | `translate.getting` | Downloading… | Téléchargement… |
 | `translate.failed` | Couldn't download. Showing English meanings. | Téléchargement impossible. Sens affichés en anglais. |
+| `translate.readying` | Getting {language} ready… | Préparation de la langue {language}… |
+| `translate.unavailable` | This device can't translate into {language}. Suggestions are in English. | Cet appareil ne peut pas traduire en {language}. Suggestions en anglais. |
 | `step.isShown` | {value} is shown | {value} s'affiche |
 | `what.highest` | the highest setting | le réglage le plus élevé |
 | `what.lowest` | the lowest setting | le réglage le plus bas |
@@ -871,6 +879,8 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | 用{language}显示按钮含义（下载一次） |
 | `translate.getting` | Downloading… | 正在下载… |
 | `translate.failed` | Couldn't download. Showing English meanings. | 无法下载，将以英语显示含义。 |
+| `translate.readying` | Getting {language} ready… | 正在准备{language}… |
+| `translate.unavailable` | This device can't translate into {language}. Suggestions are in English. | 此设备无法翻译成{language}，建议以英语显示。 |
 | `step.isShown` | {value} is shown | 显示{value} |
 | `what.highest` | the highest setting | 最高档 |
 | `what.lowest` | the lowest setting | 最低档 |
@@ -1051,6 +1061,8 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | ボタンの意味を{language}で表示（1回ダウンロード） |
 | `translate.getting` | Downloading… | ダウンロード中… |
 | `translate.failed` | Couldn't download. Showing English meanings. | ダウンロードできませんでした。意味は英語で表示します。 |
+| `translate.readying` | Getting {language} ready… | {language}を準備中… |
+| `translate.unavailable` | This device can't translate into {language}. Suggestions are in English. | この端末は{language}に翻訳できません。候補は英語で表示します。 |
 | `step.isShown` | {value} is shown | {value}になる |
 | `what.highest` | the highest setting | 最高の設定 |
 | `what.lowest` | the lowest setting | 最低の設定 |
@@ -1231,6 +1243,8 @@ Languages: English (`en`), Nederlands (`nl`), Español (`es`), Deutsch (`de`), F
 | `translate.get` | Show button meanings in {language} (one download) | बटन के मतलब {language} में दिखाएँ (एक बार डाउनलोड) |
 | `translate.getting` | Downloading… | डाउनलोड हो रहा है… |
 | `translate.failed` | Couldn't download. Showing English meanings. | डाउनलोड नहीं हो सका। मतलब अंग्रेज़ी में दिखाए जा रहे हैं। |
+| `translate.readying` | Getting {language} ready… | {language} तैयार हो रही है… |
+| `translate.unavailable` | This device can't translate into {language}. Suggestions are in English. | यह डिवाइस {language} में अनुवाद नहीं कर सकता। सुझाव अंग्रेज़ी में हैं। |
 | `step.isShown` | {value} is shown | {value} दिखे |
 | `what.highest` | the highest setting | सबसे ऊँची सेटिंग |
 | `what.lowest` | the lowest setting | सबसे नीची सेटिंग |

@@ -177,6 +177,10 @@ class MainActivity : ComponentActivity() {
             } else if (name != null && open != null && goal == null) hook.value = null to null
         }
 
+        // Home's place in the list, kept while an appliance is open, so Back (the app's link or the
+        // system's) returns to the same place with that appliance's card in view.
+        val homeScroll = androidx.compose.foundation.rememberScrollState()
+        var cameFrom by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
         if (teaching) {
             BackHandler { teaching = false }
             TeachScreen(
@@ -205,15 +209,18 @@ class MainActivity : ComponentActivity() {
                 panels = panels,
                 device = device,
                 note = note,
-                onOpen = { open = it; asker.clear() },
+                onOpen = { open = it; cameFrom = it.id; asker.clear() },
                 onImport = { picker.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                 onTeach = { teaching = true },
                 // Debug builds only (never the judge APK): clear "Last time", keep the appliances.
                 onResetDemo = if (BuildConfig.DEV_HOOKS) {
                     { scope.launch { for (x in app.db.panels().allOnce()) if (x.lastGoal != null) app.db.panels().put(x.copy(lastGoal = null)) } }
                 } else null,
+                scroll = homeScroll,
+                returnTo = cameFrom,
                 onAskAgain = { panel, words ->
                     open = panel
+                    cameFrom = panel.id
                     asker.clear()
                     // "Last time" keeps the person's own words; a chip's words ask its own goal.
                     val m = parsePanelMap(panel.mapJson)
@@ -261,7 +268,7 @@ class MainActivity : ComponentActivity() {
             deviceOnly = deviceOnly,
             onDeviceOnly = { deviceOnly = it; app.deviceOnly = it },
             answerLang = answerLang,
-            onAnswerLang = { answerLang = it; app.answerLangs.save(p.id, it) },
+            onAnswerLang = { answerLang = it; app.answerLangs.save(p.id, it); app.answerLangs.saveLast(it) },
             onAsk = { g, shown -> exportNote = null; scope.launch { asker.ask(map, g, shown) } },
             onRename = { newName ->
                 scope.launch {
@@ -340,6 +347,13 @@ private suspend fun MainActivity.saveTaught(r: TeachResult): PanelEntity {
         note = r.note,
     )
     app.db.panels().put(p)
+    // A new Scan starts in the language last chosen, and that language's translator is fetched now,
+    // so its chips are in it as soon as the appliance has them.
+    val last = app.answerLangs.last()
+    if (last != "en") {
+        app.answerLangs.save(id, last)
+        app.prepareLanguage(last)
+    }
     Log.i(TAG, "TEACH saved name=\"${r.name}\" controls=${parsePanelMap(p.mapJson).controls.size}")
     app.writeRecipesFor(id)
     return p

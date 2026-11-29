@@ -307,6 +307,8 @@ appliance and keeps the appliances.
 | Language     | translate.get           | web     | Show button meanings in {language} (one download)                                                                                                                                                                                     |
 | Language     | translate.getting       | web     | Downloading…                                                                                                                                                                                                                          |
 | Language     | translate.failed        | web     | Couldn't download. Showing English meanings.                                                                                                                                                                                          |
+| Language     | translate.readying      | web     | Getting {language} ready…                                                                                                                                                                                                             |
+| Language     | translate.unavailable   | web     | This device can't translate into {language}. Suggestions are in English.                                                                                                                                                              |
 
 ## Android only
 
@@ -460,3 +462,5 @@ appliance and keeps the appliances.
 | Language | translate.get           | android | Show button meanings in {language} (one download)                                                                                                                             |
 | Language | translate.getting       | android | Downloading…                                                                                                                                                                  |
 | Language | translate.failed        | android | Couldn't download. Showing English meanings.                                                                                                                                  |
+| Language | translate.readying      | android | Getting {language} ready…                                                                                                                                                     |
+| Language | translate.unavailable   | android | This device can't translate into {language}. Suggestions are in English.                                                                                                      |

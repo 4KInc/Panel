@@ -136,7 +136,17 @@ const ovenEn: PanelMap = map(
   },
 );
 
-const MAPS = { dryerNl, microwaveZh, ovenEn } as const;
+/** The same oven as a bundled sample: its chips ship in other languages (no download needed). */
+const ovenShipped: PanelMap = {
+  ...ovenEn,
+  chipText: {
+    nl: { "Warm for 30 seconds": "30 seconden opwarmen" },
+    zh: { "Warm for 30 seconds": "加热 30 秒" },
+    ja: { "Warm for 30 seconds": "30秒温める" },
+  },
+};
+
+const MAPS = { dryerNl, microwaveZh, ovenEn, ovenShipped } as const;
 /** What the on-device translator gives back (fixed here), per language. */
 const DICT: Record<Exclude<Lang, "en">, Record<string, string>> = {
   nl: {
@@ -182,6 +192,7 @@ const CASES: { map: keyof typeof MAPS; recipeId: string; label: string }[] = [
   { map: "microwaveZh", recipeId: "popcorn", label: "Make popcorn" },
   { map: "ovenEn", recipeId: "bake", label: "Bake for 25 min" },
   { map: "ovenEn", recipeId: "warm", label: "Warm for 30 seconds" },
+  { map: "ovenShipped", recipeId: "warm", label: "Warm for 30 seconds" },
 ];
 
 const FILL: Record<string, object> = { quick: { option: "Super Quick 40'" } };
@@ -264,6 +275,24 @@ describe("suggestion chips in the answer language", () => {
     expect(chipWords(dryerNl, "Pause drying", { lang: "en", tr: () => "x" }, () => true)).toBe(
       "Pause drying",
     );
+  });
+
+  it("shipped chip text is used at once, with nothing to download", () => {
+    const none = { lang: "zh" as const, tr: (w: string) => w };
+    expect(chipWords(ovenShipped, "Warm for 30 seconds", none, () => false)).toBe("加热 30 秒");
+    expect(chipParts(ovenShipped, "Warm for 30 seconds", "zh")).toEqual([]);
+    // A language it doesn't ship: the translator, as for any appliance.
+    expect(chipParts(ovenShipped, "Warm for 30 seconds", "de")).not.toEqual([]);
+    expect(
+      chipWords(ovenShipped, "Warm for 30 seconds", { lang: "en", tr: (w) => w }, () => true),
+    ).toBe("Warm for 30 seconds");
+  });
+
+  it("a shipped chip and its English chip give identical steps", async () => {
+    const { cases } = await build();
+    const [a, b] = [cases.at(-2), cases.at(-1)];
+    expect(a?.goal).toBe(b?.goal);
+    expect(b?.steps).toEqual(a?.steps);
   });
 
   it("the chip's goal (what is asked) gives the same steps in every language", async () => {

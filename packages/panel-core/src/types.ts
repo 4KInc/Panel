@@ -172,6 +172,11 @@ export interface PanelMap {
   genericGoals?: string[];
   /** Set once the per-control semantics (aliases, target, roles) were written for this map. */
   semantics?: number;
+  /**
+   * Suggestion chips already in other languages (answer language → English chip → its text), so
+   * they need no download: the bundled samples ship them. Display only: a chip asks its English goal.
+   */
+  chipText?: Partial<Record<string, Record<string, string>>>;
 }
 
 /** enter: type a value the goal didn't give on the number pad ("Enter the weight"); `until` says what. */
