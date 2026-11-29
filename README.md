@@ -35,14 +35,16 @@ relative's kitchen, a machine labelled in a language they can't read.
 
 ## Screenshots
 
-| Ask on the device                                                                                               | One step at a time (phone)                                                                                                           |
-| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| ![Five numbered amber rings on a microwave photo, with the steps listed beside it](docs/screenshots/answer.jpg) | ![Step 1 of 5, "Press 加热 时间 (cook time)", the photo zoomed to that button with an amber ring](docs/screenshots/guided-phone.jpg) |
-| **Scan once: "Found 29 buttons"**                                                                               | **Your panels, with Ask again**                                                                                                      |
-| ![The scanned photo with every button outlined and numbered](docs/screenshots/scan-found.jpg)                   | ![Home with three panel cards](docs/screenshots/home.jpg)                                                                            |
+From the web app in Chrome; every answer here came from the on-device model.
+
+| Home: the samples are ready on the first visit                                                                     | One step at a time, on your own photo                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Home with sample appliance cards: Dutch dryer, Dutch dishwasher, two microwaves](docs/screenshots/home.jpg)      | ![Dutch dryer, "Quick dry, 40 minutes": the dial outlined in amber and "Turn the dial to Extra Snel 40' (Super Quick 40')"](docs/screenshots/step.jpg) |
+| **It says when an appliance can't do something**                                                                   | **Labels in another script**                                                                                                                           |
+| ![Washer asked to dry: "This washer doesn't dry." with "Quick wash" offered instead](docs/screenshots/cant-do.jpg) | ![Microwave with Chinese labels: "Press 加热 时间", the button outlined on the photo](docs/screenshots/other-script.jpg)                               |
 
 The Chinese-labelled microwave is a **Simulated foreign-language panel (labels added digitally)**.
-The two "Test" panels on Home are rendered test panels. No logos appear in any screenshot.
+No logos appear in any screenshot.
 
 ## How it works
 
