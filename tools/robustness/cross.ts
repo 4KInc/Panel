@@ -7,7 +7,19 @@ import { createAskCall } from "../../apps/web/src/ask/services";
 import { bootstrapFirebase } from "../../apps/web/src/firebase/app";
 import { loadSamples } from "../../apps/web/src/store/samples";
 
-interface Row { panel: string; goal: string; ok: boolean; ranOn?: string; mode?: string; noAnswer?: string | null; steps?: number; words?: string[]; fired?: string[]; ms?: number; err?: string }
+interface Row {
+  panel: string;
+  goal: string;
+  ok: boolean;
+  ranOn?: string;
+  mode?: string;
+  noAnswer?: string | null;
+  steps?: number;
+  words?: string[];
+  fired?: string[];
+  ms?: number;
+  err?: string;
+}
 export async function run(pairs: [string, string][]) {
   const out = { done: 0, total: pairs.length, rows: [] as Row[], finished: false, device: "" };
   (globalThis as { __cross?: unknown }).__cross = out;
@@ -32,10 +44,33 @@ export async function run(pairs: [string, string][]) {
     try {
       if (!p) throw new Error("no sample " + name);
       const r = await askPanel(p.map, goal, env as never);
-      const a = r.answer as { mode: string; noAnswer?: string | null; steps: unknown[]; words: string[]; fired: string[] };
-      out.rows.push({ panel: name, goal, ok: true, ranOn: r.ranOn, mode: a.mode, noAnswer: a.noAnswer ?? null, steps: a.steps.length, words: a.words, fired: a.fired, ms: Math.round(performance.now() - t0) });
+      const a = r.answer as {
+        mode: string;
+        noAnswer?: string | null;
+        steps: unknown[];
+        words: string[];
+        fired: string[];
+      };
+      out.rows.push({
+        panel: name,
+        goal,
+        ok: true,
+        ranOn: r.ranOn,
+        mode: a.mode,
+        noAnswer: a.noAnswer ?? null,
+        steps: a.steps.length,
+        words: a.words,
+        fired: a.fired,
+        ms: Math.round(performance.now() - t0),
+      });
     } catch (e) {
-      out.rows.push({ panel: name, goal, ok: false, err: String(e), ms: Math.round(performance.now() - t0) });
+      out.rows.push({
+        panel: name,
+        goal,
+        ok: false,
+        err: String(e),
+        ms: Math.round(performance.now() - t0),
+      });
     }
     out.done++;
   }

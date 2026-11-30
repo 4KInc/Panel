@@ -170,7 +170,10 @@ describe("axe: 0 serious or critical on every screen", () => {
     await noSerious("ask: delete confirm");
     await user.click(screen.getByRole("button", { name: "Keep it" }));
     // No more fake answers → a calm problem note.
-    await user.type(screen.getByLabelText("What do you want to do?"), "change the mode and start{Enter}");
+    await user.type(
+      screen.getByLabelText("What do you want to do?"),
+      "change the mode and start{Enter}",
+    );
     await screen.findByRole("alert");
     await noSerious("ask: problem");
   });

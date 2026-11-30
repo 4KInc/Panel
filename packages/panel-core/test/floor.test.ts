@@ -272,7 +272,9 @@ describe("a dial's target: its printed positions count, never an off position", 
   it("nothing passes and the meaning is off: the neutral program dial, logged", () => {
     const r = checkSemantics(dial("laundry heat"));
     expect(r.map.controls[0]?.target).toBe("dryer program dial");
-    expect(r.problems[0]).toMatch(/program_dial: target "laundry heat" not kept.*"dryer program dial" used/);
+    expect(r.problems[0]).toMatch(
+      /program_dial: target "laundry heat" not kept.*"dryer program dial" used/,
+    );
   });
   it("a button that isn't a selector keeps the meaning fallback", () => {
     const m = map([ctl("go", "Start", { target: "laundry heat" })], { appliance: "dryer" });

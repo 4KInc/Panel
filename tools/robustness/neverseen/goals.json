@@ -7,11 +7,19 @@
       "name": "coffee maker (rendered)",
       "appliance": "coffee maker",
       "goals": [
-        { "goal": "make a strong coffee", "accept": [["Bold", "Brew"]], "controls": ["button", "press-until-lit"] },
+        {
+          "goal": "make a strong coffee",
+          "accept": [["Bold", "Brew"]],
+          "controls": ["button", "press-until-lit"]
+        },
         { "goal": "start brewing", "accept": [["Brew"]], "controls": ["button"] },
         { "goal": "set the clock", "accept": [["Hour", "Min"]], "controls": ["button"] },
         { "goal": "turn it off", "accept": [["Off"]], "controls": ["button"] },
-        { "goal": "set it to start brewing on its own", "accept": [["Auto On"]], "controls": ["hold"] },
+        {
+          "goal": "set it to start brewing on its own",
+          "accept": [["Auto On"]],
+          "controls": ["hold"]
+        },
         { "goal": "make toast", "accept": ["cant"], "controls": ["button"] }
       ]
     },
@@ -20,9 +28,21 @@
       "name": "kettle base (rendered)",
       "appliance": "electric kettle",
       "goals": [
-        { "goal": "heat water to 80 degrees", "accept": [["80°C|80"], ["80°C|80", "Start"]], "controls": ["button"] },
-        { "goal": "boil water", "accept": [["100°C|100"], ["100°C|100", "Start"]], "controls": ["button"] },
-        { "goal": "keep the water warm", "accept": [["Keep Warm"], ["Keep Warm", "Start"]], "controls": ["button"] },
+        {
+          "goal": "heat water to 80 degrees",
+          "accept": [["80°C|80"], ["80°C|80", "Start"]],
+          "controls": ["button"]
+        },
+        {
+          "goal": "boil water",
+          "accept": [["100°C|100"], ["100°C|100", "Start"]],
+          "controls": ["button"]
+        },
+        {
+          "goal": "keep the water warm",
+          "accept": [["Keep Warm"], ["Keep Warm", "Start"]],
+          "controls": ["button"]
+        },
         { "goal": "stop heating", "accept": [["Stop"]], "controls": ["button"] },
         { "goal": "make ice", "accept": ["cant"], "controls": ["button"] }
       ]
@@ -33,7 +53,11 @@
       "appliance": "air conditioner remote",
       "goals": [
         { "goal": "make it cooler", "accept": [["▼|down"]], "controls": ["stepper", "icon-only"] },
-        { "goal": "set it to 21 degrees", "accept": [["▼|down"]], "controls": ["stepper", "icon-only"] },
+        {
+          "goal": "set it to 21 degrees",
+          "accept": [["▼|down"]],
+          "controls": ["stepper", "icon-only"]
+        },
         { "goal": "switch to heating", "accept": [["Mode"]], "controls": ["press-until-lit"] },
         { "goal": "make the fan stronger", "accept": [["Fan"]], "controls": ["button"] },
         { "goal": "turn it off", "accept": [["Power"]], "controls": ["button"] },
@@ -45,9 +69,21 @@
       "name": "rice cooker (rendered)",
       "appliance": "rice cooker",
       "goals": [
-        { "goal": "cook brown rice", "accept": [["Brown Rice", "Start"]], "controls": ["button", "press-until-lit"] },
-        { "goal": "make porridge", "accept": [["Porridge", "Start"]], "controls": ["button", "press-until-lit"] },
-        { "goal": "steam some vegetables", "accept": [["Steam", "Start"]], "controls": ["button", "press-until-lit"] },
+        {
+          "goal": "cook brown rice",
+          "accept": [["Brown Rice", "Start"]],
+          "controls": ["button", "press-until-lit"]
+        },
+        {
+          "goal": "make porridge",
+          "accept": [["Porridge", "Start"]],
+          "controls": ["button", "press-until-lit"]
+        },
+        {
+          "goal": "steam some vegetables",
+          "accept": [["Steam", "Start"]],
+          "controls": ["button", "press-until-lit"]
+        },
         { "goal": "cancel", "accept": [["Cancel"]], "controls": ["button"] },
         { "goal": "fry an egg", "accept": ["cant"], "controls": ["button"] }
       ]
@@ -57,7 +93,11 @@
       "name": "garage door keypad (rendered)",
       "appliance": "garage door keypad",
       "goals": [
-        { "goal": "enter the code 1234", "accept": [["1", "2", "3", "4", "Enter"]], "controls": ["button"] },
+        {
+          "goal": "enter the code 1234",
+          "accept": [["1", "2", "3", "4", "Enter"]],
+          "controls": ["button"]
+        },
         { "goal": "turn on the light", "accept": [["light|bulb|lamp"]], "controls": ["icon-only"] },
         { "goal": "lock the keypad", "accept": [["Lock"]], "controls": ["hold"] },
         { "goal": "water the plants", "accept": ["cant"], "controls": ["button"] }
@@ -68,9 +108,21 @@
       "name": "car seat heater (rendered)",
       "appliance": "car seat heater controls",
       "goals": [
-        { "goal": "heat the driver seat on high", "accept": [["driver"]], "controls": ["icon-only", "press-until-lit"] },
-        { "goal": "warm the steering wheel", "accept": [["wheel|steering"]], "controls": ["icon-only"] },
-        { "goal": "turn off the passenger seat heater", "accept": [["passenger"]], "controls": ["icon-only", "press-until-lit"] },
+        {
+          "goal": "heat the driver seat on high",
+          "accept": [["driver"]],
+          "controls": ["icon-only", "press-until-lit"]
+        },
+        {
+          "goal": "warm the steering wheel",
+          "accept": [["wheel|steering"]],
+          "controls": ["icon-only"]
+        },
+        {
+          "goal": "turn off the passenger seat heater",
+          "accept": [["passenger"]],
+          "controls": ["icon-only", "press-until-lit"]
+        },
         { "goal": "open the sunroof", "accept": ["cant"], "controls": ["button"] }
       ]
     }
