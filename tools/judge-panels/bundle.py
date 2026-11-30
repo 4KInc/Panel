@@ -53,6 +53,8 @@ EU = {
     # Real Japanese remotes (web Scan, 2026-11-30): a bath water heater and an air conditioner.
     "jp/bath-remote-japanese.panel.json": ("11-bath-remote-japanese", "Bath remote (Japanese)", None),
     "jp/air-conditioner-remote-japanese.panel.json": ("12-ac-remote-japanese", "Air conditioner remote (Japanese)", None),
+    "jp/rice-cooker-japanese.panel.json": ("13-rice-cooker-japanese", "Rice cooker (Japanese)", None),
+    "jp/stove-grill-japanese.panel.json": ("14-stove-grill-japanese", "Stove grill (Japanese)", None),
 }
 # Areas to blur, as fractions of the photo (x0, y0, x1, y1). Checked by eye on each photo.
 BLUR = {
@@ -72,6 +74,9 @@ BLUR = {
     "jp/bath-remote-japanese.panel.json": [],
     # A feature trademark on the display (also taken out of the saved display text). Away from buttons.
     "jp/air-conditioner-remote-japanese.panel.json": [(0.59, 0.262, 0.78, 0.294)],
+    # Cropped below the maker's name and series name before the Scan; no badge left (checked by eye).
+    "jp/rice-cooker-japanese.panel.json": [],
+    "jp/stove-grill-japanese.panel.json": [],
     "us/refrigerator.panel.json": [],
     # Maker's name above the display.
     "eu/air-fryer-eu-2nd-look-keep-warm.panel.json": [(0.33, 0.23, 0.51, 0.33)],
@@ -164,6 +169,8 @@ WEB_SAMPLES = [
     "5-dishwasher-dutch",
     "11-bath-remote-japanese",
     "12-ac-remote-japanese",
+    "13-rice-cooker-japanese",
+    "14-stove-grill-japanese",
     "1-microwave-simulated",
     "2-microwave",
     "3-fridge",
