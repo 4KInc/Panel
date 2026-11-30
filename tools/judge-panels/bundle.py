@@ -50,6 +50,9 @@ EU = {
     "us/refrigerator.panel.json": ("3-fridge", "Refrigerator", None),
     # A US dryer with a cycle knob (web Scan, 2026-11-25): "dry my clothes" asks which cycle.
     "us/dryer-us.panel.json": ("10-dryer", "Dryer", None),
+    # Real Japanese remotes (web Scan, 2026-11-30): a bath water heater and an air conditioner.
+    "jp/bath-remote-japanese.panel.json": ("11-bath-remote-japanese", "Bath remote (Japanese)", None),
+    "jp/air-conditioner-remote-japanese.panel.json": ("12-ac-remote-japanese", "Air conditioner remote (Japanese)", None),
 }
 # Areas to blur, as fractions of the photo (x0, y0, x1, y1). Checked by eye on each photo.
 BLUR = {
@@ -65,6 +68,10 @@ BLUR = {
     "eu/washer-eu.panel.json": [(0.02, 0.39, 0.17, 0.53), (0.57, 0.31, 0.885, 0.355), (0.575, 0.33, 0.665, 0.372)],
     # No maker's name or badge in these photos (checked by eye).
     "eu/oven-eu.panel.json": [],
+    # The maker's badge was greyed out in the crop before the Scan (checked by eye).
+    "jp/bath-remote-japanese.panel.json": [],
+    # A feature trademark on the display (also taken out of the saved display text). Away from buttons.
+    "jp/air-conditioner-remote-japanese.panel.json": [(0.59, 0.262, 0.78, 0.294)],
     "us/refrigerator.panel.json": [],
     # Maker's name above the display.
     "eu/air-fryer-eu-2nd-look-keep-warm.panel.json": [(0.33, 0.23, 0.51, 0.33)],
@@ -155,6 +162,8 @@ def main_eu(exports: str, out_dir: str) -> None:
 WEB_SAMPLES = [
     "0-dryer-dutch",
     "5-dishwasher-dutch",
+    "11-bath-remote-japanese",
+    "12-ac-remote-japanese",
     "1-microwave-simulated",
     "2-microwave",
     "3-fridge",
